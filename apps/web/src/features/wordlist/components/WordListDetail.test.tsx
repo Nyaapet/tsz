@@ -33,6 +33,7 @@ vi.mock("@/lib/request", () => ({
       customAudioUrl: vi.fn(),
       myCustomAudioUrl: vi.fn()
     },
+    followAlong: { availability: vi.fn() },
     auth: { me: vi.fn() }
   }
 }));
@@ -154,6 +155,10 @@ const myPageResult = (page: number) => {
 };
 beforeEach(() => {
   vi.resetAllMocks();
+  vi.mocked(api.followAlong.availability).mockResolvedValue({
+    available: false,
+    eligible_count: 0
+  });
   vi.mocked(api.wordList.customAudio).mockResolvedValue({ items: [] });
   vi.mocked(api.wordList.myCustomAudio).mockResolvedValue({ items: [] });
   observers.length = 0;
@@ -203,6 +208,58 @@ it.each([false, true])(
     expect(api.wordList.publish).not.toHaveBeenCalled();
   }
 );
+it.each([0, 3])(
+  "offers follow-along with %s eligible words while prior rounds can be resumed",
+  async (eligible_count) => {
+    vi.mocked(api.followAlong.availability).mockResolvedValue({
+      available: true,
+      eligible_count
+    });
+    open();
+
+    expect(
+      await screen.findByRole("link", { name: "跟读练习" })
+    ).toHaveAttribute(
+      "href",
+      "/student/follow-along/new?wordlist=list&source=public"
+    );
+  }
+);
+
+it("removes a cached follow-along entry when the account loses its student role", async () => {
+  vi.mocked(api.followAlong.availability).mockResolvedValue({
+    available: true,
+    eligible_count: 3
+  });
+  open();
+  await screen.findByRole("link", { name: "跟读练习" });
+
+  act(() =>
+    useUserStore.setState({
+      user: { ...user("owner"), roles: ["teacher"], active_role: "teacher" }
+    })
+  );
+
+  expect(
+    screen.queryByRole("link", { name: "跟读练习" })
+  ).not.toBeInTheDocument();
+});
+it("keeps existing practice available when the backend predates follow-along", async () => {
+  vi.mocked(api.followAlong.availability).mockRejectedValue(
+    new HttpError(404, "Not Found")
+  );
+  open();
+
+  expect(
+    await screen.findByRole("link", { name: "开始练习" })
+  ).toBeInTheDocument();
+  await waitFor(() =>
+    expect(api.followAlong.availability).toHaveBeenCalledOnce()
+  );
+  expect(
+    screen.queryByRole("link", { name: "跟读练习" })
+  ).not.toBeInTheDocument();
+});
 function open(
   mine = false,
   staleTime = 0,

@@ -7,6 +7,7 @@ export interface WebNamespaces {
   webAudio: typeof import("./messages/audio").webAudio;
   webClass: typeof import("./messages/class").webClass;
   webDictionary: typeof import("./messages/dictionary").webDictionary;
+  webFollowAlong: typeof import("./messages/wordlist/follow-along").webFollowAlong;
   webInvitations: typeof import("./messages/invitations").webInvitations;
   webPlacement: typeof import("./messages/placement").webPlacement;
   webPreferences: typeof import("./messages/preferences").webPreferences;
