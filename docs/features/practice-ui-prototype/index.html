@@ -659,17 +659,15 @@
       pointer-events: none;
     }
     .board-tools {
-      position: absolute;
-      top: 8px;
-      right: 8px;
-      z-index: 3;
       display: flex;
-      align-items: center;
+      justify-content: flex-end;
       gap: 4px;
+      padding: 8px 8px 0;
     }
+    .board-canvas { position: relative; }
     .board-tool-btn {
-      width: 34px;
-      height: 34px;
+      width: 44px;
+      height: 44px;
       border-radius: 999px;
       border: 1px solid rgb(var(--ch-border) / 0.8);
       background: rgb(var(--ch-surface) / 0.9);
@@ -862,6 +860,7 @@
       justify-content: space-between;
       gap: 16px;
     }
+    .summary-actions { display: flex; flex-wrap: wrap; gap: 10px; }
     .summary-eyebrow {
       font-size: 12px;
       font-weight: 500;
@@ -1447,9 +1446,11 @@
                       <button class="board-tool-btn" data-ink-undo aria-label="撤销一笔" title="撤销一笔" ${state.inkStrokes.length === 0 ? "disabled" : ""}>${ICONS.undo}</button>
                       <button class="board-tool-btn" data-ink-clear aria-label="清空白板" title="清空白板" ${state.inkStrokes.length === 0 ? "disabled" : ""}>${ICONS.trash}</button>
                     </div>
-                    <div class="board-baseline"></div>
-                    ${state.inkStrokes.length === 0 ? `<div class="board-placeholder">在此手写英文（停笔自动识别）</div>` : ""}
-                    <canvas id="inkCanvas"></canvas>
+                    <div class="board-canvas">
+                      <div class="board-baseline"></div>
+                      ${state.inkStrokes.length === 0 ? `<div class="board-placeholder">在此手写英文（停笔自动识别）</div>` : ""}
+                      <canvas id="inkCanvas"></canvas>
+                    </div>
                   </div>
                 ` : ""}
 
@@ -1629,7 +1630,7 @@
               <div class="summary-eyebrow">跟读练习 · 英式发音</div>
               <h1 class="summary-title">本轮总结</h1>
             </div>
-            <div class="summary-actions" style="display:flex;flex-wrap:wrap;gap:10px;">
+            <div class="summary-actions">
               ${failCount > 0 ? `<button class="btn btn-primary" data-goto="follow">重练待加强 (${failCount})</button>` : ""}
               <button class="btn btn-outline" data-goto="follow">再练一轮</button>
             </div>
@@ -1753,6 +1754,7 @@
       // 拼写题
       document.querySelectorAll("[data-spell-mode]").forEach(btn => {
         btn.addEventListener("click", () => {
+          cancelInkRecognition();
           state.spellMode = btn.dataset.spellMode;
           render();
         });
@@ -1784,6 +1786,7 @@
         render();
       });
       document.querySelector("[data-next-spell]")?.addEventListener("click", () => {
+        cancelInkRecognition();
         state.spellIdx = (state.spellIdx + 1) % SPELLING_QUESTIONS.length;
         state.spellValue = "";
         state.spellSubmitted = false;
@@ -1791,10 +1794,13 @@
         render();
       });
       document.querySelector("[data-ink-undo]")?.addEventListener("click", () => {
+        cancelInkRecognition();
         state.inkStrokes.pop();
+        state.spellValue = "";
         render();
       });
       document.querySelector("[data-ink-clear]")?.addEventListener("click", () => {
+        cancelInkRecognition();
         state.inkStrokes = [];
         state.spellValue = "";
         render();
@@ -1836,6 +1842,11 @@
 
     // 手写白板（停笔 650ms 自动识别演示）
     let autoRecogTimer = null;
+    function cancelInkRecognition() {
+      clearTimeout(autoRecogTimer);
+      autoRecogTimer = null;
+      state.spellRecognizing = false;
+    }
     function initHandwritingCanvas() {
       const canvas = document.getElementById("inkCanvas");
       if (!canvas) return;
@@ -1865,7 +1876,7 @@
       let drawing = false;
       let current = null;
       canvas.addEventListener("pointerdown", e => {
-        if (autoRecogTimer) clearTimeout(autoRecogTimer);
+        cancelInkRecognition();
         drawing = true;
         canvas.setPointerCapture(e.pointerId);
         const r = canvas.getBoundingClientRect();
@@ -1882,12 +1893,14 @@
         if (!drawing) return;
         drawing = false;
         current = null;
+        const answer = SPELLING_QUESTIONS[state.spellIdx].answer;
         autoRecogTimer = setTimeout(() => {
           state.spellRecognizing = true;
           render();
-          setTimeout(() => {
-            state.spellRecognizing = false;
-            state.spellValue = SPELLING_QUESTIONS[state.spellIdx].answer;
+          autoRecogTimer = setTimeout(() => {
+            cancelInkRecognition();
+            if (state.spellSubmitted) return;
+            state.spellValue = answer;
             render();
           }, 420);
         }, 650);
@@ -1928,6 +1941,7 @@
     }
 
     function switchView(view) {
+      if (view !== "spelling") cancelInkRecognition();
       if (state.choiceTimer) clearTimeout(state.choiceTimer);
       stopRecTimer();
       state.view = view;

@@ -270,12 +270,12 @@ export function HandwritingAnswerField({
             aria-busy={loading}
             onContextMenu={(event) => event.preventDefault()}
           >
-            <div className="absolute right-2 top-2 z-10 flex items-center gap-1">
+            <div className="flex justify-end gap-1 px-2 pt-2">
               <Button
                 type="button"
                 variant="outline"
                 size="icon"
-                className="size-9 bg-surface/90 text-foreground-muted hover:text-foreground"
+                className="text-foreground-muted hover:text-foreground"
                 aria-label={text("webTask:handwriting_undo")}
                 title={text("webTask:handwriting_undo")}
                 disabled={disabled || drawing || loading || !ink}
@@ -287,7 +287,7 @@ export function HandwritingAnswerField({
                 type="button"
                 variant="outline"
                 size="icon"
-                className="size-9 bg-surface/90 text-foreground-muted hover:text-foreground"
+                className="text-foreground-muted hover:text-foreground"
                 aria-label={text("webTask:handwriting_clear")}
                 title={text("webTask:handwriting_clear")}
                 disabled={disabled || drawing || loading || !ink}
@@ -296,29 +296,31 @@ export function HandwritingAnswerField({
                 <Trash2 className="size-4" aria-hidden />
               </Button>
             </div>
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-4 top-3/4 border-t border-dashed border-border"
-            />
-            {!ink && !drawing && (
-              <span
-                aria-hidden
-                className="pointer-events-none absolute inset-x-6 top-1/2 -translate-y-1/2 text-center text-sm text-foreground-subtle"
-              >
-                {text("webTask:write_answer_here")}
-              </span>
-            )}
-            <canvas
-              ref={board}
-              role="img"
-              aria-label={text("webTask:handwriting_board")}
-              className="relative block h-44 w-full touch-none cursor-crosshair select-none text-foreground sm:h-48"
-              onPointerDown={start}
-              onPointerMove={move}
-              onPointerUp={(event) => finish(event, true)}
-              onPointerCancel={(event) => finish(event, false)}
-              onLostPointerCapture={(event) => finish(event, false)}
-            />
+            <div className="relative">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-4 top-3/4 border-t border-dashed border-border"
+              />
+              {!ink && !drawing && (
+                <span
+                  aria-hidden
+                  className="pointer-events-none absolute inset-x-6 top-1/2 -translate-y-1/2 text-center text-sm text-foreground-subtle"
+                >
+                  {text("webTask:write_answer_here")}
+                </span>
+              )}
+              <canvas
+                ref={board}
+                role="img"
+                aria-label={text("webTask:handwriting_board")}
+                className="relative block h-44 w-full touch-none cursor-crosshair select-none text-foreground sm:h-48"
+                onPointerDown={start}
+                onPointerMove={move}
+                onPointerUp={(event) => finish(event, true)}
+                onPointerCancel={(event) => finish(event, false)}
+                onLostPointerCapture={(event) => finish(event, false)}
+              />
+            </div>
           </div>
           <div className="flex select-none flex-wrap items-center justify-between gap-2 [-webkit-touch-callout:none]">
             <p className="text-xs text-foreground-muted">

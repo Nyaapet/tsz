@@ -172,7 +172,6 @@ function Summary({ run, owned }: { run: FollowAlongRun; owned: boolean }) {
     ["webFollowAlong:count_skipped", run.skipped_count],
     ["webFollowAlong:count_unpracticed", run.unpracticed_count]
   ] as const;
-  const needsWorkCount = run.uncertain_count + run.skipped_count;
   return (
     <div className="mx-auto max-w-2xl space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -206,8 +205,8 @@ function Summary({ run, owned }: { run: FollowAlongRun; owned: boolean }) {
         passLabel={uiText("webFollowAlong:count_confirmed")}
         passCount={run.confirmed_count}
         failLabel={uiText("webFollowAlong:count_uncertain")}
-        failCount={needsWorkCount}
-        rateLabel="达标率"
+        failCount={run.uncertain_count}
+        rateLabel={uiText("webFollowAlong:confirmation_rate")}
       />
 
       <section className={panelClass}>

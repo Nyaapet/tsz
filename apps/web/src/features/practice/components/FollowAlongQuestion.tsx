@@ -1,6 +1,14 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type Ref
+} from "react";
 import {
   ArrowRight,
   AudioLines,
@@ -12,7 +20,10 @@ import {
 } from "lucide-react";
 import { Button } from "@tsz/ui/components";
 import type { FollowAlongQuestion as Question } from "@tsz/types";
-import { AudioButton } from "@/features/audio/AudioButton";
+import {
+  AudioButton,
+  type AudioButtonHandle
+} from "@/features/audio/AudioButton";
 import { LearningProgressBar } from "@/features/task/components/LearningProgressBar";
 import { LibraryDialog } from "@/features/wordlist/components/LibraryDialog";
 import { useWebText } from "@/i18n/client";
@@ -45,11 +56,15 @@ function Prompt({
   runId,
   question,
   playbackDisabled,
+  demonstrationRef,
+  onDemonstrationRequest,
   onRefresh
 }: {
   runId: string;
   question: Question;
   playbackDisabled: boolean;
+  demonstrationRef: Ref<AudioButtonHandle>;
+  onDemonstrationRequest: () => void;
   onRefresh: (signal: AbortSignal) => Promise<void>;
 }) {
   const uiText = useWebText(webFollowAlong);
@@ -113,6 +128,8 @@ function Prompt({
           </Button>
         ) : (
           <AudioButton
+            ref={demonstrationRef}
+            onPlayRequest={onDemonstrationRequest}
             label={pronunciationLabel}
             key={`${runId}:${question.id}`}
             sign={async (signal) => {
@@ -210,8 +227,10 @@ export function FollowAlongQuestion({
   const feedbackId = useId();
   const [finishOpen, setFinishOpen] = useState(false);
   const [playingMine, setPlayingMine] = useState(false);
-  const myAudioRef = useRef<HTMLAudioElement | null>(null);
-  const myAudioUrlRef = useRef<string | null>(null);
+  const demonstrationRef = useRef<AudioButtonHandle>(null);
+  const myPlayback = useRef<{ element: HTMLAudioElement; url: string } | null>(
+    null
+  );
   const unavailableHeading = useRef<HTMLHeadingElement>(null);
   useEffect(() => unavailableHeading.current?.focus(), []);
   const recording = phase === "recording";
@@ -221,36 +240,45 @@ export function FollowAlongQuestion({
       ? assessment.wav
       : null;
 
-  useEffect(() => {
-    return () => {
-      if (myAudioRef.current) {
-        myAudioRef.current.pause();
-        myAudioRef.current = null;
-      }
-      if (myAudioUrlRef.current) {
-        URL.revokeObjectURL(myAudioUrlRef.current);
-        myAudioUrlRef.current = null;
-      }
-    };
-  }, [resultWav]);
+  const releaseMyPlayback = useCallback(() => {
+    const playback = myPlayback.current;
+    if (!playback) return;
+    myPlayback.current = null;
+    playback.element.onended = null;
+    playback.element.onerror = null;
+    playback.element.pause();
+    URL.revokeObjectURL(playback.url);
+  }, []);
+  useLayoutEffect(() => releaseMyPlayback, [releaseMyPlayback]);
+
+  function stopMyPlayback() {
+    releaseMyPlayback();
+    setPlayingMine(false);
+  }
+
+  function discard() {
+    stopMyPlayback();
+    capture.discard();
+  }
 
   function toggleMyRecording() {
     if (!resultWav) return;
-    if (playingMine && myAudioRef.current) {
-      myAudioRef.current.pause();
-      setPlayingMine(false);
+    if (myPlayback.current) {
+      stopMyPlayback();
       return;
     }
-    if (!myAudioUrlRef.current && typeof URL.createObjectURL === "function") {
-      myAudioUrlRef.current = URL.createObjectURL(resultWav);
-    }
-    if (!myAudioUrlRef.current) return;
-    const el = new Audio(myAudioUrlRef.current);
-    myAudioRef.current = el;
-    el.onended = () => setPlayingMine(false);
-    el.onerror = () => setPlayingMine(false);
+    if (typeof URL.createObjectURL !== "function") return;
+    demonstrationRef.current?.stop();
+    const url = URL.createObjectURL(resultWav);
+    const element = new Audio(url);
+    myPlayback.current = { element, url };
+    const finish = () => {
+      if (myPlayback.current?.element === element) stopMyPlayback();
+    };
+    element.onended = finish;
+    element.onerror = finish;
     setPlayingMine(true);
-    void el.play().catch(() => setPlayingMine(false));
+    void element.play().catch(finish);
   }
   const canAdvance =
     phase === "ready" ||
@@ -265,7 +293,10 @@ export function FollowAlongQuestion({
 
   let feedback: string;
   let micLabel = uiText("webFollowAlong:record_again");
-  let micAction: () => void = () => void capture.start();
+  let micAction: () => void = () => {
+    stopMyPlayback();
+    void capture.start();
+  };
   let MicIcon = Mic;
   switch (assessment.phase) {
     case "ready":
@@ -376,6 +407,8 @@ export function FollowAlongQuestion({
               <Prompt
                 runId={runId}
                 question={question}
+                demonstrationRef={demonstrationRef}
+                onDemonstrationRequest={stopMyPlayback}
                 onRefresh={onRefresh}
                 playbackDisabled={
                   pendingSave || recording || phase === "requesting_microphone"
@@ -483,7 +516,11 @@ export function FollowAlongQuestion({
                       onClick={toggleMyRecording}
                     >
                       <AudioLines className="size-4" aria-hidden />
-                      {playingMine ? "停止回放" : "听我的录音"}
+                      {uiText(
+                        playingMine
+                          ? "webFollowAlong:stop_playback"
+                          : "webFollowAlong:play_my_recording"
+                      )}
                     </Button>
                   </div>
                 )}
@@ -526,7 +563,7 @@ export function FollowAlongQuestion({
                     }
                     disabled={pendingSave || !canAdvance}
                     onClick={() => {
-                      capture.discard();
+                      discard();
                       onAdvance(resultId);
                     }}
                   >
@@ -559,7 +596,7 @@ export function FollowAlongQuestion({
                 type="button"
                 disabled={pendingSave || !canAdvance}
                 onClick={() => {
-                  capture.discard();
+                  discard();
                   onAdvance(null);
                 }}
               >
@@ -591,7 +628,7 @@ export function FollowAlongQuestion({
               type="button"
               onClick={() => {
                 setFinishOpen(false);
-                capture.discard();
+                discard();
                 onFinish();
               }}
             >

@@ -131,16 +131,20 @@ export function SummaryRatioCard<T extends string>({
         )}
       </div>
 
-      {filterOptions && filterValue !== undefined && onFilterChange && (
-        <div className="mt-4 [&>div]:w-full sm:[&>div]:w-auto">
-          <Segmented
-            label={filterLabel ?? "筛选"}
-            value={filterValue}
-            options={filterOptions}
-            onChange={onFilterChange}
-          />
-        </div>
-      )}
+      {filterLabel &&
+        filterOptions &&
+        filterValue !== undefined &&
+        onFilterChange && (
+          <div className="mt-4 [&>div]:w-full sm:[&>div]:w-auto">
+            <p className="mb-2 text-sm text-foreground-muted">{filterLabel}</p>
+            <Segmented
+              label={filterLabel}
+              value={filterValue}
+              options={filterOptions}
+              onChange={onFilterChange}
+            />
+          </div>
+        )}
     </section>
   );
 }
