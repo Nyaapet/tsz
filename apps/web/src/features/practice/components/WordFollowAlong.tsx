@@ -23,6 +23,7 @@ import {
   useFollowAlongWrite
 } from "../follow-along";
 import { FollowAlongQuestion } from "./FollowAlongQuestion";
+import { SummaryRatioCard } from "./PracticeStage";
 
 export function FollowAlongStudent({
   children
@@ -171,35 +172,54 @@ function Summary({ run, owned }: { run: FollowAlongRun; owned: boolean }) {
     ["webFollowAlong:count_skipped", run.skipped_count],
     ["webFollowAlong:count_unpracticed", run.unpracticed_count]
   ] as const;
+  const needsWorkCount = run.uncertain_count + run.skipped_count;
   return (
-    <section className={`${panelClass} mx-auto max-w-lg`}>
-      <h1
-        ref={heading}
-        tabIndex={-1}
-        className="text-3xl font-bold tracking-tight focus:outline-hidden"
-      >
-        {uiText("webFollowAlong:completed")}
-      </h1>
-      <dl className="mt-6 grid grid-cols-2 gap-3">
-        {counts.map(([label, value]) => (
-          <div key={label} className="rounded-2xl bg-muted/70 px-4 py-3">
-            <dt className="text-sm text-foreground-muted">{uiText(label)}</dt>
-            <dd className="mt-1 text-2xl font-bold tabular-nums">{value}</dd>
-          </div>
-        ))}
-      </dl>
-      <div className="mt-6 flex flex-wrap gap-3">
-        <Button asChild>
-          <Link href={followAlongStartHref(run.wordlist_id, owned)}>
-            {uiText("webFollowAlong:restart")}
-          </Link>
-        </Button>
-        <Button asChild variant="outline">
-          <Link href={followAlongWordlistHref(run.wordlist_id, owned)}>
-            {uiText("webFollowAlong:back_to_word_list")}
-          </Link>
-        </Button>
+    <div className="mx-auto max-w-2xl space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-xs font-medium tracking-[0.2em] text-foreground-muted">
+            {uiText("webFollowAlong:title")}
+          </p>
+          <h1
+            ref={heading}
+            tabIndex={-1}
+            className="mt-1.5 text-3xl font-bold tracking-tight focus:outline-hidden"
+          >
+            {uiText("webFollowAlong:completed")}
+          </h1>
+        </div>
+        <div className="grid w-full grid-cols-2 gap-2.5 sm:flex sm:w-auto sm:flex-wrap">
+          <Button asChild className="w-full sm:w-auto">
+            <Link href={followAlongStartHref(run.wordlist_id, owned)}>
+              {uiText("webFollowAlong:restart")}
+            </Link>
+          </Button>
+          <Button asChild variant="outline" className="w-full sm:w-auto">
+            <Link href={followAlongWordlistHref(run.wordlist_id, owned)}>
+              {uiText("webFollowAlong:back_to_word_list")}
+            </Link>
+          </Button>
+        </div>
       </div>
-    </section>
+
+      <SummaryRatioCard
+        passLabel={uiText("webFollowAlong:count_confirmed")}
+        passCount={run.confirmed_count}
+        failLabel={uiText("webFollowAlong:count_uncertain")}
+        failCount={needsWorkCount}
+        rateLabel="达标率"
+      />
+
+      <section className={panelClass}>
+        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {counts.map(([label, value]) => (
+            <div key={label} className="rounded-2xl bg-muted/70 px-4 py-3">
+              <dt className="text-xs text-foreground-muted">{uiText(label)}</dt>
+              <dd className="mt-1 text-2xl font-bold tabular-nums">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+    </div>
   );
 }

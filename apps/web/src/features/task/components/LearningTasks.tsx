@@ -36,6 +36,12 @@ import { LearningProgressBar as ProgressBar } from "./LearningProgressBar";
 import { LearningPlanCreator } from "./LearningPlanCreator";
 import { ChoiceAnswerField } from "./ChoiceAnswerField";
 import { HandwritingAnswerField } from "./HandwritingAnswerField";
+import {
+  PracticeStage,
+  PracticeStageAction,
+  PracticeStagePrompt,
+  SummaryRatioCard
+} from "@/features/practice/components/PracticeStage";
 import { PlanCoverage, planStatusLabels } from "./PlanCoverage";
 import { listPlans, detailPlan, historyPlans } from "./plan-api";
 import { LearningAnswerAudio } from "./LearningAnswerAudio";
@@ -750,6 +756,9 @@ function Practice({ userId, id }: { userId: string; id: string }) {
     []
   );
   const [pending, setPending] = useState<SubmitLearningAnswer | null>(null);
+  const [recordFilter, setRecordFilter] = useState<"all" | "wrong" | "correct">(
+    "all"
+  );
   const run = useQuery({
     queryKey: ["learning", userId, "run", id],
     refetchOnMount: "always",
@@ -823,6 +832,28 @@ function Practice({ userId, id }: { userId: string; id: string }) {
     !!pending &&
     !!qs.data?.items.some((q) => q.id === pending.question_id && q.answered);
   const uncertain = !!pending && !pendingAccepted && !busy;
+  const choiceOptions = next?.meaning_choice?.options ?? next?.options;
+  useEffect(() => {
+    if (!focused || !choiceOptions || busy || uncertain) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (
+        event.target instanceof HTMLInputElement ||
+        event.target instanceof HTMLTextAreaElement ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.altKey
+      )
+        return;
+      const idx = Number(event.key) - 1;
+      if (idx >= 0 && idx < choiceOptions.length) {
+        const picked = choiceOptions[idx];
+        if (picked && next)
+          setDraft({ questionId: next.id, value: picked.option_id });
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [focused, choiceOptions, busy, uncertain, next]);
   const recognizingAnswer = recognizingQuestionId === next?.id;
   const answer = draft?.questionId === next?.id ? (draft?.value ?? "") : "";
   async function submit(unsure = false) {
@@ -940,6 +971,20 @@ function Practice({ userId, id }: { userId: string; id: string }) {
   const records = qs.data.items.filter(
     (q) => q.answered || !q.content_available
   );
+  const wrongRecordsCount = records.filter(
+    (q) => q.feedback && !q.feedback.is_correct
+  ).length;
+  const correctRecordsCount = records.filter(
+    (q) => q.feedback?.is_correct
+  ).length;
+  const visibleRecords =
+    r.state === "completed" && recordFilter !== "all"
+      ? records.filter((q) =>
+          recordFilter === "correct"
+            ? q.feedback?.is_correct === true
+            : q.feedback?.is_correct === false
+        )
+      : records;
   return (
     <PageShell size={focused ? "lg" : "md"}>
       {!focused && (
@@ -976,41 +1021,59 @@ function Practice({ userId, id }: { userId: string; id: string }) {
         />
       )}
       <div className="space-y-6">
+        {r.state === "completed" && (
+          <SummaryRatioCard
+            passLabel={uiText("webTask:correct_2")}
+            passCount={r.correct_count}
+            failLabel={uiText("webTask:incorrect")}
+            failCount={Math.max(0, r.answered_count - r.correct_count)}
+            rateLabel={uiText("webTask:accuracy")}
+            filterValue={recordFilter}
+            onFilterChange={setRecordFilter}
+            filterOptions={[
+              { value: "all", label: `全部 (${records.length})` },
+              {
+                value: "wrong",
+                label: `${uiText("webTask:incorrect")} (${wrongRecordsCount})`
+              },
+              {
+                value: "correct",
+                label: `${uiText("webTask:correct_2")} (${correctRecordsCount})`
+              }
+            ]}
+          />
+        )}
         {r.state === "completed" && includesSpelling && (
           <Link className={buttonClass} href="/student/review">
             {uiText("webTask:view_consolidation_and_review_schedule")}
           </Link>
         )}
-        <div className="glass rounded-3xl p-2">
-          <div
-            className={cn(
-              "space-y-6 rounded-[20px] bg-surface/80",
-              focused
-                ? "px-4 pb-6 pt-3 sm:px-10 sm:pb-8 sm:pt-4"
-                : "px-6 py-8 sm:px-10 sm:py-10"
-            )}
-          >
-            {focused && next && (
-              <header className="space-y-2">
+        {focused && next ? (
+          <PracticeStage
+            header={
+              <header className="space-y-2 px-1">
                 <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-                  <p className="col-start-2 whitespace-nowrap text-sm tabular-nums text-foreground-muted">
-                    <span className="font-semibold text-foreground">
-                      {next.position + 1}
-                    </span>
-                    {" / "}
-                    {r.target_count}
-                  </p>
                   <Button
                     asChild
                     variant="ghost"
                     size="compact"
-                    className="justify-self-end whitespace-nowrap text-foreground-muted"
+                    className="justify-self-start whitespace-nowrap text-foreground-muted"
                   >
                     <Link href={taskHref}>
                       <X className="size-4" aria-hidden />
                       {uiText("webTask:exit_practice")}
                     </Link>
                   </Button>
+                  <p className="whitespace-nowrap text-sm tabular-nums text-foreground-muted">
+                    <span className="font-semibold text-foreground">
+                      {next.position + 1}
+                    </span>
+                    {" / "}
+                    {r.target_count}
+                  </p>
+                  <span className="justify-self-end rounded-full border border-border/80 bg-surface/80 px-2.5 py-0.5 text-xs font-medium text-foreground-muted">
+                    {r.settings.english_variant}
+                  </span>
                 </div>
                 <ProgressBar
                   value={r.answered_count}
@@ -1022,108 +1085,76 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                   )}
                 />
               </header>
-            )}
-            {!focused && (
-              <div className="space-y-3">
-                <ProgressBar
-                  value={r.answered_count}
-                  max={r.target_count}
-                  label={
-                    r.practice_mode
-                      ? uiText("webTask:progress_this_practice")
-                      : uiText("webTask:progress_this_round")
-                  }
-                />
-                <div className="flex flex-wrap justify-between gap-2 text-sm tabular-nums text-foreground-muted">
-                  <p>
-                    {uiText("webTask:answered_v0_v1_correct_v2", {
-                      v0: r.answered_count,
-                      v1: r.target_count,
-                      v2: r.correct_count
-                    })}
-                    {r.practice_mode &&
-                      r.state === "active" &&
-                      uiText("webTask:up_to_30_questions_this_practice")}
-                  </p>
-                  <p className="font-medium text-foreground">
-                    {uiText("webTask:accuracy")}{" "}
-                    {r.answered_count
-                      ? Math.round((r.correct_count / r.answered_count) * 100)
-                      : 0}
-                    %
-                  </p>
-                </div>
-              </div>
-            )}
-            {r.state === "active" && next ? (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  void submit();
-                }}
-                className="mx-auto flex w-full max-w-3xl flex-col gap-6 sm:min-h-[440px] sm:gap-8"
-              >
-                <div className="flex flex-1 flex-col justify-center gap-3 py-3 sm:py-8">
-                  {next.practice_kind && (
-                    <p className="text-sm font-medium text-foreground-muted">
-                      {uiText(
-                        next.practice_kind === "retry"
-                          ? "webTask:retry_incorrect_answer"
-                          : "webTask:due_review"
-                      )}
-                    </p>
-                  )}
-                  <p className="text-sm font-medium text-foreground-muted">
+            }
+          >
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void submit();
+              }}
+            >
+              <PracticeStagePrompt className="flex min-h-[190px] flex-col justify-center gap-3 sm:min-h-[220px]">
+                {next.practice_kind && (
+                  <p className="text-xs font-medium tracking-wide text-foreground-muted">
                     {uiText(
-                      meaningChoice
-                        ? "webTask:choose_correct_meaning"
-                        : choice
-                          ? "webTask:choose_an_english_answer"
-                          : "webTask:read_chinese_write_english"
+                      next.practice_kind === "retry"
+                        ? "webTask:retry_incorrect_answer"
+                        : "webTask:due_review"
                     )}
                   </p>
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <h1
-                      key={next.id}
-                      className={cn(
-                        "min-w-0 wrap-anywhere font-bold leading-tight tracking-tight text-foreground",
-                        meaningChoice
-                          ? "font-[family-name:var(--tsz-font-words)] text-4xl sm:text-5xl"
-                          : "text-2xl sm:text-[34px]"
-                      )}
-                    >
-                      <span className="sr-only">
-                        {uiText("webTask:question_v0", {
-                          v0: next.position + 1
-                        })}{" "}
-                      </span>
-                      {meaningChoice?.spelling ?? next.prompt?.definition}
-                    </h1>
-                    {meaningChoice ? (
-                      <LearningAnswerAudio
-                        runId={id}
-                        questionId={next.id}
-                        userId={userId}
-                        available={next.content_available}
-                        accent={accent}
-                        prompt
-                      />
-                    ) : (
-                      next.prompt?.part_of_speech && (
-                        <span className="rounded-full bg-muted px-3 py-1 text-xs font-medium text-foreground-muted">
-                          {next.prompt.part_of_speech}
-                        </span>
-                      )
+                )}
+                <p className="text-xs font-medium text-foreground-muted sm:text-sm">
+                  {uiText(
+                    meaningChoice
+                      ? "webTask:choose_correct_meaning"
+                      : choice
+                        ? "webTask:choose_an_english_answer"
+                        : "webTask:read_chinese_write_english"
+                  )}
+                </p>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                  <h1
+                    key={next.id}
+                    className={cn(
+                      "min-w-0 wrap-anywhere font-bold leading-tight tracking-tight text-foreground",
+                      meaningChoice
+                        ? "font-[family-name:var(--tsz-font-words)] text-4xl sm:text-5xl"
+                        : "text-2xl sm:text-[32px]"
                     )}
-                  </div>
-                  {choiceTask && !choice && (
-                    <p className={hintText}>
-                      {uiText(
-                        "webTask:no_suitable_multiple_choice_options_for_this_question_it_has_switched_to"
-                      )}
-                    </p>
+                  >
+                    <span className="sr-only">
+                      {uiText("webTask:question_v0", {
+                        v0: next.position + 1
+                      })}{" "}
+                    </span>
+                    {meaningChoice?.spelling ?? next.prompt?.definition}
+                  </h1>
+                  {meaningChoice ? (
+                    <LearningAnswerAudio
+                      runId={id}
+                      questionId={next.id}
+                      userId={userId}
+                      available={next.content_available}
+                      accent={accent}
+                      prompt
+                    />
+                  ) : (
+                    next.prompt?.part_of_speech && (
+                      <span className="rounded-md bg-muted px-2.5 py-0.5 text-xs font-medium text-foreground-muted">
+                        {next.prompt.part_of_speech}
+                      </span>
+                    )
                   )}
                 </div>
+                {choiceTask && !choice && (
+                  <p className={hintText}>
+                    {uiText(
+                      "webTask:no_suitable_multiple_choice_options_for_this_question_it_has_switched_to"
+                    )}
+                  </p>
+                )}
+              </PracticeStagePrompt>
+              <PracticeStageAction className="space-y-5">
                 {choice ? (
                   <ChoiceAnswerField
                     question={next}
@@ -1148,7 +1179,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                   />
                 )}
                 {!uncertain && (
-                  <div className="flex flex-wrap justify-end gap-2 border-t border-border/60 pt-4 sm:pt-5">
+                  <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border/60 pt-4">
                     {r.practice_mode && (
                       <Button
                         type="button"
@@ -1170,8 +1201,86 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                     </Button>
                   </div>
                 )}
-              </form>
-            ) : (
+                {error && !pendingAccepted && (
+                  <p role="alert" className={`${alertText} text-center`}>
+                    {uiText(error)}
+                  </p>
+                )}
+                {reloadSuggested && (
+                  <div className="flex justify-center">
+                    <button
+                      className={buttonClass}
+                      type="button"
+                      onClick={() => {
+                        if (
+                          !draft?.value ||
+                          window.confirm(
+                            uiText(
+                              "webTask:reloading_discards_your_unsubmitted_answer_reload"
+                            )
+                          )
+                        )
+                          window.location.reload();
+                      }}
+                    >
+                      {uiText("webTask:reload_page")}
+                    </button>
+                  </div>
+                )}
+                {uncertain && (
+                  <div className="space-y-3 text-center">
+                    <button
+                      className={primaryButtonClass}
+                      type="button"
+                      onClick={() => void submit()}
+                    >
+                      {uiText("webTask:retry_original_answer")}
+                    </button>
+                    <p className={hintText}>
+                      {uiText(
+                        "webTask:the_result_is_unconfirmed_your_original_answer_is_preserved_and_the_same"
+                      )}
+                    </p>
+                  </div>
+                )}
+              </PracticeStageAction>
+            </form>
+          </PracticeStage>
+        ) : (
+          <div className="glass rounded-3xl p-2">
+            <div className="space-y-6 rounded-[20px] bg-surface/80 px-6 py-8 sm:px-10 sm:py-10">
+              {r.state !== "completed" && (
+                <div className="space-y-3">
+                  <ProgressBar
+                    value={r.answered_count}
+                    max={r.target_count}
+                    label={
+                      r.practice_mode
+                        ? uiText("webTask:progress_this_practice")
+                        : uiText("webTask:progress_this_round")
+                    }
+                  />
+                  <div className="flex flex-wrap justify-between gap-2 text-sm tabular-nums text-foreground-muted">
+                    <p>
+                      {uiText("webTask:answered_v0_v1_correct_v2", {
+                        v0: r.answered_count,
+                        v1: r.target_count,
+                        v2: r.correct_count
+                      })}
+                      {r.practice_mode &&
+                        r.state === "active" &&
+                        uiText("webTask:up_to_30_questions_this_practice")}
+                    </p>
+                    <p className="font-medium text-foreground">
+                      {uiText("webTask:accuracy")}{" "}
+                      {r.answered_count
+                        ? Math.round((r.correct_count / r.answered_count) * 100)
+                        : 0}
+                      %
+                    </p>
+                  </div>
+                </div>
+              )}
               <p className="py-6 text-center text-base text-foreground-muted">
                 {r.state === "active"
                   ? uiText(
@@ -1191,77 +1300,77 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                           )
                         : uiText("webTask:round_completion_saved")}
               </p>
-            )}
-            {r.state === "active" && !next && (
-              <div className="flex flex-wrap justify-center gap-3">
+              {r.state === "active" && !next && (
+                <div className="flex flex-wrap justify-center gap-3">
+                  <button
+                    type="button"
+                    className={buttonClass}
+                    disabled={busy || uncertain || locating}
+                    onClick={() => void locate()}
+                  >
+                    {locating
+                      ? uiText("webTask:locating")
+                      : uiText("webTask:locate_answerable_question")}
+                  </button>
+                  <button
+                    type="button"
+                    className={buttonClass}
+                    disabled={busy || uncertain}
+                    onClick={() =>
+                      void Promise.all([
+                        run.refetch(),
+                        qs.refetch(),
+                        plan.refetch()
+                      ])
+                    }
+                  >
+                    {uiText("webTask:check_sources")}
+                  </button>
+                </div>
+              )}
+              {error && !pendingAccepted && (
+                <p role="alert" className={`${alertText} text-center`}>
+                  {uiText(error)}
+                </p>
+              )}
+              {reloadSuggested && (
                 <button
-                  type="button"
                   className={buttonClass}
-                  disabled={busy || uncertain || locating}
-                  onClick={() => void locate()}
-                >
-                  {locating
-                    ? uiText("webTask:locating")
-                    : uiText("webTask:locate_answerable_question")}
-                </button>
-                <button
                   type="button"
-                  className={buttonClass}
-                  disabled={busy || uncertain}
-                  onClick={() =>
-                    void Promise.all([
-                      run.refetch(),
-                      qs.refetch(),
-                      plan.refetch()
-                    ])
-                  }
-                >
-                  {uiText("webTask:check_sources")}
-                </button>
-              </div>
-            )}
-            {error && !pendingAccepted && (
-              <p role="alert" className={`${alertText} text-center`}>
-                {uiText(error)}
-              </p>
-            )}
-            {reloadSuggested && (
-              <button
-                className={buttonClass}
-                type="button"
-                onClick={() => {
-                  if (
-                    !draft?.value ||
-                    window.confirm(
-                      uiText(
-                        "webTask:reloading_discards_your_unsubmitted_answer_reload"
+                  onClick={() => {
+                    if (
+                      !draft?.value ||
+                      window.confirm(
+                        uiText(
+                          "webTask:reloading_discards_your_unsubmitted_answer_reload"
+                        )
                       )
                     )
-                  )
-                    window.location.reload();
-                }}
-              >
-                {uiText("webTask:reload_page")}
-              </button>
-            )}
-            {uncertain && (
-              <div className="space-y-3 text-center">
-                <button
-                  className={primaryButtonClass}
-                  type="button"
-                  onClick={() => void submit()}
+                      window.location.reload();
+                  }}
                 >
-                  {uiText("webTask:retry_original_answer")}
+                  {uiText("webTask:reload_page")}
                 </button>
-                <p className={hintText}>
-                  {uiText(
-                    "webTask:the_result_is_unconfirmed_your_original_answer_is_preserved_and_the_same"
-                  )}
-                </p>
-              </div>
-            )}
+              )}
+              {uncertain && (
+                <div className="space-y-3 text-center">
+                  <button
+                    className={primaryButtonClass}
+                    type="button"
+                    onClick={() => void submit()}
+                  >
+                    {uiText("webTask:retry_original_answer")}
+                  </button>
+                  <p className={hintText}>
+                    {uiText(
+                      "webTask:the_result_is_unconfirmed_your_original_answer_is_preserved_and_the_same"
+                    )}
+                  </p>
+                </div>
+              )}
+            </div>
           </div>
-        </div>
+        )}
         {r.task_type === "daily" &&
           plan.data?.current_cycle &&
           !r.practice_mode && (
@@ -1319,14 +1428,14 @@ function Practice({ userId, id }: { userId: string; id: string }) {
             />
           )}
           <ul className="space-y-3" aria-live="polite">
-            {records.map((q) => (
+            {visibleRecords.map((q) => (
               <li
                 className={`rounded-2xl border px-4 py-3.5 ${
                   !q.feedback
                     ? "border-border bg-muted/50"
                     : q.feedback.is_correct
                       ? "border-success/25 bg-success/5"
-                      : "border-danger/25 bg-danger/5"
+                      : "border-danger/25 border-l-[3px] border-l-danger/80 bg-danger/5"
                 }`}
                 key={q.id}
               >
