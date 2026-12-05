@@ -442,6 +442,13 @@ export function createHttpClient({
         ...(opts?.headers ? { headers: opts.headers } : {}),
         ...(opts?.signal ? { signal: opts.signal } : {})
       }),
+    putBlob: <T>(path: string, body: Blob, opts?: { signal?: AbortSignal }) =>
+      request<T>(path, {
+        method: "PUT",
+        body,
+        headers: { "Content-Type": body.type || "application/octet-stream" },
+        signal: opts?.signal
+      }),
     patch: <T>(
       path: string,
       data?: unknown,
@@ -456,12 +463,17 @@ export function createHttpClient({
     del: <T>(
       path: string,
       data?: unknown,
-      opts?: { retryOnUnauthorized?: boolean; headers?: HeadersInit }
+      opts?: {
+        retryOnUnauthorized?: boolean;
+        headers?: HeadersInit;
+        signal?: AbortSignal;
+      }
     ) =>
       request<T>(
         path,
         {
           method: "DELETE",
+          ...(opts?.signal ? { signal: opts.signal } : {}),
           ...(opts?.headers ? { headers: opts.headers } : {}),
           // 部分删除接口需要请求体（如注销账号需带 channel + code）。
           ...(data !== undefined ? { body: JSON.stringify(data) } : {})

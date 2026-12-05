@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
-  "_source": "../../../../backend/practice-question-experience/docs/openapi.json",
-  "_source_sha256": "faa169cbce7d5a271004fa84cf5d0828bb646e046343de996bff69c9c2a1eb5a",
+  "_source": "/Users/darwish/.codex/worktrees/azure-word-repeat-spike/tsz-rust/docs/openapi.json",
+  "_source_sha256": "0cf0a0bffacba8a7b8a2f7bb92ee68838b0cddedec080eb86fe0c9ed1600b59f",
   "roots": [
     "LexiconTaxonomy",
     "LexiconTaxonomyKind",
@@ -95,6 +95,10 @@
     "LearningTaskDetail",
     "LearningTaskPage",
     "LearningRun",
+    "FollowAlongAvailability",
+    "FollowAlongRun",
+    "FollowAlongAudio",
+    "FollowAlongAssessment",
     "LearningRunPage",
     "LearningQuestionPage",
     "LearningQuestionAudio",
@@ -1772,6 +1776,7 @@
         "invalid_otp_code",
         "invalid_invitation_code",
         "learning_task_conflict",
+        "follow_along_attempt_in_progress",
         "learning_run_unavailable",
         "learning_settings_required",
         "learning_insufficient_questions",
@@ -1901,6 +1906,111 @@
         }
       },
       "additionalProperties": false
+    },
+    "FollowAlongAssessment": {
+      "type": "object",
+      "required": ["attempt_id", "outcome"],
+      "properties": {
+        "attempt_id": { "type": "string", "format": "uuid" },
+        "outcome": { "$ref": "#/$defs/FollowAlongOutcome" }
+      },
+      "additionalProperties": false
+    },
+    "FollowAlongAudio": {
+      "type": "object",
+      "required": ["url", "expires_at"],
+      "properties": {
+        "expires_at": { "type": "string", "format": "date-time" },
+        "url": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "FollowAlongAvailability": {
+      "type": "object",
+      "required": ["available", "eligible_count"],
+      "properties": {
+        "available": { "type": "boolean" },
+        "eligible_count": { "type": "integer" }
+      },
+      "additionalProperties": false
+    },
+    "FollowAlongLocale": { "type": "string", "enum": ["en-GB", "en-US"] },
+    "FollowAlongMeaning": {
+      "type": "object",
+      "required": ["text", "cefr"],
+      "properties": {
+        "cefr": { "type": ["string", "null"] },
+        "text": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "FollowAlongOutcome": {
+      "type": "string",
+      "enum": ["confirmed", "uncertain", "no_speech"]
+    },
+    "FollowAlongQuestion": {
+      "type": "object",
+      "required": [
+        "id",
+        "position",
+        "word",
+        "part_of_speech",
+        "ipa",
+        "locale",
+        "meanings",
+        "content_available"
+      ],
+      "properties": {
+        "content_available": { "type": "boolean" },
+        "id": { "type": "string", "format": "uuid" },
+        "ipa": { "type": ["string", "null"] },
+        "locale": { "$ref": "#/$defs/FollowAlongLocale" },
+        "meanings": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/FollowAlongMeaning" }
+        },
+        "part_of_speech": { "type": ["string", "null"] },
+        "position": { "type": "integer", "maximum": 10, "minimum": 1 },
+        "word": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "FollowAlongRun": {
+      "type": "object",
+      "required": [
+        "id",
+        "wordlist_id",
+        "state",
+        "total_count",
+        "handled_count",
+        "confirmed_count",
+        "uncertain_count",
+        "skipped_count",
+        "unpracticed_count",
+        "current_question"
+      ],
+      "properties": {
+        "confirmed_count": { "type": "integer" },
+        "current_question": {
+          "oneOf": [
+            { "$ref": "#/$defs/FollowAlongQuestion" },
+            { "type": "null" }
+          ]
+        },
+        "handled_count": { "type": "integer" },
+        "id": { "type": "string", "format": "uuid" },
+        "skipped_count": { "type": "integer" },
+        "state": { "$ref": "#/$defs/FollowAlongRunState" },
+        "total_count": { "type": "integer" },
+        "uncertain_count": { "type": "integer" },
+        "unpracticed_count": { "type": "integer" },
+        "wordlist_id": { "type": "string", "format": "uuid" }
+      },
+      "additionalProperties": false
+    },
+    "FollowAlongRunState": {
+      "type": "string",
+      "enum": ["active", "completed"]
     },
     "FormContentBindingV3": {
       "type": "object",
