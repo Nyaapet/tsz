@@ -5,7 +5,7 @@ import { webWordlistLibrary as webWordlist } from "@/i18n/messages/wordlist/libr
 import { useEffect, useRef, type ReactNode, type RefObject } from "react";
 import { X } from "lucide-react";
 import { Button } from "@tsz/ui/components";
-import { showModal } from "@/lib/show-modal";
+import { modalInDocument, showModal } from "@/lib/show-modal";
 
 export function LibraryDialog({
   title,
@@ -32,11 +32,12 @@ export function LibraryDialog({
       if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
     };
   }, [returnFocusRef]);
-  return (
+  return modalInDocument(
     <dialog
       ref={ref}
       role="dialog"
       aria-modal="true"
+      data-centered-dialog
       aria-label={title}
       onCancel={(event) => {
         event.preventDefault();

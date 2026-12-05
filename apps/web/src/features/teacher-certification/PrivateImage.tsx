@@ -6,7 +6,7 @@ import Image from "next/image";
 import { useEffect, useId, useRef, useState, type PointerEvent } from "react";
 import styles from "./PrivateImage.module.css";
 import { api } from "@/lib/request";
-import { showModal } from "@/lib/show-modal";
+import { modalInDocument, showModal } from "@/lib/show-modal";
 import { useUserStore } from "@/stores/user";
 
 export function PrivateImage({ id, label }: { id: string; label: string }) {
@@ -242,7 +242,7 @@ function ImagePreview({
     });
   }
 
-  return (
+  return modalInDocument(
     <dialog
       ref={dialog}
       role="dialog"

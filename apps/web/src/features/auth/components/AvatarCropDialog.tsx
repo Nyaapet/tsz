@@ -6,7 +6,7 @@ import { webAuthProfile as webAuth } from "@/i18n/messages/auth/profile";
 
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@tsz/ui/components";
-import { showModal } from "@/lib/show-modal";
+import { modalInDocument, showModal } from "@/lib/show-modal";
 import {
   exportAvatarCrop,
   getAvatarCrop,
@@ -113,11 +113,12 @@ export function AvatarCropDialog({
     }
   }
 
-  return (
+  return modalInDocument(
     <dialog
       ref={dialogRef}
       role="dialog"
       aria-modal="true"
+      data-centered-dialog
       aria-labelledby="avatar-crop-title"
       aria-describedby="avatar-crop-description"
       onCancel={(event) => {

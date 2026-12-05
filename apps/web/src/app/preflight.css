@@ -16,6 +16,14 @@ dialog[data-dialog-polyfill]:not([open]) {
   display: none;
 }
 
+dialog[data-dialog-polyfill][data-centered-dialog][open] {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  display: block;
+  transform: translate(-50%, -50%);
+}
+
 /* Preserve the default border color used before Tailwind v4. */
 *,
 ::after,
