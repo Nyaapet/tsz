@@ -100,15 +100,13 @@ async function run(scenario, approved = true) {
     const log = join(root, "calls");
     const phase = join(root, "phase");
     if (scenario.startsWith("api-changed")) {
-      await writeFile(
-        join(root, "deploy/check-api-contract.mjs"),
-        `import { appendFileSync, existsSync } from "node:fs";
-          appendFileSync(${JSON.stringify(log)}, "check API contract\\n");
+      const check = `import { appendFileSync, existsSync } from "node:fs";
+          appendFileSync(${JSON.stringify(log)}, "check API contract " + process.argv.slice(2).join(" ") + "\\n");
           if (!existsSync(${JSON.stringify(phase)})) throw new Error("checked before upload");
           if (${scenario === "api-changed-incompatible"}) throw new Error("incompatible API");
           console.log(${JSON.stringify(updatedApi)});
-        `
-      );
+        `;
+      await writeFile(join(root, "deploy/wait-api-contract.mjs"), check);
     }
     const script = async (name, body) =>
       writeFile(join(bin, name), `#!/bin/bash\nset -euo pipefail\n${body}\n`, {
@@ -121,7 +119,7 @@ async function run(scenario, approved = true) {
       'rev-parse HEAD') echo ${sha} ;;
       'remote get-url origin') echo https://github.com/LonelyFellas/tsz.git ;;
       'ls-remote --exit-code origin refs/heads/main')
-        if [[ ( '${scenario}' = main-* || '${scenario}' = auto-main-* ) && -f '${phase}' ]]; then echo '${"c".repeat(40)} refs/heads/main'; else echo '${sha} refs/heads/main'; fi ;;
+        if [[ ( '${scenario}' = main-* || '${scenario}' = auto-main-* || '${scenario}' = api-changed-main ) && -f '${phase}' ]]; then echo '${"c".repeat(40)} refs/heads/main'; else echo '${sha} refs/heads/main'; fi ;;
       'cat-file -e '*) ;;
       'rev-parse '*'^'{tree}) echo ${identity.tree} ;;
       'merge-base --is-ancestor '*) ;;
@@ -392,7 +390,7 @@ for (const [scenario, phase, status] of [
 test("Web checks the API that became active during upload and publishes those staged bytes", async () => {
   const result = await run("api-changed-compatible");
   assert.equal(result.status, 0, result.stdout + result.stderr);
-  assert.match(result.calls, /rsync .*\ncheck API contract\n/);
+  assert.match(result.calls, /rsync .*\ncheck API contract --after-upload\n/);
   assert.match(
     result.calls,
     new RegExp(`publish-compatible.sh.*${updatedApi}`)
@@ -405,6 +403,15 @@ test("Web leaves the staged package unpublished when the API changes incompatibl
   const result = await run("api-changed-incompatible");
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /incompatible API/);
+  assert.doesNotMatch(result.calls, /publish-compatible.sh|rm -rf/);
+  assert.equal(result.accepted, "");
+});
+
+test("Web still stops after API verification when main advanced during the upload window", async () => {
+  const result = await run("api-changed-main");
+  assert.notEqual(result.status, 0, result.stdout + result.stderr);
+  assert.match(result.calls, /rsync .*\ncheck API contract --after-upload\n/);
+  assert.match(result.stderr, /origin\/main advanced after source gate/);
   assert.doesNotMatch(result.calls, /publish-compatible.sh|rm -rf/);
   assert.equal(result.accepted, "");
 });

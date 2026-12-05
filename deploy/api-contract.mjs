@@ -12,6 +12,9 @@ assertExpectedNodeVersion(process.version);
 
 export const API_REPOSITORY = "Nyaapet/tsz-rust";
 export const MAX_SPEC_BYTES = 30 * 1024 * 1024;
+const API_DEPLOYMENT_BUSY_STATUS = 75;
+
+export class ApiDeploymentBusyError extends Error {}
 
 export function validateApiSha(sha) {
   assert.ok(
@@ -28,7 +31,7 @@ export function deployedApiSha() {
       "-o",
       "BatchMode=yes",
       "tshb-test",
-      "exec 8</opt/tsz-cross-deploy.lock && flock -s -n 8 && test ! -e /opt/tsz-rust/deploy.lock && /usr/bin/node --input-type=module -"
+      `exec 8</opt/tsz-cross-deploy.lock && flock -s -n -E ${API_DEPLOYMENT_BUSY_STATUS} 8 && { test ! -e /opt/tsz-rust/deploy.lock || exit ${API_DEPLOYMENT_BUSY_STATUS}; } && /usr/bin/node --input-type=module -`
     ],
     {
       encoding: "utf8",
@@ -36,11 +39,12 @@ export function deployedApiSha() {
       input: readFileSync(new URL("./active-api.mjs", import.meta.url), "utf8")
     }
   );
-  assert.equal(
-    remote.status,
-    0,
-    "cannot verify the deployed API or API deployment is active"
-  );
+  if (remote.status === API_DEPLOYMENT_BUSY_STATUS) {
+    throw new ApiDeploymentBusyError(
+      "API deployment or shared release lock is busy"
+    );
+  }
+  assert.equal(remote.status, 0, "cannot verify the deployed API");
   const manifest = JSON.parse(remote.stdout);
   assert.equal(manifest.component, "api");
   assert.ok(

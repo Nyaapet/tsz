@@ -102,7 +102,7 @@ export async function contractFixture(t) {
     );
   await command(
     "ssh",
-    `if(process.env.TEST_FORBID_SSH==='1')process.exit(97);if(process.env.TEST_SSH_FAIL==='1')process.exit(17);process.stdout.write(fs.readFileSync(${JSON.stringify(manifestFile)},'utf8'));`
+    `if(process.env.TEST_FORBID_SSH==='1')process.exit(97);if(process.env.TEST_SSH_FAIL==='1')process.exit(17);if(process.env.TEST_SSH_BUSY==='1')process.exit(75);process.stdout.write(fs.readFileSync(${JSON.stringify(manifestFile)},'utf8'));`
   );
   await command(
     "gh",
