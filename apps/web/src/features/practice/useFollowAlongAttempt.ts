@@ -35,7 +35,12 @@ type Assessment =
       phase: "cancelling_assessment" | "cancel_assessment_failed";
       attemptId: string;
     }
-  | { phase: "result"; outcome: FollowAlongOutcome; attemptId: string }
+  | {
+      phase: "result";
+      outcome: FollowAlongOutcome;
+      attemptId: string;
+      wav: Blob;
+    }
   | { phase: "recording_error"; reason: RecordingFailure };
 
 export function useFollowAlongAttempt(
@@ -96,7 +101,8 @@ export function useFollowAlongAttempt(
       setAssessment({
         phase: "result",
         outcome: result.outcome,
-        attemptId: attempt.id
+        attemptId: attempt.id,
+        wav: attempt.wav
       });
     } catch (error) {
       if (controller.signal.aborted) return;

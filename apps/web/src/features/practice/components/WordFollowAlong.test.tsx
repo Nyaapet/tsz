@@ -116,11 +116,40 @@ function open(child = <WordFollowAlong id="run" owned={false} />) {
   );
 }
 
-async function record() {
-  fireEvent.click(await screen.findByRole("button", { name: "开始录音" }));
+async function record(name = "开始录音") {
+  fireEvent.click(await screen.findByRole("button", { name }));
   const stop = await screen.findByRole("button", { name: "停止录音" });
   expect(screen.getByRole("button", { name: "播放英音示范" })).toBeDisabled();
   fireEvent.click(stop);
+}
+
+function stubPlayback() {
+  class Player {
+    pause = vi.fn();
+    play = vi.fn().mockResolvedValue(undefined);
+    ended = false;
+    onended: (() => void) | null = null;
+
+    constructor() {
+      players.push(this);
+    }
+  }
+  const players: Player[] = [];
+  vi.stubGlobal("Audio", Player);
+  vi.stubGlobal(
+    "URL",
+    class extends URL {
+      static createObjectURL = () => "blob:recording";
+      static revokeObjectURL = vi.fn();
+    }
+  );
+  vi.mocked(api.followAlong.assess).mockImplementation(
+    async (_run, _question, attempt_id) => ({
+      attempt_id,
+      outcome: "confirmed"
+    })
+  );
+  return players;
 }
 
 it("resumes an earlier round even after no new words are eligible", async () => {
@@ -169,6 +198,43 @@ it("stops the playing demonstration when recording starts", async () => {
 
   expect(pause).toHaveBeenCalledOnce();
   expect(screen.getByRole("button", { name: "播放英音示范" })).toBeDisabled();
+});
+
+it("stops the other player when switching between the demonstration and recording", async () => {
+  const players = stubPlayback();
+  vi.mocked(api.followAlong.audio).mockResolvedValue({
+    url: "https://audio.local/sample",
+    expires_at: "2100-01-01T00:00:00Z"
+  });
+  open();
+  await record();
+  const playMine = await screen.findByRole("button", { name: "听我的录音" });
+  const playDemo = screen.getByRole("button", { name: "播放英音示范" });
+  fireEvent.click(playDemo);
+  await screen.findByText("正在播放示范");
+
+  fireEvent.click(playMine);
+  expect(players[0]!.pause).toHaveBeenCalledBefore(players[1]!.play);
+
+  fireEvent.click(playDemo);
+  await screen.findByText("正在播放示范");
+  expect(players[1]!.pause).toHaveBeenCalledBefore(players[2]!.play);
+  expect(screen.getByRole("button", { name: "听我的录音" })).toBeEnabled();
+});
+
+it("clears playback when re-recording and ignores callbacks from the old recording", async () => {
+  const players = stubPlayback();
+  open();
+  await record();
+  fireEvent.click(await screen.findByRole("button", { name: "听我的录音" }));
+  const oldEnded = players[0]!.onended;
+
+  await record("重新录音");
+  const replay = await screen.findByRole("button", { name: "听我的录音" });
+  fireEvent.click(replay);
+  act(() => oldEnded?.());
+
+  expect(screen.getByRole("button", { name: "停止回放" })).toBeEnabled();
 });
 
 it("checks the published audio again after the source is withdrawn", async () => {
@@ -423,6 +489,31 @@ it("loads the next saved question after another client advances the round", asyn
   expect(await screen.findByRole("heading", { name: /hour/ })).toHaveFocus();
   expect(api.followAlong.advance).toHaveBeenCalledOnce();
   expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "1");
+});
+
+it("calculates the confirmation rate from assessed questions only", async () => {
+  vi.mocked(api.followAlong.run).mockResolvedValue({
+    ...firstRun,
+    state: "completed",
+    total_count: 10,
+    handled_count: 7,
+    confirmed_count: 2,
+    uncertain_count: 1,
+    skipped_count: 4,
+    unpracticed_count: 3,
+    current_question: null
+  });
+  open();
+  await screen.findByRole("heading", { name: "本轮练习结束" });
+
+  expect(screen.getByRole("img")).toHaveAccessibleName("已确认 2，未确认 1");
+  expect(screen.getByText(/67%$/)).toBeInTheDocument();
+  expect(screen.getByText("已跳过").nextElementSibling).toHaveTextContent(
+    /^4$/
+  );
+  expect(screen.getByText("未练习").nextElementSibling).toHaveTextContent(
+    /^3$/
+  );
 });
 
 it("loads a saved result without attempting to advance a completed run", async () => {

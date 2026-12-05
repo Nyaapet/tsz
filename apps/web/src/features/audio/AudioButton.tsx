@@ -2,16 +2,29 @@
 import { useWebText } from "@/i18n/client";
 import { webAudio } from "@/i18n/messages/audio";
 
-import { useLayoutEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type Ref
+} from "react";
 import { Volume2 } from "lucide-react";
 import { Button } from "@tsz/ui/components";
 import { authRuntime } from "@/lib/auth";
+
+export interface AudioButtonHandle {
+  stop: () => void;
+}
 
 interface AudioButtonProps {
   label: string;
   sign: (signal: AbortSignal) => Promise<{ url: string; expires_at?: string }>;
   resourceKey?: string;
   showPlaybackStatus?: boolean;
+  ref?: Ref<AudioButtonHandle>;
+  onPlayRequest?: () => void;
 }
 
 export function AudioButton(props: AudioButtonProps) {
@@ -22,7 +35,9 @@ function AudioPlayback({
   label,
   sign,
   resourceKey,
-  showPlaybackStatus
+  showPlaybackStatus,
+  ref,
+  onPlayRequest
 }: AudioButtonProps) {
   const uiText = useWebText(webAudio);
   const [busy, setBusy] = useState(false);
@@ -36,21 +51,38 @@ function AudioPlayback({
     url: string;
     expires: number;
   } | null>(null);
+  const stopPlayback = useCallback(() => {
+    request.current?.abort();
+    request.current = null;
+    const element = player.current;
+    player.current = null;
+    if (element) {
+      element.onerror = null;
+      element.onended = null;
+      element.pause();
+    }
+  }, []);
   useLayoutEffect(() => {
     return () => {
-      request.current?.abort();
-      request.current = null;
+      stopPlayback();
       cached.current = null;
-      if (player.current) {
-        player.current.onerror = null;
-        player.current.onended = null;
-        player.current.pause();
-        player.current = null;
-      }
     };
-  }, []);
+  }, [stopPlayback]);
+  useImperativeHandle(
+    ref,
+    () => ({
+      stop() {
+        stopPlayback();
+        setBusy(false);
+        setPlaying(false);
+      }
+    }),
+    [stopPlayback]
+  );
   async function play() {
     if (request.current) return;
+    onPlayRequest?.();
+    stopPlayback();
     const controller = new AbortController();
     const session = authRuntime.tokens.getSessionGeneration();
     request.current = controller;
@@ -58,11 +90,6 @@ function AudioPlayback({
     setError(false);
     setPlaying(false);
     try {
-      if (player.current) {
-        player.current.onerror = null;
-        player.current.onended = null;
-        player.current.pause();
-      }
       const previous = cached.current;
       const signed =
         resourceKey &&

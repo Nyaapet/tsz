@@ -1,10 +1,29 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
-import { ArrowRight, ChevronDown, Mic, Square, Volume2, X } from "lucide-react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type Ref
+} from "react";
+import {
+  ArrowRight,
+  AudioLines,
+  ChevronDown,
+  Mic,
+  Square,
+  Volume2,
+  X
+} from "lucide-react";
 import { Button } from "@tsz/ui/components";
 import type { FollowAlongQuestion as Question } from "@tsz/types";
-import { AudioButton } from "@/features/audio/AudioButton";
+import {
+  AudioButton,
+  type AudioButtonHandle
+} from "@/features/audio/AudioButton";
 import { LearningProgressBar } from "@/features/task/components/LearningProgressBar";
 import { LibraryDialog } from "@/features/wordlist/components/LibraryDialog";
 import { useWebText } from "@/i18n/client";
@@ -13,6 +32,11 @@ import { api } from "@/lib/request";
 import { followAlongNeedsRefresh } from "../follow-along";
 import { maxRecordingSeconds } from "../follow-along-recording";
 import { useFollowAlongAttempt } from "../useFollowAlongAttempt";
+import {
+  PracticeStage,
+  PracticeStageAction,
+  PracticeStagePrompt
+} from "./PracticeStage";
 
 const partsOfSpeech = [
   "noun",
@@ -32,11 +56,15 @@ function Prompt({
   runId,
   question,
   playbackDisabled,
+  demonstrationRef,
+  onDemonstrationRequest,
   onRefresh
 }: {
   runId: string;
   question: Question;
   playbackDisabled: boolean;
+  demonstrationRef: Ref<AudioButtonHandle>;
+  onDemonstrationRequest: () => void;
   onRefresh: (signal: AbortSignal) => Promise<void>;
 }) {
   const uiText = useWebText(webFollowAlong);
@@ -100,6 +128,8 @@ function Prompt({
           </Button>
         ) : (
           <AudioButton
+            ref={demonstrationRef}
+            onPlayRequest={onDemonstrationRequest}
             label={pronunciationLabel}
             key={`${runId}:${question.id}`}
             sign={async (signal) => {
@@ -196,10 +226,60 @@ export function FollowAlongQuestion({
   const recordingLabel = useId();
   const feedbackId = useId();
   const [finishOpen, setFinishOpen] = useState(false);
+  const [playingMine, setPlayingMine] = useState(false);
+  const demonstrationRef = useRef<AudioButtonHandle>(null);
+  const myPlayback = useRef<{ element: HTMLAudioElement; url: string } | null>(
+    null
+  );
   const unavailableHeading = useRef<HTMLHeadingElement>(null);
   useEffect(() => unavailableHeading.current?.focus(), []);
   const recording = phase === "recording";
   const pendingSave = progressState !== "idle";
+  const resultWav =
+    assessment.phase === "result" && assessment.outcome !== "no_speech"
+      ? assessment.wav
+      : null;
+
+  const releaseMyPlayback = useCallback(() => {
+    const playback = myPlayback.current;
+    if (!playback) return;
+    myPlayback.current = null;
+    playback.element.onended = null;
+    playback.element.onerror = null;
+    playback.element.pause();
+    URL.revokeObjectURL(playback.url);
+  }, []);
+  useLayoutEffect(() => releaseMyPlayback, [releaseMyPlayback]);
+
+  function stopMyPlayback() {
+    releaseMyPlayback();
+    setPlayingMine(false);
+  }
+
+  function discard() {
+    stopMyPlayback();
+    capture.discard();
+  }
+
+  function toggleMyRecording() {
+    if (!resultWav) return;
+    if (myPlayback.current) {
+      stopMyPlayback();
+      return;
+    }
+    if (typeof URL.createObjectURL !== "function") return;
+    demonstrationRef.current?.stop();
+    const url = URL.createObjectURL(resultWav);
+    const element = new Audio(url);
+    myPlayback.current = { element, url };
+    const finish = () => {
+      if (myPlayback.current?.element === element) stopMyPlayback();
+    };
+    element.onended = finish;
+    element.onerror = finish;
+    setPlayingMine(true);
+    void element.play().catch(finish);
+  }
   const canAdvance =
     phase === "ready" ||
     phase === "result" ||
@@ -213,7 +293,10 @@ export function FollowAlongQuestion({
 
   let feedback: string;
   let micLabel = uiText("webFollowAlong:record_again");
-  let micAction: () => void = () => void capture.start();
+  let micAction: () => void = () => {
+    stopMyPlayback();
+    void capture.start();
+  };
   let MicIcon = Mic;
   switch (assessment.phase) {
     case "ready":
@@ -273,159 +356,257 @@ export function FollowAlongQuestion({
       break;
   }
 
-  return (
-    <div className="flex min-h-[calc(100dvh-11rem)] flex-col">
-      <header className="grid grid-cols-2 items-center gap-x-3 gap-y-4 sm:grid-cols-[1fr_minmax(8rem,12rem)_1fr]">
-        <h1 className="text-lg font-semibold tracking-tight sm:text-xl">
-          {uiText("webFollowAlong:title")}
-        </h1>
-        <div className="col-span-2 row-start-2 mx-auto flex w-full max-w-48 flex-col gap-2 text-center sm:col-span-1 sm:col-start-2 sm:row-start-1">
-          <span
-            aria-hidden="true"
-            className="text-sm font-semibold tabular-nums text-foreground-muted"
-          >
-            {question.position} / {total}
-          </span>
-          <span className="sr-only">
-            {uiText("webFollowAlong:position", {
-              current: question.position,
-              total
-            })}
-          </span>
-          <LearningProgressBar
-            label={uiText("webFollowAlong:progress")}
-            value={handled}
-            max={total}
-          />
-        </div>
-        <Button
-          type="button"
-          variant="outline"
-          className="justify-self-end"
-          disabled={pendingSave}
-          onClick={() => setFinishOpen(true)}
-        >
-          {uiText("webFollowAlong:end_practice")}
-        </Button>
-      </header>
+  const ringRadius = 40;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const ringOffset =
+    ringCircumference * (1 - Math.min(elapsed / maxRecordingSeconds, 1));
 
-      <div className="flex flex-1 flex-col items-center justify-center gap-9 py-10 sm:gap-12 sm:py-14">
+  return (
+    <div className="flex min-h-[calc(100dvh-11rem)] flex-col justify-center py-2">
+      <PracticeStage
+        header={
+          <header className="grid grid-cols-2 items-center gap-x-3 gap-y-3 px-1 sm:grid-cols-[1fr_minmax(8rem,12rem)_1fr]">
+            <h1 className="text-lg font-semibold tracking-tight sm:text-xl">
+              {uiText("webFollowAlong:title")}
+            </h1>
+            <div className="col-span-2 row-start-2 mx-auto flex w-full max-w-48 flex-col gap-1.5 text-center sm:col-span-1 sm:col-start-2 sm:row-start-1">
+              <span
+                aria-hidden="true"
+                className="text-sm font-semibold tabular-nums text-foreground-muted"
+              >
+                {question.position} / {total}
+              </span>
+              <span className="sr-only">
+                {uiText("webFollowAlong:position", {
+                  current: question.position,
+                  total
+                })}
+              </span>
+              <LearningProgressBar
+                label={uiText("webFollowAlong:progress")}
+                value={handled}
+                max={total}
+              />
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="compact"
+              className="justify-self-end"
+              disabled={pendingSave}
+              onClick={() => setFinishOpen(true)}
+            >
+              {uiText("webFollowAlong:end_practice")}
+            </Button>
+          </header>
+        }
+      >
         {question.content_available ? (
           <>
-            <Prompt
-              runId={runId}
-              question={question}
-              onRefresh={onRefresh}
-              playbackDisabled={
-                pendingSave || recording || phase === "requesting_microphone"
-              }
-            />
-            <div className="flex max-w-md flex-col items-center text-center">
-              <Button
-                type="button"
-                size="icon"
-                className={
-                  recording
-                    ? "size-[4.5rem] bg-danger text-white hover:bg-danger/90"
-                    : "size-[4.5rem]"
+            <PracticeStagePrompt className="flex justify-center">
+              <Prompt
+                runId={runId}
+                question={question}
+                demonstrationRef={demonstrationRef}
+                onDemonstrationRequest={stopMyPlayback}
+                onRefresh={onRefresh}
+                playbackDisabled={
+                  pendingSave || recording || phase === "requesting_microphone"
                 }
-                aria-labelledby={recordingLabel}
-                aria-describedby={feedbackId}
-                disabled={
-                  pendingSave ||
-                  phase === "cancelling_assessment" ||
-                  phase === "refreshing_question"
-                }
-                onClick={micAction}
-              >
-                <MicIcon className="size-7" aria-hidden />
-              </Button>
-              <span id={recordingLabel} className="mt-3 text-sm font-medium">
-                {micLabel}
-              </span>
-              <div className="mt-2 text-sm leading-6 text-foreground-muted">
-                <span
-                  id={feedbackId}
-                  role="status"
-                  className={
-                    assessment.phase === "result" &&
-                    assessment.outcome === "confirmed"
-                      ? "font-medium text-success"
-                      : undefined
-                  }
-                >
-                  {feedback}
+              />
+            </PracticeStagePrompt>
+            <PracticeStageAction className="space-y-5">
+              <div className="flex flex-col items-center text-center">
+                <div className="relative grid size-[5.5rem] place-items-center">
+                  {recording && (
+                    <span
+                      aria-hidden
+                      className="pointer-events-none absolute inset-1 rounded-full bg-danger/15 motion-safe:animate-ping"
+                    />
+                  )}
+                  <svg
+                    aria-hidden
+                    className="pointer-events-none absolute inset-0 -rotate-90"
+                    width="88"
+                    height="88"
+                    viewBox="0 0 88 88"
+                  >
+                    <circle
+                      cx="44"
+                      cy="44"
+                      r={ringRadius}
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="3"
+                      className={
+                        recording ? "text-border/70" : "text-transparent"
+                      }
+                    />
+                    <circle
+                      cx="44"
+                      cy="44"
+                      r={ringRadius}
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="3.5"
+                      strokeLinecap="round"
+                      strokeDasharray={ringCircumference}
+                      strokeDashoffset={
+                        recording ? ringOffset : ringCircumference
+                      }
+                      className={
+                        recording
+                          ? "text-danger transition-[stroke-dashoffset] duration-200"
+                          : "text-transparent"
+                      }
+                    />
+                  </svg>
+                  <Button
+                    type="button"
+                    size="icon"
+                    className={
+                      recording
+                        ? "relative z-10 size-[4.25rem] bg-danger text-white shadow-md hover:bg-danger/90"
+                        : "relative z-10 size-[4.25rem] shadow-md"
+                    }
+                    aria-labelledby={recordingLabel}
+                    aria-describedby={feedbackId}
+                    disabled={
+                      pendingSave ||
+                      phase === "cancelling_assessment" ||
+                      phase === "refreshing_question"
+                    }
+                    onClick={micAction}
+                  >
+                    <MicIcon className="size-7" aria-hidden />
+                  </Button>
+                </div>
+                <span id={recordingLabel} className="mt-3 text-sm font-medium">
+                  {micLabel}
                 </span>
-                {recording && (
-                  <span aria-hidden className="ml-2 tabular-nums">
-                    {uiText("webFollowAlong:recording_time", {
-                      elapsed,
-                      limit: maxRecordingSeconds
-                    })}
+                <div className="mt-1.5 text-sm leading-6 text-foreground-muted">
+                  <span
+                    id={feedbackId}
+                    role="status"
+                    className={
+                      assessment.phase === "result" &&
+                      assessment.outcome === "confirmed"
+                        ? "font-medium text-success"
+                        : undefined
+                    }
+                  >
+                    {feedback}
                   </span>
+                  {recording && (
+                    <span aria-hidden className="ml-2 tabular-nums">
+                      {uiText("webFollowAlong:recording_time", {
+                        elapsed,
+                        limit: maxRecordingSeconds
+                      })}
+                    </span>
+                  )}
+                </div>
+                {resultWav && (
+                  <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="compact"
+                      disabled={pendingSave || recording}
+                      onClick={toggleMyRecording}
+                    >
+                      <AudioLines className="size-4" aria-hidden />
+                      {uiText(
+                        playingMine
+                          ? "webFollowAlong:stop_playback"
+                          : "webFollowAlong:play_my_recording"
+                      )}
+                    </Button>
+                  </div>
+                )}
+                {(phase === "assessment_failed" ||
+                  phase === "assessment_pending") && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="mt-3"
+                    disabled={pendingSave}
+                    onClick={() => void capture.retry()}
+                  >
+                    {uiText("webFollowAlong:retry_assessment")}
+                  </Button>
                 )}
               </div>
-              {(phase === "assessment_failed" ||
-                phase === "assessment_pending") && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="mt-3"
-                  disabled={pendingSave}
-                  onClick={() => void capture.retry()}
-                >
-                  {uiText("webFollowAlong:retry_assessment")}
-                </Button>
-              )}
-            </div>
-          </>
-        ) : (
-          <h2
-            ref={unavailableHeading}
-            tabIndex={-1}
-            className="text-base text-foreground-muted focus:outline-hidden"
-          >
-            {uiText("webFollowAlong:question_unavailable")}
-          </h2>
-        )}
-      </div>
 
-      <footer className="flex flex-col items-end justify-end gap-3 border-t border-border/70 pt-4 sm:flex-row sm:items-center">
-        {progressState === "saving" && (
-          <p role="status" className="text-sm text-foreground-muted">
-            {uiText("webFollowAlong:saving")}
-          </p>
-        )}
-        {progressState === "retry" ? (
-          <>
-            <p role="alert" className="text-sm text-danger">
-              {uiText("webFollowAlong:save_failed")}
-            </p>
-            <Button type="button" onClick={onRetry}>
-              {uiText("webFollowAlong:retry_progress")}
-            </Button>
+              <footer className="flex flex-col items-end justify-end gap-3 border-t border-border/60 pt-4 sm:flex-row sm:items-center">
+                {progressState === "saving" && (
+                  <p role="status" className="text-sm text-foreground-muted">
+                    {uiText("webFollowAlong:saving")}
+                  </p>
+                )}
+                {progressState === "retry" ? (
+                  <>
+                    <p role="alert" className="text-sm text-danger">
+                      {uiText("webFollowAlong:save_failed")}
+                    </p>
+                    <Button type="button" onClick={onRetry}>
+                      {uiText("webFollowAlong:retry_progress")}
+                    </Button>
+                  </>
+                ) : (
+                  <Button
+                    type="button"
+                    variant={
+                      resultId || !question.content_available
+                        ? "default"
+                        : "outline"
+                    }
+                    disabled={pendingSave || !canAdvance}
+                    onClick={() => {
+                      discard();
+                      onAdvance(resultId);
+                    }}
+                  >
+                    {uiText(
+                      resultId || !question.content_available
+                        ? "webFollowAlong:next"
+                        : "webFollowAlong:skip"
+                    )}
+                    <ArrowRight className="size-4" aria-hidden />
+                  </Button>
+                )}
+              </footer>
+            </PracticeStageAction>
           </>
         ) : (
-          <Button
-            type="button"
-            variant={
-              resultId || !question.content_available ? "default" : "outline"
-            }
-            disabled={pendingSave || !canAdvance}
-            onClick={() => {
-              capture.discard();
-              onAdvance(resultId);
-            }}
-          >
-            {uiText(
-              resultId || !question.content_available
-                ? "webFollowAlong:next"
-                : "webFollowAlong:skip"
+          <PracticeStagePrompt className="flex flex-col items-center gap-6 py-12 text-center">
+            <h2
+              ref={unavailableHeading}
+              tabIndex={-1}
+              className="text-base text-foreground-muted focus:outline-hidden"
+            >
+              {uiText("webFollowAlong:question_unavailable")}
+            </h2>
+            {progressState === "retry" ? (
+              <Button type="button" onClick={onRetry}>
+                {uiText("webFollowAlong:retry_progress")}
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                disabled={pendingSave || !canAdvance}
+                onClick={() => {
+                  discard();
+                  onAdvance(null);
+                }}
+              >
+                {uiText("webFollowAlong:next")}
+                <ArrowRight className="size-4" aria-hidden />
+              </Button>
             )}
-            <ArrowRight className="size-4" aria-hidden />
-          </Button>
+          </PracticeStagePrompt>
         )}
-      </footer>
+      </PracticeStage>
 
       {finishOpen && (
         <LibraryDialog
@@ -447,7 +628,7 @@ export function FollowAlongQuestion({
               type="button"
               onClick={() => {
                 setFinishOpen(false);
-                capture.discard();
+                discard();
                 onFinish();
               }}
             >

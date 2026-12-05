@@ -1,0 +1,2004 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>天生会背 · 练题交互与本轮总结原型</title>
+  <style>
+    /* =========================================================
+       语义 Design Tokens — 严格对齐 apps/web/src/app/globals.css
+       ========================================================= */
+    :root {
+      --ch-background: 252 252 252;
+      --ch-surface: 255 255 255;
+      --ch-muted: 246 247 249;
+      --ch-foreground: 17 24 39;
+      --ch-foreground-muted: 104 111 124;
+      --ch-foreground-subtle: 104 111 124;
+      --ch-border: 229 231 235;
+      --ch-primary: 0 113 227;
+      --ch-primary-foreground: 255 255 255;
+      --ch-primary-muted: 239 246 255;
+      --ch-success: 21 128 61;
+      --ch-danger: 220 38 38;
+      --ch-danger-foreground: 255 255 255;
+
+      --tsz-glass-edge: rgb(255 255 255 / 0.72);
+      --tsz-grid-line: rgb(0 0 0 / 0.028);
+      --tsz-shadow-glass: 0 4px 24px -4px rgb(0 0 0 / 0.045), 0 0 2px 0 rgb(0 0 0 / 0.05);
+      --tsz-shadow-float: 0 12px 40px -12px rgb(0 0 0 / 0.09), 0 0 2px 0 rgb(0 0 0 / 0.06);
+
+      --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --font-words: "Andika", "Nunito", ui-sans-serif, system-ui, -apple-system, sans-serif;
+      --font-phonetics: "Andika", "Lucida Sans Unicode", "DejaVu Sans", sans-serif;
+      color-scheme: light;
+    }
+
+    .dark {
+      --ch-background: 12 12 14;
+      --ch-surface: 24 24 27;
+      --ch-muted: 39 39 42;
+      --ch-foreground: 244 244 245;
+      --ch-foreground-muted: 161 161 170;
+      --ch-foreground-subtle: 161 161 170;
+      --ch-border: 46 46 52;
+      --ch-primary: 10 132 255;
+      --ch-primary-foreground: 255 255 255;
+      --ch-primary-muted: 23 37 62;
+      --ch-success: 34 197 94;
+      --ch-danger: 248 113 113;
+      --ch-danger-foreground: 12 12 14;
+
+      --tsz-glass-edge: rgb(255 255 255 / 0.07);
+      --tsz-grid-line: rgb(255 255 255 / 0.022);
+      --tsz-shadow-glass: 0 4px 24px -4px rgb(0 0 0 / 0.45), 0 0 0 1px rgb(255 255 255 / 0.03);
+      --tsz-shadow-float: 0 16px 48px -12px rgb(0 0 0 / 0.65), 0 0 0 1px rgb(255 255 255 / 0.05);
+      color-scheme: dark;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-sans);
+      color: rgb(var(--ch-foreground));
+      background-color: rgb(var(--ch-background));
+      background-image:
+        linear-gradient(var(--tsz-grid-line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--tsz-grid-line) 1px, transparent 1px);
+      background-size: 40px 40px;
+      min-height: 100dvh;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 220ms ease, color 220ms ease;
+    }
+
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .tsz-words { font-family: var(--font-words); }
+    .tsz-phonetics { font-family: var(--font-phonetics); }
+
+    /* =========================================================
+       原型切换控制条（仅用于评审切换，不属产品界面）
+       ========================================================= */
+    .proto-bar {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      background: rgb(var(--ch-surface) / 0.86);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgb(var(--ch-border) / 0.75);
+      padding: 10px 16px;
+    }
+    .proto-bar-inner {
+      max-width: 1040px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .proto-brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: rgb(var(--ch-foreground));
+    }
+    .proto-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgb(var(--ch-primary-muted));
+      color: rgb(var(--ch-primary));
+    }
+    .segmented {
+      display: inline-grid;
+      grid-auto-flow: column;
+      grid-auto-columns: max-content;
+      gap: 3px;
+      padding: 3px;
+      border-radius: 999px;
+      background: rgb(var(--ch-muted));
+      border: 1px solid rgb(var(--ch-border) / 0.7);
+    }
+    .segmented button {
+      border: 0;
+      background: transparent;
+      color: rgb(var(--ch-foreground-muted));
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background-color 180ms ease, color 180ms ease, box-shadow 180ms ease;
+      white-space: nowrap;
+    }
+    .segmented button:hover { color: rgb(var(--ch-foreground)); }
+    .segmented button[aria-pressed="true"] {
+      background: rgb(var(--ch-surface));
+      color: rgb(var(--ch-foreground));
+      box-shadow: 0 2px 8px rgb(0 0 0 / 0.06);
+    }
+    .proto-tools {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* =========================================================
+       视口模拟容器（桌面 / 手机切换）
+       ========================================================= */
+    .viewport-host {
+      padding: 20px 16px 40px;
+      display: flex;
+      justify-content: center;
+    }
+    .viewport-frame {
+      width: 100%;
+      max-width: 960px;
+      transition: max-width 280ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .viewport-frame.is-mobile {
+      max-width: 396px;
+      border-radius: 36px;
+      border: 6px solid rgb(var(--ch-foreground) / 0.12);
+      background: rgb(var(--ch-background));
+      background-image:
+        linear-gradient(var(--tsz-grid-line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--tsz-grid-line) 1px, transparent 1px);
+      background-size: 40px 40px;
+      box-shadow: var(--tsz-shadow-float);
+      overflow: hidden;
+      min-height: 760px;
+      display: flex;
+      flex-direction: column;
+    }
+    .viewport-frame.is-mobile .stage-wrap {
+      padding: 12px 14px 16px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+    .viewport-frame.is-mobile .stage-card {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+    .viewport-frame.is-mobile .stage-l2 {
+      padding: 18px 18px 16px;
+      min-height: 124px;
+      flex: 0 0 auto;
+    }
+    .viewport-frame.is-mobile .stage-l3 {
+      padding: 16px 16px 18px;
+      flex: 1;
+    }
+    .viewport-frame.is-mobile .choice-grid {
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+    .viewport-frame.is-mobile .word-hero { font-size: 36px; }
+    .viewport-frame.is-mobile .def-hero { font-size: 22px; }
+    .viewport-frame.is-mobile .kbd-hints { display: none; }
+    .viewport-frame.is-mobile .summary-wrap {
+      padding: 12px 14px 24px;
+      gap: 14px;
+    }
+    .viewport-frame.is-mobile .summary-header-row {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 12px;
+    }
+    .viewport-frame.is-mobile .summary-title { font-size: 24px; }
+    .viewport-frame.is-mobile .summary-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .viewport-frame.is-mobile .summary-actions .btn {
+      width: 100%;
+      padding: 0 12px;
+      font-size: 13.5px;
+    }
+    .viewport-frame.is-mobile .glass-panel {
+      padding: 16px;
+      border-radius: 20px;
+    }
+    .viewport-frame.is-mobile .glass-panel .segmented {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      width: 100%;
+    }
+    .viewport-frame.is-mobile .glass-panel .segmented button {
+      padding: 7px 6px;
+      font-size: 12px;
+    }
+    .viewport-frame.is-mobile .summary-list-card { border-radius: 20px; }
+    .viewport-frame.is-mobile .summary-table-head { display: none; }
+    .viewport-frame.is-mobile .summary-row {
+      grid-template-columns: 1fr;
+      gap: 10px;
+      padding: 14px 16px;
+    }
+    .viewport-frame.is-mobile .summary-row-right {
+      justify-content: space-between;
+      border-top: 1px solid rgb(var(--ch-border) / 0.45);
+      padding-top: 10px;
+    }
+    .viewport-frame.is-mobile .summary-audio-btn {
+      width: auto;
+      height: 34px;
+      padding: 0 12px;
+      font-size: 12.5px;
+      gap: 5px;
+    }
+    .viewport-frame.is-mobile .summary-audio-text { display: inline; }
+    .viewport-frame.is-mobile .score-badge {
+      width: 36px;
+      height: 36px;
+      font-size: 14px;
+    }
+    .viewport-frame.is-mobile .summary-mobile-label { display: inline; }
+
+    /* =========================================================
+       通用按钮与标签（对齐 style.md）
+       ========================================================= */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 40px;
+      padding: 0 18px;
+      border-radius: 999px;
+      font: inherit;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, opacity 160ms ease;
+      white-space: nowrap;
+    }
+    .btn:focus-visible {
+      outline: 2px solid rgb(var(--ch-primary));
+      outline-offset: 2px;
+    }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .btn-primary {
+      background: rgb(var(--ch-primary));
+      color: rgb(var(--ch-primary-foreground));
+      min-height: 44px;
+      padding: 0 22px;
+      box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+    }
+    .btn-primary:hover:not(:disabled) { background: rgb(var(--ch-primary) / 0.9); }
+    .btn-outline {
+      background: rgb(var(--ch-surface));
+      border-color: rgb(var(--ch-border));
+      color: rgb(var(--ch-foreground));
+    }
+    .btn-outline:hover:not(:disabled) { background: rgb(var(--ch-muted)); }
+    .btn-ghost {
+      background: transparent;
+      color: rgb(var(--ch-foreground-muted));
+      padding: 0 12px;
+    }
+    .btn-ghost:hover:not(:disabled) {
+      background: rgb(var(--ch-muted));
+      color: rgb(var(--ch-foreground));
+    }
+    .btn-icon {
+      width: 40px;
+      height: 40px;
+      padding: 0;
+      border-radius: 999px;
+    }
+    .btn-audio {
+      background: rgb(var(--ch-primary-muted));
+      color: rgb(var(--ch-primary));
+      border: 1px solid rgb(var(--ch-primary) / 0.16);
+    }
+    .btn-audio:hover:not(:disabled) { background: rgb(var(--ch-primary) / 0.16); }
+    .btn-audio.is-playing {
+      background: rgb(var(--ch-primary));
+      color: rgb(var(--ch-primary-foreground));
+    }
+    .btn-rec-play {
+      background: rgb(var(--ch-surface));
+      color: rgb(var(--ch-foreground));
+      border: 1px solid rgb(var(--ch-border));
+    }
+    .btn-rec-play:hover:not(:disabled) { border-color: rgb(var(--ch-primary) / 0.5); color: rgb(var(--ch-primary)); }
+    .btn-rec-play.is-playing {
+      background: rgb(var(--ch-primary-muted));
+      border-color: rgb(var(--ch-primary));
+      color: rgb(var(--ch-primary));
+    }
+
+    /* 词典语义标签 */
+    .tag-pos {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: rgb(var(--ch-muted));
+      color: rgb(var(--ch-foreground-muted));
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .tag-subpos {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: rgb(var(--ch-surface));
+      border: 1px solid rgb(var(--ch-border));
+      color: rgb(var(--ch-foreground-muted));
+      font-size: 11.5px;
+      font-weight: 500;
+    }
+    .tag-cefr {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgb(var(--ch-primary-muted));
+      color: rgb(var(--ch-primary));
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    /* =========================================================
+       练习专注舞台（L0 - L4 五层纵深）
+       ========================================================= */
+    .stage-wrap {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 12px 0 24px;
+    }
+    .stage-topbar {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .stage-progress-block {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      min-width: 150px;
+    }
+    .stage-counter {
+      font-size: 13px;
+      font-weight: 600;
+      color: rgb(var(--ch-foreground-muted));
+    }
+    .stage-counter strong { color: rgb(var(--ch-foreground)); }
+    .progress-track {
+      width: 100%;
+      max-width: 220px;
+      height: 6px;
+      border-radius: 999px;
+      background: rgb(var(--ch-muted));
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: rgb(var(--ch-primary));
+      transition: width 360ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .accent-pill {
+      justify-self: end;
+      font-size: 12px;
+      font-weight: 500;
+      color: rgb(var(--ch-foreground-muted));
+      background: rgb(var(--ch-surface) / 0.8);
+      border: 1px solid rgb(var(--ch-border) / 0.8);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    /* L1 毛玻璃舞台外框 */
+    .stage-card {
+      background: rgb(var(--ch-surface) / 0.85);
+      border: 1px solid var(--tsz-glass-edge);
+      box-shadow: var(--tsz-shadow-glass);
+      backdrop-filter: blur(16px);
+      border-radius: 26px;
+      padding: 8px;
+    }
+    .stage-inner {
+      border-radius: 20px;
+      overflow: hidden;
+      border: 1px solid rgb(var(--ch-border) / 0.55);
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+
+    /* L2 题面内舱 */
+    .stage-l2 {
+      background: rgb(var(--ch-surface) / 0.92);
+      padding: 32px 36px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-height: 200px;
+      justify-content: center;
+    }
+    .prompt-eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: rgb(var(--ch-foreground-muted));
+    }
+    .prompt-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+    .word-hero {
+      font-size: 48px;
+      font-weight: 700;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+      color: rgb(var(--ch-foreground));
+    }
+    .word-hero.is-primary { color: rgb(var(--ch-primary)); }
+    .def-hero {
+      font-size: 28px;
+      font-weight: 700;
+      line-height: 1.35;
+      letter-spacing: -0.015em;
+      color: rgb(var(--ch-foreground));
+    }
+    .ipa-line {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      font-size: 15px;
+      color: rgb(var(--ch-foreground-muted));
+    }
+    .meaning-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 4px;
+      font-size: 15px;
+      line-height: 1.5;
+    }
+    .meaning-list li {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    /* 语法结构与连读弧线渲染（对齐 @tsz/voice-editor/reader） */
+    .grammar-rich {
+      font-family: var(--font-words);
+      font-size: 26px;
+      line-height: 1.5;
+      font-weight: 600;
+      color: rgb(var(--ch-foreground));
+    }
+    .grammar-rich .core { color: rgb(var(--ch-primary)); font-weight: 700; }
+    .grammar-rich .muted { color: rgb(var(--ch-foreground-muted)); font-weight: 500; }
+    .liaison {
+      position: relative;
+      display: inline-block;
+      padding: 0 2px;
+    }
+    .liaison::before {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: -2px;
+      width: 12px;
+      height: 5px;
+      transform: translateX(-50%);
+      border-top: 1.6px solid rgb(var(--ch-foreground-muted) / 0.7);
+      border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+    }
+
+    /* L3 作答交互舱 */
+    .stage-l3 {
+      background: rgb(var(--ch-muted) / 0.55);
+      border-top: 1px solid rgb(var(--ch-border) / 0.65);
+      padding: 24px 36px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* 选择题选项卡片 */
+    .choice-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .choice-opt {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      min-height: 62px;
+      padding: 14px 16px;
+      border-radius: 16px;
+      border: 1.5px solid rgb(var(--ch-border));
+      background: rgb(var(--ch-surface));
+      text-align: left;
+      cursor: pointer;
+      font: inherit;
+      color: rgb(var(--ch-foreground));
+      transition: border-color 150ms ease, background-color 150ms ease, transform 120ms ease;
+    }
+    .choice-opt:hover:not(:disabled) {
+      border-color: rgb(var(--ch-primary) / 0.55);
+      background: rgb(var(--ch-primary-muted) / 0.45);
+    }
+    .choice-opt:active:not(:disabled) { transform: scale(0.99); }
+    .choice-opt .num {
+      width: 26px;
+      height: 26px;
+      border-radius: 999px;
+      background: rgb(var(--ch-muted));
+      color: rgb(var(--ch-foreground-muted));
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+      font-weight: 600;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+    .choice-opt .txt {
+      font-size: 15px;
+      line-height: 1.5;
+      flex: 1;
+    }
+    .choice-opt.is-correct {
+      border-color: rgb(var(--ch-success));
+      background: rgb(var(--ch-success) / 0.08);
+    }
+    .choice-opt.is-correct .num {
+      background: rgb(var(--ch-success));
+      color: #fff;
+    }
+    .choice-opt.is-wrong {
+      border-color: rgb(var(--ch-danger));
+      background: rgb(var(--ch-danger) / 0.08);
+    }
+    .choice-opt.is-wrong .num {
+      background: rgb(var(--ch-danger));
+      color: #fff;
+    }
+    .choice-opt.is-dim { opacity: 0.48; }
+
+    /* 拼写题输入与白板 */
+    .spelling-input-box {
+      width: 100%;
+      min-height: 64px;
+      border-radius: 16px;
+      border: 1.5px solid rgb(var(--ch-border));
+      background: rgb(var(--ch-surface));
+      padding: 12px 18px;
+      font-family: var(--font-words);
+      font-size: 26px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      color: rgb(var(--ch-foreground));
+      outline: none;
+      transition: border-color 160ms ease, box-shadow 160ms ease;
+    }
+    .spelling-input-box:focus {
+      border-color: rgb(var(--ch-primary));
+      box-shadow: 0 0 0 4px rgb(var(--ch-primary) / 0.14);
+    }
+    .spelling-input-box::placeholder {
+      font-family: var(--font-sans);
+      font-size: 15px;
+      font-weight: 400;
+      letter-spacing: 0;
+      color: rgb(var(--ch-foreground-subtle));
+    }
+    .board-wrap {
+      position: relative;
+      border-radius: 16px;
+      border: 1.5px solid rgb(var(--ch-border));
+      background: rgb(var(--ch-surface));
+      overflow: hidden;
+      touch-action: none;
+      user-select: none;
+    }
+    .board-baseline {
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      top: 74%;
+      border-top: 1px dashed rgb(var(--ch-border));
+      pointer-events: none;
+    }
+    .board-placeholder {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 0 20px;
+      text-align: center;
+      font-size: 14px;
+      color: rgb(var(--ch-foreground-subtle));
+      pointer-events: none;
+    }
+    .board-tools {
+      display: flex;
+      justify-content: flex-end;
+      gap: 4px;
+      padding: 8px 8px 0;
+    }
+    .board-canvas { position: relative; }
+    .board-tool-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 999px;
+      border: 1px solid rgb(var(--ch-border) / 0.8);
+      background: rgb(var(--ch-surface) / 0.9);
+      color: rgb(var(--ch-foreground-muted));
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: background-color 150ms ease, color 150ms ease, opacity 150ms ease;
+    }
+    .board-tool-btn:hover:not(:disabled) {
+      background: rgb(var(--ch-muted));
+      color: rgb(var(--ch-foreground));
+    }
+    .board-tool-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+    canvas#inkCanvas {
+      display: block;
+      width: 100%;
+      height: 196px;
+      cursor: crosshair;
+      position: relative;
+    }
+    .diff-box {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: rgb(var(--ch-surface));
+      border: 1px solid rgb(var(--ch-border));
+      font-size: 14px;
+    }
+    .diff-word { font-family: var(--font-words); font-size: 22px; font-weight: 700; letter-spacing: 0.04em; }
+    .diff-bad { color: rgb(var(--ch-danger)); text-decoration: line-through; background: rgb(var(--ch-danger) / 0.12); border-radius: 4px; padding: 0 2px; }
+    .diff-good { color: rgb(var(--ch-primary)); }
+
+    /* 跟读题声学录音台 */
+    .mic-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      padding: 6px 0;
+    }
+    .mic-ring-wrap {
+      position: relative;
+      width: 88px;
+      height: 88px;
+      display: grid;
+      place-items: center;
+    }
+    .mic-pulse {
+      position: absolute;
+      inset: 4px;
+      border-radius: 999px;
+      background: rgb(var(--ch-danger) / 0.16);
+      opacity: 0;
+      transform: scale(0.95);
+      pointer-events: none;
+    }
+    .mic-ring-wrap.is-recording .mic-pulse {
+      animation: micPulse 1.3s ease-out infinite;
+    }
+    @keyframes micPulse {
+      0% { opacity: 0.7; transform: scale(0.92); }
+      100% { opacity: 0; transform: scale(1.36); }
+    }
+    .mic-svg {
+      position: absolute;
+      inset: 0;
+      transform: rotate(-90deg);
+      pointer-events: none;
+    }
+    .mic-btn {
+      width: 68px;
+      height: 68px;
+      border-radius: 999px;
+      border: 0;
+      background: rgb(var(--ch-primary));
+      color: rgb(var(--ch-primary-foreground));
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      box-shadow: 0 6px 20px -4px rgb(var(--ch-primary) / 0.45);
+      transition: transform 150ms ease, background-color 180ms ease;
+      position: relative;
+      z-index: 2;
+    }
+    .mic-btn:hover { transform: scale(1.03); }
+    .mic-btn:active { transform: scale(0.97); }
+    .mic-btn.is-recording {
+      background: rgb(var(--ch-danger));
+      box-shadow: 0 6px 20px -4px rgb(var(--ch-danger) / 0.45);
+    }
+    .mic-status-title { font-size: 14px; font-weight: 600; color: rgb(var(--ch-foreground)); }
+    .mic-status-sub { font-size: 13px; color: rgb(var(--ch-foreground-muted)); }
+
+    .compare-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 12px 16px;
+      border-radius: 16px;
+      background: rgb(var(--ch-surface));
+      border: 1px solid rgb(var(--ch-border));
+      width: 100%;
+    }
+    .score-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .score-pill.pass {
+      background: rgb(var(--ch-primary-muted));
+      color: rgb(var(--ch-primary));
+    }
+    .score-pill.fail {
+      background: rgb(var(--ch-danger) / 0.1);
+      color: rgb(var(--ch-danger));
+    }
+
+    /* L4 反馈与动作槽 */
+    .reveal-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      border-radius: 14px;
+      font-size: 13.5px;
+      line-height: 1.5;
+    }
+    .reveal-banner.pass {
+      background: rgb(var(--ch-success) / 0.1);
+      color: rgb(var(--ch-success));
+      border: 1px solid rgb(var(--ch-success) / 0.22);
+    }
+    .reveal-banner.fail {
+      background: rgb(var(--ch-danger) / 0.08);
+      color: rgb(var(--ch-danger));
+      border: 1px solid rgb(var(--ch-danger) / 0.2);
+    }
+    .stage-l4 {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-top: 6px;
+    }
+    .kbd-hints {
+      margin-top: 12px;
+      text-align: center;
+      font-size: 12px;
+      color: rgb(var(--ch-foreground-muted));
+    }
+    kbd {
+      display: inline-block;
+      padding: 1px 6px;
+      margin: 0 2px;
+      border-radius: 5px;
+      border: 1px solid rgb(var(--ch-border));
+      background: rgb(var(--ch-surface));
+      font-family: inherit;
+      font-size: 11px;
+      color: rgb(var(--ch-foreground));
+    }
+
+    /* =========================================================
+       本轮总结页（消化产品原型图）
+       ========================================================= */
+    .summary-wrap {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 8px 0 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .summary-header-row {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .summary-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+    .summary-eyebrow {
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.16em;
+      color: rgb(var(--ch-foreground-muted));
+      margin-bottom: 6px;
+    }
+    .summary-title {
+      font-size: 30px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .glass-panel {
+      background: rgb(var(--ch-surface) / 0.85);
+      border: 1px solid var(--tsz-glass-edge);
+      box-shadow: var(--tsz-shadow-glass);
+      backdrop-filter: blur(16px);
+      border-radius: 24px;
+      padding: 22px 24px;
+    }
+    .ratio-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .ratio-legend {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      font-size: 14px;
+      font-weight: 500;
+    }
+    .dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      margin-right: 6px;
+    }
+    .dot-pass { background: rgb(var(--ch-primary)); }
+    .dot-fail { background: rgb(var(--ch-danger) / 0.78); }
+    .ratio-bar {
+      display: flex;
+      gap: 4px;
+      height: 12px;
+      width: 100%;
+      margin-bottom: 18px;
+    }
+    .ratio-seg-pass {
+      background: rgb(var(--ch-primary));
+      border-radius: 999px;
+      transition: width 400ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .ratio-seg-fail {
+      background: rgb(var(--ch-danger) / 0.78);
+      border-radius: 999px;
+      transition: width 400ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .summary-list-card {
+      background: rgb(var(--ch-surface) / 0.88);
+      border: 1px solid var(--tsz-glass-edge);
+      box-shadow: var(--tsz-shadow-glass);
+      backdrop-filter: blur(16px);
+      border-radius: 24px;
+      overflow: hidden;
+    }
+    .summary-table-head {
+      display: grid;
+      grid-template-columns: 1fr 188px;
+      align-items: center;
+      padding: 14px 24px;
+      border-bottom: 1px solid rgb(var(--ch-border) / 0.65);
+      font-size: 12px;
+      font-weight: 600;
+      color: rgb(var(--ch-foreground-muted));
+    }
+    .summary-head-cols {
+      display: grid;
+      grid-template-columns: 56px 56px 56px;
+      text-align: center;
+      gap: 10px;
+    }
+    .summary-row {
+      display: grid;
+      grid-template-columns: 1fr 188px;
+      align-items: center;
+      gap: 16px;
+      padding: 18px 24px;
+      border-bottom: 1px solid rgb(var(--ch-border) / 0.55);
+      position: relative;
+    }
+    .summary-row:last-child { border-bottom: 0; }
+    .summary-row.is-fail::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 14px;
+      bottom: 14px;
+      width: 3px;
+      border-radius: 0 3px 3px 0;
+      background: rgb(var(--ch-danger) / 0.75);
+    }
+    .summary-content {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+    .summary-line {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 8px;
+      font-size: 15px;
+      line-height: 1.5;
+    }
+    .summary-word {
+      font-family: var(--font-words);
+      font-size: 21px;
+      font-weight: 700;
+      color: rgb(var(--ch-primary));
+    }
+    .summary-row-right {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+    .score-badge {
+      width: 44px;
+      height: 44px;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .score-badge.pass {
+      background: rgb(var(--ch-primary-muted));
+      color: rgb(var(--ch-primary));
+      border: 1px solid rgb(var(--ch-primary) / 0.2);
+    }
+    .score-badge.fail {
+      background: rgb(var(--ch-danger) / 0.1);
+      color: rgb(var(--ch-danger));
+      border: 1px solid rgb(var(--ch-danger) / 0.25);
+    }
+    .summary-audio-text { display: none; }
+    .summary-mobile-label { display: none; font-size: 12px; margin-left: 6px; }
+
+    @media (max-width: 639px) {
+      .stage-l2 { padding: 20px 18px 18px; }
+      .stage-l3 { padding: 16px 16px 18px; }
+      .choice-grid { grid-template-columns: 1fr; }
+      .word-hero { font-size: 36px; }
+      .def-hero { font-size: 22px; }
+      .kbd-hints { display: none; }
+      .summary-wrap { padding: 12px 14px 24px; gap: 14px; }
+      .summary-header-row { flex-direction: column; align-items: stretch; gap: 12px; }
+      .summary-title { font-size: 24px; }
+      .summary-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+      .summary-actions .btn { width: 100%; padding: 0 12px; font-size: 13.5px; }
+      .glass-panel { padding: 16px; border-radius: 20px; }
+      .glass-panel .segmented { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; }
+      .summary-list-card { border-radius: 20px; }
+      .summary-table-head { display: none; }
+      .summary-row { grid-template-columns: 1fr; gap: 10px; padding: 14px 16px; }
+      .summary-row-right { justify-content: space-between; border-top: 1px solid rgb(var(--ch-border) / 0.45); padding-top: 10px; }
+      .summary-audio-btn { width: auto; height: 34px; padding: 0 12px; font-size: 12.5px; gap: 5px; }
+      .summary-audio-text { display: inline; }
+      .score-badge { width: 36px; height: 36px; font-size: 14px; }
+      .summary-mobile-label { display: inline; }
+    }
+  </style>
+</head>
+<body>
+  <!-- 原型评审控制栏 -->
+  <div class="proto-bar">
+    <div class="proto-bar-inner">
+      <div class="proto-brand">
+        <span>天生会背 · 练题交互原型</span>
+        <span class="proto-badge">可点击体验</span>
+      </div>
+      <div class="segmented" role="group" aria-label="切换场景">
+        <button data-view="choice" aria-pressed="true">1. 选择题</button>
+        <button data-view="spelling" aria-pressed="false">2. 拼写题</button>
+        <button data-view="follow" aria-pressed="false">3. 跟读题</button>
+        <button data-view="summary" aria-pressed="false">4. 本轮总结</button>
+      </div>
+      <div class="proto-tools">
+        <div class="segmented" role="group" aria-label="切换设备">
+          <button data-device="desktop" aria-pressed="true">桌面</button>
+          <button data-device="mobile" aria-pressed="false">手机</button>
+        </div>
+        <button id="themeBtn" class="btn btn-outline" style="min-height:34px;padding:0 12px;font-size:12.5px;">深色模式</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 视口容器 -->
+  <main class="viewport-host">
+    <div id="viewport" class="viewport-frame">
+      <div id="app"></div>
+    </div>
+  </main>
+
+  <script>
+    // =========================================================
+    // 内联 SVG 图标（零外网依赖）
+    // =========================================================
+    const ICONS = {
+      x: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>`,
+      volume: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>`,
+      mic: `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="19" x2="12" y2="22"/></svg>`,
+      stop: `<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="3"/></svg>`,
+      wave: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg>`,
+      arrowRight: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>`,
+      arrowLeft: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>`,
+      check: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>`,
+      undo: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>`,
+      trash: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>`
+    };
+
+    // Web Audio 轻音效模拟示范音 / 录音回放（无外网音频文件也能听出反馈）
+    let audioCtx = null;
+    let playingKey = null;
+    let playTimer = null;
+    function simulateAudio(key, freq = 440) {
+      if (playTimer) clearTimeout(playTimer);
+      if (playingKey === key) {
+        playingKey = null;
+        render();
+        return;
+      }
+      playingKey = key;
+      render();
+      try {
+        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.18, audioCtx.currentTime + 0.14);
+        gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.35);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.36);
+      } catch {}
+      playTimer = setTimeout(() => {
+        if (playingKey === key) {
+          playingKey = null;
+          render();
+        }
+      }, 900);
+    }
+
+    // =========================================================
+    // 原型演示数据
+    // =========================================================
+    const CHOICE_QUESTIONS = [
+      {
+        mode: "en_to_zh",
+        eyebrow: "英选中文",
+        word: "centre",
+        ipa: "/ˈsentə/",
+        options: [
+          { id: "a", text: "位于中央；将其置于中央", correct: true },
+          { id: "b", text: "边缘；外围区域", correct: false },
+          { id: "c", text: "集中注意力于某事", correct: false },
+          { id: "d", text: "围绕着某个方向旋转", correct: false }
+        ],
+        explain: "动词 centre 意为「位于中央；将其置于中央」，美式拼写为 center。"
+      },
+      {
+        mode: "zh_to_en",
+        eyebrow: "中选英文 · 错题重练",
+        pos: "动词",
+        definition: "发芽；萌发；开始形成",
+        options: [
+          { id: "a", text: "terminate", correct: false },
+          { id: "b", text: "germinate", correct: true },
+          { id: "c", text: "generate", correct: false },
+          { id: "d", text: "nominate", correct: false }
+        ],
+        explain: "germinate /ˈdʒɜːmɪneɪt/ 意为（种子）发芽，也可比喻想法萌生。"
+      }
+    ];
+
+    const SPELLING_QUESTIONS = [
+      {
+        pos: "动词",
+        definition: "位于中央；将其置于中央（英式拼写）",
+        answer: "centre",
+        ipa: "/ˈsentə/"
+      },
+      {
+        pos: "名词",
+        definition: "种子；籽",
+        answer: "seed",
+        ipa: "/siːd/"
+      }
+    ];
+
+    const FOLLOW_QUESTIONS = [
+      {
+        kind: "base",
+        eyebrow: "跟读 · 原形词形",
+        pos: "动词",
+        word: "centre",
+        ipa: "/ˈsentə/",
+        meanings: [
+          { cefr: "A1", text: "位于中央；将其置于中央" },
+          { cefr: "A1", text: "中心；中央位置" }
+        ],
+        demoScore: 96
+      },
+      {
+        kind: "inflection",
+        eyebrow: "跟读 · 屈折词形",
+        pos: "动词",
+        baseWord: "centre",
+        formLabel: "现在分词",
+        word: "centring",
+        ipa: "/ˈsentərɪŋ/",
+        demoScore: 57
+      },
+      {
+        kind: "grammar",
+        eyebrow: "跟读 · 词义语法结构",
+        cefr: "A1",
+        definition: "位于中央；将其置于中央。",
+        subPos: "V-VAR 可变动词",
+        richHtml: `<span>something</span><span class="liaison"> </span><span class="core">center</span><span>s;</span> <span class="muted">to</span> <span class="core">center</span><span class="liaison"> </span><span>something</span>`,
+        demoScore: 87
+      }
+    ];
+
+    const SUMMARY_ITEMS = [
+      {
+        id: "s1",
+        kind: "base",
+        pos: "动词",
+        word: "centre",
+        ipa: "/ˈsentə/",
+        score: 96,
+        pass: true
+      },
+      {
+        id: "s2",
+        kind: "inflection",
+        pos: "动词",
+        baseWord: "centre",
+        formLabel: "现在分词",
+        word: "centring",
+        ipa: "/ˈsentərɪŋ/",
+        score: 57,
+        pass: false
+      },
+      {
+        id: "s3",
+        kind: "grammar",
+        cefr: "A1",
+        definition: "位于中央；将其置于中央。",
+        subPos: "V-VAR 可变动词",
+        richHtml: `<span>something</span><span class="liaison"> </span><span class="core">center</span><span>s;</span> <span class="muted">to</span> <span class="core">center</span><span class="liaison"> </span><span>something</span>`,
+        score: 87,
+        pass: true
+      },
+      {
+        id: "s4",
+        kind: "grammar",
+        cefr: "A1",
+        definition: "中心。",
+        subPos: "N-COUNT 可数名词",
+        richHtml: `<span class="muted">the</span> <span class="core">center</span>`,
+        score: 92,
+        pass: true
+      },
+      {
+        id: "s5",
+        kind: "base",
+        pos: "动词",
+        word: "germinate",
+        ipa: "/ˈdʒɜːmɪneɪt/",
+        score: 62,
+        pass: false
+      }
+    ];
+
+    // =========================================================
+    // 状态管理
+    // =========================================================
+    const state = {
+      view: "choice", // choice | spelling | follow | summary
+      device: "desktop",
+      dark: false,
+
+      // 选择题状态
+      choiceIdx: 0,
+      choicePicked: null, // option id | "unsure" | null
+      choiceTimer: null,
+
+      // 拼写题状态
+      spellIdx: 0,
+      spellMode: "keyboard", // keyboard | handwriting
+      spellValue: "",
+      spellSubmitted: false,
+      spellRecognizing: false,
+      inkStrokes: [],
+
+      // 跟读题状态
+      followIdx: 0,
+      followPhase: "ready", // ready | recording | assessing | result
+      followElapsed: 0,
+      followInterval: null,
+      followScore: null,
+
+      // 本轮总结筛选
+      summaryFilter: "all" // all | fail | pass
+    };
+
+    // =========================================================
+    // 渲染主入口
+    // =========================================================
+    function render() {
+      const app = document.getElementById("app");
+      if (state.view === "choice") app.innerHTML = renderChoice();
+      else if (state.view === "spelling") app.innerHTML = renderSpelling();
+      else if (state.view === "follow") app.innerHTML = renderFollow();
+      else app.innerHTML = renderSummary();
+
+      bindEvents();
+    }
+
+    // ---------------------------------------------------------
+    // 1. 选择题视图
+    // ---------------------------------------------------------
+    function renderChoice() {
+      const q = CHOICE_QUESTIONS[state.choiceIdx];
+      const revealed = state.choicePicked !== null;
+      const pickedOpt = q.options.find(o => o.id === state.choicePicked);
+      const isCorrect = !!pickedOpt?.correct;
+      const pct = Math.round(((state.choiceIdx + (revealed ? 1 : 0)) / CHOICE_QUESTIONS.length) * 100);
+
+      return `
+        <div class="stage-wrap">
+          <div class="stage-topbar">
+            <button class="btn btn-ghost" style="justify-self:start" data-goto="summary">${ICONS.x} 退出</button>
+            <div class="stage-progress-block">
+              <div class="stage-counter tabular-nums"><strong>${state.choiceIdx + 1}</strong> / ${CHOICE_QUESTIONS.length}</div>
+              <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+            </div>
+            <span class="accent-pill">英式</span>
+          </div>
+
+          <section class="stage-card">
+            <div class="stage-inner">
+              <div class="stage-l2">
+                <div class="prompt-eyebrow">
+                  <span>${q.eyebrow}</span>
+                  ${q.pos ? `<span class="tag-pos">${q.pos}</span>` : ""}
+                </div>
+                ${q.mode === "en_to_zh" ? `
+                  <div class="prompt-row">
+                    <h1 class="word-hero tsz-words">${q.word}</h1>
+                    <button class="btn btn-icon btn-audio ${playingKey === 'choice-audio' ? 'is-playing' : ''}" data-play="choice-audio" aria-label="播放发音">${ICONS.volume}</button>
+                  </div>
+                  <div class="ipa-line"><span class="tsz-phonetics">${q.ipa}</span><span>英音</span></div>
+                ` : `
+                  <h1 class="def-hero">${q.definition}</h1>
+                `}
+              </div>
+
+              <div class="stage-l3">
+                <div class="choice-grid">
+                  ${q.options.map((opt, i) => {
+                    let cls = "choice-opt";
+                    if (revealed) {
+                      if (opt.correct) cls += " is-correct";
+                      else if (opt.id === state.choicePicked) cls += " is-wrong";
+                      else cls += " is-dim";
+                    }
+                    return `
+                      <button class="${cls}" data-pick="${opt.id}" ${revealed ? "disabled" : ""}>
+                        <span class="num tabular-nums">${revealed && opt.correct ? ICONS.check : i + 1}</span>
+                        <span class="txt ${q.mode === 'zh_to_en' ? 'tsz-words' : ''}" style="${q.mode === 'zh_to_en' ? 'font-size:18px;font-weight:600;' : ''}">${opt.text}</span>
+                      </button>
+                    `;
+                  }).join("")}
+                </div>
+
+                ${revealed ? `
+                  <div class="reveal-banner ${isCorrect ? "pass" : "fail"}">
+                    <div>
+                      <strong>${isCorrect ? "回答正确" : state.choicePicked === "unsure" ? "已记入不确定" : "答错了"}</strong>
+                      <span style="margin-left:8px;color:rgb(var(--ch-foreground-muted))">${q.explain}</span>
+                    </div>
+                  </div>
+                ` : ""}
+
+                <div class="stage-l4">
+                  ${!revealed ? `
+                    <button class="btn btn-ghost" data-pick="unsure">不确定</button>
+                    <span style="font-size:12.5px;color:rgb(var(--ch-foreground-muted))">点选选项即自动判题</span>
+                  ` : `
+                    <span style="font-size:12.5px;color:rgb(var(--ch-foreground-muted))">${isCorrect ? "即将自动进入下一题…" : "核对解析后继续"}</span>
+                    <button class="btn btn-primary" data-next-choice>下一题 ${ICONS.arrowRight}</button>
+                  `}
+                </div>
+              </div>
+            </div>
+          </section>
+          <p class="kbd-hints">快捷键：<kbd>1</kbd>–<kbd>4</kbd> 选择 · <kbd>0</kbd> 不确定 · <kbd>R</kbd> 听发音 · <kbd>Enter</kbd> 下一题</p>
+        </div>
+      `;
+    }
+
+    // ---------------------------------------------------------
+    // 2. 拼写题视图（键盘 + 手写停笔自动识别）
+    // ---------------------------------------------------------
+    function renderSpelling() {
+      const q = SPELLING_QUESTIONS[state.spellIdx];
+      const normalized = state.spellValue.trim().toLowerCase();
+      const isCorrect = state.spellSubmitted && normalized === q.answer;
+      const pct = Math.round(((state.spellIdx + (state.spellSubmitted ? 1 : 0)) / SPELLING_QUESTIONS.length) * 100);
+
+      return `
+        <div class="stage-wrap">
+          <div class="stage-topbar">
+            <button class="btn btn-ghost" style="justify-self:start" data-goto="summary">${ICONS.x} 退出</button>
+            <div class="stage-progress-block">
+              <div class="stage-counter tabular-nums"><strong>${state.spellIdx + 1}</strong> / ${SPELLING_QUESTIONS.length}</div>
+              <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+            </div>
+            <span class="accent-pill">英式</span>
+          </div>
+
+          <section class="stage-card">
+            <div class="stage-inner">
+              <div class="stage-l2">
+                <div class="prompt-eyebrow">
+                  <span>看中文写英文</span>
+                  <span class="tag-pos">${q.pos}</span>
+                </div>
+                <h1 class="def-hero">${q.definition}</h1>
+              </div>
+
+              <div class="stage-l3">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+                  <span style="font-size:13px;font-weight:500;color:rgb(var(--ch-foreground-muted))">
+                    ${state.spellRecognizing ? "正在识别笔迹…" : state.spellMode === "handwriting" ? "手写白板" : "键盘拼写"}
+                  </span>
+                  <div class="segmented" role="group" aria-label="输入方式">
+                    <button data-spell-mode="keyboard" aria-pressed="${state.spellMode === 'keyboard'}">键盘</button>
+                    <button data-spell-mode="handwriting" aria-pressed="${state.spellMode === 'handwriting'}">手写</button>
+                  </div>
+                </div>
+
+                ${(state.spellMode === "keyboard" || state.spellValue.trim() || state.spellSubmitted) ? `
+                  <input
+                    id="spellInput"
+                    class="spelling-input-box"
+                    style="${state.spellMode === 'handwriting' ? 'min-height:50px;font-size:22px;padding:8px 16px;' : ''}"
+                    type="text"
+                    autocomplete="off"
+                    autocapitalize="none"
+                    spellcheck="false"
+                    placeholder="输入英文拼写"
+                    value="${state.spellValue}"
+                    ${state.spellSubmitted ? "disabled" : ""}
+                  />
+                ` : ""}
+
+                ${state.spellMode === "handwriting" && !state.spellSubmitted ? `
+                  <div class="board-wrap">
+                    <div class="board-tools">
+                      <button class="board-tool-btn" data-ink-undo aria-label="撤销一笔" title="撤销一笔" ${state.inkStrokes.length === 0 ? "disabled" : ""}>${ICONS.undo}</button>
+                      <button class="board-tool-btn" data-ink-clear aria-label="清空白板" title="清空白板" ${state.inkStrokes.length === 0 ? "disabled" : ""}>${ICONS.trash}</button>
+                    </div>
+                    <div class="board-canvas">
+                      <div class="board-baseline"></div>
+                      ${state.inkStrokes.length === 0 ? `<div class="board-placeholder">在此手写英文（停笔自动识别）</div>` : ""}
+                      <canvas id="inkCanvas"></canvas>
+                    </div>
+                  </div>
+                ` : ""}
+
+                ${state.spellSubmitted ? (isCorrect ? `
+                  <div class="reveal-banner pass">
+                    <div><strong>拼写正确</strong> · <span class="tsz-words" style="font-weight:700">${q.answer}</span> <span class="tsz-phonetics">${q.ipa}</span></div>
+                    <button class="btn btn-icon btn-audio ${playingKey === 'spell-audio' ? 'is-playing' : ''}" data-play="spell-audio" aria-label="播放发音">${ICONS.volume}</button>
+                  </div>
+                ` : `
+                  <div class="diff-box">
+                    <div style="display:flex;align-items:center;justify-content:space-between;">
+                      <span style="color:rgb(var(--ch-danger));font-weight:600;">拼写有误，请核对字母差异</span>
+                      <button class="btn btn-icon btn-audio ${playingKey === 'spell-audio' ? 'is-playing' : ''}" data-play="spell-audio" aria-label="播放发音">${ICONS.volume}</button>
+                    </div>
+                    <div>你的拼写：<span class="diff-word"><span class="diff-bad">${state.spellValue || "（未作答）"}</span></span></div>
+                    <div>正确拼写：<span class="diff-word diff-good">${q.answer}</span> <span class="tsz-phonetics" style="color:rgb(var(--ch-foreground-muted))">${q.ipa}</span></div>
+                  </div>
+                `) : ""}
+
+                <div class="stage-l4">
+                  ${!state.spellSubmitted ? `
+                    <button class="btn btn-ghost" data-spell-unsure>不确定</button>
+                    <button class="btn btn-primary" data-spell-submit ${!state.spellValue.trim() ? "disabled" : ""}>提交答案</button>
+                  ` : `
+                    <span></span>
+                    <button class="btn btn-primary" data-next-spell>下一题 ${ICONS.arrowRight}</button>
+                  `}
+                </div>
+              </div>
+            </div>
+          </section>
+          <p class="kbd-hints">快捷键：<kbd>Enter</kbd> 提交 / 下一题 · 切换「手写」可体验停笔 650ms 自动识别</p>
+        </div>
+      `;
+    }
+
+    // ---------------------------------------------------------
+    // 3. 跟读题视图（原形 / 屈折词形 / 词义语法结构）
+    // ---------------------------------------------------------
+    function renderFollow() {
+      const q = FOLLOW_QUESTIONS[state.followIdx];
+      const pct = Math.round(((state.followIdx + (state.followPhase === "result" ? 1 : 0)) / FOLLOW_QUESTIONS.length) * 100);
+      const isRec = state.followPhase === "recording";
+      const isResult = state.followPhase === "result";
+      const pass = (state.followScore ?? 0) >= 75;
+      const circumference = 2 * Math.PI * 40;
+      const dashOffset = circumference * (1 - Math.min(state.followElapsed / 6, 1));
+
+      return `
+        <div class="stage-wrap">
+          <div class="stage-topbar">
+            <button class="btn btn-ghost" style="justify-self:start" data-goto="summary">${ICONS.x} 结束</button>
+            <div class="stage-progress-block">
+              <div class="stage-counter tabular-nums"><strong>${state.followIdx + 1}</strong> / ${FOLLOW_QUESTIONS.length}</div>
+              <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+            </div>
+            <span class="accent-pill">英式</span>
+          </div>
+
+          <section class="stage-card">
+            <div class="stage-inner">
+              <div class="stage-l2">
+                <div class="prompt-eyebrow">
+                  <span>${q.eyebrow}</span>
+                </div>
+
+                ${q.kind === "base" ? `
+                  <div class="prompt-row">
+                    <span class="tag-pos">${q.pos}</span>
+                  </div>
+                  <div class="prompt-row">
+                    <h1 class="word-hero is-primary tsz-words">${q.word}</h1>
+                    <button class="btn btn-icon btn-audio ${playingKey === 'follow-demo' ? 'is-playing' : ''}" data-play="follow-demo" ${isRec ? "disabled" : ""} aria-label="播放示范">${ICONS.volume}</button>
+                  </div>
+                  <div class="ipa-line"><span class="tsz-phonetics">${q.ipa}</span><span>英音</span></div>
+                  <ul class="meaning-list">
+                    ${q.meanings.map(m => `<li><span class="tag-cefr">${m.cefr}</span><span>${m.text}</span></li>`).join("")}
+                  </ul>
+                ` : q.kind === "inflection" ? `
+                  <div class="prompt-row" style="gap:8px;">
+                    <span class="tag-pos">${q.pos}</span>
+                    <span style="font-size:15px;color:rgb(var(--ch-foreground-muted))">
+                      <strong class="tsz-words" style="color:rgb(var(--ch-foreground))">${q.baseWord}</strong> 的「${q.formLabel}」
+                    </span>
+                  </div>
+                  <div class="prompt-row">
+                    <h1 class="word-hero is-primary tsz-words">${q.word}</h1>
+                    <button class="btn btn-icon btn-audio ${playingKey === 'follow-demo' ? 'is-playing' : ''}" data-play="follow-demo" ${isRec ? "disabled" : ""} aria-label="播放示范">${ICONS.volume}</button>
+                  </div>
+                  <div class="ipa-line"><span class="tsz-phonetics">${q.ipa}</span><span>英音</span></div>
+                ` : `
+                  <div class="prompt-row" style="gap:8px;">
+                    <span class="tag-cefr">${q.cefr}</span>
+                    <span style="font-size:15px;color:rgb(var(--ch-foreground))">${q.definition}</span>
+                    <span class="tag-subpos">${q.subPos}</span>
+                  </div>
+                  <div class="prompt-row" style="margin-top:6px;">
+                    <div class="grammar-rich">${q.richHtml}</div>
+                    <button class="btn btn-icon btn-audio ${playingKey === 'follow-demo' ? 'is-playing' : ''}" data-play="follow-demo" ${isRec ? "disabled" : ""} aria-label="播放示范">${ICONS.volume}</button>
+                  </div>
+                `}
+              </div>
+
+              <div class="stage-l3">
+                <div class="mic-stage">
+                  <div class="mic-ring-wrap ${isRec ? "is-recording" : ""}">
+                    <div class="mic-pulse"></div>
+                    <svg class="mic-svg" width="88" height="88" viewBox="0 0 88 88">
+                      <circle cx="44" cy="44" r="40" fill="none" stroke="rgb(var(--ch-border))" stroke-width="3" opacity="${isRec ? 0.5 : 0}" />
+                      <circle cx="44" cy="44" r="40" fill="none" stroke="rgb(var(--ch-danger))" stroke-width="3.5" stroke-linecap="round"
+                        stroke-dasharray="${circumference}" stroke-dashoffset="${isRec ? dashOffset : circumference}" />
+                    </svg>
+                    <button class="mic-btn ${isRec ? "is-recording" : ""}" data-mic aria-label="${isRec ? '停止录音' : '开始录音'}">
+                      ${isRec ? ICONS.stop : ICONS.mic}
+                    </button>
+                  </div>
+
+                  <div class="mic-status-title">
+                    ${state.followPhase === "ready" ? "点击开始跟读" :
+                      state.followPhase === "recording" ? `正在录音 · <span class="tabular-nums">${state.followElapsed.toFixed(1)} / 6.0 秒</span>` :
+                      state.followPhase === "assessing" ? "正在评测发音…" :
+                      "评测完成，可对比回放或重录"}
+                  </div>
+                  <div class="mic-status-sub">
+                    ${state.followPhase === "ready" ? "录音将发送给语音评测服务（演示点击即模拟录音）" :
+                      state.followPhase === "recording" ? "读完后再次点击停止" : ""}
+                  </div>
+
+                  ${isResult ? `
+                    <div class="compare-bar">
+                      <span class="score-pill ${pass ? "pass" : "fail"} tabular-nums">
+                        ${pass ? "合格" : "待加强"} · ${state.followScore} 分
+                      </span>
+                      <button class="btn btn-audio ${playingKey === 'cmp-demo' ? 'is-playing' : ''}" style="min-height:36px;padding:0 14px;font-size:13px;" data-play="cmp-demo">
+                        ${ICONS.volume} 听示范
+                      </button>
+                      <button class="btn btn-rec-play ${playingKey === 'cmp-mine' ? 'is-playing' : ''}" style="min-height:36px;padding:0 14px;font-size:13px;" data-play="cmp-mine" data-freq="360">
+                        ${ICONS.wave} 听我的录音
+                      </button>
+                    </div>
+                  ` : ""}
+                </div>
+
+                <div class="stage-l4">
+                  <button class="btn btn-ghost" data-next-follow>${isResult ? "跳过" : "跳过本题"}</button>
+                  <button class="btn btn-primary" data-next-follow ${!isResult ? "disabled" : ""}>
+                    ${state.followIdx === FOLLOW_QUESTIONS.length - 1 ? "查看本轮总结" : "下一题"} ${ICONS.arrowRight}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </section>
+          <p class="kbd-hints">快捷键：<kbd>Space</kbd> 开始/停止录音 · <kbd>P</kbd> 听示范 · <kbd>Enter</kbd> 下一题</p>
+        </div>
+      `;
+    }
+
+    // ---------------------------------------------------------
+    // 4. 本轮总结页（消化产品图 + 语义色重塑）
+    // ---------------------------------------------------------
+    function renderSummary() {
+      const passCount = SUMMARY_ITEMS.filter(i => i.pass).length;
+      const failCount = SUMMARY_ITEMS.length - passCount;
+      const passPct = Math.round((passCount / SUMMARY_ITEMS.length) * 100);
+      const filtered = SUMMARY_ITEMS.filter(i =>
+        state.summaryFilter === "all" ? true :
+        state.summaryFilter === "pass" ? i.pass : !i.pass
+      );
+
+      return `
+        <div class="summary-wrap">
+          <div class="summary-header-row">
+            <div>
+              <button class="btn btn-ghost" style="margin-left:-12px;margin-bottom:8px;min-height:34px;" data-goto="follow">
+                ${ICONS.arrowLeft} 返回跟读
+              </button>
+              <div class="summary-eyebrow">跟读练习 · 英式发音</div>
+              <h1 class="summary-title">本轮总结</h1>
+            </div>
+            <div class="summary-actions">
+              ${failCount > 0 ? `<button class="btn btn-primary" data-goto="follow">重练待加强 (${failCount})</button>` : ""}
+              <button class="btn btn-outline" data-goto="follow">再练一轮</button>
+            </div>
+          </div>
+
+          <!-- 1. 概览与筛选卡 -->
+          <section class="glass-panel">
+            <div class="ratio-meta">
+              <div class="ratio-legend tabular-nums">
+                <span><i class="dot dot-pass"></i><strong>${passCount}</strong> 题合格</span>
+                <span><i class="dot dot-fail"></i><strong>${failCount}</strong> 题待加强</span>
+              </div>
+              <span class="tabular-nums" style="font-size:14px;font-weight:600;color:rgb(var(--ch-foreground-muted))">达标率 ${passPct}%</span>
+            </div>
+            <div class="ratio-bar" role="img" aria-label="合格 ${passCount} 题，待加强 ${failCount} 题">
+              <div class="ratio-seg-pass" style="width:${passPct}%"></div>
+              <div class="ratio-seg-fail" style="width:${100 - passPct}%"></div>
+            </div>
+            <div class="segmented" role="group" aria-label="筛选结果">
+              <button data-sum-filter="all" aria-pressed="${state.summaryFilter === 'all'}">全部 (${SUMMARY_ITEMS.length})</button>
+              <button data-sum-filter="fail" aria-pressed="${state.summaryFilter === 'fail'}">待加强 (${failCount})</button>
+              <button data-sum-filter="pass" aria-pressed="${state.summaryFilter === 'pass'}">合格 (${passCount})</button>
+            </div>
+          </section>
+
+          <!-- 2. 题目复盘列表 -->
+          <section class="summary-list-card">
+            <div class="summary-table-head">
+              <span>题目内容</span>
+              <div class="summary-head-cols">
+                <span>示范</span>
+                <span>我的</span>
+                <span>评分</span>
+              </div>
+            </div>
+
+            ${filtered.map(item => `
+              <div class="summary-row ${item.pass ? "" : "is-fail"}">
+                <div class="summary-content">
+                  ${item.kind === "base" ? `
+                    <div class="summary-line">
+                      <span class="tag-pos">${item.pos}</span>
+                      <span class="summary-word">${item.word}</span>
+                      <span class="tsz-phonetics" style="color:rgb(var(--ch-foreground-muted));font-size:14px;">${item.ipa}</span>
+                    </div>
+                  ` : item.kind === "inflection" ? `
+                    <div class="summary-line" style="font-size:13.5px;color:rgb(var(--ch-foreground-muted));">
+                      <span class="tag-pos">${item.pos}</span>
+                      <span>
+                        <strong class="tsz-words" style="color:rgb(var(--ch-foreground))">${item.baseWord}</strong> 的「${item.formLabel}」
+                      </span>
+                    </div>
+                    <div class="summary-line">
+                      <span class="summary-word">${item.word}</span>
+                      <span class="tsz-phonetics" style="color:rgb(var(--ch-foreground-muted));font-size:14px;">${item.ipa}</span>
+                    </div>
+                  ` : `
+                    <div class="summary-line">
+                      <span class="tag-cefr">${item.cefr}</span>
+                      <span>${item.definition}</span>
+                      <span class="tag-subpos">${item.subPos}</span>
+                    </div>
+                    <div class="grammar-rich" style="font-size:18px;">${item.richHtml}</div>
+                  `}
+                </div>
+
+                <div class="summary-row-right">
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    <button class="btn btn-icon btn-audio summary-audio-btn ${playingKey === 'demo-' + item.id ? 'is-playing' : ''}" data-play="demo-${item.id}" aria-label="播放示范">
+                      ${ICONS.volume}<span class="summary-audio-text">示范</span>
+                    </button>
+                    <button class="btn btn-icon btn-rec-play summary-audio-btn ${playingKey === 'rec-' + item.id ? 'is-playing' : ''}" data-play="rec-${item.id}" data-freq="350" aria-label="播放我的录音">
+                      ${ICONS.wave}<span class="summary-audio-text">我的</span>
+                    </button>
+                  </div>
+                  <div style="display:flex;align-items:center;min-width:56px;justify-content:flex-end;">
+                    <span class="score-badge tabular-nums ${item.pass ? "pass" : "fail"}">${item.score}</span>
+                    <span class="summary-mobile-label" style="color:${item.pass ? 'rgb(var(--ch-primary))' : 'rgb(var(--ch-danger))'};font-weight:600;">${item.pass ? "合格" : "待加强"}</span>
+                  </div>
+                </div>
+              </div>
+            `).join("")}
+          </section>
+        </div>
+      `;
+    }
+
+    // =========================================================
+    // 交互事件绑定
+    // =========================================================
+    function bindEvents() {
+      // 音频播放按钮
+      document.querySelectorAll("[data-play]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          simulateAudio(btn.dataset.play, Number(btn.dataset.freq || 460));
+        });
+      });
+
+      // 页面跳转
+      document.querySelectorAll("[data-goto]").forEach(btn => {
+        btn.addEventListener("click", () => switchView(btn.dataset.goto));
+      });
+
+      // 选择题点选
+      document.querySelectorAll("[data-pick]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          if (state.choicePicked !== null) return;
+          const pick = btn.dataset.pick;
+          state.choicePicked = pick;
+          const q = CHOICE_QUESTIONS[state.choiceIdx];
+          const isCorrect = q.options.find(o => o.id === pick)?.correct;
+          render();
+          if (isCorrect) {
+            simulateAudio("choice-ok", 560);
+            state.choiceTimer = setTimeout(() => nextChoice(), 950);
+          }
+        });
+      });
+      document.querySelector("[data-next-choice]")?.addEventListener("click", nextChoice);
+
+      // 拼写题
+      document.querySelectorAll("[data-spell-mode]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          cancelInkRecognition();
+          state.spellMode = btn.dataset.spellMode;
+          render();
+        });
+      });
+      const spellInput = document.getElementById("spellInput");
+      if (spellInput) {
+        spellInput.addEventListener("input", e => {
+          state.spellValue = e.target.value;
+          const sub = document.querySelector("[data-spell-submit]");
+          if (sub) sub.disabled = !state.spellValue.trim();
+        });
+        spellInput.addEventListener("keydown", e => {
+          if (e.key === "Enter" && state.spellValue.trim() && !state.spellSubmitted) {
+            state.spellSubmitted = true;
+            render();
+          }
+        });
+        if (state.spellMode === "keyboard" && !state.spellSubmitted) {
+          spellInput.focus();
+        }
+      }
+      document.querySelector("[data-spell-submit]")?.addEventListener("click", () => {
+        state.spellSubmitted = true;
+        render();
+      });
+      document.querySelector("[data-spell-unsure]")?.addEventListener("click", () => {
+        state.spellValue = "";
+        state.spellSubmitted = true;
+        render();
+      });
+      document.querySelector("[data-next-spell]")?.addEventListener("click", () => {
+        cancelInkRecognition();
+        state.spellIdx = (state.spellIdx + 1) % SPELLING_QUESTIONS.length;
+        state.spellValue = "";
+        state.spellSubmitted = false;
+        state.inkStrokes = [];
+        render();
+      });
+      document.querySelector("[data-ink-undo]")?.addEventListener("click", () => {
+        cancelInkRecognition();
+        state.inkStrokes.pop();
+        state.spellValue = "";
+        render();
+      });
+      document.querySelector("[data-ink-clear]")?.addEventListener("click", () => {
+        cancelInkRecognition();
+        state.inkStrokes = [];
+        state.spellValue = "";
+        render();
+      });
+      initHandwritingCanvas();
+
+      // 跟读题
+      document.querySelector("[data-mic]")?.addEventListener("click", toggleRecording);
+      document.querySelectorAll("[data-next-follow]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          stopRecTimer();
+          if (state.followIdx === FOLLOW_QUESTIONS.length - 1) {
+            switchView("summary");
+          } else {
+            state.followIdx += 1;
+            state.followPhase = "ready";
+            state.followElapsed = 0;
+            state.followScore = null;
+            render();
+          }
+        });
+      });
+
+      // 总结筛选
+      document.querySelectorAll("[data-sum-filter]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.summaryFilter = btn.dataset.sumFilter;
+          render();
+        });
+      });
+    }
+
+    function nextChoice() {
+      if (state.choiceTimer) clearTimeout(state.choiceTimer);
+      state.choicePicked = null;
+      state.choiceIdx = (state.choiceIdx + 1) % CHOICE_QUESTIONS.length;
+      render();
+    }
+
+    // 手写白板（停笔 650ms 自动识别演示）
+    let autoRecogTimer = null;
+    function cancelInkRecognition() {
+      clearTimeout(autoRecogTimer);
+      autoRecogTimer = null;
+      state.spellRecognizing = false;
+    }
+    function initHandwritingCanvas() {
+      const canvas = document.getElementById("inkCanvas");
+      if (!canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      const ctx = canvas.getContext("2d");
+      ctx.scale(dpr, dpr);
+
+      function redraw() {
+        ctx.clearRect(0, 0, rect.width, rect.height);
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.lineWidth = 3.2;
+        ctx.strokeStyle = getComputedStyle(document.body).color;
+        for (const stroke of state.inkStrokes) {
+          if (stroke.length < 2) continue;
+          ctx.beginPath();
+          ctx.moveTo(stroke[0].x, stroke[0].y);
+          for (let i = 1; i < stroke.length; i++) ctx.lineTo(stroke[i].x, stroke[i].y);
+          ctx.stroke();
+        }
+      }
+      redraw();
+
+      let drawing = false;
+      let current = null;
+      canvas.addEventListener("pointerdown", e => {
+        cancelInkRecognition();
+        drawing = true;
+        canvas.setPointerCapture(e.pointerId);
+        const r = canvas.getBoundingClientRect();
+        current = [{ x: e.clientX - r.left, y: e.clientY - r.top }];
+        state.inkStrokes.push(current);
+      });
+      canvas.addEventListener("pointermove", e => {
+        if (!drawing || !current) return;
+        const r = canvas.getBoundingClientRect();
+        current.push({ x: e.clientX - r.left, y: e.clientY - r.top });
+        redraw();
+      });
+      canvas.addEventListener("pointerup", () => {
+        if (!drawing) return;
+        drawing = false;
+        current = null;
+        const answer = SPELLING_QUESTIONS[state.spellIdx].answer;
+        autoRecogTimer = setTimeout(() => {
+          state.spellRecognizing = true;
+          render();
+          autoRecogTimer = setTimeout(() => {
+            cancelInkRecognition();
+            if (state.spellSubmitted) return;
+            state.spellValue = answer;
+            render();
+          }, 420);
+        }, 650);
+      });
+    }
+
+    function stopRecTimer() {
+      if (state.followInterval) {
+        clearInterval(state.followInterval);
+        state.followInterval = null;
+      }
+    }
+
+    function toggleRecording() {
+      if (state.followPhase === "ready" || state.followPhase === "result") {
+        state.followPhase = "recording";
+        state.followElapsed = 0;
+        render();
+        state.followInterval = setInterval(() => {
+          state.followElapsed = +(state.followElapsed + 0.1).toFixed(1);
+          if (state.followElapsed >= 6) finishRecording();
+          else render();
+        }, 100);
+      } else if (state.followPhase === "recording") {
+        finishRecording();
+      }
+    }
+
+    function finishRecording() {
+      stopRecTimer();
+      state.followPhase = "assessing";
+      render();
+      setTimeout(() => {
+        state.followPhase = "result";
+        state.followScore = FOLLOW_QUESTIONS[state.followIdx].demoScore;
+        render();
+      }, 600);
+    }
+
+    function switchView(view) {
+      if (view !== "spelling") cancelInkRecognition();
+      if (state.choiceTimer) clearTimeout(state.choiceTimer);
+      stopRecTimer();
+      state.view = view;
+      document.querySelectorAll("[data-view]").forEach(b => {
+        b.setAttribute("aria-pressed", String(b.dataset.view === view));
+      });
+      render();
+    }
+
+    // 顶部控制栏事件
+    document.querySelectorAll("[data-view]").forEach(btn => {
+      btn.addEventListener("click", () => switchView(btn.dataset.view));
+    });
+    document.querySelectorAll("[data-device]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.device = btn.dataset.device;
+        document.querySelectorAll("[data-device]").forEach(b => {
+          b.setAttribute("aria-pressed", String(b.dataset.device === state.device));
+        });
+        document.getElementById("viewport").classList.toggle("is-mobile", state.device === "mobile");
+        render();
+      });
+    });
+    document.getElementById("themeBtn").addEventListener("click", e => {
+      state.dark = !state.dark;
+      document.documentElement.classList.toggle("dark", state.dark);
+      e.target.textContent = state.dark ? "浅色模式" : "深色模式";
+      render();
+    });
+
+    // 桌面键盘快捷键
+    window.addEventListener("keydown", e => {
+      if (e.target.tagName === "INPUT") return;
+      if (state.view === "choice") {
+        if (["1", "2", "3", "4"].includes(e.key) && state.choicePicked === null) {
+          const opt = CHOICE_QUESTIONS[state.choiceIdx].options[Number(e.key) - 1];
+          if (opt) document.querySelector(`[data-pick="${opt.id}"]`)?.click();
+        } else if (e.key === "0" && state.choicePicked === null) {
+          document.querySelector(`[data-pick="unsure"]`)?.click();
+        } else if (e.key === "Enter" && state.choicePicked !== null) {
+          nextChoice();
+        } else if (e.key.toLowerCase() === "r") {
+          simulateAudio("choice-audio", 460);
+        }
+      } else if (state.view === "follow") {
+        if (e.code === "Space") {
+          e.preventDefault();
+          toggleRecording();
+        } else if (e.key.toLowerCase() === "p") {
+          simulateAudio("follow-demo", 460);
+        } else if (e.key === "Enter" && state.followPhase === "result") {
+          document.querySelector("[data-next-follow]:not([disabled])")?.click();
+        }
+      }
+    });
+
+    render();
+  </script>
+</body>
+</html>

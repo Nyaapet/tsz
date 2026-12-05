@@ -620,6 +620,19 @@ export const webTask = /* @__PURE__ */ defineWebMessages(
     ],
     practice_records: ["本次记录", "本次記錄", "Practice records"],
     round_records: ["本轮记录", "本輪記錄", "Round records"],
+    filter_page_records: [
+      "筛选本页记录",
+      "篩選本頁記錄",
+      "Filter this page’s records"
+    ],
+    all_records: ["全部", "全部", "All"],
+    no_matching_page_records: [
+      "本页没有符合筛选条件的记录。",
+      "本頁沒有符合篩選條件的記錄。",
+      "No records on this page match the filter."
+    ],
+    next_question: ["下一题", "下一題", "Next question"],
+    view_round_summary: ["查看本轮总结", "查看本輪總結", "View round summary"],
     no_answer_records_on_this_page_yet: [
       "本页还没有作答记录。",
       "本頁還沒有作答記錄。",
