@@ -15,6 +15,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { HttpError } from "@tsz/api-client";
+import { randomUuid } from "@tsz/shared";
 import type { InterfaceLocale } from "@tsz/shared/i18n";
 import type { ReviewAnswerInput, ReviewReceipt, StartReview } from "@tsz/types";
 import {
@@ -176,7 +177,7 @@ function Overview({ userId }: { userId: string }) {
       if (saved) clearPending(userId, "start", saved.idempotency_key);
       if (!session || session.state !== "active") {
         const input: StartReview = {
-          idempotency_key: crypto.randomUUID(),
+          idempotency_key: randomUuid(),
           mode,
           limit: 20
         };
@@ -531,7 +532,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
     const input =
       pending ??
       (next
-        ? { idempotency_key: crypto.randomUUID(), item_id: next.id, answer }
+        ? { idempotency_key: randomUuid(), item_id: next.id, answer }
         : null);
     if (!input) return;
     setBusy(true);

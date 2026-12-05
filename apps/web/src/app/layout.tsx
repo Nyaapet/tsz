@@ -2,6 +2,7 @@ import { getServerWebText, getWebLocale } from "@/i18n/server";
 import { webApp } from "@/i18n/messages/app";
 import { resourceRecoveryScript } from "@tsz/shared/recovery";
 import type { Metadata, Viewport } from "next";
+import "./preflight.css";
 import "./globals.css";
 import { site } from "@/lib/site";
 import { themeInitScript } from "@/lib/theme";

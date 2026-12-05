@@ -1,0 +1,12 @@
+/* Keep the reset out of layer transpilation so separately emitted CSS modules
+   can still override its default spacing and typography. */
+@import "tailwindcss/preflight.css";
+
+/* Preserve the default border color used before Tailwind v4. */
+*,
+::after,
+::before,
+::backdrop,
+::file-selector-button {
+  border-color: var(--color-gray-200, currentcolor);
+}

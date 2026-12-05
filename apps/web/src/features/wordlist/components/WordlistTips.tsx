@@ -11,7 +11,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Coins, Check } from "lucide-react";
 import { Button } from "@tsz/ui/components";
 import { HttpError } from "@tsz/api-client";
-import { formatCoins } from "@tsz/shared";
+import { formatCoins, randomUuid } from "@tsz/shared";
 import type {
   CreateWordlistTip,
   Wordlist,
@@ -155,8 +155,8 @@ function TipForm({
       !controller.signal.aborted &&
       useUserStore.getState().user?.id === userId;
     const input = pending ?? {
-      event_id: crypto.randomUUID(),
-      idempotency_key: crypto.randomUUID(),
+      event_id: randomUuid(),
+      idempotency_key: randomUuid(),
       amount,
       like
     };

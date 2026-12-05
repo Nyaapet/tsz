@@ -10,7 +10,7 @@ import { DetailInteractions } from "./WordlistInteractions";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { HttpError } from "@tsz/api-client";
-import { wordlistAudioWord } from "@tsz/shared";
+import { randomUuid, wordlistAudioWord } from "@tsz/shared";
 import {
   useInfiniteQuery,
   useQuery,
@@ -378,7 +378,7 @@ function Detail({
           ? submit
           : null) ?? {
           expected_revision: meta.data.revision,
-          idempotency_key: crypto.randomUUID()
+          idempotency_key: randomUuid()
         };
         setSubmit(payload);
         await api.wordList.publish(id, payload);
