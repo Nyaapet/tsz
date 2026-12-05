@@ -12,6 +12,9 @@ assertExpectedNodeVersion(process.version);
 
 export const API_REPOSITORY = "Nyaapet/tsz-rust";
 export const MAX_SPEC_BYTES = 30 * 1024 * 1024;
+const API_DEPLOYMENT_BUSY_STATUS = 75;
+
+export class ApiDeploymentBusyError extends Error {}
 
 export function validateApiSha(sha) {
   assert.ok(
@@ -21,26 +24,35 @@ export function validateApiSha(sha) {
   return sha;
 }
 
-export function deployedApiSha() {
+// The optional deadline shares the caller's monotonic performance.now() clock.
+function verificationTimeout(deadline, maxMs) {
+  if (deadline == null) return maxMs;
+  const remainingMs = Math.floor(deadline - performance.now());
+  assert.ok(remainingMs > 0, "API verification deadline exceeded");
+  return Math.min(remainingMs, maxMs);
+}
+
+export function deployedApiSha(deadline) {
   const remote = spawnSync(
     "ssh",
     [
       "-o",
       "BatchMode=yes",
       "tshb-test",
-      "exec 8</opt/tsz-cross-deploy.lock && flock -s -n 8 && test ! -e /opt/tsz-rust/deploy.lock && /usr/bin/node --input-type=module -"
+      `exec 8</opt/tsz-cross-deploy.lock && flock -s -n -E ${API_DEPLOYMENT_BUSY_STATUS} 8 && { test ! -e /opt/tsz-rust/deploy.lock || exit ${API_DEPLOYMENT_BUSY_STATUS}; } && /usr/bin/node --input-type=module -`
     ],
     {
       encoding: "utf8",
-      timeout: 15000,
-      input: readFileSync(new URL("./active-api.mjs", import.meta.url), "utf8")
+      input: readFileSync(new URL("./active-api.mjs", import.meta.url), "utf8"),
+      timeout: verificationTimeout(deadline, 15000)
     }
   );
-  assert.equal(
-    remote.status,
-    0,
-    "cannot verify the deployed API or API deployment is active"
-  );
+  if (remote.status === API_DEPLOYMENT_BUSY_STATUS) {
+    throw new ApiDeploymentBusyError(
+      "API deployment or shared release lock is busy"
+    );
+  }
+  assert.equal(remote.status, 0, "cannot verify the deployed API");
   const manifest = JSON.parse(remote.stdout);
   assert.equal(manifest.component, "api");
   assert.ok(
@@ -52,7 +64,7 @@ export function deployedApiSha() {
   return validateApiSha(manifest.source.git_sha);
 }
 
-export function deployedApiSpec(sha) {
+export function deployedApiSpec(sha, deadline) {
   validateApiSha(sha);
   const response = spawnSync(
     "gh",
@@ -62,7 +74,11 @@ export function deployedApiSpec(sha) {
       "Accept: application/vnd.github.raw+json",
       `repos/${API_REPOSITORY}/contents/docs/openapi.json?ref=${sha}`
     ],
-    { encoding: "utf8", maxBuffer: MAX_SPEC_BYTES, timeout: 60000 }
+    {
+      encoding: "utf8",
+      maxBuffer: MAX_SPEC_BYTES,
+      timeout: verificationTimeout(deadline, 60000)
+    }
   );
   assert.equal(response.status, 0, "cannot retrieve the deployed API contract");
   return response.stdout;

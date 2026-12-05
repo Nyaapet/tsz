@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { readFile, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import test from "node:test";
 import { contractFixture } from "./api-contract-fixture.mjs";
 
@@ -37,8 +38,34 @@ test("production CLI cannot substitute a pinned target for the live API check", 
     env: { TEST_SSH_FAIL: "1" }
   });
   assert.notEqual(unavailable.status, 0);
-  assert.match(unavailable.stderr, /deployed API or API deployment is active/);
+  assert.match(unavailable.stderr, /cannot verify the deployed API/);
+  assert.doesNotMatch(unavailable.stderr, /shared release lock is busy/);
   assert.doesNotMatch(await f.calls(), /^gh /m);
+});
+
+test("live API verification distinguishes a busy release lock from unreadable API state", async (t) => {
+  const f = await contractFixture(t);
+  const result = f.run("check-api-contract.mjs", {
+    env: { TEST_SSH_BUSY: "1" }
+  });
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /API deployment or shared release lock is busy/);
+  const calls = await f.calls();
+  assert.match(calls, /flock -s -n -E 75 8/);
+  assert.doesNotMatch(calls, /^gh /m);
+});
+
+test("live API verification starts no external command after its deadline", async (t) => {
+  const f = await contractFixture(t);
+  await writeFile(
+    join(f.root, "deploy/expired-api-check.mjs"),
+    `import { checkDeployedApiContract } from "./check-api-contract.mjs";
+await checkDeployedApiContract(performance.now() - 1);`
+  );
+  const result = f.run("expired-api-check.mjs");
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /verification deadline exceeded/);
+  assert.equal(await f.calls(), "");
 });
 
 test("a wrong live API source is rejected before retrieving a contract", async (t) => {

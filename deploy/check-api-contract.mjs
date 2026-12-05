@@ -6,9 +6,9 @@ import {
 
 // Production still resolves the API from the live server, independently of the
 // pinned target used by ordinary CI. stdout remains only the checked API SHA.
-export async function checkDeployedApiContract() {
-  const sha = deployedApiSha();
-  await verifyApiContract({ sha, spec: deployedApiSpec(sha) });
+export async function checkDeployedApiContract(deadline) {
+  const sha = deployedApiSha(deadline);
+  await verifyApiContract({ sha, spec: deployedApiSpec(sha, deadline) });
   return sha;
 }
 
