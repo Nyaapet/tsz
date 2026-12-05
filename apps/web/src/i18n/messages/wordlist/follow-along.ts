@@ -6,9 +6,9 @@ export const webFollowAlong = /* @__PURE__ */ defineWebMessages(
     title: ["跟读练习", "跟讀練習", "Read aloud"],
     start_practice: ["开始跟读", "開始跟讀", "Start practice"],
     eligible: [
-      "词表中有 {{count}} 个单词可跟读，每轮最多 10 题。",
-      "詞表中有 {{count}} 個單字可跟讀，每輪最多 10 題。",
-      "{{count}} words in this list are available, with up to 10 per round."
+      "本轮有 {{count}} 个单词可跟读。",
+      "本輪有 {{count}} 個單字可跟讀。",
+      "{{count}} words are available this round."
     ],
     unavailable: [
       "这张词表暂时无法进行跟读练习。",

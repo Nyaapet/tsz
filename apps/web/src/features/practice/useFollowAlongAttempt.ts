@@ -207,9 +207,13 @@ export function useFollowAlongAttempt(
         signal: controller.signal
       });
       if (!controller.signal.aborted) setAssessment({ phase: "ready" });
-    } catch {
-      if (!controller.signal.aborted)
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      if (followAlongNeedsRefresh(error)) {
+        await refresh(controller);
+      } else {
         setAssessment({ phase: "cancel_assessment_failed", attemptId });
+      }
     } finally {
       if (request.current === controller) request.current = null;
     }

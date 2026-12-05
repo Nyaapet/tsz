@@ -171,6 +171,44 @@ it("stops the playing demonstration when recording starts", async () => {
   expect(screen.getByRole("button", { name: "播放英音示范" })).toBeDisabled();
 });
 
+it("checks the published audio again after the source is withdrawn", async () => {
+  const plays = vi.fn().mockResolvedValue(undefined);
+  vi.stubGlobal(
+    "Audio",
+    vi.fn(function () {
+      return { pause: vi.fn(), play: plays, ended: false };
+    })
+  );
+  vi.mocked(api.followAlong.audio)
+    .mockResolvedValueOnce({
+      url: "https://audio.local/sample",
+      expires_at: "2100-01-01T00:00:00Z"
+    })
+    .mockRejectedValueOnce(
+      new HttpError(
+        409,
+        "The source was withdrawn",
+        [],
+        "learning_run_unavailable"
+      )
+    );
+  vi.mocked(api.followAlong.run)
+    .mockResolvedValueOnce(firstRun)
+    .mockResolvedValueOnce({
+      ...firstRun,
+      current_question: { ...firstQuestion, word: "", content_available: false }
+    });
+  open();
+
+  const play = await screen.findByRole("button", { name: "播放英音示范" });
+  fireEvent.click(play);
+  await screen.findByText("正在播放示范");
+  fireEvent.click(play);
+
+  expect(await screen.findByRole("button", { name: "下一题" })).toBeEnabled();
+  expect(plays).toHaveBeenCalledTimes(1);
+});
+
 it("uses the current attempt to advance an uncertain result", async () => {
   vi.mocked(api.followAlong.assess).mockImplementation(
     async (_run, _question, attempt_id) => ({
@@ -260,6 +298,30 @@ it("ignores an assessment that completes after cancellation and advancing", asyn
   expect(
     screen.queryByRole("button", { name: "下一题" })
   ).not.toBeInTheDocument();
+});
+
+it("reloads the next question if another tab advances while this tab cancels", async () => {
+  const response =
+    deferred<Awaited<ReturnType<typeof api.followAlong.assess>>>();
+  vi.mocked(api.followAlong.assess).mockReturnValue(response.promise);
+  vi.mocked(api.followAlong.run)
+    .mockResolvedValueOnce(firstRun)
+    .mockResolvedValueOnce({
+      ...firstRun,
+      handled_count: 1,
+      skipped_count: 1,
+      current_question: secondQuestion
+    });
+  vi.mocked(api.followAlong.cancel).mockRejectedValueOnce(
+    new HttpError(409, "The question changed", [], "learning_task_conflict")
+  );
+  open();
+
+  await record();
+  fireEvent.click(await screen.findByRole("button", { name: "取消评测" }));
+
+  await screen.findByRole("heading", { name: /hour/ });
+  expect(screen.getByRole("button", { name: "开始录音" })).toBeEnabled();
 });
 
 it("replays a pending advance with the same operation after a lost response", async () => {

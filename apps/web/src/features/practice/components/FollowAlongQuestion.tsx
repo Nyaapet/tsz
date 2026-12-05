@@ -101,7 +101,7 @@ function Prompt({
         ) : (
           <AudioButton
             label={pronunciationLabel}
-            resourceKey={`${runId}:${question.id}`}
+            key={`${runId}:${question.id}`}
             sign={async (signal) => {
               try {
                 return await api.followAlong.audio(runId, question.id, {
@@ -217,10 +217,7 @@ export function FollowAlongQuestion({
   let MicIcon = Mic;
   switch (assessment.phase) {
     case "ready":
-      feedback =
-        question.position === 1
-          ? uiText("webFollowAlong:recording_notice")
-          : "";
+      feedback = uiText("webFollowAlong:recording_notice");
       micLabel = uiText("webFollowAlong:start_recording");
       break;
     case "recording":
