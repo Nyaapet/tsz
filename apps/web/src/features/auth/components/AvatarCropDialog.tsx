@@ -41,10 +41,10 @@ export function AvatarCropDialog({
   useEffect(() => {
     const dialog = dialogRef.current!;
     const previousOverflow = document.body.style.overflow;
-    showModal(dialog);
+    void showModal(dialog);
     document.body.style.overflow = "hidden";
     return () => {
-      dialog.close();
+      if (dialog.open) dialog.close();
       document.body.style.overflow = previousOverflow;
     };
   }, []);

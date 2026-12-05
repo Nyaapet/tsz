@@ -25,10 +25,15 @@ export function LibraryDialog({
   useEffect(() => {
     const dialog = ref.current;
     const opener = returnFocusRef?.current ?? document.activeElement;
-    if (dialog) showModal(dialog);
-    dialog?.querySelector<HTMLInputElement>("input:not(:disabled)")?.focus();
+    const focus = () => {
+      if (dialog?.isConnected)
+        dialog.querySelector<HTMLInputElement>("input:not(:disabled)")?.focus();
+    };
+    const opening = dialog && showModal(dialog);
+    if (opening) void opening.then(focus);
+    else focus();
     return () => {
-      dialog?.close();
+      if (dialog?.open) dialog.close();
       if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
     };
   }, [returnFocusRef]);

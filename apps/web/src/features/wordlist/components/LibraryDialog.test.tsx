@@ -14,7 +14,9 @@ it("opens outside the page stacking context when the native modal API is unavail
     </section>
   );
   try {
-    const dialog = screen.getByRole("dialog", { name: "Choose a folder" });
+    const dialog = await screen.findByRole("dialog", {
+      name: "Choose a folder"
+    });
     expect(dialog.parentElement).toBe(document.body);
     expect(dialog).toHaveAttribute("open");
     const input = within(dialog).getByRole("textbox", { name: "Folder name" });

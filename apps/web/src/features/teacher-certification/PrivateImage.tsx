@@ -126,7 +126,7 @@ function ImagePreview({
 
   useEffect(() => {
     const element = dialog.current!;
-    showModal(element);
+    void showModal(element);
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const observer = new ResizeObserver(([entry]) => {

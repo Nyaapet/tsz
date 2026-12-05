@@ -1,4 +1,3 @@
-import dialogPolyfill from "dialog-polyfill";
 import type { ReactElement } from "react";
 import { createPortal } from "react-dom";
 
@@ -10,9 +9,15 @@ export function modalInDocument(dialog: ReactElement) {
 }
 
 export function showModal(dialog: HTMLDialogElement) {
-  if (typeof dialog.showModal !== "function") {
+  if (typeof dialog.showModal === "function") {
+    dialog.showModal();
+    return;
+  }
+  return import("dialog-polyfill").then(({ default: dialogPolyfill }) => {
+    // The dialog can unmount while the browser loads the fallback chunk.
+    if (!dialog.isConnected || dialog.open) return;
     dialog.setAttribute("data-dialog-polyfill", "");
     dialogPolyfill.registerDialog(dialog);
-  }
-  dialog.showModal();
+    dialog.showModal();
+  });
 }
