@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type PointerEvent } from "react";
+import { RotateCcw, Trash2 } from "lucide-react";
 import { Button } from "@tsz/ui/components/button";
 import { Input } from "@tsz/ui/components/input";
 import type { RecognizeHandwriting } from "@tsz/types";
@@ -269,6 +270,32 @@ export function HandwritingAnswerField({
             aria-busy={loading}
             onContextMenu={(event) => event.preventDefault()}
           >
+            <div className="absolute right-2 top-2 z-10 flex items-center gap-1">
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                className="size-9 bg-surface/90 text-foreground-muted hover:text-foreground"
+                aria-label={text("webTask:handwriting_undo")}
+                title={text("webTask:handwriting_undo")}
+                disabled={disabled || drawing || loading || !ink}
+                onClick={() => editInk(false)}
+              >
+                <RotateCcw className="size-4" aria-hidden />
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                className="size-9 bg-surface/90 text-foreground-muted hover:text-foreground"
+                aria-label={text("webTask:handwriting_clear")}
+                title={text("webTask:handwriting_clear")}
+                disabled={disabled || drawing || loading || !ink}
+                onClick={() => editInk(true)}
+              >
+                <Trash2 className="size-4" aria-hidden />
+              </Button>
+            </div>
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-x-4 top-3/4 border-t border-dashed border-border"
@@ -276,7 +303,7 @@ export function HandwritingAnswerField({
             {!ink && !drawing && (
               <span
                 aria-hidden
-                className="pointer-events-none absolute inset-x-4 top-1/2 -translate-y-1/2 text-sm text-foreground-subtle"
+                className="pointer-events-none absolute inset-x-6 top-1/2 -translate-y-1/2 text-center text-sm text-foreground-subtle"
               >
                 {text("webTask:write_answer_here")}
               </span>
@@ -285,7 +312,7 @@ export function HandwritingAnswerField({
               ref={board}
               role="img"
               aria-label={text("webTask:handwriting_board")}
-              className="relative block h-36 w-full touch-none cursor-crosshair select-none text-foreground sm:h-44"
+              className="relative block h-44 w-full touch-none cursor-crosshair select-none text-foreground sm:h-48"
               onPointerDown={start}
               onPointerMove={move}
               onPointerUp={(event) => finish(event, true)}
@@ -293,30 +320,15 @@ export function HandwritingAnswerField({
               onLostPointerCapture={(event) => finish(event, false)}
             />
           </div>
-          <p className="text-xs text-foreground-muted">
-            {text("webTask:handwriting_cloud")}
-          </p>
-          <div className="flex select-none flex-wrap items-center gap-2 [-webkit-touch-callout:none]">
-            <Button
-              type="button"
-              variant="ghost"
-              disabled={disabled || drawing || loading || !ink}
-              onClick={() => editInk(false)}
-            >
-              {text("webTask:handwriting_undo")}
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              disabled={disabled || drawing || loading || !ink}
-              onClick={() => editInk(true)}
-            >
-              {text("webTask:handwriting_clear")}
-            </Button>
+          <div className="flex select-none flex-wrap items-center justify-between gap-2 [-webkit-touch-callout:none]">
+            <p className="text-xs text-foreground-muted">
+              {text("webTask:handwriting_cloud")}
+            </p>
             <Button
               className="ml-auto"
               type="button"
               variant="outline"
+              size="compact"
               disabled={disabled || drawing || loading || !canRecognize}
               onClick={() => void recognize()}
             >

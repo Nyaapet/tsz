@@ -187,11 +187,13 @@
       flex-direction: column;
     }
     .viewport-frame.is-mobile .stage-l2 {
-      padding: 20px 18px 18px;
-      flex: 1;
+      padding: 18px 18px 16px;
+      min-height: 124px;
+      flex: 0 0 auto;
     }
     .viewport-frame.is-mobile .stage-l3 {
       padding: 16px 16px 18px;
+      flex: 1;
     }
     .viewport-frame.is-mobile .choice-grid {
       grid-template-columns: 1fr;
@@ -650,14 +652,45 @@
       inset: 0;
       display: grid;
       place-items: center;
+      padding: 0 20px;
+      text-align: center;
       font-size: 14px;
       color: rgb(var(--ch-foreground-subtle));
       pointer-events: none;
     }
+    .board-tools {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .board-tool-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      border: 1px solid rgb(var(--ch-border) / 0.8);
+      background: rgb(var(--ch-surface) / 0.9);
+      color: rgb(var(--ch-foreground-muted));
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: background-color 150ms ease, color 150ms ease, opacity 150ms ease;
+    }
+    .board-tool-btn:hover:not(:disabled) {
+      background: rgb(var(--ch-muted));
+      color: rgb(var(--ch-foreground));
+    }
+    .board-tool-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
     canvas#inkCanvas {
       display: block;
       width: 100%;
-      height: 156px;
+      height: 196px;
       cursor: crosshair;
       position: relative;
     }
@@ -1051,7 +1084,9 @@
       wave: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg>`,
       arrowRight: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>`,
       arrowLeft: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>`,
-      check: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>`
+      check: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>`,
+      undo: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>`,
+      trash: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>`
     };
 
     // Web Audio 轻音效模拟示范音 / 录音回放（无外网音频文件也能听出反馈）
@@ -1383,7 +1418,7 @@
               <div class="stage-l3">
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
                   <span style="font-size:13px;font-weight:500;color:rgb(var(--ch-foreground-muted))">
-                    ${state.spellMode === "handwriting" ? (state.spellRecognizing ? "正在识别笔迹…" : "在下方白板书写，停笔自动识别") : "请输入英文拼写"}
+                    ${state.spellRecognizing ? "正在识别笔迹…" : state.spellMode === "handwriting" ? "手写白板" : "键盘拼写"}
                   </span>
                   <div class="segmented" role="group" aria-label="输入方式">
                     <button data-spell-mode="keyboard" aria-pressed="${state.spellMode === 'keyboard'}">键盘</button>
@@ -1391,27 +1426,30 @@
                   </div>
                 </div>
 
-                <input
-                  id="spellInput"
-                  class="spelling-input-box"
-                  type="text"
-                  autocomplete="off"
-                  autocapitalize="none"
-                  spellcheck="false"
-                  placeholder="${state.spellMode === 'handwriting' ? '手写识别结果将自动填入此处，也可直接修改' : '输入英文单词，按 Enter 提交'}"
-                  value="${state.spellValue}"
-                  ${state.spellSubmitted ? "disabled" : ""}
-                />
+                ${(state.spellMode === "keyboard" || state.spellValue.trim() || state.spellSubmitted) ? `
+                  <input
+                    id="spellInput"
+                    class="spelling-input-box"
+                    style="${state.spellMode === 'handwriting' ? 'min-height:50px;font-size:22px;padding:8px 16px;' : ''}"
+                    type="text"
+                    autocomplete="off"
+                    autocapitalize="none"
+                    spellcheck="false"
+                    placeholder="输入英文拼写"
+                    value="${state.spellValue}"
+                    ${state.spellSubmitted ? "disabled" : ""}
+                  />
+                ` : ""}
 
                 ${state.spellMode === "handwriting" && !state.spellSubmitted ? `
                   <div class="board-wrap">
+                    <div class="board-tools">
+                      <button class="board-tool-btn" data-ink-undo aria-label="撤销一笔" title="撤销一笔" ${state.inkStrokes.length === 0 ? "disabled" : ""}>${ICONS.undo}</button>
+                      <button class="board-tool-btn" data-ink-clear aria-label="清空白板" title="清空白板" ${state.inkStrokes.length === 0 ? "disabled" : ""}>${ICONS.trash}</button>
+                    </div>
                     <div class="board-baseline"></div>
-                    ${state.inkStrokes.length === 0 ? `<div class="board-placeholder">在此书写英文单词（演示：随意划一笔，停笔 650ms 自动识别）</div>` : ""}
+                    ${state.inkStrokes.length === 0 ? `<div class="board-placeholder">在此手写英文（停笔自动识别）</div>` : ""}
                     <canvas id="inkCanvas"></canvas>
-                  </div>
-                  <div style="display:flex;align-items:center;gap:8px;">
-                    <button class="btn btn-ghost" data-ink-undo ${state.inkStrokes.length === 0 ? "disabled" : ""}>撤销一笔</button>
-                    <button class="btn btn-ghost" data-ink-clear ${state.inkStrokes.length === 0 ? "disabled" : ""}>清空白板</button>
                   </div>
                 ` : ""}
 

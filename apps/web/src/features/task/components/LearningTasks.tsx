@@ -1093,7 +1093,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                 void submit();
               }}
             >
-              <PracticeStagePrompt className="flex min-h-[190px] flex-col justify-center gap-3 sm:min-h-[220px]">
+              <PracticeStagePrompt className="flex min-h-[140px] flex-col justify-center gap-2.5 sm:min-h-[200px] sm:gap-3">
                 {next.practice_kind && (
                   <p className="text-xs font-medium tracking-wide text-foreground-muted">
                     {uiText(
