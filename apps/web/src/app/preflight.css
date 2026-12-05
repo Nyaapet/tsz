@@ -2,6 +2,20 @@
    can still override its default spacing and typography. */
 @import "tailwindcss/preflight.css";
 
+dialog[data-dialog-polyfill] + .backdrop,
+._dialog_overlay {
+  position: fixed;
+  inset: 0;
+}
+
+dialog[data-dialog-polyfill] + .backdrop {
+  background: rgb(0 0 0 / 0.3);
+}
+
+dialog[data-dialog-polyfill]:not([open]) {
+  display: none;
+}
+
 /* Preserve the default border color used before Tailwind v4. */
 *,
 ::after,

@@ -351,8 +351,9 @@ function TipForm({
             {[1, 2].map((value) => (
               <label
                 key={value}
+                data-checked={amount === String(value)}
                 className={cn(
-                  "relative flex min-h-40 flex-col items-center justify-center gap-4 rounded-2xl border border-border bg-muted/40 p-4 transition-colors has-checked:border-primary has-checked:bg-primary-muted has-checked:text-primary has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-primary",
+                  "relative flex min-h-40 flex-col items-center justify-center gap-4 rounded-2xl border border-border bg-muted/40 p-4 transition-colors data-[checked=true]:border-primary data-[checked=true]:bg-primary-muted data-[checked=true]:text-primary focus-within:outline-2 focus-within:outline-offset-4 focus-within:outline-primary",
                   remaining !== null && value > remaining
                     ? "cursor-not-allowed opacity-40"
                     : "cursor-pointer hover:border-primary/50"

@@ -265,11 +265,13 @@ export function installResourceRecovery(releaseId: string, prefixes: string[]) {
     if (pending) return pending;
     if (!force && Date.now() - lastCheck < 30_000) return Promise.resolve();
     lastCheck = Date.now();
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
     pending = (async () => {
       try {
         const response = await fetch("/version.json", {
           cache: "no-store",
-          signal: AbortSignal.timeout(5000)
+          signal: controller.signal
         });
         if (!response.ok) throw new Error("version unavailable");
         const value = await response.json();
@@ -312,6 +314,7 @@ export function installResourceRecovery(releaseId: string, prefixes: string[]) {
             )
           );
       } finally {
+        clearTimeout(timer);
         pending = undefined;
       }
     })();
