@@ -114,6 +114,48 @@ test("post-upload verification stops when the release lock stays busy past the d
   assert.deepEqual(delays, [20, 5]);
 });
 
+test("post-upload verification does not start another check at the deadline", async () => {
+  let now = 0;
+  let checks = 0;
+  await assert.rejects(
+    waitForCompatibleApiContract({
+      retryOnDeploymentBusyOnly: true,
+      check: async () => {
+        if (++checks === 1)
+          throw new ApiDeploymentBusyError("release lock busy");
+        return SHA;
+      },
+      sleep: async (ms) => {
+        now += ms;
+      },
+      timeoutMs: 5,
+      intervalMs: 20,
+      now: () => now
+    }),
+    /deployed API did not become compatible/
+  );
+  assert.equal(checks, 1);
+});
+
+test("post-upload verification rejects a valid SHA returned after the deadline", async () => {
+  let now = 0;
+  const deadlines = [];
+  await assert.rejects(
+    waitForCompatibleApiContract({
+      retryOnDeploymentBusyOnly: true,
+      check: async (deadline) => {
+        deadlines.push(deadline);
+        now = 6;
+        return SHA;
+      },
+      timeoutMs: 5,
+      now: () => now
+    }),
+    /verification deadline exceeded/
+  );
+  assert.deepEqual(deadlines, [5]);
+});
+
 test("post-upload verification stops immediately on a contract mismatch", async () => {
   const mismatch = new Error("web API contract differs");
   let checks = 0;

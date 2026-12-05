@@ -56,15 +56,25 @@ export async function waitForCompatibleApiContract({
   sleep = (ms) => new Promise((resolveSleep) => setTimeout(resolveSleep, ms)),
   timeoutMs = DEFAULT_COMPATIBLE_TIMEOUT_MS,
   intervalMs = DEFAULT_INTERVAL_MS,
-  now = () => Date.now(),
+  now = () => performance.now(),
   retryOnDeploymentBusyOnly = false
 } = {}) {
   const deadline = timeoutMs == null ? null : now() + timeoutMs;
+  const expired = () => deadline != null && now() >= deadline;
   let lastError;
+  const deadlineError = () =>
+    new Error(
+      `deployed API did not become compatible: ${lastError?.message ?? "verification deadline exceeded"}`,
+      { cause: lastError }
+    );
   while (true) {
+    if (retryOnDeploymentBusyOnly && expired()) throw deadlineError();
     try {
-      const actualSha = await check();
+      const actualSha = await check(
+        retryOnDeploymentBusyOnly ? deadline : undefined
+      );
       assert.match(actualSha, /^[0-9a-f]{40}$/);
+      if (retryOnDeploymentBusyOnly && expired()) throw deadlineError();
       return actualSha;
     } catch (error) {
       if (
@@ -74,12 +84,7 @@ export async function waitForCompatibleApiContract({
         throw error;
       lastError = error;
     }
-    if (deadline != null && now() >= deadline) {
-      throw new Error(
-        `deployed API did not become compatible: ${lastError?.message ?? "unknown error"}`,
-        { cause: lastError }
-      );
-    }
+    if (expired()) throw deadlineError();
     console.error(
       `[api-contract] waiting for a compatible deployed API: ${lastError?.message ?? "unknown error"}`
     );

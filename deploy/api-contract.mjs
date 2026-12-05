@@ -24,7 +24,15 @@ export function validateApiSha(sha) {
   return sha;
 }
 
-export function deployedApiSha() {
+// The optional deadline shares the caller's monotonic performance.now() clock.
+function verificationTimeout(deadline, maxMs) {
+  if (deadline == null) return maxMs;
+  const remainingMs = Math.floor(deadline - performance.now());
+  assert.ok(remainingMs > 0, "API verification deadline exceeded");
+  return Math.min(remainingMs, maxMs);
+}
+
+export function deployedApiSha(deadline) {
   const remote = spawnSync(
     "ssh",
     [
@@ -35,7 +43,7 @@ export function deployedApiSha() {
     ],
     {
       encoding: "utf8",
-      timeout: 15000,
+      timeout: verificationTimeout(deadline, 15000),
       input: readFileSync(new URL("./active-api.mjs", import.meta.url), "utf8")
     }
   );
@@ -56,7 +64,7 @@ export function deployedApiSha() {
   return validateApiSha(manifest.source.git_sha);
 }
 
-export function deployedApiSpec(sha) {
+export function deployedApiSpec(sha, deadline) {
   validateApiSha(sha);
   const response = spawnSync(
     "gh",
@@ -66,7 +74,11 @@ export function deployedApiSpec(sha) {
       "Accept: application/vnd.github.raw+json",
       `repos/${API_REPOSITORY}/contents/docs/openapi.json?ref=${sha}`
     ],
-    { encoding: "utf8", maxBuffer: MAX_SPEC_BYTES, timeout: 60000 }
+    {
+      encoding: "utf8",
+      maxBuffer: MAX_SPEC_BYTES,
+      timeout: verificationTimeout(deadline, 60000)
+    }
   );
   assert.equal(response.status, 0, "cannot retrieve the deployed API contract");
   return response.stdout;

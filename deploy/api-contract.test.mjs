@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { readFile, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import test from "node:test";
 import { contractFixture } from "./api-contract-fixture.mjs";
 
@@ -52,6 +53,19 @@ test("live API verification distinguishes a busy release lock from unreadable AP
   const calls = await f.calls();
   assert.match(calls, /flock -s -n -E 75 8/);
   assert.doesNotMatch(calls, /^gh /m);
+});
+
+test("live API verification starts no external command after its deadline", async (t) => {
+  const f = await contractFixture(t);
+  await writeFile(
+    join(f.root, "deploy/expired-api-check.mjs"),
+    `import { checkDeployedApiContract } from "./check-api-contract.mjs";
+await checkDeployedApiContract(performance.now() - 1);`
+  );
+  const result = f.run("expired-api-check.mjs");
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /verification deadline exceeded/);
+  assert.equal(await f.calls(), "");
 });
 
 test("a wrong live API source is rejected before retrieving a contract", async (t) => {
