@@ -43,8 +43,8 @@ export function deployedApiSha(deadline) {
     ],
     {
       encoding: "utf8",
-      timeout: verificationTimeout(deadline, 15000),
-      input: readFileSync(new URL("./active-api.mjs", import.meta.url), "utf8")
+      input: readFileSync(new URL("./active-api.mjs", import.meta.url), "utf8"),
+      timeout: verificationTimeout(deadline, 15000)
     }
   );
   if (remote.status === API_DEPLOYMENT_BUSY_STATUS) {
