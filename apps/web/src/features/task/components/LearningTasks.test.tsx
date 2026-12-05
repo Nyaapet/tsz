@@ -398,13 +398,22 @@ it("old API 404 is explicitly unavailable and does not fall back to mock tasks",
   expect(screen.queryByText(/暂无任务/)).not.toBeInTheDocument();
 });
 
-it("a lost response confirmed by server progress clears input before the next first answer", async () => {
+const recoveredQuestion = {
+  ...question,
+  answered: true,
+  feedback: {
+    answer_id: "saved-answer",
+    submitted_answer: "apple",
+    is_correct: true,
+    accepted_at: "2026-12-05T00:00:00Z",
+    accepted_answers: ["apple"]
+  }
+};
+
+it("a lost response shows recovered feedback before starting the next answer", async () => {
   mocks.answer.mockImplementation(async () => {
     mocks.questions.mockResolvedValue({
-      items: [
-        { ...question, answered: true },
-        { ...question, id: "q2", position: 1 }
-      ],
+      items: [recoveredQuestion, { ...question, id: "q2", position: 1 }],
       pagination: { total_pages: 1 }
     });
     mocks.run.mockResolvedValue({ ...run, answered_count: 1 });
@@ -415,6 +424,13 @@ it("a lost response confirmed by server progress clears input before the next fi
     target: { value: "apple" }
   });
   fireEvent.click(screen.getByRole("button", { name: "提交答案" }));
+  const nextQuestion = await screen.findByRole("button", { name: "下一题" });
+  expect(screen.getByRole("heading", { name: /第 1 题/ })).toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "重试原答案" })
+  ).not.toBeInTheDocument();
+  await waitFor(() => expect(nextQuestion).toBeEnabled());
+  fireEvent.click(nextQuestion);
   await screen.findByRole("heading", { name: /第 2 题/ });
   await waitFor(() =>
     expect(screen.getByLabelText("英文拼写")).toHaveValue("")
@@ -469,7 +485,7 @@ it("a background confirmation cannot submit the next question with an empty draf
   await act(async () => {
     client.setQueryData(["learning", "learner-a", "questions", "run", 1], {
       items: [
-        { ...question, answered: true },
+        recoveredQuestion,
         {
           ...question,
           id: "q2",
@@ -480,6 +496,9 @@ it("a background confirmation cannot submit the next question with an empty draf
       pagination: { total_pages: 1 }
     });
   });
+  const nextQuestion = await screen.findByRole("button", { name: "下一题" });
+  expect(screen.getByRole("heading", { name: /第 1 题/ })).toBeInTheDocument();
+  fireEvent.click(nextQuestion);
   await screen.findByRole("heading", { name: /第 2 题/ });
   expect(screen.getByLabelText("英文拼写")).toHaveValue("");
   expect(screen.getByRole("button", { name: "提交答案" })).toBeDisabled();

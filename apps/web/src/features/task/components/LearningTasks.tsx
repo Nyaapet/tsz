@@ -864,11 +864,16 @@ function Practice({ userId, id }: { userId: string; id: string }) {
   const next = qs.data?.items.find((q) => !q.answered && q.content_available);
   const active = run.data?.state === "active";
   const completed = run.data?.state === "completed";
+  const acceptedPending =
+    pending &&
+    qs.data?.items.find((q) => q.id === pending.question_id && q.answered);
+  const pendingAccepted = !!acceptedPending;
+  const graded = lastGraded ?? acceptedPending;
   const revealed =
     (active || completed) &&
-    lastGraded &&
-    qs.data?.items.some((q) => q.id === lastGraded.id && q.content_available)
-      ? lastGraded
+    graded?.feedback &&
+    qs.data?.items.some((q) => q.id === graded.id && q.content_available)
+      ? graded
       : null;
   const current = revealed ?? (active ? next : undefined);
   const focused = !!current;
@@ -879,9 +884,6 @@ function Practice({ userId, id }: { userId: string; id: string }) {
     if (revealed && !busy)
       continueButton.current?.focus({ preventScroll: true });
   }, [revealed, busy]);
-  const pendingAccepted =
-    !!pending &&
-    !!qs.data?.items.some((q) => q.id === pending.question_id && q.answered);
   const uncertain = !!pending && !pendingAccepted && !busy;
   const choiceOptions = next?.meaning_choice?.options ?? next?.options;
   useEffect(() => {
@@ -962,10 +964,12 @@ function Practice({ userId, id }: { userId: string; id: string }) {
         setError(learningError(e), e);
         const [, refreshed] = await Promise.all([run.refetch(), qs.refetch()]);
         if (!op.current()) return;
-        const accepted = refreshed.data?.items.some(
+        const accepted = refreshed.data?.items.find(
           (q) => q.id === submission.question_id && q.answered
         );
         if (accepted) {
+          if (accepted.content_available && accepted.feedback)
+            setLastGraded(accepted);
           setDraft(null);
           setError("");
         }
@@ -1256,7 +1260,12 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                         ref={continueButton}
                         type="button"
                         disabled={busy}
-                        onClick={() => setLastGraded(null)}
+                        onClick={() => {
+                          setLastGraded(null);
+                          setPending(null);
+                          setDraft(null);
+                          setError("");
+                        }}
                       >
                         {uiText(
                           completed
