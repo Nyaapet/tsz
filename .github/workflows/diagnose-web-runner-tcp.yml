@@ -1,0 +1,118 @@
+name: Diagnose Web Runner TCP
+
+on:
+  push:
+    branches: [codex/diag-web-runner-tcp-20261205]
+    paths: [.github/workflows/diagnose-web-runner-tcp.yml]
+
+permissions: {}
+
+jobs:
+  probe:
+    if: github.repository_id == '1276676173' && github.ref == 'refs/heads/codex/diag-web-runner-tcp-20261205'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 4
+    steps:
+      - name: Sample sender TCP during a bounded SSH upload
+        env:
+          SSH_HOST: ${{ secrets.TSHB_TEST_SSH_HOST }}
+          SSH_USER: ${{ secrets.TSHB_TEST_SSH_USER }}
+          SSH_KEY: ${{ secrets.TSHB_TEST_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.TSHB_TEST_SSH_KNOWN_HOSTS }}
+        shell: bash
+        run: |
+          python3 -I - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          import re
+          import subprocess
+          import tempfile
+          import time
+
+          FIELDS = (
+              'rtt', 'mss', 'cwnd', 'ssthresh', 'unacked', 'retrans',
+              'bytes_sent', 'bytes_acked', 'bytes_retrans', 'busy',
+              'rwnd_limited', 'sndbuf_limited', 'notsent', 'snd_wnd',
+              'delivery_rate', 'pacing_rate',
+          )
+          FIELD_PATTERN = re.compile(
+              r'(?<!\S)(' + '|'.join(FIELDS) + r')[: ](\S+)'
+          )
+
+          def sample(ssh_pid, started_at):
+              sockets = subprocess.check_output(
+                  ['ss', '-tinpH', 'state', 'established', '( dport = :22 )'],
+                  text=True, timeout=3,
+              ).splitlines()
+              for index, line in enumerate(sockets[:-1]):
+                  if f'pid={ssh_pid},' not in line:
+                      continue
+                  queues = re.match(r'^\s*(?:ESTAB\s+)?(\d+)\s+(\d+)\s', line)
+                  metrics = dict(FIELD_PATTERN.findall(sockets[index + 1]))
+                  if not queues or not metrics:
+                      return None
+                  return {
+                      'elapsed_ms': round((time.monotonic() - started_at) * 1000),
+                      'recv_queue_bytes': int(queues[1]),
+                      'send_queue_bytes': int(queues[2]),
+                      'app_limited': 'app_limited' in sockets[index + 1].split(),
+                      **metrics,
+                  }
+              return None
+
+          def main():
+              host, user, key, known_hosts = (
+                  os.environ.pop(f'SSH_{name}')
+                  for name in ('HOST', 'USER', 'KEY', 'KNOWN_HOSTS')
+              )
+              if (not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9.:-]*', host)
+                      or not re.fullmatch(r'[a-z_][a-z0-9_-]*', user)
+                      or not key or not known_hosts):
+                  raise SystemExit('Missing or invalid tshb-test SSH configuration')
+              os.umask(0o077)
+              size = 1024 * 1024
+              with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryFile() as data:
+                  identity = Path(tmp, 'identity')
+                  host_keys = Path(tmp, 'known_hosts')
+                  identity.write_text(key.rstrip('\n') + '\n')
+                  host_keys.write_text(known_hosts.rstrip('\n') + '\n')
+                  data.write(bytes(size))
+                  data.seek(0)
+                  command = [
+                      'ssh', '-F', '/dev/null', '-i', str(identity), '-l', user,
+                      '-o', f'UserKnownHostsFile={host_keys}',
+                      '-o', 'StrictHostKeyChecking=yes', '-o', 'IdentitiesOnly=yes',
+                      '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=10',
+                      '-o', 'Compression=no', '-o', 'ControlMaster=no',
+                      '--', host, 'dd of=/dev/null bs=16384 status=none && sleep 2',
+                  ]
+                  started = time.monotonic()
+                  process = subprocess.Popen(command, stdin=data, stdout=subprocess.DEVNULL)
+                  samples = 0
+                  try:
+                      while process.poll() is None and time.monotonic() - started < 125:
+                          metrics = sample(process.pid, started)
+                          if metrics:
+                              samples += 1
+                              print('TCP_SAMPLE ' + json.dumps(metrics), flush=True)
+                          try:
+                              process.wait(timeout=1 if samples else 0.2)
+                          except subprocess.TimeoutExpired:
+                              pass
+                      if process.poll() is None:
+                          raise SystemExit('Probe reached the 125-second limit')
+                      if process.returncode or not samples:
+                          raise SystemExit(f'SSH exit={process.returncode}, TCP samples={samples}')
+                      print('TCP_PROBE ' + json.dumps({
+                          'payload_bytes': size,
+                          'elapsed_ms_including_ssh_setup_and_2s_hold': round((time.monotonic() - started) * 1000),
+                          'samples': samples,
+                      }))
+                  finally:
+                      if process.poll() is None:
+                          process.kill()
+                          process.wait()
+
+          main()
+          PY
