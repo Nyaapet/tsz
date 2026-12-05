@@ -148,6 +148,11 @@ export const webFollowAlong = /* @__PURE__ */ defineWebMessages(
       "暫時無法評估，可重試或重新錄音。",
       "Assessment is unavailable. Try again or make a new recording."
     ],
+    assessment_rate_limited: [
+      "刚刚评测次数较多，请稍后重试。",
+      "剛剛評估次數較多，請稍後重試。",
+      "Too many assessments just now. Try again shortly."
+    ],
     retry_assessment: ["重试评测", "重試評估", "Retry assessment"],
     question_unavailable: [
       "这道题已不可用。",

@@ -265,6 +265,25 @@ it("retries with the same audio and attempt after the assessment response is los
   expect(retried?.slice(0, 4)).toEqual(initial?.slice(0, 4));
 });
 
+it("keeps the same recording available after reaching the assessment rate limit", async () => {
+  vi.mocked(api.followAlong.assess)
+    .mockRejectedValueOnce(
+      new HttpError(429, "Too many requests", [], "speech_rate_limited")
+    )
+    .mockImplementationOnce(async (_run, _question, attempt_id) => ({
+      attempt_id,
+      outcome: "confirmed"
+    }));
+  open();
+  await record();
+  await screen.findByText("刚刚评测次数较多，请稍后重试。");
+
+  fireEvent.click(screen.getByRole("button", { name: "重试评测" }));
+  await screen.findByText("已听到目标词");
+  const [initial, retry] = vi.mocked(api.followAlong.assess).mock.calls;
+  expect(retry?.slice(0, 4)).toEqual(initial?.slice(0, 4));
+});
+
 it("ignores an assessment that completes after cancellation and advancing", async () => {
   const response =
     deferred<Awaited<ReturnType<typeof api.followAlong.assess>>>();

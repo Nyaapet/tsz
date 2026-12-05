@@ -265,7 +265,11 @@ export function FollowAlongQuestion({
       feedback = uiText("webFollowAlong:assessment_pending");
       break;
     case "assessment_failed":
-      feedback = uiText("webFollowAlong:assessment_failed");
+      feedback = uiText(
+        assessment.rateLimited
+          ? "webFollowAlong:assessment_rate_limited"
+          : "webFollowAlong:assessment_failed"
+      );
       break;
   }
 

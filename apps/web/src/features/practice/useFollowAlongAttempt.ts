@@ -29,6 +29,7 @@ type Assessment =
   | {
       phase: "assessing" | "assessment_failed" | "assessment_pending";
       attempt: Attempt;
+      rateLimited?: boolean;
     }
   | {
       phase: "cancelling_assessment" | "cancel_assessment_failed";
@@ -109,7 +110,9 @@ export function useFollowAlongAttempt(
           error.code === "follow_along_attempt_in_progress"
             ? "assessment_pending"
             : "assessment_failed",
-        attempt
+        attempt,
+        rateLimited:
+          error instanceof HttpError && error.code === "speech_rate_limited"
       });
     }
   }
