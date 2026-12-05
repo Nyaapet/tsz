@@ -3,6 +3,7 @@ import { EmptyState } from "@tsz/ui/components/empty-state";
 import { localText, type WebNotice } from "@/i18n/catalog";
 
 import { useWebText } from "@/i18n/client";
+import { webFollowAlong } from "@/i18n/messages/wordlist/follow-along";
 import { webWordlistDetail as webWordlist } from "@/i18n/messages/wordlist/detail";
 
 import { DetailInteractions } from "./WordlistInteractions";
@@ -16,6 +17,10 @@ import {
   useQueryClient
 } from "@tanstack/react-query";
 import { ReadingEntry, ReadingTable } from "./ReadingEntry";
+import {
+  followAlongStartHref,
+  useFollowAlongAvailability
+} from "@/features/practice/follow-along";
 import { AudioButton } from "@/features/audio/AudioButton";
 import { useCustomAudio } from "../hooks/useCustomAudio";
 import {
@@ -120,9 +125,13 @@ function Detail({
   editHref?: string;
 }) {
   const uiText = useWebText(webWordlist);
+  const followAlongText = useWebText(webFollowAlong);
   const client = useQueryClient();
   const identity = useTeacherIdentity();
   const hydrated = useUserStore((s) => s.hydrated);
+  const canPractice = useUserStore(
+    (s) => s.user?.roles.includes("student") === true
+  );
   const loadMoreRef = useRef<HTMLDivElement>(null);
   const lastAvailabilityRefresh = useRef(0);
   const [unavailableOpen, setUnavailableOpen] = useState<boolean>();
@@ -150,6 +159,12 @@ function Detail({
         ? api.wordList.myDetail(id, { signal })
         : api.wordList.get(id, { signal })
   });
+  const followAlong = useFollowAlongAvailability(
+    id,
+    userId,
+    hydrated && canPractice && meta.isSuccess,
+    meta.data?.revision
+  );
   const availability = useQuery({
     queryKey: [...keys, "availability", id, meta.data?.revision],
     enabled: meta.isSuccess,
@@ -487,6 +502,16 @@ function Detail({
                 {uiText("webWordlistDetail:start_practice")}
               </Link>
             </Button>
+            {hydrated &&
+              canPractice &&
+              !followAlong.isError &&
+              followAlong.data?.available && (
+                <Button asChild variant="outline">
+                  <Link href={followAlongStartHref(id, mine)}>
+                    {followAlongText("webFollowAlong:title")}
+                  </Link>
+                </Button>
+              )}
             {mine && (
               <Button asChild variant="outline">
                 <Link href={editHref ?? `/account/wordlists/${id}/edit`}>

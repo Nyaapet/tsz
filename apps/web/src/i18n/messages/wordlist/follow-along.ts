@@ -1,0 +1,191 @@
+import { defineWebMessages } from "../../catalog";
+
+export const webFollowAlong = /* @__PURE__ */ defineWebMessages(
+  "webFollowAlong",
+  {
+    title: ["跟读练习", "跟讀練習", "Read aloud"],
+    start_practice: ["开始跟读", "開始跟讀", "Start practice"],
+    eligible: [
+      "词表中有 {{count}} 个单词可跟读，每轮最多 10 题。",
+      "詞表中有 {{count}} 個單字可跟讀，每輪最多 10 題。",
+      "{{count}} words in this list are available, with up to 10 per round."
+    ],
+    unavailable: [
+      "这张词表暂时无法进行跟读练习。",
+      "這份詞表暫時無法進行跟讀練習。",
+      "Read-aloud practice is currently unavailable for this word list."
+    ],
+    student_required: [
+      "请使用学生账号进行跟读练习。",
+      "請使用學生帳號進行跟讀練習。",
+      "Use a student account for read-aloud practice."
+    ],
+    loading: [
+      "正在加载跟读练习…",
+      "正在載入跟讀練習…",
+      "Loading read-aloud practice…"
+    ],
+    load_failed: [
+      "暂时无法加载跟读练习，请重试。",
+      "暫時無法載入跟讀練習，請重試。",
+      "Could not load read-aloud practice. Try again."
+    ],
+    no_eligible_words: [
+      "当前口音没有可跟读的单词。",
+      "目前口音沒有可跟讀的單字。",
+      "No words are available for your selected pronunciation."
+    ],
+    start_failed: [
+      "暂时无法开始练习，请重试。",
+      "暫時無法開始練習，請重試。",
+      "Could not start the round. Try again."
+    ],
+    back_to_word_list: ["返回词表", "返回詞表", "Back to word list"],
+    retry: ["重试", "重試", "Try again"],
+    progress: [
+      "本轮已处理题目",
+      "本輪已處理題目",
+      "Questions handled this round"
+    ],
+    position: [
+      "第 {{current}} 题，共 {{total}} 题",
+      "第 {{current}} 題，共 {{total}} 題",
+      "Question {{current}} of {{total}}"
+    ],
+    end_practice: ["结束练习", "結束練習", "End practice"],
+    end_title: ["结束本轮练习？", "結束本輪練習？", "End this round?"],
+    end_description: [
+      "还没推进的题目将计为未练习。",
+      "還沒推進的題目將計為未練習。",
+      "Questions you haven’t moved past will count as unpractised."
+    ],
+    keep_practising: ["继续练习", "繼續練習", "Keep practising"],
+    read_aloud: ["请朗读", "請朗讀", "Read aloud"],
+    american: ["美音", "美式發音", "American"],
+    british: ["英音", "英式發音", "British"],
+    play_american: [
+      "播放美音示范",
+      "播放美式示範",
+      "Play the American pronunciation"
+    ],
+    play_british: [
+      "播放英音示范",
+      "播放英式示範",
+      "Play the British pronunciation"
+    ],
+    more_meanings: ["更多释义", "更多釋義", "More meanings"],
+    fewer_meanings: ["收起释义", "收起釋義", "Show fewer meanings"],
+    start_recording: ["开始录音", "開始錄音", "Start recording"],
+    stop_recording: ["停止录音", "停止錄音", "Stop recording"],
+    record_again: ["重新录音", "重新錄音", "Record again"],
+    recording_notice: [
+      "录音将发送给语音评测服务",
+      "錄音將傳送至語音評估服務",
+      "Your recording will be sent to a speech assessment service."
+    ],
+    requesting_microphone: [
+      "正在请求麦克风权限…",
+      "正在要求麥克風權限…",
+      "Requesting microphone access…"
+    ],
+    recording: ["正在录音", "正在錄音", "Recording"],
+    recording_time: [
+      "{{elapsed}} / {{limit}} 秒",
+      "{{elapsed}} / {{limit}} 秒",
+      "{{elapsed}} / {{limit}} sec"
+    ],
+    assessing: ["正在评测…", "正在評估…", "Assessing your recording…"],
+    cancel_recording: ["取消录音", "取消錄音", "Cancel recording"],
+    cancel_assessment: ["取消评测", "取消評估", "Cancel assessment"],
+    cancelling_assessment: [
+      "正在取消评测…",
+      "正在取消評估…",
+      "Cancelling assessment…"
+    ],
+    cancel_assessment_failed: [
+      "暂时无法确认是否已取消评测，请重试。",
+      "暫時無法確認是否已取消評估，請重試。",
+      "Could not confirm cancellation. Try cancelling again."
+    ],
+    confirmed: ["已听到目标词", "已聽到目標詞", "Target word heard"],
+    uncertain: [
+      "这次发音未能确认",
+      "這次發音未能確認",
+      "This pronunciation couldn’t be confirmed"
+    ],
+    no_speech: [
+      "没有听清，请重新录音",
+      "沒有聽清，請重新錄音",
+      "No clear speech heard. Try recording again."
+    ],
+    microphone_unsupported: [
+      "请在支持录音的浏览器中通过 HTTPS 打开练习。",
+      "請在支援錄音的瀏覽器中透過 HTTPS 開啟練習。",
+      "Open this practice over HTTPS in a browser that supports recording."
+    ],
+    microphone_denied: [
+      "请在浏览器的站点设置中允许使用麦克风，然后重试。",
+      "請在瀏覽器的網站設定中允許使用麥克風，然後重試。",
+      "Allow microphone access in your browser’s site settings, then try again."
+    ],
+    microphone_unavailable: [
+      "无法使用麦克风，请检查设备连接，然后重试。",
+      "無法使用麥克風，請檢查裝置連線，然後重試。",
+      "The microphone is unavailable. Check your device and try again."
+    ],
+    recording_failed: [
+      "录音未能读取，请重新录音。",
+      "無法讀取錄音，請重新錄音。",
+      "Could not read the recording. Try recording again."
+    ],
+    assessment_pending: [
+      "评测仍在进行，请稍后重试。",
+      "評估仍在進行，請稍後重試。",
+      "Assessment is still in progress. Try again shortly."
+    ],
+    assessment_failed: [
+      "评测暂不可用，可重试或重新录音。",
+      "暫時無法評估，可重試或重新錄音。",
+      "Assessment is unavailable. Try again or make a new recording."
+    ],
+    retry_assessment: ["重试评测", "重試評估", "Retry assessment"],
+    question_unavailable: [
+      "这道题已不可用。",
+      "這道題已無法作答。",
+      "This question is no longer available."
+    ],
+    skip: ["跳过本题", "跳過本題", "Skip question"],
+    next: ["下一题", "下一題", "Next question"],
+    saving: ["正在保存进度…", "正在儲存進度…", "Saving progress…"],
+    save_failed: [
+      "暂时无法确认进度是否已保存。",
+      "暫時無法確認進度是否已儲存。",
+      "Could not confirm that your progress was saved."
+    ],
+    retry_progress: ["重试加载进度", "重試載入進度", "Retry loading progress"],
+    completed: ["本轮练习结束", "本輪練習結束", "Round finished"],
+    count_confirmed: ["已跟读", "已跟讀", "Confirmed"],
+    count_uncertain: ["未确认", "未確認", "Unconfirmed"],
+    count_skipped: ["已跳过", "已跳過", "Skipped"],
+    count_unpracticed: ["未练习", "未練習", "Unpractised"],
+    restart: ["再练一轮", "再練一輪", "Practise again"],
+    noun: ["名词", "名詞", "Noun"],
+    verb: ["动词", "動詞", "Verb"],
+    adjective: ["形容词", "形容詞", "Adjective"],
+    adverb: ["副词", "副詞", "Adverb"],
+    pronoun: ["代词", "代詞", "Pronoun"],
+    determiner: ["限定词", "限定詞", "Determiner"],
+    preposition: ["介词", "介詞", "Preposition"],
+    conjunction: ["连词", "連詞", "Conjunction"],
+    interjection: ["感叹词", "感嘆詞", "Interjection"],
+    numeral: ["数词", "數詞", "Numeral"],
+    particle: ["小品词", "小品詞", "Particle"]
+  } as const,
+  {
+    end_description:
+      "Questions you haven’t moved past will count as unpracticed.",
+    keep_practising: "Keep practicing",
+    count_unpracticed: "Unpracticed",
+    restart: "Practice again"
+  }
+);

@@ -1,4 +1,5 @@
 import { createLearningMemoryEndpoints } from "./learning-memory";
+import { createFollowAlongEndpoints } from "./follow-along";
 import {
   createInterfaceCapabilitiesEndpoint,
   createUserInterfacePreferencesEndpoints
@@ -223,6 +224,7 @@ export function createEndpoints(http: HttpClient) {
         http.post<Comment>("/comments", data)
     },
     learning: createLearningTaskEndpoints(http),
+    followAlong: createFollowAlongEndpoints(http),
     learningPlans: createLearningPlanEndpoints(http)
   };
 }

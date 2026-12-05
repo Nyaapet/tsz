@@ -1,0 +1,367 @@
+import { HttpError } from "@tsz/api-client";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { InterfaceI18nProvider } from "@tsz/shared/i18n/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor
+} from "@testing-library/react";
+import type { FollowAlongRun } from "@tsz/types";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { api } from "@/lib/request";
+import { useUserStore } from "@/stores/user";
+import { recordFollowAlong } from "../follow-along-recording";
+import { WordFollowAlong } from "./WordFollowAlong";
+import { WordFollowAlongStart } from "./WordFollowAlongStart";
+
+const { push } = vi.hoisted(() => ({ push: vi.fn() }));
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+
+vi.mock("@/lib/request", () => ({
+  api: {
+    followAlong: {
+      availability: vi.fn(),
+      start: vi.fn(),
+      run: vi.fn(),
+      audio: vi.fn(),
+      assess: vi.fn(),
+      cancel: vi.fn(),
+      advance: vi.fn(),
+      finish: vi.fn()
+    }
+  }
+}));
+
+vi.mock("../follow-along-recording", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../follow-along-recording")>()),
+  recordFollowAlong: vi.fn()
+}));
+
+const firstQuestion = {
+  id: "question-1",
+  position: 1,
+  word: "centre",
+  part_of_speech: "noun",
+  ipa: "/ˈsentə/",
+  locale: "en-GB" as const,
+  meanings: [{ text: "中心", cefr: "A2" }],
+  content_available: true
+};
+const firstRun: FollowAlongRun = {
+  id: "run",
+  wordlist_id: "list",
+  state: "active",
+  total_count: 2,
+  handled_count: 0,
+  confirmed_count: 0,
+  uncertain_count: 0,
+  skipped_count: 0,
+  unpracticed_count: 0,
+  current_question: firstQuestion
+};
+const secondQuestion = {
+  ...firstQuestion,
+  id: "question-2",
+  position: 2,
+  word: "hour"
+};
+const wav = new Blob(["test audio"], { type: "audio/wav" });
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  let reject!: (reason: unknown) => void;
+  const promise = new Promise<T>((accept, fail) => {
+    resolve = accept;
+    reject = fail;
+  });
+  return { promise, resolve, reject };
+}
+
+afterEach(() => vi.unstubAllGlobals());
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  useUserStore.setState({
+    user: {
+      id: "student",
+      display_name: "student",
+      avatar_url: "",
+      roles: ["student"],
+      active_role: "student"
+    }
+  });
+  vi.mocked(api.followAlong.run).mockResolvedValue(firstRun);
+  vi.mocked(api.followAlong.cancel).mockResolvedValue(undefined);
+  vi.mocked(recordFollowAlong).mockImplementation(async (signal, onStart) => {
+    const recording = deferred<Blob>();
+    signal.addEventListener("abort", () => recording.reject(signal.reason), {
+      once: true
+    });
+    onStart(() => recording.resolve(wav));
+    return recording.promise;
+  });
+});
+
+function open(child = <WordFollowAlong id="run" owned={false} />) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } }
+  });
+  return render(
+    <QueryClientProvider client={client}>
+      <InterfaceI18nProvider locale="zh-Hans">{child}</InterfaceI18nProvider>
+    </QueryClientProvider>
+  );
+}
+
+async function record() {
+  fireEvent.click(await screen.findByRole("button", { name: "开始录音" }));
+  const stop = await screen.findByRole("button", { name: "停止录音" });
+  expect(screen.getByRole("button", { name: "播放英音示范" })).toBeDisabled();
+  fireEvent.click(stop);
+}
+
+it("resumes an earlier round even after no new words are eligible", async () => {
+  vi.mocked(api.followAlong.availability).mockResolvedValue({
+    available: true,
+    eligible_count: 0
+  });
+  vi.mocked(api.followAlong.start).mockResolvedValue(firstRun);
+  open(<WordFollowAlongStart wordlistId="list" owned />);
+
+  fireEvent.click(await screen.findByRole("button", { name: "开始跟读" }));
+
+  expect(api.followAlong.start).toHaveBeenCalledWith(
+    "list",
+    { operation_id: expect.any(String) },
+    { signal: expect.any(AbortSignal) }
+  );
+  await waitFor(() =>
+    expect(push).toHaveBeenCalledWith("/student/follow-along/run?source=owned")
+  );
+});
+
+it("stops the playing demonstration when recording starts", async () => {
+  const pause = vi.fn();
+  const audio = {
+    pause,
+    play: vi.fn().mockResolvedValue(undefined),
+    ended: false
+  };
+  vi.stubGlobal(
+    "Audio",
+    vi.fn(function () {
+      return audio;
+    })
+  );
+  vi.mocked(api.followAlong.audio).mockResolvedValue({
+    url: "https://audio.local/sample",
+    expires_at: "2100-01-01T00:00:00Z"
+  });
+  open();
+  fireEvent.click(await screen.findByRole("button", { name: "播放英音示范" }));
+  await screen.findByText("正在播放示范");
+
+  fireEvent.click(screen.getByRole("button", { name: "开始录音" }));
+  await screen.findByRole("button", { name: "停止录音" });
+
+  expect(pause).toHaveBeenCalledOnce();
+  expect(screen.getByRole("button", { name: "播放英音示范" })).toBeDisabled();
+});
+
+it("uses the current attempt to advance an uncertain result", async () => {
+  vi.mocked(api.followAlong.assess).mockImplementation(
+    async (_run, _question, attempt_id) => ({
+      attempt_id,
+      outcome: "uncertain"
+    })
+  );
+  vi.mocked(api.followAlong.advance).mockResolvedValue({
+    ...firstRun,
+    handled_count: 1,
+    uncertain_count: 1,
+    current_question: secondQuestion
+  });
+  open();
+  await record();
+  const next = await screen.findByRole("button", { name: "下一题" });
+
+  expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "0");
+  fireEvent.click(next);
+
+  const attempt = vi.mocked(api.followAlong.assess).mock.calls[0]![2];
+  expect(api.followAlong.advance).toHaveBeenCalledWith(
+    "run",
+    {
+      operation_id: expect.any(String),
+      question_id: "question-1",
+      attempt_id: attempt
+    },
+    { signal: expect.any(AbortSignal) }
+  );
+  expect(await screen.findByRole("heading", { name: /hour/ })).toHaveFocus();
+  expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "1");
+});
+
+it("retries with the same audio and attempt after the assessment response is lost", async () => {
+  vi.mocked(api.followAlong.assess)
+    .mockRejectedValueOnce(new TypeError("Network response lost"))
+    .mockImplementationOnce(async (_run, _question, attempt_id) => ({
+      attempt_id,
+      outcome: "confirmed"
+    }));
+  open();
+  await record();
+  fireEvent.click(await screen.findByRole("button", { name: "重试评测" }));
+
+  await screen.findByRole("button", { name: "下一题" });
+  const [initial, retried] = vi.mocked(api.followAlong.assess).mock.calls;
+  expect(initial?.slice(0, 4)).toEqual([
+    "run",
+    "question-1",
+    expect.any(String),
+    wav
+  ]);
+  expect(retried?.slice(0, 4)).toEqual(initial?.slice(0, 4));
+});
+
+it("ignores an assessment that completes after cancellation and advancing", async () => {
+  const response =
+    deferred<Awaited<ReturnType<typeof api.followAlong.assess>>>();
+  vi.mocked(api.followAlong.assess).mockReturnValue(response.promise);
+  vi.mocked(api.followAlong.advance).mockResolvedValue({
+    ...firstRun,
+    handled_count: 1,
+    skipped_count: 1,
+    current_question: secondQuestion
+  });
+  open();
+  await record();
+  fireEvent.click(await screen.findByRole("button", { name: "取消评测" }));
+
+  await screen.findByRole("button", { name: "开始录音" });
+  const attempt = vi.mocked(api.followAlong.assess).mock.calls[0]!;
+  expect(attempt[4]?.signal?.aborted).toBe(true);
+  expect(api.followAlong.cancel).toHaveBeenCalledWith(
+    "run",
+    "question-1",
+    attempt[2],
+    { signal: expect.any(AbortSignal) }
+  );
+  fireEvent.click(screen.getByRole("button", { name: "跳过本题" }));
+  await screen.findByRole("heading", { name: /hour/ });
+  await act(async () =>
+    response.resolve({ attempt_id: attempt[2], outcome: "confirmed" })
+  );
+
+  expect(screen.getByRole("button", { name: "开始录音" })).toBeEnabled();
+  expect(
+    screen.queryByRole("button", { name: "下一题" })
+  ).not.toBeInTheDocument();
+});
+
+it("replays a pending advance with the same operation after a lost response", async () => {
+  vi.mocked(api.followAlong.advance)
+    .mockRejectedValueOnce(new TypeError("Network response lost"))
+    .mockResolvedValueOnce({
+      ...firstRun,
+      handled_count: 1,
+      skipped_count: 1,
+      current_question: secondQuestion
+    });
+  open();
+  fireEvent.click(await screen.findByRole("button", { name: "跳过本题" }));
+  fireEvent.click(await screen.findByRole("button", { name: "重试加载进度" }));
+
+  await screen.findByRole("heading", { name: /hour/ });
+  const [initial, retried] = vi.mocked(api.followAlong.advance).mock.calls;
+  expect(initial?.[1]).toEqual({
+    operation_id: expect.any(String),
+    question_id: "question-1",
+    attempt_id: null
+  });
+  expect(retried?.[1]).toEqual(initial?.[1]);
+});
+
+it("refreshes the current question when the assessment reports withdrawal", async () => {
+  vi.mocked(api.followAlong.assess).mockRejectedValue(
+    new HttpError(
+      409,
+      "The demonstration was withdrawn",
+      [],
+      "learning_run_unavailable"
+    )
+  );
+  vi.mocked(api.followAlong.run)
+    .mockResolvedValueOnce(firstRun)
+    .mockResolvedValue({
+      ...firstRun,
+      current_question: {
+        ...firstQuestion,
+        content_available: false,
+        word: "",
+        part_of_speech: null,
+        ipa: null,
+        meanings: []
+      }
+    });
+  open();
+  await record();
+
+  expect(await screen.findByRole("button", { name: "下一题" })).toBeEnabled();
+  expect(
+    screen.queryByRole("button", { name: "重试评测" })
+  ).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("heading", { name: /centre/ })
+  ).not.toBeInTheDocument();
+});
+
+it("loads the next saved question after another client advances the round", async () => {
+  vi.mocked(api.followAlong.advance).mockRejectedValue(
+    new HttpError(
+      409,
+      "The current question changed",
+      [],
+      "learning_task_conflict"
+    )
+  );
+  vi.mocked(api.followAlong.run)
+    .mockResolvedValueOnce(firstRun)
+    .mockResolvedValue({
+      ...firstRun,
+      handled_count: 1,
+      skipped_count: 1,
+      current_question: secondQuestion
+    });
+  open();
+  fireEvent.click(await screen.findByRole("button", { name: "跳过本题" }));
+
+  expect(await screen.findByRole("heading", { name: /hour/ })).toHaveFocus();
+  expect(api.followAlong.advance).toHaveBeenCalledOnce();
+  expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "1");
+});
+
+it("loads a saved result without attempting to advance a completed run", async () => {
+  vi.mocked(api.followAlong.run).mockResolvedValue({
+    ...firstRun,
+    state: "completed",
+    handled_count: 1,
+    uncertain_count: 1,
+    unpracticed_count: 1,
+    current_question: null
+  });
+  open();
+
+  expect(
+    await screen.findByRole("heading", { name: "本轮练习结束" })
+  ).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "再练一轮" })).toHaveAttribute(
+    "href",
+    "/student/follow-along/new?wordlist=list&source=public"
+  );
+  expect(api.followAlong.advance).not.toHaveBeenCalled();
+  expect(recordFollowAlong).not.toHaveBeenCalled();
+});

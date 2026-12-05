@@ -2,7 +2,7 @@
 import { useWebText } from "@/i18n/client";
 import { webAudio } from "@/i18n/messages/audio";
 
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Volume2 } from "lucide-react";
 import { Button } from "@tsz/ui/components";
 import { authRuntime } from "@/lib/auth";
@@ -11,16 +11,23 @@ interface AudioButtonProps {
   label: string;
   sign: (signal: AbortSignal) => Promise<{ url: string; expires_at?: string }>;
   resourceKey?: string;
+  showPlaybackStatus?: boolean;
 }
 
 export function AudioButton(props: AudioButtonProps) {
   return <AudioPlayback key={props.resourceKey} {...props} />;
 }
 
-function AudioPlayback({ label, sign, resourceKey }: AudioButtonProps) {
+function AudioPlayback({
+  label,
+  sign,
+  resourceKey,
+  showPlaybackStatus
+}: AudioButtonProps) {
   const uiText = useWebText(webAudio);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
+  const [playing, setPlaying] = useState(false);
   const player = useRef<HTMLAudioElement | null>(null);
   const request = useRef<AbortController | null>(null);
   const cached = useRef<{
@@ -29,13 +36,14 @@ function AudioPlayback({ label, sign, resourceKey }: AudioButtonProps) {
     url: string;
     expires: number;
   } | null>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     return () => {
       request.current?.abort();
       request.current = null;
       cached.current = null;
       if (player.current) {
         player.current.onerror = null;
+        player.current.onended = null;
         player.current.pause();
         player.current = null;
       }
@@ -48,9 +56,11 @@ function AudioPlayback({ label, sign, resourceKey }: AudioButtonProps) {
     request.current = controller;
     setBusy(true);
     setError(false);
+    setPlaying(false);
     try {
       if (player.current) {
         player.current.onerror = null;
+        player.current.onended = null;
         player.current.pause();
       }
       const previous = cached.current;
@@ -82,10 +92,18 @@ function AudioPlayback({ label, sign, resourceKey }: AudioButtonProps) {
       element.onerror = () => {
         if (!controller.signal.aborted && player.current === element) {
           cached.current = null;
+          setPlaying(false);
           setError(true);
         }
       };
+      if (showPlaybackStatus) {
+        element.onended = () => {
+          if (player.current === element) setPlaying(false);
+        };
+      }
       await element.play();
+      if (showPlaybackStatus && !controller.signal.aborted && !element.ended)
+        setPlaying(true);
     } catch {
       if (!controller.signal.aborted) setError(true);
     } finally {
@@ -105,6 +123,11 @@ function AudioPlayback({ label, sign, resourceKey }: AudioButtonProps) {
       >
         <Volume2 className="size-4" aria-hidden />
       </Button>
+      {showPlaybackStatus && (
+        <span role="status" className="sr-only">
+          {playing ? uiText("webAudio:playing") : ""}
+        </span>
+      )}
       {error && (
         <span role="alert" className="text-xs text-danger">
           {uiText("webAudio:playback_failed_try_again")}

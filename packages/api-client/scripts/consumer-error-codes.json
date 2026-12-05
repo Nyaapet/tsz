@@ -21,6 +21,7 @@
     "coin_invalid_amount",
     "coin_source_conflict",
     "coin_wallet_unavailable",
+    "follow_along_attempt_in_progress",
     "forbidden",
     "internal_error",
     "invalid_account_deletion_code",

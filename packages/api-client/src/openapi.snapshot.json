@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED from backend docs/openapi.json via `pnpm --filter @tsz/api-client sync:openapi`. 勿手改。",
-  "_source": "../../../../backend/practice-question-experience/docs/openapi.json",
-  "_generatedAt": "2026-12-05T07:39:49.979Z",
+  "_source": "/Users/darwish/.codex/worktrees/azure-word-repeat-spike/tsz-rust/docs/openapi.json",
+  "_generatedAt": "2026-12-05T12:12:25.099Z",
   "paths": {
     "/admin/admins": ["get", "post"],
     "/admin/admins/create-code": ["post"],
@@ -243,6 +243,14 @@
     "/me/contact/bind-code": ["post"],
     "/me/contact/unbind": ["post"],
     "/me/contact/verification-code": ["post"],
+    "/me/follow-along-runs/{run_id}": ["get"],
+    "/me/follow-along-runs/{run_id}/advance": ["post"],
+    "/me/follow-along-runs/{run_id}/finish": ["post"],
+    "/me/follow-along-runs/{run_id}/questions/{question_id}/attempts/{attempt_id}": [
+      "delete",
+      "put"
+    ],
+    "/me/follow-along-runs/{run_id}/questions/{question_id}/audio": ["get"],
     "/me/invitations": ["get"],
     "/me/invitations/code": ["post"],
     "/me/invitations/records": ["get"],
@@ -303,6 +311,7 @@
     "/me/wordlists/{id}/publish": ["post"],
     "/me/wordlists/{id}/review-requests": ["get", "post"],
     "/me/wordlists/{id}/withdraw": ["post"],
+    "/me/wordlists/{wordlist_id}/follow-along": ["get", "post"],
     "/otp/send": ["post"],
     "/wordlists": ["get"],
     "/wordlists/catalog": ["get"],
@@ -6499,6 +6508,7 @@
         "invalid_otp_code",
         "invalid_invitation_code",
         "learning_task_conflict",
+        "follow_along_attempt_in_progress",
         "learning_run_unavailable",
         "learning_settings_required",
         "learning_insufficient_questions",
