@@ -6,6 +6,7 @@ import { webAuthProfile as webAuth } from "@/i18n/messages/auth/profile";
 
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@tsz/ui/components";
+import { modalInDocument, showModal } from "@/lib/show-modal";
 import {
   exportAvatarCrop,
   getAvatarCrop,
@@ -40,10 +41,10 @@ export function AvatarCropDialog({
   useEffect(() => {
     const dialog = dialogRef.current!;
     const previousOverflow = document.body.style.overflow;
-    dialog.showModal();
+    void showModal(dialog);
     document.body.style.overflow = "hidden";
     return () => {
-      dialog.close();
+      if (dialog.open) dialog.close();
       document.body.style.overflow = previousOverflow;
     };
   }, []);
@@ -112,16 +113,19 @@ export function AvatarCropDialog({
     }
   }
 
-  return (
+  return modalInDocument(
     <dialog
       ref={dialogRef}
+      role="dialog"
+      aria-modal="true"
+      data-centered-dialog
       aria-labelledby="avatar-crop-title"
       aria-describedby="avatar-crop-description"
       onCancel={(event) => {
         event.preventDefault();
         if (!busy) onCancel();
       }}
-      className="m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-sm overflow-y-auto rounded-3xl border border-border bg-surface p-6 text-foreground shadow-float backdrop:bg-foreground/30 backdrop:backdrop-blur-sm"
+      className="m-auto max-h-[90vh] supports-[height:1dvh]:max-h-[90dvh] w-[calc(100%-2rem)] max-w-sm overflow-y-auto rounded-3xl border border-border bg-surface p-6 text-foreground shadow-float backdrop:bg-foreground/30 backdrop:backdrop-blur-sm"
     >
       <h2 id="avatar-crop-title" className="text-xl font-bold tracking-tight">
         {uiText("webAuthProfile:crop_avatar")}

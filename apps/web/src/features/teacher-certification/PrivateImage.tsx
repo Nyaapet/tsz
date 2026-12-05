@@ -6,6 +6,7 @@ import Image from "next/image";
 import { useEffect, useId, useRef, useState, type PointerEvent } from "react";
 import styles from "./PrivateImage.module.css";
 import { api } from "@/lib/request";
+import { modalInDocument, showModal } from "@/lib/show-modal";
 import { useUserStore } from "@/stores/user";
 
 export function PrivateImage({ id, label }: { id: string; label: string }) {
@@ -124,7 +125,8 @@ function ImagePreview({
   } | null>(null);
 
   useEffect(() => {
-    dialog.current?.showModal();
+    const element = dialog.current!;
+    void showModal(element);
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const observer = new ResizeObserver(([entry]) => {
@@ -142,6 +144,7 @@ function ImagePreview({
     observer.observe(frame.current!);
     return () => {
       observer.disconnect();
+      if (element.open) element.close();
       document.body.style.overflow = previousOverflow;
     };
   }, []);
@@ -239,9 +242,11 @@ function ImagePreview({
     });
   }
 
-  return (
+  return modalInDocument(
     <dialog
       ref={dialog}
+      role="dialog"
+      aria-modal="true"
       aria-labelledby={titleId}
       onClose={onClose}
       onClick={(event) => {

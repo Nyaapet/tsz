@@ -117,7 +117,8 @@ export function LearningPreferences({ userId }: { userId: string }) {
                 ).map(([value, label]) => (
                   <label
                     key={value}
-                    className="relative flex min-h-11 cursor-pointer items-center justify-center rounded-full text-[13px] font-medium text-foreground-muted transition-[color,background-color,box-shadow] duration-200 hover:text-foreground sm:min-h-9 has-checked:bg-surface has-checked:text-foreground has-checked:shadow-[0_2px_8px_rgb(0_0_0/0.06)] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary"
+                    data-checked={variant === value}
+                    className="relative flex min-h-11 cursor-pointer items-center justify-center rounded-full text-[13px] font-medium text-foreground-muted transition-[color,background-color,box-shadow] duration-200 hover:text-foreground sm:min-h-9 data-[checked=true]:bg-surface data-[checked=true]:text-foreground data-[checked=true]:shadow-[0_2px_8px_rgb(0_0_0/0.06)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary"
                   >
                     <input
                       type="radio"

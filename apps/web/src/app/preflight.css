@@ -1,0 +1,34 @@
+/* Keep the reset out of layer transpilation so separately emitted CSS modules
+   can still override its default spacing and typography. */
+@import "tailwindcss/preflight.css";
+
+dialog[data-dialog-polyfill] + .backdrop,
+._dialog_overlay {
+  position: fixed;
+  inset: 0;
+}
+
+dialog[data-dialog-polyfill] + .backdrop {
+  background: rgb(0 0 0 / 0.3);
+}
+
+dialog[data-dialog-polyfill]:not([open]) {
+  display: none;
+}
+
+dialog[data-dialog-polyfill][data-centered-dialog][open] {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  display: block;
+  transform: translate(-50%, -50%);
+}
+
+/* Preserve the default border color used before Tailwind v4. */
+*,
+::after,
+::before,
+::backdrop,
+::file-selector-button {
+  border-color: var(--color-gray-200, currentcolor);
+}

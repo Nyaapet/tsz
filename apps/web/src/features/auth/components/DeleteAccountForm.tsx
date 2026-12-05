@@ -16,7 +16,7 @@ import type {
   CreateAccountDeletionRequest
 } from "@tsz/types";
 import { HttpError, RequestTimeoutError } from "@tsz/api-client";
-import { isCode } from "@tsz/shared";
+import { isCode, randomUuid } from "@tsz/shared";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { api, clearSession } from "@/lib/request";
@@ -299,7 +299,7 @@ function AccountDeletionForm() {
     };
     const value = JSON.stringify(intent);
     if (intentRef.current?.value !== value)
-      intentRef.current = { value, key: crypto.randomUUID() };
+      intentRef.current = { value, key: randomUuid() };
     const input: CreateAccountDeletionRequest = {
       ...intent,
       code,

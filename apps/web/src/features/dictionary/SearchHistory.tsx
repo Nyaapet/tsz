@@ -7,6 +7,8 @@ import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { Button } from "@tsz/ui/components";
 import styles from "./SearchHistory.module.css";
 
+const arrowClass = `${styles.arrow} hidden [@media(hover:hover)_and_(pointer:fine)]:inline-flex bg-transparent transition-opacity duration-150 ease-out motion-reduce:transition-none hover:bg-transparent hover:text-primary focus-visible:-outline-offset-2`;
+
 export function SearchHistory({
   terms,
   onSearch,
@@ -109,7 +111,7 @@ export function SearchHistory({
             aria-disabled={!edges.left}
             tabIndex={edges.left ? 0 : -1}
             onClick={() => handleScroll(-1)}
-            className={`${styles.arrow} left-0 bg-transparent hover:bg-transparent hover:text-primary focus-visible:-outline-offset-2`}
+            className={`${arrowClass} left-0`}
           >
             <span className="pointer-events-none flex size-8 items-center justify-center rounded-full border border-border bg-surface">
               <ChevronLeft className="size-4" strokeWidth={1.8} aria-hidden />
@@ -123,7 +125,7 @@ export function SearchHistory({
             aria-disabled={!edges.right}
             tabIndex={edges.right ? 0 : -1}
             onClick={() => handleScroll(1)}
-            className={`${styles.arrow} right-0 bg-transparent hover:bg-transparent hover:text-primary focus-visible:-outline-offset-2`}
+            className={`${arrowClass} right-0`}
           >
             <span className="pointer-events-none flex size-8 items-center justify-center rounded-full border border-border bg-surface">
               <ChevronRight className="size-4" strokeWidth={1.8} aria-hidden />

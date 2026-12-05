@@ -248,7 +248,7 @@ function convertDictionary(
         : dictionaryWord(phone, dialect, "actual", word);
     if (
       !/[aɑæʌɔəɛɪɒʊuiɜɚɝ]/u.test(value) ||
-      /(^\.|\.$|\.\.|[ˈˌ](?:[.ˈˌ]|$)|͡|(?<![lnm])̩)/u.test(value) ||
+      /(^\.|\.$|\.\.|[ˈˌ](?:[.ˈˌ]|$)|͡|(?:^|[^lnm])̩)/u.test(value) ||
       /(^|[^ɑɔɜiu])ː/u.test(value)
     )
       return {

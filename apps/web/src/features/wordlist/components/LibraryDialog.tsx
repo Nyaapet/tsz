@@ -5,6 +5,7 @@ import { webWordlistLibrary as webWordlist } from "@/i18n/messages/wordlist/libr
 import { useEffect, useRef, type ReactNode, type RefObject } from "react";
 import { X } from "lucide-react";
 import { Button } from "@tsz/ui/components";
+import { modalInDocument, showModal } from "@/lib/show-modal";
 
 export function LibraryDialog({
   title,
@@ -24,16 +25,24 @@ export function LibraryDialog({
   useEffect(() => {
     const dialog = ref.current;
     const opener = returnFocusRef?.current ?? document.activeElement;
-    dialog?.showModal();
-    dialog?.querySelector<HTMLInputElement>("input:not(:disabled)")?.focus();
+    const focus = () => {
+      if (dialog?.isConnected)
+        dialog.querySelector<HTMLInputElement>("input:not(:disabled)")?.focus();
+    };
+    const opening = dialog && showModal(dialog);
+    if (opening) void opening.then(focus);
+    else focus();
     return () => {
-      dialog?.close();
+      if (dialog?.open) dialog.close();
       if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
     };
   }, [returnFocusRef]);
-  return (
+  return modalInDocument(
     <dialog
       ref={ref}
+      role="dialog"
+      aria-modal="true"
+      data-centered-dialog
       aria-label={title}
       onCancel={(event) => {
         event.preventDefault();
@@ -50,7 +59,7 @@ export function LibraryDialog({
         )
           onClose();
       }}
-      className="m-auto max-h-[85dvh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-3xl border border-border bg-surface p-6 text-foreground shadow-float backdrop:bg-foreground/30 backdrop:backdrop-blur-sm"
+      className="m-auto max-h-[85vh] supports-[height:1dvh]:max-h-[85dvh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-3xl border border-border bg-surface p-6 text-foreground shadow-float backdrop:bg-foreground/30 backdrop:backdrop-blur-sm"
     >
       <div className="mb-5 flex items-center justify-between gap-4">
         <h2 className="text-xl font-bold tracking-tight">{title}</h2>
