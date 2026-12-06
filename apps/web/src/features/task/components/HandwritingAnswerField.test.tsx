@@ -89,7 +89,9 @@ describe("HandwritingAnswerField stylus support", () => {
     };
   }
 
-  it("preempts an active touch stroke when a stylus touches down and ignores subsequent touch input", () => {
+  it("preempts an active touch stroke when a stylus touches down and allows touch again after cooldown", () => {
+    let now = 10_000;
+    vi.spyOn(Date, "now").mockImplementation(() => now);
     const { canvas, recognizeButton } = setup();
 
     fireEvent(
@@ -131,12 +133,13 @@ describe("HandwritingAnswerField stylus support", () => {
 
     expect(recognizeButton()).toBeEnabled();
 
-    // Clear and verify touch is now ignored after pen usage.
+    // Clear and verify touch is ignored within the pen cooldown window.
     fireEvent.click(
       screen.getByRole("button", { name: "webTask:handwriting_clear" })
     );
     expect(recognizeButton()).toBeDisabled();
 
+    now += 300;
     fireEvent(
       canvas,
       makePointerEvent("pointerdown", {
@@ -164,8 +167,43 @@ describe("HandwritingAnswerField stylus support", () => {
         clientY: 10
       })
     );
-
     expect(recognizeButton()).toBeDisabled();
+
+    // After the cooldown expires, normal finger touch (including ~40px fingertip size) works again.
+    now += 1000;
+    fireEvent(
+      canvas,
+      makePointerEvent("pointerdown", {
+        pointerId: 4,
+        pointerType: "touch",
+        clientX: 10,
+        clientY: 10,
+        width: 40,
+        height: 40
+      })
+    );
+    fireEvent(
+      canvas,
+      makePointerEvent("pointermove", {
+        pointerId: 4,
+        pointerType: "touch",
+        clientX: 90,
+        clientY: 10,
+        width: 40,
+        height: 40
+      })
+    );
+    fireEvent(
+      canvas,
+      makePointerEvent("pointerup", {
+        pointerId: 4,
+        pointerType: "touch",
+        clientX: 90,
+        clientY: 10
+      })
+    );
+
+    expect(recognizeButton()).toBeEnabled();
   });
 
   it("ignores large palm touch contacts and pen eraser buttons", () => {
@@ -178,8 +216,8 @@ describe("HandwritingAnswerField stylus support", () => {
         pointerType: "touch",
         clientX: 10,
         clientY: 10,
-        width: 40,
-        height: 40
+        width: 80,
+        height: 80
       })
     );
     fireEvent(
@@ -189,8 +227,8 @@ describe("HandwritingAnswerField stylus support", () => {
         pointerType: "touch",
         clientX: 100,
         clientY: 10,
-        width: 40,
-        height: 40
+        width: 80,
+        height: 80
       })
     );
     fireEvent(
