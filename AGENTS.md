@@ -29,7 +29,7 @@
 
 ## 本地开发与验证
 
-- **启动** 使用 Node `24.19.0`、pnpm `10.33.0`。日常开发用 `pnpm dev`。本地页面验收用 `pnpm build` 后接 `pnpm --filter @tsz/web start`，避免 `next dev` 的内存峰值。API 代理默认 `http://localhost:8383/api/v1`，可用 `BACKEND_API_URL` 覆盖。 [本地环境](.agents/skills/dev-env/SKILL.md)
+- **启动** 使用 `Node = 24.19.0` 和 pnpm `10.33.0`。日常开发用 `pnpm dev`。本地页面验收用 `pnpm build` 后接 `pnpm --filter @tsz/web start`，避免 `next dev` 的内存峰值。API 代理默认 `http://localhost:8383/api/v1`，可用 `BACKEND_API_URL` 覆盖。 [本地环境](.agents/skills/dev-env/SKILL.md)
 - **定向检查** 迭代只跑受影响项，代码、配置、依赖和环境相同时复用结果。按需运行 `pnpm test`、`pnpm test:cov`、`pnpm typecheck` 或 `pnpm lint`。纯文档只查格式、链接与行为一致性。`pnpm format` 会写回文件。 [项目命令](package.json)
 - **测试取舍** 验证业务行为、权限、契约、异常与并发。覆盖率用于找盲区，不设百分比门槛。精简重复测试，不靠弱断言或排除分支逻辑提高数字。固定文案、配色及装饰尺寸无需逐项断言。 [Vitest 共享配置](vitest.shared-config.ts)
 - **音频** 覆盖权限、计费、幂等、保存与回读、资产归属与引用、取消与迟到结果、冲突及失败恢复。音效、解码、波形、播放展示及装饰几何不建专项测试。交付无需真实 Azure/OSS 生成、试听或样本验收。
