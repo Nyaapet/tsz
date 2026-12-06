@@ -53,12 +53,12 @@ export function SortableWordRow({
         } as CSSProperties
       }
       className={cn(
-        "relative scroll-mt-64 rounded-2xl border border-border/70 bg-surface/60 outline-hidden [transition:var(--wordlist-sort-transition)] motion-reduce:transition-none sm:scroll-mt-40",
-        isDragging && "border-dashed border-primary/40 opacity-30",
-        invalid && "ring-2 ring-danger"
+        "relative scroll-mt-64 rounded-2xl border border-border/80 bg-surface/85 shadow-[0_1px_2px_rgb(0_0_0/0.04)] outline-hidden [transition:var(--wordlist-sort-transition),border-color_150ms_ease,background-color_150ms_ease,box-shadow_150ms_ease] hover:border-border focus-within:border-primary/45 focus-within:bg-surface focus-within:shadow-glass motion-reduce:transition-none sm:scroll-mt-40",
+        isDragging && "border-dashed border-primary/40 opacity-30 shadow-none",
+        invalid && "border-danger/60 ring-2 ring-danger"
       )}
     >
-      <div className="flex min-h-14 items-center justify-between gap-2 px-4 pt-2 sm:px-5">
+      <div className="flex min-h-11 items-center justify-between gap-2 rounded-t-2xl border-b border-border/50 bg-muted/25 px-2.5 py-0.5 sm:min-h-12 sm:px-5 sm:py-1">
         {editable ? (
           <button
             ref={setActivatorNodeRef}
@@ -71,16 +71,18 @@ export function SortableWordRow({
             })}
             aria-roledescription={uiText("webWordlistEditor:sortable_entries")}
             title={uiText("webWordlistEditor:drag_to_reorder")}
-            className="-ml-2 inline-flex h-11 min-w-11 touch-manipulation select-none items-center gap-1 rounded-lg px-2 text-xs tabular-nums text-foreground-muted transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary enabled:cursor-grab enabled:active:cursor-grabbing disabled:cursor-default"
+            className="-ml-1.5 inline-flex h-11 min-w-11 touch-manipulation select-none items-center gap-1.5 rounded-xl px-2 text-xs font-medium tabular-nums text-foreground-muted transition-colors hover:bg-muted/80 hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary enabled:cursor-grab enabled:active:cursor-grabbing disabled:cursor-default"
           >
             <GripVertical
               className="size-3.5 text-foreground-subtle"
               aria-hidden
             />
-            {index}
+            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-muted/80 px-1.5 text-xs font-medium text-foreground-muted">
+              {index}
+            </span>
           </button>
         ) : (
-          <span className="text-xs tabular-nums text-foreground-muted">
+          <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-muted/80 px-2 text-xs font-medium tabular-nums text-foreground-muted">
             {index}
           </span>
         )}

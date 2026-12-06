@@ -23,7 +23,12 @@ export function createWordRowPreview(source: HTMLElement): HTMLElement {
       element.removeAttribute(attribute);
     }
   }
-  preview.classList.remove("bg-surface/60", "opacity-30", "border-dashed");
+  preview.classList.remove(
+    "bg-surface/85",
+    "bg-surface/60",
+    "opacity-30",
+    "border-dashed"
+  );
   preview.classList.add("bg-surface", "shadow-float");
   Object.assign(preview.style, {
     transform: "none",

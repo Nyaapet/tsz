@@ -57,8 +57,9 @@ import {
 import { formatCoins, randomUuid, wordlistAudioWord } from "@tsz/shared";
 import { Button, Input, FormField } from "@tsz/ui/components";
 import { cn } from "@tsz/ui/lib/cn";
-import { ArrowLeft, Plus, Pencil } from "lucide-react";
+import { ArrowLeft, FileSpreadsheet, Plus, Pencil } from "lucide-react";
 import { PageNotice, PageShell, Pager } from "@/features/shell/Page";
+import { SearchField } from "@/features/shell/SearchField";
 import { ExcelImport } from "./ExcelImport";
 import { SortableWordRow } from "./SortableWordRow";
 import { createWordRowPreview, WordRowDragPreview } from "./WordRowDragPreview";
@@ -95,7 +96,7 @@ const emptyRow = (): Row => ({
   note: ""
 });
 const field =
-  "min-h-20 w-full rounded-xl border border-border bg-surface px-3 py-2.5 text-sm font-normal leading-6 text-foreground outline-hidden transition-shadow placeholder:text-foreground-subtle focus:border-primary/50 focus:ring-4 focus:ring-primary/15 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-danger aria-invalid:focus:border-danger aria-invalid:focus:ring-danger/15";
+  "min-h-20 w-full rounded-2xl border border-border/80 bg-muted/30 px-3.5 py-2.5 text-sm font-normal leading-6 text-foreground outline-hidden transition-[border-color,background-color,box-shadow] placeholder:text-foreground-subtle focus:border-primary/50 focus:bg-surface focus:ring-4 focus:ring-primary/15 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-danger aria-invalid:focus:border-danger aria-invalid:focus:ring-danger/15";
 function glosses(entry?: WordlistEntry | null) {
   return (
     entry?.pos.flatMap((pos) =>
@@ -878,6 +879,18 @@ function Editor({
         />
       </PageShell>
     );
+  const canAddEntry =
+    !locked && !saving && !uncertain && !loadingItems && rows.length < 10000;
+  function addEntry() {
+    setFilter("");
+    const row = emptyRow();
+    setRows((rs) => [...rs, row]);
+    setPage(Math.ceil((rows.length + 1) / 50));
+    setDirty(true);
+    requestAnimationFrame(() =>
+      document.querySelector<HTMLInputElement>(`#row-${row.id} input`)?.focus()
+    );
+  }
   return (
     <PageShell size="lg" embedded={embedded}>
       {!embedded && (
@@ -891,11 +904,25 @@ function Editor({
           {uiText("webWordlistEditor:back")}
         </button>
       )}
-      <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-[34px]">
-        {id
-          ? uiText("webWordlistEditor:edit_word_list")
-          : uiText("webWordlistEditor:create_word_list")}
-      </h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl md:text-[34px]">
+          {id
+            ? uiText("webWordlistEditor:edit_word_list")
+            : uiText("webWordlistEditor:create_word_list")}
+        </h1>
+        {embedded && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="min-h-11 sm:min-h-10"
+            disabled={saving}
+            onClick={cancel}
+          >
+            {uiText("webWordlistEditor:cancel")}
+          </Button>
+        )}
+      </div>
       {locked && (
         <p className="mt-3 text-sm leading-6 text-foreground-muted">
           {uiText(
@@ -903,8 +930,8 @@ function Editor({
           )}
         </p>
       )}
-      <header className="mt-6 flex flex-wrap items-end gap-3">
-        <div className="min-w-0 basis-full sm:flex-1 sm:basis-auto">
+      <header className="glass mt-4 rounded-2xl p-3.5 shadow-glass sm:mt-6 sm:rounded-3xl sm:p-6">
+        <div className="min-w-0">
           <FormField
             htmlFor="wordlist-name"
             label={uiText("webWordlistEditor:word_list_name")}
@@ -928,16 +955,6 @@ function Editor({
             />
           </FormField>
         </div>
-        {embedded && (
-          <Button
-            type="button"
-            variant="outline"
-            disabled={saving}
-            onClick={cancel}
-          >
-            {uiText("webWordlistEditor:cancel")}
-          </Button>
-        )}
       </header>
       {loadingItems && (
         <p
@@ -969,31 +986,32 @@ function Editor({
       <section
         aria-label={uiText("webWordlistEditor:entry_editor")}
         aria-busy={saving}
-        className="sticky top-16 z-20 my-6 border-b border-border/70 bg-surface py-3"
+        className="my-4 sm:glass sm:sticky sm:top-[4.5rem] sm:z-20 sm:my-6 sm:rounded-2xl sm:p-3.5 sm:shadow-glass"
       >
-        <div className="flex flex-wrap items-center gap-3">
-          <Input
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-3">
+          <SearchField
             id="wordlist-filter"
             aria-label={uiText("webWordlistEditor:search_within_list")}
-            className="min-w-40 flex-1 sm:max-w-sm"
+            className="w-full sm:max-w-xs sm:flex-1 md:max-w-sm"
             value={filter}
             disabled={loadingItems}
             placeholder={uiText(
               "webWordlistEditor:search_entries_definitions_or_notes"
             )}
-            onChange={(e) => {
-              setFilter(e.target.value);
+            onValueChange={(value) => {
+              setFilter(value);
               setPage(1);
             }}
           />
-          <div className="ml-auto flex flex-wrap justify-end gap-1 sm:gap-2">
+          <div className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-2 border-t border-border/80 bg-surface/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2.5 shadow-float backdrop-blur-md sm:static sm:inset-auto sm:ml-auto sm:shrink-0 sm:justify-end sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none sm:backdrop-blur-none">
             {!locked && (
               <>
                 <Button
                   type="button"
                   variant="outline"
+                  size="sm"
                   aria-label={uiText("webWordlistEditor:excel_import")}
-                  className="min-h-11 px-2 sm:px-3"
+                  className="min-h-10 shrink-0 px-3 sm:px-3.5"
                   disabled={
                     locked ||
                     saving ||
@@ -1003,6 +1021,7 @@ function Editor({
                   }
                   onClick={() => setImportOpen(true)}
                 >
+                  <FileSpreadsheet className="size-4 shrink-0" aria-hidden />
                   <span className="hidden sm:inline">
                     {uiText("webWordlistEditor:excel_import")}
                   </span>
@@ -1013,35 +1032,23 @@ function Editor({
                 <Button
                   type="button"
                   variant="outline"
-                  className="min-h-11 px-3"
-                  disabled={
-                    locked ||
-                    saving ||
-                    uncertain ||
-                    loadingItems ||
-                    rows.length >= 10000
-                  }
-                  onClick={() => {
-                    setFilter("");
-                    const row = emptyRow();
-                    setRows((rs) => [...rs, row]);
-                    setPage(Math.ceil((rows.length + 1) / 50));
-                    setDirty(true);
-                    requestAnimationFrame(() =>
-                      document
-                        .querySelector<HTMLInputElement>(`#row-${row.id} input`)
-                        ?.focus()
-                    );
-                  }}
+                  size="sm"
+                  className="min-h-10 min-w-0 flex-1 px-3 sm:flex-initial sm:px-3.5"
+                  disabled={!canAddEntry}
+                  onClick={addEntry}
                 >
-                  <Plus className="size-4" aria-hidden />
-                  {uiText("webWordlistEditor:add_entry")}
+                  <Plus className="size-4 shrink-0" aria-hidden />
+                  <span className="truncate">
+                    {uiText("webWordlistEditor:add_entry")}
+                  </span>
                 </Button>
               </>
             )}
             <Button
               type="button"
               ref={saveButton}
+              size="sm"
+              className="min-h-10 shrink-0 px-4 sm:px-5"
               disabled={
                 saving ||
                 loadingItems ||
@@ -1213,7 +1220,7 @@ function Editor({
       >
         <fieldset
           disabled={saving || uncertain || loadingItems}
-          className="space-y-4"
+          className="space-y-3 sm:space-y-4"
         >
           <SortableContext
             items={visible.map((row) => row.id)}
@@ -1290,8 +1297,22 @@ function Editor({
             document.body
           )}
       </DndContext>
+      {!loadingItems && !locked && !filter.trim() && (
+        <div className="mt-4 hidden sm:block">
+          <Button
+            type="button"
+            variant="outline"
+            className="min-h-12 w-full rounded-2xl border-dashed border-border/80 bg-surface/40 text-foreground-muted hover:border-primary/40 hover:bg-surface/80 hover:text-foreground"
+            disabled={!canAddEntry}
+            onClick={addEntry}
+          >
+            <Plus className="size-4 shrink-0" aria-hidden />
+            {uiText("webWordlistEditor:add_another_entry")}
+          </Button>
+        </div>
+      )}
       {!loadingItems && (
-        <p className="mt-4 text-right text-xs tabular-nums text-foreground-muted">
+        <p className="mt-4 pb-20 text-right text-xs tabular-nums text-foreground-muted sm:pb-0">
           {uiText("webWordlistEditor:v0_entries_in_total", { v0: rows.length })}
         </p>
       )}
@@ -1393,7 +1414,7 @@ function WordRow({
     rowKey(row) &&
     (row.noteRevision ?? noteRevisionFor(rowKey(row))) === undefined;
   return (
-    <section className="min-w-0 px-4 pb-4 sm:px-5 sm:pb-5">
+    <section className="min-w-0 px-3 pb-3 pt-2.5 sm:px-5 sm:pb-5 sm:pt-4">
       <Input
         id={`word-${row.id}`}
         ref={inputRef}
@@ -1402,7 +1423,7 @@ function WordRow({
         aria-describedby={
           invalidField === "word" ? "wordlist-save-error" : undefined
         }
-        className="tsz-words mt-1"
+        className="tsz-words"
         value={
           hasSourceText
             ? text
@@ -1485,7 +1506,7 @@ function WordRow({
       {suggestions.length > 0 && (
         <div
           aria-label={uiText("webWordlistEditor:candidate_entries")}
-          className="mt-2 max-h-64 overflow-y-auto rounded-xl border border-border bg-surface p-1"
+          className="mt-2 max-h-64 overflow-y-auto rounded-2xl border border-border bg-surface p-1.5 shadow-float"
         >
           {suggestions.map((candidate, candidateIndex) => (
             <Button
@@ -1534,13 +1555,15 @@ function WordRow({
         search.isSuccess &&
         !search.isFetching &&
         search.data.items.length === 0 && (
-          <EmptyState>
-            <span>{uiText("webWordlistEditor:no_matching_entries_2")}</span>
+          <EmptyState className="mt-2.5 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-border/60 bg-muted/35 px-3.5 py-2.5 text-sm text-foreground-muted">
+            <span className="min-w-0 leading-6">
+              {uiText("webWordlistEditor:no_matching_entries_2")}
+            </span>
             <Button
               type="button"
               variant="outline"
               size="sm"
-              className="min-h-11"
+              className="min-h-10 shrink-0 sm:min-h-9"
               disabled={locked}
               onClick={() => {
                 change({
@@ -1649,15 +1672,48 @@ function WordRow({
       )}
       <div
         className={cn(
-          "mt-3 grid gap-4",
+          "mt-2 grid gap-3 sm:mt-3 sm:gap-4",
           hasPrivateNote && showAuthorNote && "lg:grid-cols-2"
         )}
       >
         {showAuthorNote ? (
-          <div className="min-w-0 text-sm font-medium">
-            <label htmlFor={`author-note-${row.id}`}>
-              {uiText("webWordlistEditor:note_2")}
-            </label>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-baseline gap-2">
+                <label
+                  htmlFor={`author-note-${row.id}`}
+                  className="text-sm font-medium text-foreground"
+                >
+                  {uiText("webWordlistEditor:note_2")}
+                </label>
+                <span
+                  id={`author-note-${row.id}-message`}
+                  className="text-xs text-foreground-subtle"
+                >
+                  {uiText("webWordlistEditor:published_with_the_word_list")}
+                </span>
+              </div>
+              {!authorNote && !locked && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="min-h-9 px-2.5 text-xs text-foreground-muted hover:text-foreground sm:min-h-8"
+                  aria-label={uiText(
+                    "webWordlistEditor:collapse_notes_for_v0",
+                    { v0: index }
+                  )}
+                  onClick={() => {
+                    setNoteOpen(false);
+                    requestAnimationFrame(() =>
+                      document.getElementById(`add-note-${row.id}`)?.focus()
+                    );
+                  }}
+                >
+                  {uiText("webWordlistEditor:collapse")}
+                </Button>
+              )}
+            </div>
             <textarea
               className={cn(field, "mt-2")}
               id={`author-note-${row.id}`}
@@ -1679,31 +1735,6 @@ function WordRow({
                 change({ authorNote: e.target.value });
               }}
             />
-            <div className="mt-2 flex items-center justify-between gap-2 text-xs text-foreground-muted">
-              <span id={`author-note-${row.id}-message`}>
-                {uiText("webWordlistEditor:published_with_the_word_list")}
-              </span>
-              {!authorNote && !locked && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="min-h-11 px-3 text-xs"
-                  aria-label={uiText(
-                    "webWordlistEditor:collapse_notes_for_v0",
-                    { v0: index }
-                  )}
-                  onClick={() => {
-                    setNoteOpen(false);
-                    requestAnimationFrame(() =>
-                      document.getElementById(`add-note-${row.id}`)?.focus()
-                    );
-                  }}
-                >
-                  {uiText("webWordlistEditor:collapse")}
-                </Button>
-              )}
-            </div>
           </div>
         ) : !locked ? (
           <Button
@@ -1711,7 +1742,7 @@ function WordRow({
             type="button"
             variant="ghost"
             size="sm"
-            className="min-h-11 justify-self-start px-3"
+            className="min-h-10 justify-self-start px-2.5 text-xs text-foreground-muted hover:text-foreground sm:min-h-8"
             onClick={() => {
               setNoteOpen(true);
               requestAnimationFrame(() =>
@@ -1719,7 +1750,7 @@ function WordRow({
               );
             }}
           >
-            <Pencil className="size-4" aria-hidden />
+            <Pencil className="size-3.5" aria-hidden />
             {uiText("webWordlistEditor:add_note")}
           </Button>
         ) : null}

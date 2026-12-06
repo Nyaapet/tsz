@@ -218,6 +218,7 @@ export const webWordlistEditor = /* @__PURE__ */ defineWebMessages(
     excel_import: ["Excel 导入", "Excel 匯入", "Excel import"],
     import: ["导入", "匯入", "Import"],
     add_entry: ["添加词条", "新增詞條", "Add entry"],
+    add_another_entry: ["继续添加词条", "繼續新增詞條", "Add another entry"],
     retry_save: ["重试保存", "重試儲存", "Retry save"],
     save_notes: ["保存备注", "儲存備註", "Save notes"],
     pay_v0_and_save: [
