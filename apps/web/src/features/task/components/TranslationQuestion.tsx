@@ -12,12 +12,10 @@ import {
   PracticeStageAction,
   PracticeStagePrompt
 } from "@/features/practice/components/PracticeStage";
+import { partsOfSpeech } from "@/features/practice/parts-of-speech";
 import { useWebText } from "@/i18n/client";
 import { webTask } from "@/i18n/messages/task";
-import {
-  partsOfSpeech,
-  webFollowAlong
-} from "@/i18n/messages/wordlist/follow-along";
+import { webFollowAlong } from "@/i18n/messages/wordlist/follow-along";
 
 export function translationMeaning(question: LearningTranslationQuestion) {
   if (!question.first_answer && question.stage === "complete") return "skipped";

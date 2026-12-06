@@ -31,16 +31,14 @@ import {
 import { LearningProgressBar } from "@/features/task/components/LearningProgressBar";
 import { LibraryDialog } from "@/features/wordlist/components/LibraryDialog";
 import { useWebText } from "@/i18n/client";
-import {
-  partsOfSpeech,
-  webFollowAlong
-} from "@/i18n/messages/wordlist/follow-along";
+import { webFollowAlong } from "@/i18n/messages/wordlist/follow-along";
 import { api } from "@/lib/request";
 import {
   followAlongNeedsRefresh,
   type FollowAlongTransport
 } from "../follow-along";
 import { maxRecordingSeconds } from "../follow-along-recording";
+import { partsOfSpeech } from "../parts-of-speech";
 import { useFollowAlongAttempt } from "../useFollowAlongAttempt";
 import {
   PracticeStage,
