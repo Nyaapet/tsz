@@ -1002,6 +1002,115 @@ it("renders meaning choices and submits the selected option ID", async () => {
   expect(screen.getByText(/正确答案：/)).toHaveTextContent("中央；中心");
 });
 
+it("submits a multi-select set once and restores missed and extra meanings from the server", async () => {
+  const item = {
+    ...question,
+    prompt: null,
+    multi_select: {
+      text: "🌱 a seed",
+      highlight_start: 4,
+      highlight_end: 8,
+      options: [
+        { option_id: "o1", definition: "种子" },
+        { option_id: "o2", definition: "萌芽" },
+        { option_id: "o3", definition: "枝条" },
+        { option_id: "o4", definition: "树皮" }
+      ]
+    }
+  };
+  const answered = {
+    ...item,
+    answered: true,
+    feedback: {
+      is_correct: false,
+      selected_option_ids: ["o1", "o3"],
+      correct_option_ids: ["o1", "o2"],
+      accepted_answers: ["种子", "萌芽"],
+      submitted_answer: ""
+    }
+  };
+  mocks.run.mockResolvedValue({
+    ...run,
+    question_type: "multi_select_en_to_zh"
+  });
+  mocks.questions.mockResolvedValue({
+    items: [item],
+    pagination: { total_pages: 1 }
+  });
+  mocks.answer
+    .mockRejectedValueOnce(new Error("response lost"))
+    .mockImplementationOnce(async () => {
+      mocks.questions.mockResolvedValue({
+        items: [answered],
+        pagination: { total_pages: 1 }
+      });
+      return { question: answered };
+    });
+  renderWithProviders(<LearningPractice id="run" />);
+  const correct = await screen.findByRole("checkbox", { name: "种子" });
+  expect(
+    screen.getByRole("heading", { level: 1 }).querySelector("mark")
+  ).toHaveTextContent("seed");
+  const submit = screen.getByRole("button", { name: "提交答案" });
+  expect(submit).toBeDisabled();
+  fireEvent.click(correct);
+  fireEvent.click(screen.getByRole("checkbox", { name: "萌芽" }));
+  fireEvent.click(screen.getByRole("checkbox", { name: "萌芽" }));
+  fireEvent.click(screen.getByRole("checkbox", { name: "枝条" }));
+  expect(mocks.answer).not.toHaveBeenCalled();
+  fireEvent.click(submit);
+  const retry = await screen.findByRole("button", { name: "重试原答案" });
+  const payload = mocks.answer.mock.calls[0]![1];
+  expect(payload).toEqual({
+    question_id: "q1",
+    idempotency_key: expect.any(String),
+    selected_option_ids: ["o1", "o3"]
+  });
+  expect(correct).toBeDisabled();
+  fireEvent.click(retry);
+  await waitFor(() => expect(mocks.answer.mock.calls[1]?.[1]).toEqual(payload));
+  expect(await screen.findByText(/漏选：/)).toHaveTextContent("萌芽");
+  expect(screen.getByText(/误选：/)).toHaveTextContent("枝条");
+  expect(screen.getByText(/选对：/)).toHaveTextContent("种子");
+});
+
+it("requests a spelling hint only on demand and waits for it before accepting the answer", async () => {
+  const item = { ...question, form_spelling: true };
+  mocks.run.mockResolvedValue({
+    ...run,
+    question_type: "form_spelling_zh_to_en"
+  });
+  mocks.questions.mockResolvedValue({
+    items: [item],
+    pagination: { total_pages: 1 }
+  });
+  let resolveHint!: (response: unknown) => void;
+  mocks.audio.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        resolveHint = resolve;
+      })
+  );
+  renderWithProviders(<LearningPractice id="run" />);
+  const input = await screen.findByLabelText("英文拼写");
+  fireEvent.change(input, { target: { value: "apple" } });
+  expect(mocks.audio).not.toHaveBeenCalled();
+  const submit = screen.getByRole("button", { name: "提交答案" });
+  expect(submit).toBeEnabled();
+  fireEvent.click(screen.getByRole("button", { name: "显示发音提示" }));
+  await waitFor(() => expect(submit).toBeDisabled());
+  await act(async () =>
+    resolveHint({
+      audio: null,
+      phonetic: "/ˈæpl/",
+      occurrence: 1,
+      policy_version: "form_hint_v1"
+    })
+  );
+  expect(await screen.findByText("/ˈæpl/")).toBeInTheDocument();
+  expect(submit).toBeEnabled();
+});
+
 it("mastery practice records uncertainty and restores the server retry queue", async () => {
   const current = {
     ...run,

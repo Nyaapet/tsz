@@ -12,13 +12,15 @@ export function ChoiceAnswerField({
   onChange
 }: {
   question: LearningQuestion;
-  value: string;
+  value: string | readonly string[];
   disabled: boolean;
   onChange: (value: string) => void;
 }) {
   const uiText = useWebText(webTask);
   const meaningChoice = question.meaning_choice;
-  const options = meaningChoice?.options ?? question.options;
+  const multi = question.multi_select;
+  const options = multi?.options ?? meaningChoice?.options ?? question.options;
+  const selected = new Set(typeof value === "string" ? [value] : value);
   const hasLongOption =
     options?.some((option) =>
       "definition" in option ? option.definition.length > 18 : false
@@ -26,7 +28,7 @@ export function ChoiceAnswerField({
   return (
     <fieldset disabled={disabled} className="min-w-0">
       <legend className="mb-3 px-1 text-xs font-medium tracking-wide text-foreground-muted">
-        {uiText("webTask:multiple_choice")}
+        {uiText(multi ? "webTask:multi_select" : "webTask:multiple_choice")}
       </legend>
       <div
         className={cn(
@@ -37,16 +39,16 @@ export function ChoiceAnswerField({
         {options?.map((option, index) => (
           <label
             key={option.option_id}
-            data-checked={value === option.option_id}
+            data-checked={selected.has(option.option_id)}
             data-disabled={disabled}
             className="group flex min-h-15 min-w-0 cursor-pointer items-start gap-3 rounded-2xl border border-border bg-surface px-4 py-3.5 shadow-[0_1px_2px_rgb(0_0_0/0.03)] transition-[border-color,background-color,box-shadow] duration-150 hover:border-primary/50 hover:bg-primary-muted/40 data-[checked=true]:border-primary data-[checked=true]:bg-primary-muted data-[checked=true]:shadow-[0_0_0_1px_rgb(var(--ch-primary)/0.25)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary data-[disabled=true]:cursor-default data-[disabled=true]:opacity-60 sm:min-h-16 sm:py-4"
           >
             <input
-              type="radio"
+              type={multi ? "checkbox" : "radio"}
               name={`answer-${question.id}`}
               value={option.option_id}
               className="sr-only"
-              checked={value === option.option_id}
+              checked={selected.has(option.option_id)}
               onChange={() => onChange(option.option_id)}
             />
             <span

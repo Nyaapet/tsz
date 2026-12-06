@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
-  "_source": "/Users/darwish/.codex/worktrees/mixed-follow-along/tsz-rust/docs/openapi.json",
-  "_source_sha256": "30bfccfdd8d675550148ae7768e1f43ca11713735689c7a482086f85eb812faf",
+  "_source": "/Users/darwish/.codex/worktrees/practice-spelling-multiselect-design/tsz-rust/docs/openapi.json",
+  "_source_sha256": "0a6be1f72f2521939abe4209b4b20743c433bcd733e96c60d05ff3c189fe31ba",
   "roots": [
     "LexiconTaxonomy",
     "LexiconTaxonomyKind",
@@ -1133,6 +1133,8 @@
       "type": "string",
       "enum": [
         "target_ineligible",
+        "missing_structure",
+        "insufficient_correct_options",
         "evidence_incomplete",
         "target_unaligned",
         "insufficient_distractors",
@@ -2612,11 +2614,19 @@
         "accepted_at": { "type": "string", "format": "date-time" },
         "answer_id": { "type": "string", "format": "uuid" },
         "correct_option_id": { "type": "string" },
+        "correct_option_ids": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
         "explanation": { "type": "string" },
         "follow_along_outcome": {
           "$ref": "#/$defs/LearningFollowAlongOutcome"
         },
         "is_correct": { "type": "boolean" },
+        "selected_option_ids": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
         "submitted_answer": { "type": "string" }
       },
       "additionalProperties": false
@@ -2822,6 +2832,20 @@
       "properties": {
         "definition": { "type": "string" },
         "option_id": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "LearningMultiSelect": {
+      "type": "object",
+      "required": ["text", "highlight_start", "highlight_end", "options"],
+      "properties": {
+        "highlight_end": { "type": "integer", "minimum": 0 },
+        "highlight_start": { "type": "integer", "minimum": 0 },
+        "options": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/LearningMeaningOption" }
+        },
+        "text": { "type": "string" }
       },
       "additionalProperties": false
     },
@@ -3045,8 +3069,10 @@
           ]
         },
         "follow_along": { "$ref": "#/$defs/LearningFollowAlongQuestion" },
+        "form_spelling": { "type": "boolean" },
         "id": { "type": "string", "format": "uuid" },
         "meaning_choice": { "$ref": "#/$defs/LearningMeaningChoice" },
+        "multi_select": { "$ref": "#/$defs/LearningMultiSelect" },
         "options": {
           "type": "array",
           "items": { "$ref": "#/$defs/LearningOption" }
@@ -3070,6 +3096,7 @@
           ]
         },
         "occurrence": { "type": "integer", "minimum": 1 },
+        "phonetic": { "type": "string" },
         "policy_version": { "type": "string" }
       },
       "additionalProperties": false

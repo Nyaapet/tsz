@@ -6,6 +6,8 @@ export type LearningQuestionType =
   | "spelling_zh_to_en"
   | "choice_zh_to_en"
   | "choice_en_to_zh"
+  | "form_spelling_zh_to_en"
+  | "multi_select_en_to_zh"
   | "handwriting_zh_to_en"
   | "follow_along";
 export interface RecognizeHandwriting {
@@ -14,8 +16,13 @@ export interface RecognizeHandwriting {
 export interface HandwritingRecognition {
   text: string;
 }
+export type LearningChoicePolicy =
+  | "strict_tiered_v1"
+  | "mixed_tiered_v1"
+  | "multi_single_v1"
+  | "multi_single_spelling_v1";
 export interface LearningCapabilities {
-  choice_policies?: ("strict_tiered_v1" | "mixed_tiered_v1")[];
+  choice_policies?: LearningChoicePolicy[];
   practice_features?: string[];
   question_types: LearningQuestionType[];
   practice_modes?: string[];
@@ -42,12 +49,21 @@ export interface StartLearningRun {
   expected_revision: number;
   after_run_id: string | null;
 }
-export interface SubmitLearningAnswer {
+export type SubmitLearningAnswer = {
   idempotency_key: string;
   question_id: string;
-  answer: string;
-  follow_along_attempt_id?: string | null;
-}
+} & (
+  | {
+      answer: string;
+      follow_along_attempt_id?: string | null;
+      selected_option_ids?: never;
+    }
+  | {
+      selected_option_ids: string[];
+      answer?: never;
+      follow_along_attempt_id?: never;
+    }
+);
 export interface LearningTask extends PreviewLearningTask {
   question_type?: LearningQuestionType;
   id: string;
@@ -117,7 +133,16 @@ export interface LearningQuestion {
     spelling: string;
     options: { option_id: string; definition: string }[];
   };
+  form_spelling?: boolean;
+  multi_select?: {
+    text: string;
+    highlight_start: number;
+    highlight_end: number;
+    options: { option_id: string; definition: string }[];
+  };
   feedback: {
+    selected_option_ids?: string[];
+    correct_option_ids?: string[];
     answer_id: string;
     submitted_answer: string;
     is_correct: boolean;
@@ -159,6 +184,7 @@ export interface LearningAudioSelection {
   expires_at: string;
 }
 export interface LearningQuestionAudio {
+  phonetic?: string;
   policy_version: string;
   occurrence: number;
   audio: LearningAudioSelection | null;

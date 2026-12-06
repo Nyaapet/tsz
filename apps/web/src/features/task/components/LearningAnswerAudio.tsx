@@ -15,14 +15,14 @@ export function LearningAnswerAudio({
   userId,
   available,
   accent,
-  prompt = false
+  prompt
 }: {
   runId: string;
   questionId: string;
   userId: string;
   available: boolean;
   accent: "uk" | "us";
-  prompt?: boolean;
+  prompt?: "word" | "usage";
 }) {
   const uiText = useWebText(webTask);
   const audio = useQuery({
@@ -71,29 +71,50 @@ export function LearningAnswerAudio({
               {uiText("webTask:pronunciation")}
             </span>
           )}
-          <AudioButton
-            label={uiText(
-              prompt
-                ? "webTask:play_word_pronunciation"
-                : "webTask:play_answer_pronunciation"
-            )}
-            resourceKey={`learning:${runId}:${questionId}:${accent}`}
-            sign={async (signal) => {
-              const result = await api.learning.audio(
-                runId,
-                questionId,
-                accent,
-                { signal }
-              );
-              if (!result.audio)
-                throw new LocalWebError(
-                  localText(webTask, "webTask:published_audio_is_unavailable")
-                );
-              return result.audio;
-            }}
+          <LearningPronunciationButton
+            runId={runId}
+            questionId={questionId}
+            accent={accent}
+            prompt={prompt}
           />
         </>
       )}
     </div>
+  );
+}
+
+export function LearningPronunciationButton({
+  runId,
+  questionId,
+  accent,
+  prompt
+}: {
+  runId: string;
+  questionId: string;
+  accent: "uk" | "us";
+  prompt?: "word" | "usage";
+}) {
+  const uiText = useWebText(webTask);
+  return (
+    <AudioButton
+      label={uiText(
+        prompt === "usage"
+          ? "webTask:play_usage_pronunciation"
+          : prompt === "word"
+            ? "webTask:play_word_pronunciation"
+            : "webTask:play_answer_pronunciation"
+      )}
+      resourceKey={`learning:${runId}:${questionId}:${accent}`}
+      sign={async (signal) => {
+        const result = await api.learning.audio(runId, questionId, accent, {
+          signal
+        });
+        if (!result.audio)
+          throw new LocalWebError(
+            localText(webTask, "webTask:published_audio_is_unavailable")
+          );
+        return result.audio;
+      }}
+    />
   );
 }

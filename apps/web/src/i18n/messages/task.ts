@@ -2,6 +2,120 @@ import { defineWebMessages } from "../catalog";
 export const webTask = /* @__PURE__ */ defineWebMessages(
   "webTask",
   {
+    spell_base_form: [
+      "根据释义写出原形",
+      "根據釋義寫出原形",
+      "Write the base form for this meaning"
+    ],
+    play_usage_pronunciation: [
+      "播放用法发音",
+      "播放用法發音",
+      "Play usage pronunciation"
+    ],
+    reveal_spelling_hint: [
+      "显示发音提示",
+      "顯示發音提示",
+      "Show pronunciation hint"
+    ],
+    pronunciation_hint_missing: [
+      "这道题暂无发音提示",
+      "這道題暫無發音提示",
+      "No pronunciation hint for this question"
+    ],
+    pronunciation_hint_retry: [
+      "重试发音提示",
+      "重試發音提示",
+      "Retry pronunciation hint"
+    ],
+    multi_select: ["多选", "多選", "Select all that apply"],
+    choose_all_meanings: [
+      "选出符合这个用法的所有释义",
+      "選出符合這個用法的所有釋義",
+      "Select all meanings that fit this usage"
+    ],
+    sense_multi: [
+      "用法释义多选",
+      "用法釋義多選",
+      "Usage and meaning selections"
+    ],
+    sense_multi_spelling: [
+      "用法释义多选与拼写",
+      "用法釋義多選與拼寫",
+      "Usage selections and spelling"
+    ],
+    sense_multi_single: [
+      "用法释义多选与单选",
+      "用法釋義多選與單選",
+      "Usage selections and single choice"
+    ],
+    sense_multi_single_spelling: [
+      "用法释义多选、单选与拼写",
+      "用法釋義多選、單選與拼寫",
+      "Usage selections, single choice and spelling"
+    ],
+    sense_multi_and_follow_along: [
+      "用法释义多选与跟读",
+      "用法釋義多選與跟讀",
+      "Usage selections and read aloud"
+    ],
+    sense_multi_spelling_and_follow_along: [
+      "用法释义多选、拼写与跟读",
+      "用法釋義多選、拼寫與跟讀",
+      "Usage selections, spelling and read aloud"
+    ],
+    sense_multi_single_and_follow_along: [
+      "用法释义多选、单选与跟读",
+      "用法釋義多選、單選與跟讀",
+      "Usage selections, single choice and read aloud"
+    ],
+    sense_multi_single_spelling_and_follow_along: [
+      "用法释义多选、单选、拼写与跟读",
+      "用法釋義多選、單選、拼寫與跟讀",
+      "Usage selections, single choice, spelling and read aloud"
+    ],
+    selected_correctly: ["选对：", "選對：", "Correct selections: "],
+    missed_options: ["漏选：", "漏選：", "Missed: "],
+    extra_options: ["误选：", "誤選：", "Incorrect selections: "],
+    multi_select_unsupported: [
+      "当前服务不支持多选，请调整题型。",
+      "目前服務不支援多選，請調整題型。",
+      "Select a different question type. This service does not support multiple selections."
+    ],
+    no_linked_structure: [
+      "缺少可用于此义项的语法结构",
+      "缺少可用於此義項的語法結構",
+      "No eligible structure is linked to this meaning"
+    ],
+    too_few_meanings: [
+      "这个用法缺少可区分的正确释义",
+      "這個用法缺少可區分的正確釋義",
+      "This usage has too few distinct correct meanings"
+    ],
+    too_few_safe_options: [
+      "缺少可靠的干扰项",
+      "缺少可靠的干擾項",
+      "Too few reliable distractors"
+    ],
+    unsupported_custom_multi: [
+      "自定义词缺少多选所需的用法绑定",
+      "自訂詞缺少多選所需的用法綁定",
+      "Custom words lack the usage links required for multiple selections"
+    ],
+    confirm_eligible_only: [
+      "仅采用这 {{v0}} 项可练内容",
+      "僅採用這 {{v0}} 項可練內容",
+      "Use only these {{v0}} eligible items"
+    ],
+    eligible_usage_scope: [
+      "{{v0}} 个目标词义 · {{v1}} 个可练 · {{v2}} 个不可用",
+      "{{v0}} 個目標詞義 · {{v1}} 個可練 · {{v2}} 個不可用",
+      "{{v0}} target meanings · {{v1}} eligible · {{v2}} unavailable"
+    ],
+    next_cycle_eligible_only: [
+      "仅用可练内容开始新一轮",
+      "僅用可練內容開始新一輪",
+      "Start the next cycle with eligible items only"
+    ],
     handwriting_board: ["手写白板", "手寫白板", "Handwriting board"],
     handwriting_use_keyboard: ["使用键盘", "使用鍵盤", "Use keyboard"],
     handwriting_use_ink: ["使用手写", "使用手寫", "Use handwriting"],

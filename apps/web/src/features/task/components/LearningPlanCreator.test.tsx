@@ -354,6 +354,50 @@ it("creates a task with choice, spelling and read-aloud selected together", asyn
     )
   );
 });
+it("preserves the multi-select fallback policy when read-aloud is also selected", async () => {
+  mocks.capabilities.mockResolvedValue({
+    question_types: [
+      "form_spelling_zh_to_en",
+      "choice_en_to_zh",
+      "multi_select_en_to_zh",
+      "follow_along"
+    ],
+    choice_policies: [
+      "strict_tiered_v1",
+      "mixed_tiered_v1",
+      "multi_single_v1",
+      "multi_single_spelling_v1"
+    ]
+  });
+  renderWithProviders(<LearningTaskCreator wordlistId="list" owned />);
+  await screen.findByText("可练习 35 项内容");
+  fireEvent.click(screen.getByRole("checkbox", { name: /^拼写 / }));
+  fireEvent.click(screen.getByRole("checkbox", { name: /^多选 / }));
+  fireEvent.click(screen.getByRole("checkbox", { name: /^跟读 / }));
+
+  await waitFor(() =>
+    expect(mocks.preview.mock.lastCall?.[0]).toMatchObject({
+      question_type: "multi_select_en_to_zh",
+      choice_policy: "strict_tiered_v1",
+      follow_along_mode: "mixed_v1"
+    })
+  );
+
+  fireEvent.click(screen.getByRole("checkbox", { name: /^单选 / }));
+  fireEvent.click(screen.getByRole("checkbox", { name: /^拼写 / }));
+  const selection = {
+    question_type: "multi_select_en_to_zh",
+    choice_policy: "multi_single_spelling_v1",
+    follow_along_mode: "mixed_v1"
+  };
+  await waitFor(() =>
+    expect(mocks.preview.mock.lastCall?.[0]).toMatchObject(selection)
+  );
+  fireEvent.click(screen.getByRole("button", { name: "创建任务" }));
+  await waitFor(() =>
+    expect(mocks.create.mock.lastCall?.[0]).toMatchObject(selection)
+  );
+});
 it("clears cached capabilities on a legacy 404 and lets the learner remove an unsupported selected type", async () => {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } }
@@ -689,6 +733,87 @@ it("uses English-to-Chinese choices for a new practice when advertised", async (
   await waitFor(() =>
     expect(mocks.create.mock.lastCall![0]).toMatchObject({
       question_type: "choice_en_to_zh"
+    })
+  );
+});
+
+it("keeps a saved multi-select selection visible and blocks unsupported requests on older services", async () => {
+  sessionStorage.setItem(
+    "wordlist-practice-types:learner:list",
+    JSON.stringify(["multi_select_en_to_zh", "spelling_zh_to_en"])
+  );
+  renderWithProviders(
+    <LearningTaskCreator wordlistId="list" owned directPractice />
+  );
+  const selected = await screen.findByRole("checkbox", { name: /^多选/ });
+  expect(selected).toBeChecked();
+  await screen.findByRole("alert");
+  expect(mocks.preview).not.toHaveBeenCalled();
+  expect(screen.getByRole("button", { name: "开始练习" })).toBeDisabled();
+  fireEvent.click(selected);
+  await screen.findByText("可练习 35 项内容");
+  expect(mocks.preview.mock.lastCall![0]).not.toHaveProperty("question_type");
+});
+
+it("previews and creates the selected multi-select fallback policy in direct practice", async () => {
+  mocks.capabilities.mockResolvedValue({
+    question_types: [
+      "multi_select_en_to_zh",
+      "form_spelling_zh_to_en",
+      "choice_en_to_zh",
+      "spelling_zh_to_en"
+    ],
+    choice_policies: [
+      "strict_tiered_v1",
+      "mixed_tiered_v1",
+      "multi_single_v1",
+      "multi_single_spelling_v1"
+    ],
+    practice_features: ["resume_wordlist_v1"],
+    practice_modes: ["mastery_v1"]
+  });
+  renderWithProviders(
+    <LearningTaskCreator wordlistId="list" owned directPractice />
+  );
+  await screen.findByText("可练习 35 项内容");
+  expect(mocks.preview.mock.lastCall![0]).toHaveProperty(
+    "question_type",
+    "form_spelling_zh_to_en"
+  );
+  fireEvent.click(screen.getByRole("checkbox", { name: /^多选/ }));
+  await waitFor(() =>
+    expect(mocks.preview.mock.lastCall![0]).toMatchObject({
+      question_type: "multi_select_en_to_zh",
+      choice_policy: "mixed_tiered_v1"
+    })
+  );
+  fireEvent.click(screen.getByRole("checkbox", { name: /^单选/ }));
+  await waitFor(() =>
+    expect(mocks.preview.mock.lastCall![0]).toHaveProperty(
+      "choice_policy",
+      "multi_single_spelling_v1"
+    )
+  );
+  fireEvent.click(screen.getByRole("checkbox", { name: /^拼写/ }));
+  await waitFor(() =>
+    expect(mocks.preview.mock.lastCall![0]).toHaveProperty(
+      "choice_policy",
+      "multi_single_v1"
+    )
+  );
+  fireEvent.click(screen.getByRole("checkbox", { name: /^单选/ }));
+  await waitFor(() =>
+    expect(mocks.preview.mock.lastCall![0]).toHaveProperty(
+      "choice_policy",
+      "strict_tiered_v1"
+    )
+  );
+  fireEvent.click(screen.getByRole("button", { name: "开始练习" }));
+  await waitFor(() =>
+    expect(mocks.create.mock.lastCall![0]).toMatchObject({
+      question_type: "multi_select_en_to_zh",
+      choice_policy: "strict_tiered_v1",
+      reuse_active: true
     })
   );
 });

@@ -1,6 +1,7 @@
 import type {
   LearningTaskType,
   LearningQuestionType,
+  LearningChoicePolicy,
   LearningTask,
   LearningRun,
   LearningPreview,
@@ -13,7 +14,7 @@ export interface LearningSchedule {
   end_date: string;
 }
 export interface PreviewLearningPlan {
-  choice_policy?: "strict_tiered_v1" | "mixed_tiered_v1";
+  choice_policy?: LearningChoicePolicy;
   follow_along_mode?: "mixed_v1" | "only_v1";
   practice_mode?: "mastery_v1";
   question_type?: LearningQuestionType;
@@ -41,6 +42,8 @@ export interface ChoicePlanPreview {
     spelling: string;
     definition: string;
     reason:
+      | "missing_structure"
+      | "insufficient_correct_options"
       | "target_ineligible"
       | "evidence_incomplete"
       | "target_unaligned"
