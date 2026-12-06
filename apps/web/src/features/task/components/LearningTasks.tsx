@@ -1290,7 +1290,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                     )
                   )}
                 </div>
-                {choiceTask && !choice && (
+                {choiceTask && !choice && !includesFollowAlong && (
                   <p className={hintText}>
                     {uiText(
                       "webTask:no_suitable_multiple_choice_options_for_this_question_it_has_switched_to"
