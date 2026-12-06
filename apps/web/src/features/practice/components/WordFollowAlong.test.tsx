@@ -1,3 +1,4 @@
+import { browserQueryDefaults } from "@tsz/shared";
 import { HttpError } from "@tsz/api-client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { InterfaceI18nProvider } from "@tsz/shared/i18n/react";
@@ -105,10 +106,10 @@ beforeEach(() => {
   });
 });
 
-function open(child = <WordFollowAlong id="run" owned={false} />) {
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false } }
-  });
+function open(
+  child = <WordFollowAlong id="run" owned={false} />,
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+) {
   return render(
     <QueryClientProvider client={client}>
       <InterfaceI18nProvider locale="zh-Hans">{child}</InterfaceI18nProvider>
@@ -151,6 +152,20 @@ function stubPlayback() {
   );
   return players;
 }
+
+it("refreshes the preview when a student reopens the same wordlist", async () => {
+  const client = new QueryClient({ defaultOptions: browserQueryDefaults });
+  const page = <WordFollowAlongStart wordlistId="list" owned />;
+  vi.mocked(api.followAlong.availability)
+    .mockResolvedValueOnce({ available: true, eligible_count: 8 })
+    .mockResolvedValueOnce({ available: true, eligible_count: 3 });
+
+  const first = open(page, client);
+  await screen.findByText(/8/);
+  first.unmount();
+  open(page, client);
+  expect(await screen.findByText(/3/)).toBeInTheDocument();
+});
 
 it("resumes an earlier round even after no new words are eligible", async () => {
   vi.mocked(api.followAlong.availability).mockResolvedValue({

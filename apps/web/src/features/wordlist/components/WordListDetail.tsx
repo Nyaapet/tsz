@@ -17,10 +17,7 @@ import {
   useQueryClient
 } from "@tanstack/react-query";
 import { ReadingEntry, ReadingTable } from "./ReadingEntry";
-import {
-  followAlongStartHref,
-  useFollowAlongAvailability
-} from "@/features/practice/follow-along";
+import { followAlongStartHref } from "@/features/practice/follow-along";
 import { AudioButton } from "@/features/audio/AudioButton";
 import { useCustomAudio } from "../hooks/useCustomAudio";
 import {
@@ -159,12 +156,12 @@ function Detail({
         ? api.wordList.myDetail(id, { signal })
         : api.wordList.get(id, { signal })
   });
-  const followAlong = useFollowAlongAvailability(
-    id,
-    userId,
-    hydrated && canPractice && meta.isSuccess,
-    meta.data?.revision
-  );
+  const followAlong = useQuery({
+    queryKey: ["follow-along", userId, "entry", id, meta.data?.revision],
+    enabled: hydrated && canPractice && meta.isSuccess,
+    retry: false,
+    queryFn: ({ signal }) => api.followAlong.entry(id, { signal })
+  });
   const availability = useQuery({
     queryKey: [...keys, "availability", id, meta.data?.revision],
     enabled: meta.isSuccess,

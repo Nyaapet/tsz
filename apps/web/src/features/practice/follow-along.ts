@@ -21,12 +21,12 @@ export function followAlongWordlistHref(wordlistId: string, owned: boolean) {
 export function useFollowAlongAvailability(
   wordlistId: string,
   userId: string | undefined,
-  enabled: boolean,
-  revision?: number
+  enabled: boolean
 ) {
   return useQuery({
-    queryKey: ["follow-along", userId, "availability", wordlistId, revision],
+    queryKey: ["follow-along", userId, "availability", wordlistId],
     enabled,
+    refetchOnMount: "always",
     retry: false,
     queryFn: ({ signal }) =>
       api.followAlong.availability(wordlistId, { signal })

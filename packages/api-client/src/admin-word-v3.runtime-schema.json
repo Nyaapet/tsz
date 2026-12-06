@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
-  "_source": "/Users/darwish/.codex/worktrees/azure-word-repeat-spike/tsz-rust/docs/openapi.json",
-  "_source_sha256": "0cf0a0bffacba8a7b8a2f7bb92ee68838b0cddedec080eb86fe0c9ed1600b59f",
+  "_source": "/Users/darwish/Dev/tsz-core/.worktrees/backend/fix-follow-along-dec06/docs/openapi.json",
+  "_source_sha256": "c702e6d56aaa85f53daa6788c779b531fc9d03106e799626fc8d4172e46e1805",
   "roots": [
     "LexiconTaxonomy",
     "LexiconTaxonomyKind",
@@ -96,6 +96,7 @@
     "LearningTaskPage",
     "LearningRun",
     "FollowAlongAvailability",
+    "FollowAlongEntry",
     "FollowAlongRun",
     "FollowAlongAudio",
     "FollowAlongAssessment",
@@ -1932,6 +1933,12 @@
         "available": { "type": "boolean" },
         "eligible_count": { "type": "integer" }
       },
+      "additionalProperties": false
+    },
+    "FollowAlongEntry": {
+      "type": "object",
+      "required": ["available"],
+      "properties": { "available": { "type": "boolean" } },
       "additionalProperties": false
     },
     "FollowAlongLocale": { "type": "string", "enum": ["en-GB", "en-US"] },
