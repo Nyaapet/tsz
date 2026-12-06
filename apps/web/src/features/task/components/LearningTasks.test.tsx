@@ -4,6 +4,7 @@ import {
   HttpError
 } from "@tsz/api-client";
 import { InterfaceI18nProvider } from "@tsz/shared/i18n/react";
+import { focusManager } from "@tanstack/react-query";
 import {
   act,
   screen,
@@ -89,6 +90,7 @@ const question = {
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.answer.mockReset();
+  mocks.translation.mockReset();
   mocks.audio.mockResolvedValue({
     policy_version: "harmonic_v1",
     occurrence: 1,
@@ -158,79 +160,145 @@ it("invalidated practice explains withdrawal, preserves progress and links to re
   expect(mocks.answer).not.toHaveBeenCalled();
 });
 
-it("keeps a correct paraphrase, asks for the target usage, and counts the rewrite once", async () => {
-  const first = "Put the picture in the middle of the wall.";
-  const reference = "Center the picture on the wall.";
-  const translation = {
-    clues: [{ text: "把画放在墙面正中央。", style: "balanced_fluency" }],
-    stage: "answer",
-    can_retry: false
-  };
-  const item = { ...question, prompt: null, translation };
-  const intermediate = {
-    ...item,
-    translation: {
-      ...translation,
-      stage: "rewrite",
-      target_word: "center",
-      part_of_speech: "verb",
-      first_answer: first,
-      first_assessment: { meaning: "correct", target_usage: "needs_work" }
-    }
-  };
-  const graded = {
-    ...intermediate,
-    answered: true,
-    feedback: { submitted_answer: first, is_correct: true },
-    translation: {
-      ...intermediate.translation,
-      stage: "complete",
-      rewrite_answer: reference,
-      rewrite_assessment: { meaning: "correct", target_usage: "correct" },
-      reference
-    }
-  };
-  const response = { items: [item], pagination: { total_pages: 1 } };
-  const active = { ...run, target_count: 1 };
-  mocks.questions.mockResolvedValue(response);
-  mocks.run.mockResolvedValue(active);
-  mocks.translation
-    .mockResolvedValueOnce({ run: active, question: intermediate })
-    .mockResolvedValueOnce({
-      run: {
-        ...active,
-        state: "completed",
-        answered_count: 1,
-        correct_count: 1,
-        translation_summary: {
-          question_count: 1,
-          meaning_correct_count: 1,
-          meaning_needs_work_count: 0,
-          skipped_count: 0,
-          uncertain_count: 0,
-          independent_count: 0,
-          assisted_count: 1
+it.each(["receipt", "recovery", "polling", "another tab"])(
+  "keeps a correct paraphrase and shows the completed rewrite with %s",
+  async (delivery) => {
+    const first = "Put the picture in the middle of the wall.";
+    const reference = "Center the picture on the wall.";
+    const translation = {
+      clues: [{ text: "把画放在墙面正中央。", style: "balanced_fluency" }],
+      stage: "answer",
+      can_retry: false
+    };
+    const item = { ...question, prompt: null, translation };
+    const intermediate = {
+      ...item,
+      translation: {
+        ...translation,
+        stage: "rewrite",
+        target_word: "center",
+        part_of_speech: "verb",
+        first_answer: first,
+        first_assessment: { meaning: "correct", target_usage: "needs_work" }
+      }
+    };
+    const graded = {
+      ...intermediate,
+      answered: true,
+      feedback: { submitted_answer: first, is_correct: true },
+      translation: {
+        ...intermediate.translation,
+        stage: "complete",
+        rewrite_answer: reference,
+        rewrite_assessment: { meaning: "correct", target_usage: "correct" },
+        reference
+      }
+    };
+    const response = { items: [item], pagination: { total_pages: 1 } };
+    const active = { ...run, target_count: 1 };
+    mocks.questions.mockResolvedValue(response);
+    mocks.run.mockResolvedValue(active);
+    const finished = {
+      ...active,
+      state: "completed",
+      answered_count: 1,
+      correct_count: 1,
+      translation_summary: {
+        question_count: 1,
+        meaning_correct_count: 1,
+        meaning_needs_work_count: 0,
+        skipped_count: 0,
+        uncertain_count: 0,
+        independent_count: 0,
+        assisted_count: 1
+      }
+    };
+    let resolveOldReceipt: () => void = () => {};
+    mocks.translation
+      .mockImplementationOnce(async () => {
+        if (delivery === "recovery") {
+          mocks.questions.mockResolvedValue({
+            ...response,
+            items: [intermediate]
+          });
+          throw new Error("first POST response lost");
         }
-      },
-      question: graded
-    });
-  renderWithProviders(<LearningPractice id="run" />);
-  const input = await screen.findByLabelText("英文译文");
-  expect(screen.queryByText("center")).not.toBeInTheDocument();
-  fireEvent.change(input, { target: { value: first } });
-  fireEvent.click(screen.getByRole("button", { name: "提交答案" }));
-  expect(await screen.findByText("译意正确")).toBeInTheDocument();
-  const rewrite = screen.getByLabelText("改写后的英文");
-  expect(rewrite).toHaveValue(first);
-  expect(screen.queryByText(reference)).not.toBeInTheDocument();
-  fireEvent.change(rewrite, { target: { value: reference } });
-  fireEvent.click(screen.getByRole("button", { name: "提交改写" }));
-  expect(await screen.findByText("提示后用出目标词")).toBeInTheDocument();
-  expect(screen.getByText(reference)).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "查看本轮总结" }));
-  expect(await screen.findByText("正确 1")).toBeInTheDocument();
-  expect(mocks.answer).not.toHaveBeenCalled();
-});
+        return { run: active, question: intermediate };
+      })
+      .mockImplementationOnce(async () => {
+        if (delivery === "another tab") {
+          await new Promise<void>((resolve) => {
+            resolveOldReceipt = resolve;
+          });
+          return {
+            run: active,
+            question: {
+              ...intermediate,
+              translation: {
+                ...intermediate.translation,
+                stage: "checking",
+                rewrite_answer: reference
+              }
+            }
+          };
+        }
+        if (delivery === "polling") {
+          const checking = {
+            ...intermediate,
+            translation: {
+              ...intermediate.translation,
+              stage: "checking",
+              rewrite_answer: reference
+            }
+          };
+          mocks.questions
+            .mockResolvedValueOnce({ ...response, items: [checking] })
+            .mockResolvedValue({ ...response, items: [graded] });
+          mocks.run.mockResolvedValueOnce(active).mockResolvedValue(finished);
+          throw new Error("rewrite POST response lost");
+        }
+        return { run: finished, question: graded };
+      });
+    renderWithProviders(<LearningPractice id="run" />);
+    const input = await screen.findByLabelText("英文译文");
+    expect(screen.queryByText("center")).not.toBeInTheDocument();
+    fireEvent.change(input, { target: { value: first } });
+    fireEvent.click(screen.getByRole("button", { name: "提交答案" }));
+    expect(await screen.findByText("译意正确")).toBeInTheDocument();
+    const rewrite = screen.getByLabelText("改写后的英文");
+    expect(rewrite).toHaveValue(first);
+    expect(rewrite).toBeEnabled();
+    expect(screen.queryByText(reference)).not.toBeInTheDocument();
+    fireEvent.change(rewrite, { target: { value: reference } });
+    fireEvent.click(screen.getByRole("button", { name: "提交改写" }));
+    if (delivery === "another tab") {
+      mocks.questions.mockResolvedValue({ ...response, items: [graded] });
+      mocks.run.mockResolvedValue(finished);
+      focusManager.setFocused(false);
+      try {
+        focusManager.setFocused(true);
+        expect(
+          await screen.findByText(reference, { selector: "p" })
+        ).toBeInTheDocument();
+        await act(async () => resolveOldReceipt());
+      } finally {
+        focusManager.setFocused(undefined);
+      }
+    }
+    expect(
+      await screen.findByRole(
+        "button",
+        { name: "查看本轮总结" },
+        { timeout: 4000 }
+      )
+    ).toBeInTheDocument();
+    expect(screen.getByText("提示后用出目标词")).toBeInTheDocument();
+    expect(screen.getByText(reference)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "查看本轮总结" }));
+    expect(await screen.findByText("正确 1")).toBeInTheDocument();
+    expect(mocks.answer).not.toHaveBeenCalled();
+  }
+);
 
 it("unknown answer result retains input and retries the original intent", async () => {
   mocks.questions.mockResolvedValue({

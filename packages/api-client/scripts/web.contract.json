@@ -167,7 +167,7 @@
     "post /api/v1/me/learning-plans/{id}/runs": "a62ce6c519026d8d293b8c1a6d0f606ce27448aa287a74e8f988ae2cca2e6658",
     "post /api/v1/me/learning-runs/{id}/answers": "57715b7e255e499df6976065b3dbafea118106c96913b444349f8276a01f2576",
     "post /api/v1/me/learning-runs/{id}/questions/{question_id}/handwriting": "7967da5bed5df02bdd69f717e0ca45e078015932d0c3e76ca5c9d196b23bcb78",
-    "post /api/v1/me/learning-runs/{id}/questions/{question_id}/translation": "73cc5461ed06d7e7ac74f5c6e584863550acfc1d327adf3b020e99b924d17db8",
+    "post /api/v1/me/learning-runs/{id}/questions/{question_id}/translation": "0df29b5bf5070eab24c8c6e15211cefde3055f54f9d1496e017e884f2216b343",
     "post /api/v1/me/learning-tasks": "00295a76c15af2c5a1412c1a5e300ee5cfd66bd51289359a30d19416b1638f0b",
     "post /api/v1/me/learning-tasks/preview": "be94c058717c78bbc9618a3d63b81db62abd53491529d6a740e227f8eb821441",
     "post /api/v1/me/learning-tasks/{id}/archive": "88b8ff2514db3b49c7241f09f404508e8cfc4886c0dcf650d745f11b40de64b9",

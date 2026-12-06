@@ -221,6 +221,27 @@ function useOperation(userId: string) {
       useUserStore.getState().user?.id === userId
   };
 }
+
+function translationAdvanced(
+  question: LearningQuestion | undefined,
+  action: LearningTranslationAction["action"]
+) {
+  if (!question) return false;
+  if (question.answered || !question.content_available) return true;
+  const translation = question.translation;
+  if (!translation) return false;
+  switch (action) {
+    case "submit":
+      return translation.first_answer !== undefined;
+    case "rewrite":
+      return translation.rewrite_answer !== undefined;
+    case "retry":
+      return translation.stage !== "review" || !translation.can_retry;
+    case "reveal":
+      return false;
+  }
+}
+
 export function LearningTaskList() {
   return <Student>{(id) => <TaskList key={id} userId={id} />}</Student>;
 }
@@ -927,7 +948,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
   const [pending, setPending] = useState<SubmitLearningAnswer | null>(null);
   const [translationIntent, setTranslationIntent] = useState<{
     questionId: string;
-    data: SubmitLearningTranslation;
+    data?: SubmitLearningTranslation;
   } | null>(null);
   const [lastGraded, setLastGraded] = useState<LearningQuestion | null>(null);
   const continueButton = useRef<HTMLButtonElement>(null);
@@ -1005,7 +1026,23 @@ function Practice({ userId, id }: { userId: string; id: string }) {
     pending &&
     qs.data?.items.find((q) => q.id === pending.question_id && q.answered);
   const pendingAccepted = !!acceptedPending;
-  const graded = lastGraded ?? acceptedPending;
+  const checkingTranslation = next?.translation?.stage === "checking";
+  // A learner can reopen the page while a saved answer is still being checked.
+  if (checkingTranslation && !translationIntent) {
+    setTranslationIntent({ questionId: next.id });
+  }
+  const trackedTranslation = qs.data?.items.find(
+    (q) => q.id === translationIntent?.questionId
+  );
+  const acceptedTranslation =
+    translationIntent?.data &&
+    translationAdvanced(trackedTranslation, translationIntent.data.action);
+  const pendingTranslation =
+    active && !acceptedTranslation ? translationIntent?.data : undefined;
+  const graded =
+    lastGraded ??
+    acceptedPending ??
+    (trackedTranslation?.answered ? trackedTranslation : undefined);
   const revealed =
     (active || completed) &&
     graded?.feedback &&
@@ -1016,7 +1053,6 @@ function Practice({ userId, id }: { userId: string; id: string }) {
       : null;
   const current = revealed ?? (active ? next : undefined);
   const focused = !!current;
-  const checkingTranslation = next?.translation?.stage === "checking";
   const refreshRun = run.refetch;
   const refreshQuestions = qs.refetch;
   useEffect(() => {
@@ -1194,23 +1230,20 @@ function Practice({ userId, id }: { userId: string; id: string }) {
   async function submitTranslation(action?: LearningTranslationAction) {
     if (!active || !next?.translation || revealed || submitting.current) return;
     const questionId = next.id;
-    const intent =
-      translationIntent?.questionId === questionId
-        ? translationIntent
-        : action && {
-            questionId,
-            data: { ...action, idempotency_key: randomUuid() }
-          };
-    if (!intent) return;
+    const data =
+      translationIntent?.questionId === questionId && pendingTranslation
+        ? pendingTranslation
+        : action && { ...action, idempotency_key: randomUuid() };
+    if (!data) return;
     submitting.current = true;
-    setTranslationIntent(intent);
+    setTranslationIntent({ questionId, data });
     setBusy(true);
     setError("");
     try {
       const receipt = await api.learning.translation(
         id,
         questionId,
-        intent.data,
+        data,
         op.options()
       );
       if (!op.current()) return;
@@ -1221,6 +1254,17 @@ function Practice({ userId, id }: { userId: string; id: string }) {
         client.cancelQueries({ queryKey: questionsKey, exact: true })
       ]);
       if (!op.current()) return;
+      const currentQuestion = client
+        .getQueryData<typeof qs.data>(questionsKey)
+        ?.items.find((q) => q.id === questionId);
+      if (
+        currentQuestion !== next ||
+        client.getQueryData(runKey) !== run.data
+      ) {
+        // A background read may have observed a newer step while the POST was in flight.
+        await Promise.all([refreshRun(), refreshQuestions()]);
+        return;
+      }
       client.setQueryData(runKey, receipt.run);
       client.setQueryData<typeof qs.data>(
         questionsKey,
@@ -1232,24 +1276,17 @@ function Practice({ userId, id }: { userId: string; id: string }) {
             )
           }
       );
-      if (receipt.question.answered && receipt.question.content_available) {
-        setLastGraded(receipt.question);
-      }
-      setTranslationIntent(null);
     } catch (e) {
       if (!op.current()) return;
-      setError(learningError(e), e);
       const [, refreshed] = await Promise.all([
         refreshRun(),
         refreshQuestions()
       ]);
       if (!op.current()) return;
       const latest = refreshed.data?.items.find((q) => q.id === questionId);
-      if (latest?.answered && latest.content_available) {
-        setLastGraded(latest);
-        setTranslationIntent(null);
-        setError("");
-      } else if (e instanceof HttpError && e.status < 500 && e.status !== 408) {
+      if (translationAdvanced(latest, data.action)) return;
+      setError(learningError(e), e);
+      if (e instanceof HttpError && e.status < 500 && e.status !== 408) {
         setTranslationIntent(null);
       }
     } finally {
@@ -1525,8 +1562,11 @@ function Practice({ userId, id }: { userId: string; id: string }) {
               key={`${current.id}:${current.translation.stage}`}
               question={current.translation}
               busy={busy}
-              retrySubmission={translationIntent?.questionId === current.id}
-              error={uiText(error)}
+              retrySubmission={
+                !!pendingTranslation &&
+                translationIntent?.questionId === current.id
+              }
+              error={acceptedTranslation ? "" : uiText(error)}
               continueLabel={uiText(
                 completed
                   ? "webTask:view_round_summary"
@@ -2074,10 +2114,11 @@ function Practice({ userId, id }: { userId: string; id: string }) {
             <Pager
               page={page}
               total={qs.data.pagination.total_pages}
-              disabled={busy || uncertain || !!translationIntent}
+              disabled={busy || uncertain || !!pendingTranslation}
               onChange={(p) => {
                 setLastGraded(null);
                 setPending(null);
+                setTranslationIntent(null);
                 setPage(p);
                 setDraft(null);
                 setError("");

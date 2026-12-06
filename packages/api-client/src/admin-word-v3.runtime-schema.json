@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
   "_source": "/Users/darwish/.codex/worktrees/practice-translation-design/tsz-rust/docs/openapi.json",
-  "_source_sha256": "6fe957f6430318aad47dee8c84b3f6c73e723c1c21bcf1cd361df14c0416f6dc",
+  "_source_sha256": "f8323472a06d0ded0a6f20ff2bfb21ceab06d92d73a129b77393e645e4532e2d",
   "roots": [
     "LexiconTaxonomy",
     "LexiconTaxonomyKind",

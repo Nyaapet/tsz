@@ -95,11 +95,10 @@ export function TranslationDetails({
           ) : question.stage === "complete" ? (
             <p>
               {uiText(
-                !rewrite ||
-                  rewrite.meaning === "uncertain" ||
-                  rewrite.target_usage === "uncertain"
-                  ? "webTask:translation_uncertain"
-                  : "webTask:translation_rewrite_needs_work"
+                rewrite?.meaning === "needs_work" ||
+                  rewrite?.target_usage === "needs_work"
+                  ? "webTask:translation_rewrite_needs_work"
+                  : "webTask:translation_uncertain"
               )}
             </p>
           ) : null}
