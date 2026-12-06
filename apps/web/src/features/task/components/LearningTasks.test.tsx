@@ -166,7 +166,8 @@ it.each([
   "polling",
   "polling with stale questions",
   "polling with stale run",
-  "another tab"
+  "another tab",
+  "a delayed focus read"
 ])(
   "keeps a correct paraphrase and shows the completed rewrite with %s",
   async (delivery) => {
@@ -220,6 +221,45 @@ it.each([
         assisted_count: 1
       }
     };
+    if (delivery === "a delayed focus read") {
+      mocks.questions.mockResolvedValue({
+        ...response,
+        items: [
+          {
+            ...intermediate,
+            translation: {
+              ...intermediate.translation,
+              stage: "checking",
+              rewrite_answer: reference
+            }
+          }
+        ]
+      });
+      renderWithProviders(<LearningPractice id="run" />);
+      await screen.findByRole("status");
+      let resolveOldRun: () => void = () => {};
+      mocks.run
+        .mockImplementationOnce(
+          () =>
+            new Promise((resolve) => {
+              resolveOldRun = () => resolve(active);
+            })
+        )
+        .mockResolvedValue(finished);
+      mocks.questions.mockResolvedValue({ ...response, items: [graded] });
+      focusManager.setFocused(false);
+      try {
+        focusManager.setFocused(true);
+        await screen.findByText("提示后用出目标词");
+        await act(async () => resolveOldRun());
+        expect(
+          await screen.findByRole("button", { name: "查看本轮总结" })
+        ).toBeEnabled();
+      } finally {
+        focusManager.setFocused(undefined);
+      }
+      return;
+    }
     let resolveOldReceipt: () => void = () => {};
     mocks.translation
       .mockImplementationOnce(async () => {

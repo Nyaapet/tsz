@@ -1084,7 +1084,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
     refreshTranslation
   ]);
   useEffect(() => {
-    if (awaitingFinalRun && !busy) void refreshRun({ cancelRefetch: false });
+    if (awaitingFinalRun && !busy) void refreshRun();
   }, [awaitingFinalRun, busy, refreshRun]);
   useEffect(() => {
     if (focused && window.scrollY > 0) window.scrollTo(0, 0);
