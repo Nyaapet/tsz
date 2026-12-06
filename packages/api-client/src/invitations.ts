@@ -50,9 +50,10 @@ export function createInvitationEndpoints(http: HttpClient) {
       const params = new URLSearchParams();
       for (const [key, value] of Object.entries(query))
         if (value !== undefined) params.set(key, String(value));
+      const encoded = params.toString();
       return http
         .get<unknown>(
-          `/me/invitations/records${params.size ? `?${params}` : ""}`,
+          `/me/invitations/records${encoded ? `?${encoded}` : ""}`,
           opts
         )
         .then(decodeInvitationRecords);

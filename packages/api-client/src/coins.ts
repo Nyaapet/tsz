@@ -51,7 +51,8 @@ export function createCoinEndpoints(http: HttpClient) {
       const params = new URLSearchParams();
       for (const [key, value] of Object.entries(query))
         if (value !== undefined) params.set(key, String(value));
-      const suffix = params.size ? `?${params}` : "";
+      const encoded = params.toString();
+      const suffix = encoded ? `?${encoded}` : "";
       return http
         .get<unknown>(`/me/coins/entries${suffix}`, opts)
         .then(decodeCoinEntryPage);

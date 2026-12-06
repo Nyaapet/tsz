@@ -290,7 +290,7 @@ function Library({ userId }: { userId: string }) {
       )}
       <div
         style={{ "--explorer-width": `${sidebarWidth}px` } as CSSProperties}
-        className="grid min-h-[70dvh] grid-rows-[auto_1fr] overflow-clip rounded-3xl border border-border/70 bg-surface/80 shadow-glass lg:grid-cols-[var(--explorer-width)_minmax(0,1fr)] lg:grid-rows-1"
+        className="grid min-h-[calc(var(--tsz-viewport-height)*0.7)] grid-rows-[auto_1fr] overflow-clip rounded-3xl border border-border/70 bg-surface/80 shadow-glass lg:grid-cols-[var(--explorer-width)_minmax(0,1fr)] lg:grid-rows-1"
       >
         <ResponsiveExplorer overlayActive={!!modal}>
           {({ closeDrawer }) => (
@@ -638,7 +638,7 @@ function Library({ userId }: { userId: string }) {
             <p
               id="library-form-error"
               role="alert"
-              className="mb-4 rounded-2xl bg-danger/5 px-4 py-3 text-sm text-danger"
+              className="mb-4 rounded-2xl bg-danger-muted px-4 py-3 text-sm text-danger"
             >
               {uiText(error)}
             </p>

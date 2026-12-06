@@ -59,7 +59,7 @@ import {
   panelClass
 } from "@/features/shell/Page";
 const field =
-  "mt-2 block min-h-11 w-full rounded-2xl border border-border bg-surface px-4 text-sm text-foreground transition-shadow placeholder:text-foreground-subtle focus-visible:border-primary/50 focus-visible:outline-hidden focus-visible:ring-4 focus-visible:ring-primary/15 disabled:opacity-50";
+  "mt-2 block min-h-11 w-full rounded-2xl border border-border bg-surface px-4 text-sm text-foreground transition-shadow placeholder:text-foreground-subtle focus:outline-2 focus:outline-offset-2 focus:outline-primary focus-visible:border-primary/50 focus-visible:outline-hidden focus-visible:ring-4 focus-visible:ring-primary/15 disabled:opacity-50";
 const box = `${panelClass} space-y-6`;
 const sectionTitle = "text-lg font-bold tracking-tight text-foreground";
 const alertText = "text-sm text-danger";
@@ -1561,8 +1561,8 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                     !q.feedback
                       ? "border-border bg-muted/50"
                       : q.feedback.is_correct
-                        ? "border-success/25 bg-success/5"
-                        : "border-danger/25 border-l-[3px] border-l-danger/80 bg-danger/5"
+                        ? "border-success/25 bg-success-muted"
+                        : "border-danger/25 border-l-[3px] border-l-danger/80 bg-danger-muted"
                   }`}
                   key={q.id}
                 >

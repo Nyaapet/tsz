@@ -36,9 +36,10 @@ export function createRelatedSuggestionEndpoints(http: HttpClient) {
       const params = new URLSearchParams();
       if (options?.publication_id)
         params.set("publication_id", options.publication_id);
+      const encoded = params.toString();
       return http
         .get<unknown>(
-          `/lexicon/entries/${id}/relation-senses${params.size ? `?${params}` : ""}`,
+          `/lexicon/entries/${id}/relation-senses${encoded ? `?${encoded}` : ""}`,
           { signal: options?.signal }
         )
         .then((v) => decode<RelatedEntrySenses>("RelatedEntrySenses", v));

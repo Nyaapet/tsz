@@ -28,7 +28,8 @@ export function createLexiconTaxonomyEndpoints(http: HttpClient) {
     const params = new URLSearchParams();
     for (const [key, value] of Object.entries(query))
       if (value !== undefined) params.set(key, String(value));
-    return params.size ? `?${params}` : "";
+    const encoded = params.toString();
+    return encoded ? `?${encoded}` : "";
   };
   return {
     list: (kind: LexiconTaxonomyKind, query: LexiconTaxonomyListQuery = {}) =>

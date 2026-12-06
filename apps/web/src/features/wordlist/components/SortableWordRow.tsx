@@ -117,7 +117,7 @@ export function SortableWordRow({
               size="icon"
               aria-label={uiText("webWordlistEditor:delete")}
               title={uiText("webWordlistEditor:delete_entries")}
-              className="text-foreground-muted hover:bg-danger/10 hover:text-danger"
+              className="text-foreground-muted hover:bg-danger-highlight hover:text-danger"
               disabled={total === 1}
               onClick={onRemove}
             >

@@ -512,7 +512,7 @@ function AccountDeletionForm() {
             <div className="rounded-[20px] bg-surface/70 p-6 sm:p-8">
               <section
                 aria-labelledby="deletion-warning-title"
-                className="mb-7 rounded-2xl border border-danger/20 bg-danger/5 p-4 text-danger"
+                className="mb-7 rounded-2xl border border-danger/20 bg-danger-muted p-4 text-danger"
               >
                 <h2 id="deletion-warning-title" className="font-semibold">
                   {uiText("webAuthSecurity:before_deleting_your_account")}

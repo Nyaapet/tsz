@@ -62,14 +62,14 @@ function HomeWorkspace({ userId }: { userId: string }) {
         !(featured?.mastery && featured.can_start)));
 
   return (
-    <div className="min-h-dvh">
+    <div className="min-h-[var(--tsz-viewport-height)]">
       <AppTopbar />
-      <main className="mx-auto flex min-h-[calc(100dvh-64px)] max-w-5xl items-center px-3 pb-6 sm:px-6">
+      <main className="mx-auto flex min-h-[calc(var(--tsz-viewport-height)-64px)] max-w-5xl items-center px-3 pb-6 sm:px-6">
         <section
           aria-labelledby="learning-home-title"
           className="animate-in glass w-full rounded-3xl p-2"
         >
-          <div className="flex min-h-[min(640px,calc(100dvh-104px))] flex-col rounded-[20px] bg-surface/70 px-6 py-7 sm:px-10 sm:py-9">
+          <div className="flex min-h-[min(640px,calc(var(--tsz-viewport-height)-104px))] flex-col rounded-[20px] bg-surface/70 px-6 py-7 sm:px-10 sm:py-9">
             <div>
               <h1
                 id="learning-home-title"

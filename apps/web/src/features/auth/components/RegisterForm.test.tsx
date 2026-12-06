@@ -455,6 +455,23 @@ describe("RegisterForm — 手机号验证码注册", () => {
     expect(screen.getByRole("button", { name: "获取验证码" })).toBeEnabled();
   });
 
+  it("旧版 Safari 从注册返回登录时保留邀请码与回跳目标", async () => {
+    using _size = vi
+      .spyOn(URLSearchParams.prototype, "size", "get")
+      .mockReturnValue(undefined as never);
+    renderWithProviders(
+      <RegisterForm
+        initialInviteCode="0123456789ABCDEF"
+        redirect="/student/practice?unit=2#words"
+      />
+    );
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "已有账号,去登录" }));
+    expect(mockPush).toHaveBeenCalledWith(
+      "/login?redirect=%2Fstudent%2Fpractice%3Funit%3D2%23words&invite=0123456789ABCDEF"
+    );
+  });
+
   it("支持显示密码、回车提交和页面跳转", async () => {
     renderWithProviders(<RegisterForm />);
     const user = userEvent.setup();

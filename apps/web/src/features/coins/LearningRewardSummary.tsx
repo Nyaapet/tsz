@@ -140,7 +140,7 @@ export function LearningRewardSummary({
               className={
                 embedded
                   ? "text-sm leading-6 text-success"
-                  : "rounded-2xl bg-success/10 px-4 py-3 text-sm font-medium text-success"
+                  : "rounded-2xl bg-success-highlight px-4 py-3 text-sm font-medium text-success"
               }
             >
               {uiText(

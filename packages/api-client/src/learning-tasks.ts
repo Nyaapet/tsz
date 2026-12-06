@@ -36,7 +36,8 @@ function query(q: LearningPageQuery) {
   const p = new URLSearchParams();
   for (const [k, v] of Object.entries(q))
     if (v !== undefined) p.set(k, String(v));
-  return p.size ? `?${p}` : "";
+  const encoded = p.toString();
+  return encoded ? `?${encoded}` : "";
 }
 export function createLearningTaskEndpoints(http: HttpClient) {
   return {

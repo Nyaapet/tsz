@@ -362,7 +362,7 @@ export function FollowAlongQuestion({
     ringCircumference * (1 - Math.min(elapsed / maxRecordingSeconds, 1));
 
   return (
-    <div className="flex min-h-[calc(100dvh-11rem)] flex-col justify-center py-2">
+    <div className="flex min-h-[calc(var(--tsz-viewport-height)-11rem)] flex-col justify-center py-2">
       <PracticeStage
         header={
           <header className="grid grid-cols-2 items-center gap-x-3 gap-y-3 px-1 sm:grid-cols-[1fr_minmax(8rem,12rem)_1fr]">

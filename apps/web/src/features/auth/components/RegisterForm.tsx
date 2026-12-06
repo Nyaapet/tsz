@@ -460,7 +460,8 @@ export function RegisterForm({
                   if (redirect) params.set("redirect", redirect);
                   if (inviteCode.trim())
                     params.set("invite", inviteCode.trim());
-                  router.push(params.size ? `/login?${params}` : "/login");
+                  const query = params.toString();
+                  router.push(query ? `/login?${query}` : "/login");
                 }}
                 className="rounded-sm font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-50"
                 aria-label={uiText(

@@ -106,7 +106,11 @@
   --color-primary-foreground: rgb(var(--ch-primary-foreground));
   --color-primary-muted: rgb(var(--ch-primary-muted));
   --color-success: rgb(var(--ch-success));
+  --color-success-muted: rgb(var(--ch-success) / 5%);
+  --color-success-highlight: rgb(var(--ch-success) / 10%);
   --color-danger: rgb(var(--ch-danger));
+  --color-danger-muted: rgb(var(--ch-danger) / 5%);
+  --color-danger-highlight: rgb(var(--ch-danger) / 10%);
   --color-danger-foreground: rgb(var(--ch-danger-foreground));
   --color-role-student: rgb(var(--ch-role-student));
   --color-role-teacher: rgb(var(--ch-role-teacher));
@@ -136,8 +140,9 @@
 /* 语义色板原始三通道值「R G B」（不带 rgb()）。
    上方 @theme inline 用 rgb(var(--ch-x)) 包成 Tailwind 色 token——
    故原始通道必须用 --ch-* 前缀，与 --color-* token 不同名（同名会循环/覆盖）。
-   透明度修饰(bg-surface/80)由 v4 的 color-mix 处理；切 .dark 时整体翻转。 */
+   状态提示的浅底直接声明 alpha，旧 Safari 也能保留文字与背景的对比。 */
 :root {
+  --tsz-viewport-height: 100vh;
   --tsz-font-fallback:
     ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "PingFang SC",
     "Microsoft YaHei", "Hiragino Sans GB", "Noto Sans CJK SC", sans-serif;
@@ -151,8 +156,8 @@
   --ch-primary: 0 113 227; /* #0071e3 品牌蓝 */
   --ch-primary-foreground: 255 255 255;
   --ch-primary-muted: 239 246 255; /* blue-50 浅底 */
-  --ch-success: 21 128 61; /* green-700，浅色表面上的成功文字 */
-  --ch-danger: 220 38 38; /* red-600 */
+  --ch-success: 21 114 55;
+  --ch-danger: 200 30 30;
   --ch-danger-foreground: 255 255 255;
   --ch-role-student: 0 113 227; /* 学：蓝色，明暗主题均保留白字对比度 */
   --ch-role-teacher: 21 128 61; /* 师：绿色 */
@@ -165,6 +170,12 @@
     0 12px 40px -12px rgb(0 0 0 / 0.08), 0 0 2px 0 rgb(0 0 0 / 0.06);
 
   color-scheme: light;
+}
+
+@supports (height: 100dvh) {
+  :root {
+    --tsz-viewport-height: 100dvh;
+  }
 }
 
 .dark {

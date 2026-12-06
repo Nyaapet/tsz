@@ -276,7 +276,7 @@ export function ExcelImport({
       {error && (
         <p
           role="alert"
-          className="rounded-2xl bg-danger/5 p-4 text-sm text-danger"
+          className="rounded-2xl bg-danger-muted p-4 text-sm text-danger"
         >
           {uiText(error)}
         </p>

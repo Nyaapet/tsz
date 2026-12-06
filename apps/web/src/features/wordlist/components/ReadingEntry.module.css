@@ -10,6 +10,20 @@
   min-width: 480px;
 }
 
+/* 旧 Safari 用窗口宽度识别窄屏，压缩左侧固定列，为可横滑的正文留出空间。 */
+@supports not (container-type: inline-size) {
+  @media (max-width: 820px) {
+    .table {
+      --reading-col-0: 104px;
+      --reading-col-1: 64px;
+    }
+
+    .table[data-full="true"] {
+      --reading-col-1: 88px;
+    }
+  }
+}
+
 /* 窄屏中，固定词面和一列正文应能同时完整显示。 */
 @container (max-width: 639px) {
   .table {

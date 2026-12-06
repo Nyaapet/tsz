@@ -623,7 +623,7 @@ export function AccountMenuPopover({
             void handleLogout();
           }}
           disabled={loading || switching}
-          className={`${MENU_ITEM_CLASS} data-[highlighted]:bg-danger/10 data-[highlighted]:text-danger`}
+          className={`${MENU_ITEM_CLASS} data-[highlighted]:bg-danger-highlight data-[highlighted]:text-danger`}
         >
           <MenuIcon>
             <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />

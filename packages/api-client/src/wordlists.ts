@@ -61,7 +61,8 @@ function query(q: WordlistQuery) {
   const p = new URLSearchParams();
   for (const [k, v] of Object.entries(q))
     if (v !== undefined) p.set(k, String(v));
-  return p.size ? `?${p}` : "";
+  const encoded = p.toString();
+  return encoded ? `?${encoded}` : "";
 }
 export const WORDLIST_READING_HEADERS = {
   ...SENTENCE_FORMATTING_HEADERS,
