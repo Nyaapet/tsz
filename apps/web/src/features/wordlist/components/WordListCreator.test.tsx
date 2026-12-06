@@ -426,7 +426,9 @@ it("保存体积超限明确提示拆分，保留内容并允许继续修改", a
   });
   fireEvent.click(await screen.findByRole("button", { name: /apple\s*苹果/ }));
   fireEvent.click(screen.getByRole("button", { name: "保存" }));
-  expect(await screen.findByRole("alert")).toHaveTextContent("词表内容过大");
+  const error = await screen.findByRole("alert");
+  expect(error).toHaveTextContent("词表内容过大");
+  expect(error).toHaveFocus();
   expect(screen.getByLabelText("词表名称")).toHaveValue("大词表");
   expect(screen.getByLabelText("词表名称")).toBeEnabled();
 });
