@@ -183,12 +183,13 @@ function PlanForm({
           if (
             Array.isArray(saved) &&
             saved.length > 0 &&
-            saved.length <= 2 &&
+            saved.length <= 3 &&
             new Set(saved).size === saved.length &&
             saved.every(
               (type) =>
                 type === "spelling_zh_to_en" ||
                 type === "choice_zh_to_en" ||
+                type === "multi_select_en_to_zh" ||
                 type === "handwriting_zh_to_en"
             )
           ) {
@@ -216,6 +217,7 @@ function PlanForm({
     }
   }, [selectionKey, questionTypes]);
   const choice = questionTypes.includes("choice_zh_to_en");
+  const multi = questionTypes.includes("multi_select_en_to_zh");
   const spelling = questionTypes.includes("spelling_zh_to_en");
   const followAlong = questionTypes.includes("follow_along");
   const mixedPractice = choice && spelling;
@@ -249,6 +251,21 @@ function PlanForm({
   const mixedSupported =
     advertisedCapabilities?.choice_policies?.includes("mixed_tiered_v1") ===
     true;
+  const multiSupported =
+    advertisedCapabilities?.question_types.includes("multi_select_en_to_zh") ===
+    true;
+  const formSpellingSupported =
+    advertisedCapabilities?.question_types.includes(
+      "form_spelling_zh_to_en"
+    ) === true;
+  const choicePolicy =
+    multi && choice
+      ? spelling
+        ? "multi_single_spelling_v1"
+        : "multi_single_v1"
+      : spelling
+        ? "mixed_tiered_v1"
+        : "strict_tiered_v1";
   const directSupported =
     advertisedCapabilities?.practice_features?.includes(
       "resume_wordlist_v1"
@@ -259,7 +276,10 @@ function PlanForm({
   const unsupportedSelection =
     (followAlong && !followAlongSupported) ||
     (choice && !choiceSupported) ||
-    (mixedPractice && !mixedSupported) ||
+    (mixedPractice && !mixedSupported && !multi) ||
+    (multi &&
+      (!multiSupported ||
+        !advertisedCapabilities?.choice_policies?.includes(choicePolicy))) ||
     (directPractice && !directSupported);
   const [selected, setSelected] = useState<SelectedSource[]>(
     initialWordlist ? [{ wordlist: initialWordlist }] : []
@@ -313,17 +333,25 @@ function PlanForm({
   };
   const input: PreviewLearningPlan = {
     ...(followAlong
-      ? { follow_along_mode: choice || spelling ? "mixed_v1" : "only_v1" }
-      : {}),
-    ...(masterySupported ? { practice_mode: "mastery_v1" as const } : {}),
-    ...(choice
       ? {
-          question_type: choiceType,
-          choice_policy: mixedPractice
-            ? ("mixed_tiered_v1" as const)
-            : ("strict_tiered_v1" as const)
+          follow_along_mode:
+            choice || multi || spelling ? "mixed_v1" : "only_v1"
         }
       : {}),
+    ...(masterySupported ? { practice_mode: "mastery_v1" as const } : {}),
+    ...(multi || choice
+      ? {
+          question_type: multi
+            ? ("multi_select_en_to_zh" as const)
+            : choiceType,
+          choice_policy: choicePolicy
+        }
+      : spelling && formSpellingSupported
+        ? {
+            question_type: "form_spelling_zh_to_en" as const,
+            ...(directPractice ? { reuse_active: true } : {})
+          }
+        : {}),
     task_type: kind,
     wordlist_ids: selected.map((s) => s.wordlist.id),
     daily_question_count: kind === "daily" ? n : null,
@@ -549,13 +577,15 @@ function PlanForm({
                   )
                 : followAlong && !followAlongSupported
                   ? uiText("webTask:follow_along_unavailable")
-                  : !choiceSupported
-                    ? uiText(
-                        "webTask:this_service_does_not_support_multiple_choice_yet_choose_spelling_first"
-                      )
-                    : uiText(
-                        "webTask:this_service_does_not_support_combined_question_types_yet_choose_one_typ"
-                      )}
+                  : multi && !multiSupported
+                    ? uiText("webTask:multi_select_unsupported")
+                    : choice && !choiceSupported
+                      ? uiText(
+                          "webTask:this_service_does_not_support_multiple_choice_yet_choose_spelling_first"
+                        )
+                      : uiText(
+                          "webTask:this_service_does_not_support_combined_question_types_yet_choose_one_typ"
+                        )}
               {directPractice && !directSupported && (
                 <Button asChild variant="link">
                   <Link href="/student/practice">
@@ -716,7 +746,11 @@ function PlanForm({
                     ? "plan-question-types-message"
                     : undefined
                 }
-                className="grid grid-cols-2 gap-3"
+                className={
+                  multiSupported || multi
+                    ? "grid gap-3 sm:grid-cols-3"
+                    : "grid grid-cols-2 gap-3"
+                }
               >
                 {(
                   [
@@ -730,6 +764,15 @@ function PlanForm({
                           : "webTask:read_chinese_choose_english"
                       )
                     ],
+                    ...(multiSupported || multi
+                      ? ([
+                          [
+                            "multi_select_en_to_zh",
+                            localText(webTask, "webTask:multi_select"),
+                            localText(webTask, "webTask:choose_all_meanings")
+                          ]
+                        ] as const)
+                      : []),
                     [
                       "spelling_zh_to_en",
                       localText(webTask, "webTask:spelling"),
@@ -1044,6 +1087,7 @@ function PlanForm({
                             {preview.data.choice && (
                               <ChoiceUnavailableItems
                                 preview={preview.data.choice}
+                                multi={multi}
                               />
                             )}
                             <p>
@@ -1057,6 +1101,7 @@ function PlanForm({
                               )}
                             </p>
                             {!followAlong &&
+                              !multi &&
                               (mixedPractice ? (
                                 <p>
                                   {uiText(
@@ -1113,7 +1158,9 @@ function PlanForm({
                             }
                           />
                           {uiText(
-                            "webTask:use_only_these_v0_items_eligible_for_multiple_choice",
+                            multi
+                              ? "webTask:confirm_eligible_only"
+                              : "webTask:use_only_these_v0_items_eligible_for_multiple_choice",
                             {
                               v0: preview.data.eligible_count
                             }

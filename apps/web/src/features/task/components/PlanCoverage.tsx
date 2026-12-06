@@ -220,6 +220,7 @@ export function PlanCoverage({
           <ChoiceScopePreview
             preview={preview.preview.choice}
             eligibleCount={preview.preview.eligible_count}
+            multi={plan.task.question_type === "multi_select_en_to_zh"}
           />
         )}
         {!!preview.preview.choice?.unavailable_count &&
@@ -241,7 +242,9 @@ export function PlanCoverage({
                 }
               />
               {uiText(
-                "webTask:start_a_new_cycle_using_only_content_suitable_for_multiple_choice_exclud"
+                plan.task.question_type === "multi_select_en_to_zh"
+                  ? "webTask:next_cycle_eligible_only"
+                  : "webTask:start_a_new_cycle_using_only_content_suitable_for_multiple_choice_exclud"
               )}
             </label>
           )}

@@ -9,6 +9,8 @@ const reasons: Record<
   ChoicePlanPreview["unavailable_items"][number]["reason"],
   import("@/i18n/catalog").WebNotice
 > = {
+  missing_structure: localText(webTask, "webTask:no_linked_structure"),
+  insufficient_correct_options: localText(webTask, "webTask:too_few_meanings"),
   target_ineligible: localText(
     webTask,
     "webTask:no_meanings_or_forms_apply_to_the_current_level_or_tier"
@@ -33,17 +35,21 @@ const reasons: Record<
 
 export function ChoiceScopePreview({
   preview,
-  eligibleCount
+  eligibleCount,
+  multi = false
 }: {
   preview: ChoicePlanPreview;
   eligibleCount: number;
+  multi?: boolean;
 }) {
   const uiText = useWebText(webTask);
   return (
     <div className="space-y-3">
       <p className="text-lg font-semibold">
         {uiText(
-          "webTask:v0_target_meanings_v1_available_for_multiple_choice_v2_unavailable",
+          multi
+            ? "webTask:eligible_usage_scope"
+            : "webTask:v0_target_meanings_v1_available_for_multiple_choice_v2_unavailable",
           {
             v0: preview.total_count,
             v1: eligibleCount,
@@ -56,7 +62,7 @@ export function ChoiceScopePreview({
           <summary className="cursor-pointer text-sm font-medium">
             {uiText("webTask:view_unavailable_content_and_reasons")}
           </summary>
-          <ChoiceUnavailableItems preview={preview} />
+          <ChoiceUnavailableItems preview={preview} multi={multi} />
         </details>
       )}
     </div>
@@ -64,9 +70,11 @@ export function ChoiceScopePreview({
 }
 
 export function ChoiceUnavailableItems({
-  preview
+  preview,
+  multi = false
 }: {
   preview: ChoicePlanPreview;
+  multi?: boolean;
 }) {
   const uiText = useWebText(webTask);
   return (
@@ -78,7 +86,13 @@ export function ChoiceUnavailableItems({
               {item.spelling} · {item.definition}
             </p>
             <p className="text-foreground-muted">
-              {uiText(reasons[item.reason])}
+              {uiText(
+                multi && item.reason === "insufficient_distractors"
+                  ? localText(webTask, "webTask:too_few_safe_options")
+                  : multi && item.reason === "custom_source_unsupported"
+                    ? localText(webTask, "webTask:unsupported_custom_multi")
+                    : reasons[item.reason]
+              )}
             </p>
           </li>
         ))}

@@ -56,7 +56,7 @@ it("choice capability is explicit and legacy spelling tasks remain valid", async
   expect(http.get).toHaveBeenCalledWith("/me/learning-capabilities", {
     headers: {
       "X-TSZ-Learning-Capabilities":
-        "choice-v1,mastery-v1,wordlist-spelling-v1,strict-choice-v1,practice-config-v1,handwriting-v1,choice-en-to-zh-v1,unified-spelling-v1,mixed-follow-along-v1"
+        "choice-v1,mastery-v1,wordlist-spelling-v1,strict-choice-v1,practice-config-v1,handwriting-v1,choice-en-to-zh-v1,unified-spelling-v1,mixed-follow-along-v1,multi-select-v1"
     }
   });
   const task = {
@@ -129,4 +129,48 @@ it("unanswered choice options contain only opaque IDs and spelling; source and a
       items: [{ ...question, options: [{ ...question.options[0], candidate }] }]
     }).valid
   ).toBe(false);
+});
+
+it("decodes the public structure and rejects a pre-answer multi-select key inside it", async () => {
+  const multi = {
+    text: "to draw something",
+    highlight_start: 3,
+    highlight_end: 7,
+    options: [
+      { option_id: "o1", definition: "画出" },
+      { option_id: "o2", definition: "拉动" },
+      { option_id: "o3", definition: "称量" },
+      { option_id: "o4", definition: "折叠" }
+    ]
+  };
+  const question = {
+    id,
+    position: 0,
+    answered: false,
+    content_available: true,
+    prompt: null,
+    multi_select: multi,
+    feedback: null
+  };
+  const page = {
+    items: [question],
+    pagination: { page: 1, page_size: 20, total: 1, total_pages: 1 }
+  };
+  const get = vi
+    .fn()
+    .mockResolvedValueOnce(page)
+    .mockResolvedValueOnce({
+      ...page,
+      items: [
+        {
+          ...question,
+          multi_select: { ...multi, correct_option_ids: ["o1", "o2"] }
+        }
+      ]
+    });
+  const endpoint = createLearningTaskEndpoints({
+    get
+  } as unknown as HttpClient);
+  await expect(endpoint.questions(id)).resolves.toMatchObject(page);
+  await expect(endpoint.questions(id)).rejects.toThrow();
 });

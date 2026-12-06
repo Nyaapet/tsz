@@ -47,7 +47,10 @@ import {
 } from "@/features/practice/components/PracticeStage";
 import { PlanCoverage, planStatusLabels } from "./PlanCoverage";
 import { listPlans, detailPlan, historyPlans } from "./plan-api";
-import { LearningAnswerAudio } from "./LearningAnswerAudio";
+import {
+  LearningAnswerAudio,
+  LearningPronunciationButton
+} from "./LearningAnswerAudio";
 import { LearningRewardSummary } from "@/features/coins/LearningRewardSummary";
 import { useUserStore } from "@/stores/user";
 import { buttonClass, primaryButtonClass } from "@/features/wordlist/reading";
@@ -68,16 +71,43 @@ const alertText = "text-sm text-danger";
 const hintText = "text-sm leading-6 text-foreground-muted";
 const retryLink =
   "ml-1 font-medium text-primary underline-offset-4 hover:underline";
+function isSpellingQuestionType(type: LearningQuestionType) {
+  return type === "spelling_zh_to_en" || type === "form_spelling_zh_to_en";
+}
 function questionTypeLabel(type?: string, types?: LearningQuestionType[]) {
-  if (types?.includes("follow_along")) {
-    const spelling = types.includes("spelling_zh_to_en");
-    const choice =
-      types.includes("choice_en_to_zh") || types.includes("choice_zh_to_en");
+  const followAlong = types?.includes("follow_along");
+  const spelling = types?.some(isSpellingQuestionType);
+  const single =
+    types?.includes("choice_en_to_zh") || types?.includes("choice_zh_to_en");
+  if (
+    type === "multi_select_en_to_zh" ||
+    types?.includes("multi_select_en_to_zh")
+  ) {
     return localText(
       webTask,
-      choice && spelling
+      followAlong
+        ? single
+          ? spelling
+            ? "webTask:sense_multi_single_spelling_and_follow_along"
+            : "webTask:sense_multi_single_and_follow_along"
+          : spelling
+            ? "webTask:sense_multi_spelling_and_follow_along"
+            : "webTask:sense_multi_and_follow_along"
+        : single
+          ? spelling
+            ? "webTask:sense_multi_single_spelling"
+            : "webTask:sense_multi_single"
+          : spelling
+            ? "webTask:sense_multi_spelling"
+            : "webTask:sense_multi"
+    );
+  }
+  if (followAlong || type === "follow_along") {
+    return localText(
+      webTask,
+      single && spelling
         ? "webTask:choice_spelling_and_follow_along"
-        : choice
+        : single
           ? "webTask:choice_and_follow_along"
           : spelling
             ? "webTask:spelling_and_follow_along"
@@ -87,12 +117,12 @@ function questionTypeLabel(type?: string, types?: LearningQuestionType[]) {
   if (type === "choice_en_to_zh" || types?.includes("choice_en_to_zh")) {
     return localText(
       webTask,
-      types?.includes("spelling_zh_to_en")
+      spelling
         ? "webTask:english_meaning_choice_and_spelling"
         : "webTask:english_meaning_choice"
     );
   }
-  if (types?.includes("choice_zh_to_en") && types.includes("spelling_zh_to_en"))
+  if (types?.includes("choice_zh_to_en") && spelling)
     return localText(
       webTask,
       "webTask:chinese_definition_multiple_choice_and_spelling"
@@ -731,10 +761,69 @@ function TaskDetail({ userId, id }: { userId: string; id: string }) {
     </PageShell>
   );
 }
+function HighlightedUsage({
+  question
+}: {
+  question: NonNullable<LearningQuestion["multi_select"]>;
+}) {
+  const uiText = useWebText(webTask);
+  const chars = Array.from(question.text);
+  const { highlight_start: start, highlight_end: end } = question;
+  if (start < 0 || start >= end || end > chars.length) return question.text;
+  return (
+    <>
+      {chars.slice(0, start).join("")}
+      <mark className="bg-transparent text-primary underline decoration-2 underline-offset-4">
+        <span className="sr-only">{uiText("webTask:target_word")}</span>
+        {chars.slice(start, end).join("")}
+      </mark>
+      {chars.slice(end).join("")}
+    </>
+  );
+}
 function AnswerDetails({ question }: { question: LearningQuestion }) {
   const uiText = useWebText(webTask);
   const { feedback } = question;
   if (!feedback || feedback.follow_along_outcome) return null;
+  if (question.multi_select) {
+    const selected = new Set(feedback.selected_option_ids);
+    const correct = new Set(feedback.correct_option_ids);
+    const groups = {
+      selected_correctly: [] as string[],
+      missed_options: [] as string[],
+      extra_options: [] as string[]
+    };
+    for (const { option_id, definition } of question.multi_select.options) {
+      if (correct.has(option_id)) {
+        groups[
+          selected.has(option_id) ? "selected_correctly" : "missed_options"
+        ].push(definition);
+      } else if (selected.has(option_id)) {
+        groups.extra_options.push(definition);
+      }
+    }
+    return (
+      <div className="space-y-1 wrap-anywhere text-sm leading-6">
+        {feedback.submitted_answer === "不确定" && (
+          <p>{uiText("webTask:not_sure")}</p>
+        )}
+        {(Object.keys(groups) as (keyof typeof groups)[]).map(
+          (key) =>
+            groups[key].length > 0 && (
+              <p key={key}>
+                {uiText(`webTask:${key}`)}
+                <span className="font-medium">{groups[key].join(" / ")}</span>
+              </p>
+            )
+        )}
+        {feedback.explanation && (
+          <p className="whitespace-pre-line text-foreground-muted">
+            {feedback.explanation}
+          </p>
+        )}
+      </div>
+    );
+  }
   const submitted =
     question.meaning_choice?.options.find(
       ({ option_id }) => option_id === feedback.submitted_answer
@@ -782,7 +871,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
   const [page, setPage] = useState(1);
   const [draft, setDraft] = useState<{
     questionId: string;
-    value: string;
+    value: string | string[];
   } | null>(null);
   const [error, updateError] = useState<WebNotice>("");
   const [reloadSuggested, setReloadSuggested] = useState(false);
@@ -905,15 +994,52 @@ function Practice({ userId, id }: { userId: string; id: string }) {
       continueButton.current?.focus({ preventScroll: true });
   }, [revealed, busy]);
   const uncertain = !!pending && !pendingAccepted && !busy;
-  const choiceOptions = next?.meaning_choice?.options ?? next?.options;
+  const accent = run.data?.settings.english_variant === "AmE" ? "us" : "uk";
+  const hint = useQuery({
+    queryKey: ["learning", userId, "spelling-hint", id, next?.id, accent],
+    enabled: false,
+    retry: false,
+    queryFn: ({ signal }) => {
+      if (!next?.form_spelling) throw new Error("Missing spelling question");
+      return api.learning.audio(id, next.id, accent, { signal });
+    }
+  });
+  const choiceOptions =
+    next?.multi_select?.options ??
+    next?.meaning_choice?.options ??
+    next?.options;
+  const toggleChoice = useCallback(
+    (optionId: string) => {
+      if (!next) return;
+      if (next.multi_select) {
+        setDraft((old) => {
+          const ids =
+            old?.questionId === next.id && Array.isArray(old.value)
+              ? old.value
+              : [];
+          return {
+            questionId: next.id,
+            value: ids.includes(optionId)
+              ? ids.filter((id) => id !== optionId)
+              : [...ids, optionId]
+          };
+        });
+      } else {
+        setDraft({ questionId: next.id, value: optionId });
+      }
+    },
+    [next]
+  );
   useEffect(() => {
     if (!active || revealed || !choiceOptions || busy || uncertain) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (
         (event.target instanceof HTMLInputElement &&
-          event.target.type !== "radio") ||
+          event.target.type !== "radio" &&
+          event.target.type !== "checkbox") ||
         event.target instanceof HTMLTextAreaElement ||
         event.defaultPrevented ||
+        event.repeat ||
         event.isComposing ||
         event.metaKey ||
         event.ctrlKey ||
@@ -923,50 +1049,56 @@ function Practice({ userId, id }: { userId: string; id: string }) {
       const idx = Number(event.key) - 1;
       if (idx >= 0 && idx < choiceOptions.length) {
         const picked = choiceOptions[idx];
-        if (picked && next)
-          setDraft({ questionId: next.id, value: picked.option_id });
+        if (picked) toggleChoice(picked.option_id);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [active, revealed, choiceOptions, busy, uncertain, next]);
+  }, [active, revealed, choiceOptions, busy, uncertain, toggleChoice]);
   const recognizingAnswer = recognizingQuestionId === next?.id;
-  const answer = draft?.questionId === next?.id ? (draft?.value ?? "") : "";
+  const currentDraft =
+    draft?.questionId === next?.id ? draft?.value : undefined;
+  const answer = typeof currentDraft === "string" ? currentDraft : "";
+  const selectedIds = Array.isArray(currentDraft) ? currentDraft : [];
+  const canSubmit = next?.multi_select
+    ? selectedIds.length > 0
+    : !!answer.trim();
   async function submit(unsure = false, followAlongAttemptId?: string | null) {
     const followAlong = followAlongAttemptId !== undefined;
-    const submittedValue = followAlong ? "" : unsure ? "不确定" : answer;
     const replaying = !!pending && !pendingAccepted;
     if (
       submitting.current ||
+      hint.isFetching ||
       revealed ||
       activeRecognition.current === next?.id ||
       (!replaying && run.data?.state !== "active")
     )
       return;
-    const isChoice = !!next?.options;
     if (
       !replaying &&
-      (followAlong !== !!next?.follow_along ||
-        (!followAlong &&
-          (!submittedValue.trim() ||
-            (isChoice &&
-              !unsure &&
-              !next?.options?.some((option) => option.option_id === answer)))))
+      (!next ||
+        followAlong !== !!next.follow_along ||
+        (!followAlong && !unsure && !canSubmit))
     )
       return;
-    const submission =
-      pending && !pendingAccepted
-        ? pending
-        : next
-          ? {
-              idempotency_key: randomUuid(),
-              question_id: next.id,
-              answer: submittedValue,
-              ...(followAlong
-                ? { follow_along_attempt_id: followAlongAttemptId }
-                : {})
-            }
-          : null;
+    if (!replaying && !unsure && choiceOptions) {
+      const validIds = new Set(choiceOptions.map((option) => option.option_id));
+      const picked = next?.multi_select ? selectedIds : [answer];
+      if (picked.some((id) => !validIds.has(id))) return;
+    }
+    const submission: SubmitLearningAnswer | null = replaying
+      ? pending
+      : next
+        ? {
+            idempotency_key: randomUuid(),
+            question_id: next.id,
+            ...(followAlong
+              ? { answer: "", follow_along_attempt_id: followAlongAttemptId }
+              : next.multi_select && !unsure
+                ? { selected_option_ids: [...selectedIds].sort() }
+                : { answer: unsure ? "不确定" : answer })
+          }
+        : null;
     if (!submission) return;
     submitting.current = true;
     setPending(submission);
@@ -1035,20 +1167,23 @@ function Practice({ userId, id }: { userId: string; id: string }) {
     );
   const r = run.data;
   const meaningChoice = current?.meaning_choice;
+  const multi = current?.multi_select;
   const taskHref = `/student/tasks/${r.task_id}`;
-  const accent = r.settings.english_variant === "AmE" ? "us" : "uk";
   const deadline =
     r.expires_at &&
     new Date(r.expires_at).toLocaleString(locale, {
       timeZone: "Asia/Shanghai"
     });
-  const choice = !!(meaningChoice || current?.options);
+  const choice = !!(multi || meaningChoice || current?.options);
   const choiceTask =
     r.question_type === "choice_en_to_zh" ||
-    r.question_type === "choice_zh_to_en";
+    r.question_type === "choice_zh_to_en" ||
+    r.question_type === "multi_select_en_to_zh";
   const handwritingAvailable =
     r.question_type === "handwriting_zh_to_en" ||
-    ((choiceTask || r.question_type === "spelling_zh_to_en") &&
+    ((choiceTask ||
+      r.question_type === "form_spelling_zh_to_en" ||
+      r.question_type === "spelling_zh_to_en") &&
       capabilities.data?.practice_features?.includes(
         "spelling_handwriting_v1"
       ) === true);
@@ -1059,7 +1194,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
     );
   const includesSpelling =
     (!choiceTask && !includesFollowAlong) ||
-    plan.data?.question_types?.includes("spelling_zh_to_en") === true ||
+    plan.data?.question_types?.some(isSpellingQuestionType) === true ||
     qs.data.items.some(
       (q) =>
         q.answered &&
@@ -1067,7 +1202,8 @@ function Practice({ userId, id }: { userId: string; id: string }) {
         !q.follow_along &&
         !q.feedback?.follow_along_outcome &&
         !q.options &&
-        !q.meaning_choice
+        !q.meaning_choice &&
+        !q.multi_select
     );
   const records = qs.data.items.filter(
     (q) => q.answered || !q.content_available
@@ -1249,11 +1385,15 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                 )}
                 <p className="text-xs font-medium text-foreground-muted sm:text-sm">
                   {uiText(
-                    meaningChoice
-                      ? "webTask:choose_correct_meaning"
-                      : choice
-                        ? "webTask:choose_an_english_answer"
-                        : "webTask:read_chinese_write_english"
+                    multi
+                      ? "webTask:choose_all_meanings"
+                      : meaningChoice
+                        ? "webTask:choose_correct_meaning"
+                        : choice
+                          ? "webTask:choose_an_english_answer"
+                          : current.form_spelling
+                            ? "webTask:spell_base_form"
+                            : "webTask:read_chinese_write_english"
                   )}
                 </p>
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -1261,7 +1401,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                     key={current.id}
                     className={cn(
                       "min-w-0 wrap-anywhere font-bold leading-tight tracking-tight text-foreground",
-                      meaningChoice
+                      multi || meaningChoice
                         ? "font-[family-name:var(--tsz-font-words)] text-4xl sm:text-5xl"
                         : "text-2xl sm:text-[32px]"
                     )}
@@ -1271,16 +1411,20 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                         v0: current.position + 1
                       })}{" "}
                     </span>
-                    {meaningChoice?.spelling ?? current.prompt?.definition}
+                    {multi ? (
+                      <HighlightedUsage question={multi} />
+                    ) : (
+                      (meaningChoice?.spelling ?? current.prompt?.definition)
+                    )}
                   </h1>
-                  {meaningChoice ? (
+                  {multi || meaningChoice ? (
                     <LearningAnswerAudio
                       runId={id}
                       questionId={current.id}
                       userId={userId}
                       available={current.content_available}
                       accent={accent}
-                      prompt
+                      prompt={multi ? "usage" : "word"}
                     />
                   ) : (
                     current.prompt?.part_of_speech && (
@@ -1290,13 +1434,54 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                     )
                   )}
                 </div>
-                {choiceTask && !choice && !includesFollowAlong && (
-                  <p className={hintText}>
-                    {uiText(
-                      "webTask:no_suitable_multiple_choice_options_for_this_question_it_has_switched_to"
+                {current.form_spelling && !revealed && (
+                  <div className="flex flex-wrap items-center gap-2 text-sm text-foreground-muted">
+                    {hint.data ? (
+                      <>
+                        {hint.data.phonetic && (
+                          <span className="tsz-phonetics">
+                            {hint.data.phonetic}
+                          </span>
+                        )}
+                        {hint.data.audio && (
+                          <LearningPronunciationButton
+                            runId={id}
+                            questionId={current.id}
+                            accent={accent}
+                            prompt="word"
+                          />
+                        )}
+                        {!hint.data.phonetic &&
+                          !hint.data.audio &&
+                          uiText("webTask:pronunciation_hint_missing")}
+                      </>
+                    ) : (
+                      <Button
+                        type="button"
+                        size="compact"
+                        variant="ghost"
+                        disabled={busy || uncertain || hint.isFetching}
+                        onClick={() => void hint.refetch()}
+                      >
+                        {uiText(
+                          hint.isError
+                            ? "webTask:pronunciation_hint_retry"
+                            : "webTask:reveal_spelling_hint"
+                        )}
+                      </Button>
                     )}
-                  </p>
+                  </div>
                 )}
+                {choiceTask &&
+                  !choice &&
+                  !includesFollowAlong &&
+                  r.question_type !== "multi_select_en_to_zh" && (
+                    <p className={hintText}>
+                      {uiText(
+                        "webTask:no_suitable_multiple_choice_options_for_this_question_it_has_switched_to"
+                      )}
+                    </p>
+                  )}
               </PracticeStagePrompt>
               <PracticeStageAction className="space-y-5">
                 {revealed?.feedback ? (
@@ -1320,7 +1505,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                         )}
                       </p>
                       <AnswerDetails question={revealed} />
-                      {!meaningChoice && (
+                      {!meaningChoice && !multi && (
                         <LearningAnswerAudio
                           runId={id}
                           questionId={revealed.id}
@@ -1355,11 +1540,9 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                 ) : choice ? (
                   <ChoiceAnswerField
                     question={current}
-                    value={answer}
+                    value={multi ? selectedIds : answer}
                     disabled={busy || uncertain}
-                    onChange={(value) =>
-                      setDraft({ questionId: current.id, value })
-                    }
+                    onChange={toggleChoice}
                   />
                 ) : (
                   <HandwritingAnswerField
@@ -1381,7 +1564,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                       <Button
                         type="button"
                         variant="ghost"
-                        disabled={busy || recognizingAnswer}
+                        disabled={busy || recognizingAnswer || hint.isFetching}
                         onClick={() => void submit(true)}
                       >
                         {uiText("webTask:not_sure")}
@@ -1389,7 +1572,12 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                     )}
                     <Button
                       className="min-w-28"
-                      disabled={busy || recognizingAnswer || !answer.trim()}
+                      disabled={
+                        busy ||
+                        recognizingAnswer ||
+                        hint.isFetching ||
+                        !canSubmit
+                      }
                       type="submit"
                     >
                       {busy
@@ -1410,7 +1598,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                       type="button"
                       onClick={() => {
                         if (
-                          !draft?.value ||
+                          !draft?.value.length ||
                           window.confirm(
                             uiText(
                               "webTask:reloading_discards_your_unsubmitted_answer_reload"
@@ -1536,7 +1724,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                   type="button"
                   onClick={() => {
                     if (
-                      !draft?.value ||
+                      !draft?.value.length ||
                       window.confirm(
                         uiText(
                           "webTask:reloading_discards_your_unsubmitted_answer_reload"
@@ -1648,6 +1836,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                         {q.position + 1}.
                       </span>
                       {q.follow_along?.word ??
+                        q.multi_select?.text ??
                         q.meaning_choice?.spelling ??
                         q.prompt?.definition ??
                         uiText(
@@ -1688,6 +1877,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                         userId={userId}
                         available={q.content_available}
                         accent={accent}
+                        prompt={q.multi_select ? "usage" : undefined}
                       />
                     )}
                 </li>
