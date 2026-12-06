@@ -201,10 +201,18 @@ for header in \
   'add_header Referrer-Policy "strict-origin-when-cross-origin" always;' \
   'add_header Content-Security-Policy-Report-Only' \
   'add_header Strict-Transport-Security "max-age=31536000" always;' \
-  'add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;'; do
+  'add_header Permissions-Policy '; do
   count="$(grep -cF "$header" "$domains_conf" || true)"
   [[ "$count" = 7 ]] || fail "N08 safety header group must appear exactly 7 times (web 3 + admin 4): '$header' found $count"
 done
+
+# The microphone exception belongs to the two run document routes on the Web host.
+grep -qFx 'map $request_uri $tsz_web_permissions_policy {' "$domains_conf" ||
+  fail "N08 microphone scope must use the same undecoded path as the client router"
+[[ "$(grep -cF 'add_header Permissions-Policy $tsz_web_permissions_policy always;' "$domains_conf" || true)" = 1 ]] ||
+  fail "N08 the learner document must use the route-specific policy"
+[[ "$(grep -cF 'add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;' "$domains_conf" || true)" = 6 ]] ||
+  fail "N08 the remaining policy groups must deny microphone access"
 
 # N09 首次部署沿用 8383，后续模板更新保留后端当前切换目标。
 reset_case
