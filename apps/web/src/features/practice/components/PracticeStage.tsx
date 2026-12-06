@@ -75,6 +75,7 @@ export function SummaryRatioCard<T extends string>({
   failLabel,
   failCount,
   rateLabel,
+  emptyRateLabel,
   filterLabel,
   filterValue,
   filterOptions,
@@ -85,6 +86,7 @@ export function SummaryRatioCard<T extends string>({
   failLabel: string;
   failCount: number;
   rateLabel: string;
+  emptyRateLabel?: string;
   filterLabel?: string;
   filterValue?: T;
   filterOptions?: readonly { value: T; label: string }[];
@@ -108,7 +110,9 @@ export function SummaryRatioCard<T extends string>({
           </span>
         </div>
         <span className="font-semibold tabular-nums text-foreground-muted">
-          {rateLabel} {passPct}%
+          {total === 0 && emptyRateLabel
+            ? emptyRateLabel
+            : `${rateLabel} ${passPct}%`}
         </span>
       </div>
 

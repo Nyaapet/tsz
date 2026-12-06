@@ -982,6 +982,108 @@ export const webTask = /* @__PURE__ */ defineWebMessages(
     ],
     spelling: ["拼写", "拼寫", "Spelling"],
     follow_along: ["跟读", "跟讀", "Read aloud"],
+    translation: ["翻译", "翻譯", "Translation"],
+    translate_chinese_into_english: [
+      "把中文例句译成英文",
+      "把中文例句譯成英文",
+      "Translate a Chinese sentence into English"
+    ],
+    translation_question_count: [
+      "其中翻译题 {{v0}} 道",
+      "其中翻譯題 {{v0}} 道",
+      "Includes {{v0}} translation questions"
+    ],
+    translation_unavailable: [
+      "翻译题暂不可用，可取消选择后继续。",
+      "翻譯題暫不可用，可取消選擇後繼續。",
+      "Translation is temporarily unavailable. Deselect it to continue."
+    ],
+    translation_mixed: [
+      "混合练习 · 含翻译",
+      "混合練習 · 含翻譯",
+      "Mixed practice with translation"
+    ],
+    translation_prompt: [
+      "把这句话译成英文",
+      "把這句話譯成英文",
+      "Translate this sentence into English"
+    ],
+    translation_more_clues: [
+      "查看其他中文提示",
+      "查看其他中文提示",
+      "See other Chinese prompts"
+    ],
+    translation_word_for_word: ["直译", "直譯", "Literal"],
+    translation_balanced_fluency: ["通顺", "通順", "Natural"],
+    translation_adapted_creation: ["意译", "意譯", "Free translation"],
+    translation_answer: ["英文译文", "英文譯文", "English translation"],
+    translation_rewrite_answer: [
+      "改写后的英文",
+      "改寫後的英文",
+      "Rewritten English sentence"
+    ],
+    translation_try_word: [
+      "试试用 {{v0}} 改写这句话。",
+      "試試用 {{v0}} 改寫這句話。",
+      "Try rewriting the sentence using {{v0}}."
+    ],
+    translation_try_pos: [
+      "试试用{{v1}} {{v0}} 改写这句话。",
+      "試試用{{v1}} {{v0}} 改寫這句話。",
+      "Try using {{v0}} as a {{v1}}."
+    ],
+    translation_checking: [
+      "正在判定译文…",
+      "正在判定譯文…",
+      "Checking your translation…"
+    ],
+    translation_submit_rewrite: ["提交改写", "提交改寫", "Submit rewrite"],
+    translation_correct: ["译意正确", "譯意正確", "Meaning is correct"],
+    translation_needs_work: ["译意有偏差", "譯意有偏差", "Meaning needs work"],
+    translation_uncertain: [
+      "这次暂未判定",
+      "這次暫未判定",
+      "Could not assess this answer"
+    ],
+    translation_skipped: ["已跳过", "已跳過", "Skipped"],
+    translation_show_reference: [
+      "看参考句",
+      "看參考句",
+      "See reference sentence"
+    ],
+    translation_reference: ["参考句", "參考句", "Reference sentence"],
+    translation_independent: [
+      "独立用出目标词",
+      "獨立用出目標詞",
+      "Used target word independently"
+    ],
+    translation_assisted: [
+      "提示后用出目标词",
+      "提示後用出目標詞",
+      "Used target word after a hint"
+    ],
+    translation_rewrite_needs_work: [
+      "改写还需要调整，请对照参考句。",
+      "改寫還需要調整，請對照參考句。",
+      "Your rewrite still needs work. Compare it with the reference sentence."
+    ],
+    translation_retry_assessment: ["重试判定", "重試判定", "Retry assessment"],
+    translation_unscored: ["暂未计分", "暫未計分", "No graded answers"],
+    translation_review_schedule: [
+      "按词义安排新学和到期复习。翻译题可在反馈后改写一次。",
+      "按詞義安排新學和到期複習。翻譯題可在回饋後改寫一次。",
+      "Study and review by word meaning. Translation questions allow one rewrite after feedback."
+    ],
+    translation_meaning_rate: [
+      "首答达意 {{v0}} / {{v1}}",
+      "首答達意 {{v0}} / {{v1}}",
+      "Meaning correct on first try {{v0}} / {{v1}}"
+    ],
+    translation_summary: [
+      "翻译 · 独立用词 {{v0}} · 提示后用词 {{v1}} · 暂未判定 {{v2}} · 跳过 {{v3}}",
+      "翻譯 · 獨立用詞 {{v0}} · 提示後用詞 {{v1}} · 暫未判定 {{v2}} · 跳過 {{v3}}",
+      "Translation · Independent {{v0}} · With a hint {{v1}} · Unassessed {{v2}} · Skipped {{v3}}"
+    ],
     listen_and_read_aloud: [
       "听示范，读英文",
       "聽示範，讀英文",

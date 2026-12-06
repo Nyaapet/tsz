@@ -31,7 +31,10 @@ import {
 import { LearningProgressBar } from "@/features/task/components/LearningProgressBar";
 import { LibraryDialog } from "@/features/wordlist/components/LibraryDialog";
 import { useWebText } from "@/i18n/client";
-import { webFollowAlong } from "@/i18n/messages/wordlist/follow-along";
+import {
+  partsOfSpeech,
+  webFollowAlong
+} from "@/i18n/messages/wordlist/follow-along";
 import { api } from "@/lib/request";
 import {
   followAlongNeedsRefresh,
@@ -44,20 +47,6 @@ import {
   PracticeStageAction,
   PracticeStagePrompt
 } from "./PracticeStage";
-
-const partsOfSpeech = [
-  "noun",
-  "verb",
-  "adjective",
-  "adverb",
-  "pronoun",
-  "determiner",
-  "preposition",
-  "conjunction",
-  "interjection",
-  "numeral",
-  "particle"
-] as const;
 
 function Prompt({
   runId,

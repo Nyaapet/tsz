@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
-  "_source": "/Users/darwish/.codex/worktrees/practice-spelling-multiselect-design/tsz-rust/docs/openapi.json",
-  "_source_sha256": "9beba04b098c8651bf0debda90a40016eddf13e508625f0cbd3e3e21b858fb06",
+  "_source": "/Users/darwish/.codex/worktrees/practice-translation-design/tsz-rust/docs/openapi.json",
+  "_source_sha256": "6fe957f6430318aad47dee8c84b3f6c73e723c1c21bcf1cd361df14c0416f6dc",
   "roots": [
     "LexiconTaxonomy",
     "LexiconTaxonomyKind",
@@ -105,6 +105,7 @@
     "LearningQuestionAudio",
     "HandwritingRecognition",
     "LearningAnswerReceipt",
+    "LearningTranslationReceipt",
     "WordlistInteractionStatsBatch",
     "WordlistInteractionState",
     "WordlistInteractionStates",
@@ -2962,7 +2963,8 @@
         "reasons": { "type": "array", "items": { "type": "string" } },
         "server_time": { "type": "string", "format": "date-time" },
         "settings": { "$ref": "#/$defs/LearningContext" },
-        "timezone": { "type": "string" }
+        "timezone": { "type": "string" },
+        "translation_count": { "type": "integer" }
       },
       "additionalProperties": false
     },
@@ -3081,7 +3083,8 @@
         "practice_kind": { "type": "string" },
         "prompt": {
           "oneOf": [{ "$ref": "#/$defs/LearningPrompt" }, { "type": "null" }]
-        }
+        },
+        "translation": { "$ref": "#/$defs/LearningTranslationQuestion" }
       },
       "additionalProperties": false
     },
@@ -3196,7 +3199,8 @@
         "target_count": { "type": "integer" },
         "task_id": { "type": "string", "format": "uuid" },
         "task_revision": { "type": "integer" },
-        "task_type": { "$ref": "#/$defs/LearningTaskType" }
+        "task_type": { "$ref": "#/$defs/LearningTaskType" },
+        "translation_summary": { "$ref": "#/$defs/LearningTranslationSummary" }
       },
       "additionalProperties": false
     },
@@ -3289,6 +3293,57 @@
     },
     "LearningTaskState": { "type": "string", "enum": ["active", "archived"] },
     "LearningTaskType": { "type": "string", "enum": ["daily", "longterm"] },
+    "LearningTranslationQuestion": {
+      "type": "object",
+      "required": ["clues", "stage", "can_retry"],
+      "properties": {
+        "can_retry": { "type": "boolean" },
+        "clues": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/TranslationClue" }
+        },
+        "first_answer": { "type": "string" },
+        "first_assessment": { "$ref": "#/$defs/TranslationAssessment" },
+        "part_of_speech": { "type": "string" },
+        "reference": { "type": "string" },
+        "rewrite_answer": { "type": "string" },
+        "rewrite_assessment": { "$ref": "#/$defs/TranslationAssessment" },
+        "stage": { "$ref": "#/$defs/TranslationStage" },
+        "target_word": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "LearningTranslationReceipt": {
+      "type": "object",
+      "required": ["run", "question"],
+      "properties": {
+        "question": { "$ref": "#/$defs/LearningQuestion" },
+        "run": { "$ref": "#/$defs/LearningRun" }
+      },
+      "additionalProperties": false
+    },
+    "LearningTranslationSummary": {
+      "type": "object",
+      "required": [
+        "question_count",
+        "meaning_correct_count",
+        "meaning_needs_work_count",
+        "skipped_count",
+        "uncertain_count",
+        "independent_count",
+        "assisted_count"
+      ],
+      "properties": {
+        "assisted_count": { "type": "integer" },
+        "independent_count": { "type": "integer" },
+        "meaning_correct_count": { "type": "integer" },
+        "meaning_needs_work_count": { "type": "integer" },
+        "question_count": { "type": "integer" },
+        "skipped_count": { "type": "integer" },
+        "uncertain_count": { "type": "integer" }
+      },
+      "additionalProperties": false
+    },
     "LexiconAssistantCapability": {
       "type": "object",
       "required": ["available"],
@@ -7548,7 +7603,34 @@
       "type": "string",
       "enum": ["dictionary", "converted", "manual"]
     },
+    "TranslationAssessment": {
+      "type": "object",
+      "required": ["meaning", "target_usage"],
+      "properties": {
+        "comment": { "type": "string" },
+        "meaning": { "$ref": "#/$defs/TranslationJudgment" },
+        "target_usage": { "$ref": "#/$defs/TranslationJudgment" }
+      },
+      "additionalProperties": false
+    },
+    "TranslationClue": {
+      "type": "object",
+      "required": ["text", "style"],
+      "properties": {
+        "style": { "$ref": "#/$defs/NextSentenceTranslationStyle" },
+        "text": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "TranslationJudgment": {
+      "type": "string",
+      "enum": ["correct", "needs_work", "uncertain"]
+    },
     "TranslationLanguageV3": { "type": "string", "enum": ["zh"] },
+    "TranslationStage": {
+      "type": "string",
+      "enum": ["answer", "checking", "rewrite", "review", "complete"]
+    },
     "UkDialectV3": { "type": "string", "enum": ["uk"] },
     "UpsWordV3": {
       "type": "object",

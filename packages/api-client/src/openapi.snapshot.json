@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED from backend docs/openapi.json via `pnpm --filter @tsz/api-client sync:openapi`. 勿手改。",
-  "_source": "/Users/darwish/.codex/worktrees/practice-spelling-multiselect-design/tsz-rust/docs/openapi.json",
-  "_generatedAt": "2026-12-06T08:07:27.700Z",
+  "_source": "/Users/darwish/.codex/worktrees/practice-translation-design/tsz-rust/docs/openapi.json",
+  "_generatedAt": "2026-12-06T10:16:02.358Z",
   "paths": {
     "/admin/admins": ["get", "post"],
     "/admin/admins/create-code": ["post"],
@@ -267,6 +267,7 @@
     "/me/learning-runs/{id}/questions": ["get"],
     "/me/learning-runs/{id}/questions/{question_id}/audio": ["get"],
     "/me/learning-runs/{id}/questions/{question_id}/handwriting": ["post"],
+    "/me/learning-runs/{id}/questions/{question_id}/translation": ["post"],
     "/me/learning-runs/{run_id}/questions/{question_id}/follow-along/attempts/{attempt_id}": [
       "delete",
       "put"
@@ -8941,6 +8942,7 @@
           ]
         },
         "task_type": { "$ref": "#/components/schemas/LearningTaskType" },
+        "translation_mode": { "$ref": "#/components/schemas/TranslationMode" },
         "wordlist_ids": {
           "type": "array",
           "items": { "type": "string", "format": "uuid" }
@@ -10647,6 +10649,7 @@
           ]
         },
         "task_type": { "$ref": "#/components/schemas/LearningTaskType" },
+        "translation_mode": { "$ref": "#/components/schemas/TranslationMode" },
         "wordlist_ids": {
           "type": "array",
           "items": { "type": "string", "format": "uuid" }
@@ -11734,6 +11737,7 @@
       "description": "译文语言。现阶段只开放汉语，结构为将来的多语言译文预留。\n\n真要放开第二种语言时，第一步是新开迁移放宽\n`lexicon_text_variants_language_check`，否则新枚举值要到写库那一刻才撞 23514。",
       "enum": ["zh"]
     },
+    "TranslationMode": { "type": "string", "enum": ["mixed_v1", "only_v1"] },
     "UkDialectV3": { "type": "string", "enum": ["uk"] },
     "UpdateAudioAssetRequest": {
       "type": "object",

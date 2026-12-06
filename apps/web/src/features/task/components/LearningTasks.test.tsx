@@ -18,6 +18,7 @@ const mocks = vi.hoisted(() => ({
   run: vi.fn(),
   questions: vi.fn(),
   answer: vi.fn(),
+  translation: vi.fn(),
   recognizeHandwriting: vi.fn(),
   captureFollowAlong: vi.fn(),
   assessFollowAlong: vi.fn(),
@@ -154,6 +155,80 @@ it("invalidated practice explains withdrawal, preserves progress and links to re
   expect(
     screen.queryByRole("button", { name: "提交答案" })
   ).not.toBeInTheDocument();
+  expect(mocks.answer).not.toHaveBeenCalled();
+});
+
+it("keeps a correct paraphrase, asks for the target usage, and counts the rewrite once", async () => {
+  const first = "Put the picture in the middle of the wall.";
+  const reference = "Center the picture on the wall.";
+  const translation = {
+    clues: [{ text: "把画放在墙面正中央。", style: "balanced_fluency" }],
+    stage: "answer",
+    can_retry: false
+  };
+  const item = { ...question, prompt: null, translation };
+  const intermediate = {
+    ...item,
+    translation: {
+      ...translation,
+      stage: "rewrite",
+      target_word: "center",
+      part_of_speech: "verb",
+      first_answer: first,
+      first_assessment: { meaning: "correct", target_usage: "needs_work" }
+    }
+  };
+  const graded = {
+    ...intermediate,
+    answered: true,
+    feedback: { submitted_answer: first, is_correct: true },
+    translation: {
+      ...intermediate.translation,
+      stage: "complete",
+      rewrite_answer: reference,
+      rewrite_assessment: { meaning: "correct", target_usage: "correct" },
+      reference
+    }
+  };
+  const response = { items: [item], pagination: { total_pages: 1 } };
+  const active = { ...run, target_count: 1 };
+  mocks.questions.mockResolvedValue(response);
+  mocks.run.mockResolvedValue(active);
+  mocks.translation
+    .mockResolvedValueOnce({ run: active, question: intermediate })
+    .mockResolvedValueOnce({
+      run: {
+        ...active,
+        state: "completed",
+        answered_count: 1,
+        correct_count: 1,
+        translation_summary: {
+          question_count: 1,
+          meaning_correct_count: 1,
+          meaning_needs_work_count: 0,
+          skipped_count: 0,
+          uncertain_count: 0,
+          independent_count: 0,
+          assisted_count: 1
+        }
+      },
+      question: graded
+    });
+  renderWithProviders(<LearningPractice id="run" />);
+  const input = await screen.findByLabelText("英文译文");
+  expect(screen.queryByText("center")).not.toBeInTheDocument();
+  fireEvent.change(input, { target: { value: first } });
+  fireEvent.click(screen.getByRole("button", { name: "提交答案" }));
+  expect(await screen.findByText("译意正确")).toBeInTheDocument();
+  const rewrite = screen.getByLabelText("改写后的英文");
+  expect(rewrite).toHaveValue(first);
+  expect(screen.queryByText(reference)).not.toBeInTheDocument();
+  fireEvent.change(rewrite, { target: { value: reference } });
+  fireEvent.click(screen.getByRole("button", { name: "提交改写" }));
+  expect(await screen.findByText("提示后用出目标词")).toBeInTheDocument();
+  expect(screen.getByText(reference)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "查看本轮总结" }));
+  expect(await screen.findByText("正确 1")).toBeInTheDocument();
   expect(mocks.answer).not.toHaveBeenCalled();
 });
 
