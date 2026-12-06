@@ -290,13 +290,16 @@ it("checks the published audio again after the source is withdrawn", async () =>
   expect(plays).toHaveBeenCalledTimes(1);
 });
 
-it("uses the current attempt to advance an uncertain result", async () => {
-  vi.mocked(api.followAlong.assess).mockImplementation(
-    async (_run, _question, attempt_id) => ({
+it("announces each result and records only the latest attempt on Next", async () => {
+  vi.mocked(api.followAlong.assess)
+    .mockImplementationOnce(async (_run, _question, attempt_id) => ({
+      attempt_id,
+      outcome: "confirmed"
+    }))
+    .mockImplementationOnce(async (_run, _question, attempt_id) => ({
       attempt_id,
       outcome: "uncertain"
-    })
-  );
+    }));
   vi.mocked(api.followAlong.advance).mockResolvedValue({
     ...firstRun,
     handled_count: 1,
@@ -305,12 +308,29 @@ it("uses the current attempt to advance an uncertain result", async () => {
   });
   open();
   await record();
-  const next = await screen.findByRole("button", { name: "下一题" });
 
+  const confirmed = await screen.findByText("已听到目标词");
+  expect(confirmed.closest('[role="status"]')).toBeInTheDocument();
+  expect(
+    screen.getByRole("button", { name: "下一题" })
+  ).toHaveAccessibleDescription("点「下一题」记录本题结果。");
   expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "0");
+  expect(api.followAlong.advance).not.toHaveBeenCalled();
+
+  await record("重新录音");
+  const uncertain = await screen.findByText("这次跟读未确认");
+  expect(uncertain.closest('[role="status"]')).toBeInTheDocument();
+  expect(screen.queryByText("已听到目标词")).not.toBeInTheDocument();
+  expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "0");
+  expect(api.followAlong.advance).not.toHaveBeenCalled();
+
+  const next = screen.getByRole("button", { name: "下一题" });
+  expect(next).toHaveAccessibleDescription("点「下一题」记录本题结果。");
+  fireEvent.click(next);
   fireEvent.click(next);
 
-  const attempt = vi.mocked(api.followAlong.assess).mock.calls[0]![2];
+  const attempt = vi.mocked(api.followAlong.assess).mock.calls[1]![2];
+  expect(api.followAlong.advance).toHaveBeenCalledTimes(1);
   expect(api.followAlong.advance).toHaveBeenCalledWith(
     "run",
     {

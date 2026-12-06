@@ -111,9 +111,14 @@ export const webFollowAlong = /* @__PURE__ */ defineWebMessages(
     ],
     confirmed: ["已听到目标词", "已聽到目標詞", "Target word heard"],
     uncertain: [
-      "这次发音未能确认",
-      "這次發音未能確認",
-      "This pronunciation couldn’t be confirmed"
+      "这次跟读未确认",
+      "這次跟讀未確認",
+      "This attempt was not confirmed"
+    ],
+    advance_records_result: [
+      "点「下一题」记录本题结果。",
+      "選取「下一題」記錄本題結果。",
+      "Choose Next question to save this result."
     ],
     no_speech: [
       "没有听清，请重新录音",
