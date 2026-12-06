@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
   "_source": "/Users/darwish/.codex/worktrees/practice-spelling-multiselect-design/tsz-rust/docs/openapi.json",
-  "_source_sha256": "0a6be1f72f2521939abe4209b4b20743c433bcd733e96c60d05ff3c189fe31ba",
+  "_source_sha256": "9beba04b098c8651bf0debda90a40016eddf13e508625f0cbd3e3e21b858fb06",
   "roots": [
     "LexiconTaxonomy",
     "LexiconTaxonomyKind",

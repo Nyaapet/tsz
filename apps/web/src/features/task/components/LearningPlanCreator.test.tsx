@@ -780,6 +780,7 @@ it("previews and creates the selected multi-select fallback policy in direct pra
     "question_type",
     "form_spelling_zh_to_en"
   );
+  expect(mocks.preview.mock.lastCall![0]).toHaveProperty("reuse_active", true);
   fireEvent.click(screen.getByRole("checkbox", { name: /^多选/ }));
   await waitFor(() =>
     expect(mocks.preview.mock.lastCall![0]).toMatchObject({

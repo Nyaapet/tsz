@@ -347,7 +347,10 @@ function PlanForm({
           choice_policy: choicePolicy
         }
       : spelling && formSpellingSupported
-        ? { question_type: "form_spelling_zh_to_en" as const }
+        ? {
+            question_type: "form_spelling_zh_to_en" as const,
+            ...(directPractice ? { reuse_active: true } : {})
+          }
         : {}),
     task_type: kind,
     wordlist_ids: selected.map((s) => s.wordlist.id),

@@ -28,6 +28,7 @@ export const webTask = /* @__PURE__ */ defineWebMessages(
       "Retry pronunciation hint"
     ],
     multi_select: ["多选", "多選", "Select all that apply"],
+    target_word: ["目标词：", "目標詞：", "Target word: "],
     choose_all_meanings: [
       "选出符合这个用法的所有释义",
       "選出符合這個用法的所有釋義",

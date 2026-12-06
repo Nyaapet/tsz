@@ -14,6 +14,7 @@ export interface LearningSchedule {
   end_date: string;
 }
 export interface PreviewLearningPlan {
+  reuse_active?: boolean;
   choice_policy?: LearningChoicePolicy;
   follow_along_mode?: "mixed_v1" | "only_v1";
   practice_mode?: "mastery_v1";
@@ -24,7 +25,6 @@ export interface PreviewLearningPlan {
   schedule: LearningSchedule | null;
 }
 export interface CreateLearningPlan extends PreviewLearningPlan {
-  reuse_active?: boolean;
   accept_partial_choice?: boolean;
   idempotency_key: string;
   name: string;

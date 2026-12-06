@@ -766,13 +766,15 @@ function HighlightedUsage({
 }: {
   question: NonNullable<LearningQuestion["multi_select"]>;
 }) {
+  const uiText = useWebText(webTask);
   const chars = Array.from(question.text);
   const { highlight_start: start, highlight_end: end } = question;
   if (start < 0 || start >= end || end > chars.length) return question.text;
   return (
     <>
       {chars.slice(0, start).join("")}
-      <mark className="bg-transparent text-primary">
+      <mark className="bg-transparent text-primary underline decoration-2 underline-offset-4">
+        <span className="sr-only">{uiText("webTask:target_word")}</span>
         {chars.slice(start, end).join("")}
       </mark>
       {chars.slice(end).join("")}
