@@ -33,7 +33,7 @@ vi.mock("@/lib/request", () => ({
       customAudioUrl: vi.fn(),
       myCustomAudioUrl: vi.fn()
     },
-    followAlong: { availability: vi.fn() },
+    followAlong: { entry: vi.fn(), availability: vi.fn() },
     auth: { me: vi.fn() }
   }
 }));
@@ -155,9 +155,8 @@ const myPageResult = (page: number) => {
 };
 beforeEach(() => {
   vi.resetAllMocks();
-  vi.mocked(api.followAlong.availability).mockResolvedValue({
-    available: false,
-    eligible_count: 0
+  vi.mocked(api.followAlong.entry).mockResolvedValue({
+    available: false
   });
   vi.mocked(api.wordList.customAudio).mockResolvedValue({ items: [] });
   vi.mocked(api.wordList.myCustomAudio).mockResolvedValue({ items: [] });
@@ -208,28 +207,20 @@ it.each([false, true])(
     expect(api.wordList.publish).not.toHaveBeenCalled();
   }
 );
-it.each([0, 3])(
-  "offers follow-along with %s eligible words while prior rounds can be resumed",
-  async (eligible_count) => {
-    vi.mocked(api.followAlong.availability).mockResolvedValue({
-      available: true,
-      eligible_count
-    });
-    open();
+it("offers follow-along without requesting a question preview", async () => {
+  vi.mocked(api.followAlong.entry).mockResolvedValue({ available: true });
+  open();
 
-    expect(
-      await screen.findByRole("link", { name: "跟读练习" })
-    ).toHaveAttribute(
-      "href",
-      "/student/follow-along/new?wordlist=list&source=public"
-    );
-  }
-);
+  expect(await screen.findByRole("link", { name: "跟读练习" })).toHaveAttribute(
+    "href",
+    "/student/follow-along/new?wordlist=list&source=public"
+  );
+  expect(api.followAlong.availability).not.toHaveBeenCalled();
+});
 
 it("removes a cached follow-along entry when the account loses its student role", async () => {
-  vi.mocked(api.followAlong.availability).mockResolvedValue({
-    available: true,
-    eligible_count: 3
+  vi.mocked(api.followAlong.entry).mockResolvedValue({
+    available: true
   });
   open();
   await screen.findByRole("link", { name: "跟读练习" });
@@ -245,7 +236,7 @@ it("removes a cached follow-along entry when the account loses its student role"
   ).not.toBeInTheDocument();
 });
 it("keeps existing practice available when the backend predates follow-along", async () => {
-  vi.mocked(api.followAlong.availability).mockRejectedValue(
+  vi.mocked(api.followAlong.entry).mockRejectedValue(
     new HttpError(404, "Not Found")
   );
   open();
@@ -253,9 +244,7 @@ it("keeps existing practice available when the backend predates follow-along", a
   expect(
     await screen.findByRole("link", { name: "开始练习" })
   ).toBeInTheDocument();
-  await waitFor(() =>
-    expect(api.followAlong.availability).toHaveBeenCalledOnce()
-  );
+  await waitFor(() => expect(api.followAlong.entry).toHaveBeenCalledOnce());
   expect(
     screen.queryByRole("link", { name: "跟读练习" })
   ).not.toBeInTheDocument();

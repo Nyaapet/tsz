@@ -174,6 +174,20 @@ test("same SHA with different immutable build flags or Node must publish", async
   assert.equal(f.select().reason, "build-config-changed");
 });
 
+test("Web reuse selects only a verified accepted release directory for a deployment", async (t) => {
+  const f = await fixture(t);
+  f.state.release_name = "accepted-transaction-id";
+  assert.equal(f.select().upload_basis, undefined);
+  await f.write("apps/web/src/page.tsx", "candidate");
+  const target = f.commit();
+  assert.equal(f.select(target).upload_basis, "accepted-transaction-id");
+  f.state.release_name = "../current";
+  assert.equal(f.select(target).upload_basis, undefined);
+  f.state.release_name = "accepted-transaction-id";
+  f.state.receipt = null;
+  assert.equal(f.select(target).upload_basis, undefined);
+});
+
 test("missing historical receipts or Git objects publish; corrupt identities stop", async (t) => {
   const f = await fixture(t);
   const receipt = f.state.receipt;

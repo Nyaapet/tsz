@@ -3,6 +3,7 @@ import type {
   FollowAlongAssessment,
   FollowAlongAudio,
   FollowAlongAvailability,
+  FollowAlongEntry,
   FollowAlongOperation,
   FollowAlongRun
 } from "@tsz/types";
@@ -38,6 +39,10 @@ function attemptPath(id: string, questionId: string, attemptId: string) {
 
 export function createFollowAlongEndpoints(http: HttpClient) {
   return {
+    entry: (id: string, options?: Options) =>
+      http
+        .get<unknown>(`${wordlistPath(id)}/entry`, options)
+        .then((value) => decode<FollowAlongEntry>("FollowAlongEntry", value)),
     availability: (id: string, options?: Options) =>
       http
         .get<unknown>(wordlistPath(id), options)
