@@ -1055,20 +1055,37 @@ function Practice({ userId, id }: { userId: string; id: string }) {
   const focused = !!current;
   const refreshRun = run.refetch;
   const refreshQuestions = qs.refetch;
+  const refreshTranslation = useCallback(async () => {
+    // Read the round after its questions so a confirmed final answer has its summary.
+    const questions = await refreshQuestions();
+    await refreshRun();
+    return questions;
+  }, [refreshQuestions, refreshRun]);
+  const awaitingFinalQuestion = completed && !!next?.translation;
+  const awaitingFinalRun =
+    active &&
+    !!trackedTranslation?.answered &&
+    !next &&
+    page === qs.data?.pagination.total_pages;
   useEffect(() => {
-    if (!active || busy || !checkingTranslation) return;
+    if (busy || !(awaitingFinalQuestion || (active && checkingTranslation))) {
+      return;
+    }
     const timer = window.setTimeout(() => {
-      void Promise.all([refreshRun(), refreshQuestions()]);
+      void refreshTranslation();
     }, 1500);
     return () => window.clearTimeout(timer);
   }, [
     active,
+    awaitingFinalQuestion,
     busy,
     checkingTranslation,
     qs.dataUpdatedAt,
-    refreshRun,
-    refreshQuestions
+    refreshTranslation
   ]);
+  useEffect(() => {
+    if (awaitingFinalRun && !busy) void refreshRun({ cancelRefetch: false });
+  }, [awaitingFinalRun, busy, refreshRun]);
   useEffect(() => {
     if (focused && window.scrollY > 0) window.scrollTo(0, 0);
   }, [focused]);
@@ -1230,10 +1247,11 @@ function Practice({ userId, id }: { userId: string; id: string }) {
   async function submitTranslation(action?: LearningTranslationAction) {
     if (!active || !next?.translation || revealed || submitting.current) return;
     const questionId = next.id;
-    const data =
-      translationIntent?.questionId === questionId && pendingTranslation
+    const data = action
+      ? { ...action, idempotency_key: randomUuid() }
+      : translationIntent?.questionId === questionId
         ? pendingTranslation
-        : action && { ...action, idempotency_key: randomUuid() };
+        : undefined;
     if (!data) return;
     submitting.current = true;
     setTranslationIntent({ questionId, data });
@@ -1262,7 +1280,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
         client.getQueryData(runKey) !== run.data
       ) {
         // A background read may have observed a newer step while the POST was in flight.
-        await Promise.all([refreshRun(), refreshQuestions()]);
+        await refreshTranslation();
         return;
       }
       client.setQueryData(runKey, receipt.run);
@@ -1278,10 +1296,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
       );
     } catch (e) {
       if (!op.current()) return;
-      const [, refreshed] = await Promise.all([
-        refreshRun(),
-        refreshQuestions()
-      ]);
+      const refreshed = await refreshTranslation();
       if (!op.current()) return;
       const latest = refreshed.data?.items.find((q) => q.id === questionId);
       if (translationAdvanced(latest, data.action)) return;
@@ -1308,7 +1323,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
         </PageNotice>
       </PageShell>
     );
-  if (!run.data || !qs.data)
+  if (!run.data || !qs.data || awaitingFinalQuestion)
     return (
       <PageShell>
         <PageNotice>
@@ -1561,7 +1576,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
             <TranslationQuestion
               key={`${current.id}:${current.translation.stage}`}
               question={current.translation}
-              busy={busy}
+              busy={busy || (awaitingFinalRun && run.isFetching)}
               retrySubmission={
                 !!pendingTranslation &&
                 translationIntent?.questionId === current.id

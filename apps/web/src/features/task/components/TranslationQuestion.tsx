@@ -241,12 +241,13 @@ export function TranslationQuestion({
         )}
         <div className="flex flex-wrap items-center justify-end gap-2">
           {stage === "complete" ? (
-            <Button ref={continueRef} type="button" onClick={onContinue}>
+            <Button
+              ref={continueRef}
+              type="button"
+              disabled={busy}
+              onClick={onContinue}
+            >
               {continueLabel}
-            </Button>
-          ) : retrySubmission ? (
-            <Button type="button" disabled={busy} onClick={() => onAction()}>
-              {uiText("webTask:retry_original_answer")}
             </Button>
           ) : (
             <>
@@ -257,12 +258,20 @@ export function TranslationQuestion({
                 onClick={() => onAction({ action: "reveal" })}
               >
                 {uiText(
-                  stage === "answer"
+                  stage === "answer" && !retrySubmission
                     ? "webTask:not_sure"
                     : "webTask:translation_show_reference"
                 )}
               </Button>
-              {editable && (
+              {retrySubmission ? (
+                <Button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => onAction()}
+                >
+                  {uiText("webTask:retry_original_answer")}
+                </Button>
+              ) : editable ? (
                 <Button type="submit" disabled={busy || !draft.trim()}>
                   {uiText(
                     busy
@@ -272,8 +281,8 @@ export function TranslationQuestion({
                         : "webTask:submit_answer"
                   )}
                 </Button>
-              )}
-              {question.can_retry && (
+              ) : null}
+              {!retrySubmission && question.can_retry && (
                 <Button
                   type="button"
                   disabled={busy}

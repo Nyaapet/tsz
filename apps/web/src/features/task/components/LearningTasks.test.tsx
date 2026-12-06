@@ -160,7 +160,14 @@ it("invalidated practice explains withdrawal, preserves progress and links to re
   expect(mocks.answer).not.toHaveBeenCalled();
 });
 
-it.each(["receipt", "recovery", "polling", "another tab"])(
+it.each([
+  "receipt",
+  "recovery",
+  "polling",
+  "polling with stale questions",
+  "polling with stale run",
+  "another tab"
+])(
   "keeps a correct paraphrase and shows the completed rewrite with %s",
   async (delivery) => {
     const first = "Put the picture in the middle of the wall.";
@@ -242,7 +249,7 @@ it.each(["receipt", "recovery", "polling", "another tab"])(
             }
           };
         }
-        if (delivery === "polling") {
+        if (delivery.startsWith("polling")) {
           const checking = {
             ...intermediate,
             translation: {
@@ -251,10 +258,22 @@ it.each(["receipt", "recovery", "polling", "another tab"])(
               rewrite_answer: reference
             }
           };
+          let finishedQuestions = false;
           mocks.questions
             .mockResolvedValueOnce({ ...response, items: [checking] })
-            .mockResolvedValue({ ...response, items: [graded] });
-          mocks.run.mockResolvedValueOnce(active).mockResolvedValue(finished);
+            .mockImplementation(async () => {
+              finishedQuestions = true;
+              return { ...response, items: [graded] };
+            });
+          if (delivery === "polling with stale questions") {
+            mocks.run.mockResolvedValue(finished);
+          } else if (delivery === "polling with stale run") {
+            mocks.run.mockImplementation(async () =>
+              finishedQuestions ? finished : active
+            );
+          } else {
+            mocks.run.mockResolvedValueOnce(active).mockResolvedValue(finished);
+          }
           throw new Error("rewrite POST response lost");
         }
         return { run: finished, question: graded };
@@ -299,6 +318,56 @@ it.each(["receipt", "recovery", "polling", "another tab"])(
     expect(mocks.answer).not.toHaveBeenCalled();
   }
 );
+
+it("preserves a retry key and lets the learner see the reference while translation review is busy", async () => {
+  const reference = "Center the picture on the wall.";
+  const translation = {
+    clues: [{ text: "把画放在墙面正中央。", style: "balanced_fluency" }],
+    stage: "answer",
+    can_retry: false
+  };
+  const item = { ...question, prompt: null, translation };
+  const active = { ...run, target_count: 1 };
+  mocks.run.mockResolvedValue(active);
+  mocks.questions.mockResolvedValue({
+    items: [item],
+    pagination: { total_pages: 1 }
+  });
+  const busy = new HttpError(503, "判定暂时繁忙");
+  mocks.translation
+    .mockRejectedValueOnce(busy)
+    .mockRejectedValueOnce(busy)
+    .mockResolvedValueOnce({
+      run: { ...active, state: "completed", answered_count: 1 },
+      question: {
+        ...item,
+        answered: true,
+        feedback: { submitted_answer: "", is_correct: false },
+        translation: { ...translation, stage: "complete", reference }
+      }
+    });
+
+  renderWithProviders(<LearningPractice id="run" />);
+  const input = await screen.findByLabelText("英文译文");
+  fireEvent.change(input, { target: { value: reference } });
+  fireEvent.click(screen.getByRole("button", { name: "提交答案" }));
+  const retry = await screen.findByRole("button", { name: "重试原答案" });
+  await waitFor(() => expect(retry).toBeEnabled());
+  expect(input).toHaveValue(reference);
+  fireEvent.click(retry);
+  await waitFor(() => expect(retry).toBeEnabled());
+  expect(mocks.translation.mock.calls[1]![2]).toEqual(
+    mocks.translation.mock.calls[0]![2]
+  );
+  fireEvent.click(screen.getByRole("button", { name: "看参考句" }));
+  expect(await screen.findByText("已跳过")).toBeInTheDocument();
+  expect(mocks.translation.mock.calls[2]![2]).toMatchObject({
+    action: "reveal"
+  });
+  expect(mocks.translation.mock.calls[2]![2].idempotency_key).not.toBe(
+    mocks.translation.mock.calls[0]![2].idempotency_key
+  );
+});
 
 it("unknown answer result retains input and retries the original intent", async () => {
   mocks.questions.mockResolvedValue({
