@@ -12,6 +12,7 @@ import {
   webLocaleBootStyle
 } from "@/i18n/snapshot";
 
+import { PracticeDocumentBoundary } from "./practice-document-boundary";
 import { Providers } from "./providers";
 import { WebVitals } from "./web-vitals";
 
@@ -95,6 +96,11 @@ export default async function RootLayout({
   children
 }: Readonly<{ children: React.ReactNode }>) {
   const initialLocale = await getWebLocale();
+  const content = (
+    <Providers initialLocale={initialLocale}>{children}</Providers>
+  );
+  const hasPracticeDocumentPolicy =
+    new URL(site.url).hostname === "test.tianshengzhi.com";
   return (
     <html lang={initialLocale} suppressHydrationWarning>
       <head>
@@ -117,7 +123,11 @@ export default async function RootLayout({
           aria-hidden
         />
         <WebVitals />
-        <Providers initialLocale={initialLocale}>{children}</Providers>
+        {hasPracticeDocumentPolicy ? (
+          <PracticeDocumentBoundary>{content}</PracticeDocumentBoundary>
+        ) : (
+          content
+        )}
       </body>
     </html>
   );
