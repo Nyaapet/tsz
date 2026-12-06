@@ -1,13 +1,13 @@
 ---
 name: code-review-frontend
-description: 审查 tsz 前端 Next Web、React Admin 与共享包改动，关注鉴权竞态、请求与状态一致性、wire/运行时契约、交互回归及有效测试。只报告，不自动修复或交付。
+description: 用于审查 tsz Web、共享包及其后台消费者的改动，关注鉴权竞态、请求与状态一致性、wire 与运行时契约、交互回归和有效测试。
 ---
 
 # TSZ 前端代码审查
 
 ## 范围与证据
 
-- 以所选 checkout 的 `AGENTS.md`、受影响目录规范、实际源码与配置为准。本文路径相对于所选仓库根目录；技能链接相对于本文件。
+- 以所选 checkout 的 `AGENTS.md`、目录规范、源码和配置为准。Web 与共享包在 `tsz`，Admin 应用在 `tsz-admin`。涉及共享包时，查明后台实际锁定的版本及消费者。
 - 记录根目录、HEAD、基线和脏状态。用户指定范围优先；未指定且有改动时检查 staged、unstaged、非忽略 untracked 及其最终合成行为；干净分支通常从与 `origin/main` 的 merge-base 审查。需要最新引用先 fetch，失败明确时效局限。
 - 精确提交/PR 读取对应 Git 对象，不用当前脏文件替代；不同 worktree 不混用。父目录或多个候选目标不明确时先问。
 - 读完整 diff、直接调用链及相关测试，只检查变化实际命中的风险，不机械输出整张检查表。
@@ -19,7 +19,7 @@ description: 审查 tsz 前端 Next Web、React Admin 与共享包改动，关�
 - wire 类型在 `packages/types` 中保持 snake_case、与后端 JSON 一致；检查必填/可选/nullable、枚举、分页、日期/ID、状态码和错误体，不用断言或转换层掩盖漂移。
 - 请求沿 `packages/api-client` 到组件/Query/store 追踪；检查 path/method、参数编码、取消/超时、失败反馈与错误是否被吞掉。
 - 共享业务和鉴权逻辑放 `packages/shared`，请求与类型各归其包；分层问题须说明实际不一致、回归或明确违反的项目约定，避免泛化重构。
-- API 改动只读核对 [contract-sync](../contract-sync/SKILL.md)：选定后端实现/DTO → `docs/openapi.json` → 前端 endpoint/runtime 快照 → 类型/实际消费者。核实两仓 checkout、SHA 与脏状态，不运行生成器。
+- API 改动沿后端实现和 DTO、`docs/openapi.json`、前端 endpoint 与 runtime 快照、wire 类型及消费者核对。记录相关仓库的 checkout、SHA 及未提交差异。只读审查保留现有生成物。 [契约同步](../contract-sync/SKILL.md)
 - V3 严格 runtime validator 可能拒绝新增响应字段；检查旧前端+新后端、新前端+旧后端及目标组合，按证据判断发布顺序。`PENDING` 不能掩盖已实现端点不一致。拿不到配套版本时明确兼容性未验证。
 
 ### 鉴权、安全与异步状态
@@ -37,9 +37,9 @@ description: 审查 tsz 前端 Next Web、React Admin 与共享包改动，关�
 - 公开页面才检查 SEO/metadata/可索引性；权限页不机械套 SEO。长列表、包体、重复请求仅在有规模/调用证据时报告性能缺陷。
 - 检查关键流程、表单校验、键盘操作、焦点/可访问名称以及移动端可用性；不把审美偏好当 bug。
 
-### Admin：`apps/admin`
+### Admin 消费者
 
-- 沿用 React Router + TanStack Query + `@tsz/ui/admin/*`，检查控件的只读、焦点和请求行为，不套 Next 路由或 Web SEO 规则。
+- 从 `tsz-admin` 的所选 checkout 阅读 `AGENTS.md` 和界面规范，再检查 `apps/admin` 的 React Router、TanStack Query 与 `@tsz/ui/admin/*` 控件行为。 [后台开发规范](https://github.com/Nyaapet/tsz-admin/blob/main/AGENTS.md)
 - 检查筛选/翻页/排序联动、删除最后一行后的页码、编辑切换的旧表单值、保存失败时草稿保留和重复提交。
 - 动态业务行使用稳定业务 ID，检查删除/重排后的状态与焦点。仅对实际使用的控件核对 API，不把旧 AntD 表单约定套到项目共享控件。
 - 沿真实业务 ID 追踪词条/词形/义项/例句等选中关系、批量操作与回填，不因展示文本相同混用实体；仅对本次涉及的领域展开。

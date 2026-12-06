@@ -1,10 +1,10 @@
 # 词条编辑指南
 
-本页汇总仍有效的前端规则，不再为已经落地的每个编辑器改动维护一组需求、设计和测试矩阵。接口结构由后端 [OpenAPI](https://github.com/LonelyFellas/tsz-rust/blob/main/docs/openapi.json)维护，业务模型见 [V3 模型](https://github.com/LonelyFellas/tsz-rust/blob/main/docs/word-data-model.md)。
+本页汇总 `tsz-admin` 的 V3 词条创建和编辑规则。实际请求以选定后端版本的 OpenAPI 和实现为准。 [后台开发规范](https://github.com/Nyaapet/tsz-admin/blob/main/AGENTS.md) · [OpenAPI](https://github.com/Nyaapet/tsz-rust/blob/main/docs/openapi.json) · [V3 模型](https://github.com/Nyaapet/tsz-rust/blob/main/docs/word-data-model.md)
 
 ## 编辑与完成情况
 
-- 只维护 V3 创建和编辑流程，不恢复已移除的 V1/V2 向导。主入口为 `apps/admin/src/features/dictionary/word-creation-v3/V3WordCreationWizard.tsx`。
+- 词条 V3 创建和编辑沿用现有向导，旧 V1/V2 向导已退役。智能词库 v2 在后台有独立页面和契约。 [V3 向导](https://github.com/Nyaapet/tsz-admin/blob/main/apps/admin/src/features/dictionary/word-creation-v3/V3WordCreationWizard.tsx) · [智能词库 v2 入口](https://github.com/Nyaapet/tsz-admin/blob/main/apps/admin/src/pages/LexiconNext.tsx)
 - 完成情况基于有效内容，不把空数组节点、空释义容器或一次生成请求成功当作已经完成；相关计算在 `posCompletion.ts`，步骤访问规则在 `stepAccess.ts`。
 - 词频是选填项，不因缺少可信词频而阻断完成与发布，也不能为了通过校验编造数据。
 - 管理员方言偏好是账号设置，不等同于词条本身的地区拼写事实；不要重新引入旧第 3 步的英美内容双份编辑流程。
@@ -21,18 +21,19 @@
 
 ## 引用与发布
 
-- 候选搜索仅返回当前发布内容，不能再发送 `include_drafts`，包括 `false`。现有草稿引用的回显与新候选搜索是两回事，兼容边界见[对接指南](https://github.com/LonelyFellas/tsz-rust/blob/main/docs/frontend-integration.md)。
-- 候选分页需使用服务端游标，不把首批结果当成全量，也不在前端硬截断结果集。
+- `GET /api/v1/admin/lexicon/entries/related-search` 查询当前发布内容，传入 `include_drafts` 会收到 400，包括值为 `false` 的情况。既有草稿引用通过已保存的目标 ID 回显。 [关联候选契约测试](https://github.com/Nyaapet/tsz-rust/blob/main/tests/lexicon_handler.rs)
+- `POST /api/v1/admin/lexicon/entries/component-targets/search` 默认查询发布内容。需要已保存草稿的选择流程可传 `include_drafts: true`，仅查草稿用 `draft_only: true`。 [组件候选 DTO](https://github.com/Nyaapet/tsz-rust/blob/main/src/lexicon/dto/operations.rs)
+- 两类候选搜索都按服务端 `next_cursor` 加载后续页，直到没有下一页游标。首页的 `total` 仅反映当时的数量，后续加载以游标为准。
 - 被引用节点的编辑或删除受后端引用保护约束；前端不能靠换 UUID 或仅隐藏控件绕过校验。
 - 保存、校验、发布、历史版本回退、归档和永久删除是不同操作，各自遵守权限、修订号和能力响应，不能只改变页面状态模拟成功。
 - 例句正文、译文和句内关联由共享例句能力维护；词条选择例句不等于复制或发布该例句。
 
 ## 语音与音频
 
-- 复用 `@tsz/voice-editor`，字典音标、实际发音、Azure IPA/UPS 的边界见后端[IPA/UPS 指南](https://github.com/LonelyFellas/tsz-rust/blob/main/docs/ipa-ups-integration.md)；不重新加入 SAPI 或旧来源选择链。
+- 后台语音编辑复用 `@tsz/voice-editor/editor`。字典音标、实际发音和 Azure IPA/UPS 分别遵守后端约定。V3 的旧 SAPI 来源选择流程已退役。 [IPA/UPS 指南](https://github.com/Nyaapet/tsz-rust/blob/main/docs/ipa-ups-integration.md)
 - 临时 TTS 试听与持久化音频资产不同。上传必须完成“申请许可 → 直传 → 确认”，对象上传成功不等于业务已关联。
 - 音色语速与勾选状态分别处理，试听、调速不应意外改变业务选择。请求失败或部分完成时保留人工输入。
-- 上传与生命周期规则见后端[对象存储](https://github.com/LonelyFellas/tsz-rust/blob/main/docs/object-storage-design.md)和[音频资产运维](https://github.com/LonelyFellas/tsz-rust/blob/main/ops/audio-asset-lifecycle/README.md)。
+- 上传与生命周期由后端维护。 [对象存储](https://github.com/Nyaapet/tsz-rust/blob/main/docs/object-storage-design.md) · [音频资产运维](https://github.com/Nyaapet/tsz-rust/blob/main/ops/audio-asset-lifecycle/README.md)
 
 ## 编辑器快捷键
 
