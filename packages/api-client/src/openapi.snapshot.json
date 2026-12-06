@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED from backend docs/openapi.json via `pnpm --filter @tsz/api-client sync:openapi`. 勿手改。",
-  "_source": "/Users/darwish/.codex/worktrees/azure-word-repeat-spike/tsz-rust/docs/openapi.json",
-  "_generatedAt": "2026-12-05T12:12:25.099Z",
+  "_source": "/Users/darwish/Dev/tsz-core/.worktrees/backend/fix-follow-along-dec06/docs/openapi.json",
+  "_generatedAt": "2026-12-06T01:50:20.431Z",
   "paths": {
     "/admin/admins": ["get", "post"],
     "/admin/admins/create-code": ["post"],
@@ -312,6 +312,7 @@
     "/me/wordlists/{id}/review-requests": ["get", "post"],
     "/me/wordlists/{id}/withdraw": ["post"],
     "/me/wordlists/{wordlist_id}/follow-along": ["get", "post"],
+    "/me/wordlists/{wordlist_id}/follow-along/entry": ["get"],
     "/otp/send": ["post"],
     "/wordlists": ["get"],
     "/wordlists/catalog": ["get"],

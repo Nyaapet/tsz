@@ -1,7 +1,10 @@
 export type FollowAlongOutcome = "confirmed" | "uncertain" | "no_speech";
 
-export interface FollowAlongAvailability {
+export interface FollowAlongEntry {
   available: boolean;
+}
+
+export interface FollowAlongAvailability extends FollowAlongEntry {
   eligible_count: number;
 }
 

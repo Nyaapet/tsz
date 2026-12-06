@@ -130,6 +130,7 @@ const ROOTS = [
   "LearningTaskPage",
   "LearningRun",
   "FollowAlongAvailability",
+  "FollowAlongEntry",
   "FollowAlongRun",
   "FollowAlongAudio",
   "FollowAlongAssessment",
