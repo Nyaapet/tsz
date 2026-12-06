@@ -253,7 +253,7 @@ function Editor({
     !!recovery.saved || !!recovery.error
   );
   const nameInput = useRef<HTMLInputElement>(null);
-  const saveButton = useRef<HTMLButtonElement>(null);
+  const saveError = useRef<HTMLParagraphElement>(null);
   const savingRef = useRef(false);
   const pending = useRef<WordlistSave | null>(recovery.saved?.request ?? null);
   const [dragPreview, setDragPreview] = useState<HTMLElement | null>(null);
@@ -800,7 +800,7 @@ function Editor({
   }
   useEffect(() => {
     if (error && !saving && !nameInvalid && !errorRow)
-      saveButton.current?.focus();
+      saveError.current?.focus();
   }, [error, saving, nameInvalid, errorRow]);
   const searchTerm = filter.trim().toLowerCase();
   const matches = rows.filter((row) => {
@@ -1046,7 +1046,6 @@ function Editor({
             )}
             <Button
               type="button"
-              ref={saveButton}
               size="sm"
               className="min-h-10 shrink-0 px-4 sm:px-5"
               disabled={
@@ -1140,8 +1139,10 @@ function Editor({
         {error && (
           <p
             id="wordlist-save-error"
+            ref={saveError}
             role="alert"
-            className="mt-3 rounded-2xl border border-danger/30 bg-danger-muted px-4 py-3 text-sm text-danger"
+            tabIndex={-1}
+            className="mt-3 scroll-mt-24 rounded-2xl border border-danger/30 bg-danger-muted px-4 py-3 text-sm text-danger"
           >
             {uiText(error)}
           </p>
@@ -1312,11 +1313,13 @@ function Editor({
         </div>
       )}
       {!loadingItems && (
-        <p className="mt-4 pb-20 text-right text-xs tabular-nums text-foreground-muted sm:pb-0">
+        <p className="mt-4 text-right text-xs tabular-nums text-foreground-muted">
           {uiText("webWordlistEditor:v0_entries_in_total", { v0: rows.length })}
         </p>
       )}
-      <Pager page={currentPage} total={pages} onChange={setPage} />
+      <div className="pb-[calc(4.5rem+env(safe-area-inset-bottom))] sm:pb-0">
+        <Pager page={currentPage} total={pages} onChange={setPage} />
+      </div>
     </PageShell>
   );
 }

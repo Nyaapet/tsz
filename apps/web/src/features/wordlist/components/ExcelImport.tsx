@@ -72,7 +72,11 @@ export function ExcelImport({
   const [page, setPage] = useState(1);
   const [onlyProblems, setOnlyProblems] = useState(false);
   const controller = useRef<AbortController | null>(null);
+  const operationError = useRef<HTMLParagraphElement>(null);
   useEffect(() => () => controller.current?.abort(), []);
+  useEffect(() => {
+    if (error) operationError.current?.focus();
+  }, [error]);
 
   async function perform(
     label: WebNotice,
@@ -379,8 +383,10 @@ export function ExcelImport({
 
       {error && (
         <p
+          ref={operationError}
           role="alert"
-          className="rounded-2xl border border-danger/30 bg-danger-muted px-4 py-3 text-sm text-danger"
+          tabIndex={-1}
+          className="scroll-mt-24 rounded-2xl border border-danger/30 bg-danger-muted px-4 py-3 text-sm text-danger"
         >
           {uiText(error)}
         </p>
