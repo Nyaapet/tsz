@@ -207,6 +207,8 @@ for header in \
 done
 
 # The microphone exception belongs to the two run document routes on the Web host.
+grep -qFx 'map $request_uri $tsz_web_permissions_policy {' "$domains_conf" ||
+  fail "N08 microphone scope must use the same undecoded path as the client router"
 [[ "$(grep -cF 'add_header Permissions-Policy $tsz_web_permissions_policy always;' "$domains_conf" || true)" = 1 ]] ||
   fail "N08 the learner document must use the route-specific policy"
 [[ "$(grep -cF 'add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;' "$domains_conf" || true)" = 6 ]] ||

@@ -39,6 +39,7 @@ it.each([
 
 it.each([
   [taskPath, "/student/practice/new"],
+  [taskPath, `/student/practice/%30${id.slice(1)}`],
   ["/student/practice/new", "/student/follow-along/new"],
   [practicePath, followAlongPath]
 ])("reuses the document within the same permission scope", (from, to) => {
