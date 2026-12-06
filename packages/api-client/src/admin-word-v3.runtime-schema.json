@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
-  "_source": "/Users/darwish/Dev/tsz-core/.worktrees/backend/fix-follow-along-dec06/docs/openapi.json",
-  "_source_sha256": "c702e6d56aaa85f53daa6788c779b531fc9d03106e799626fc8d4172e46e1805",
+  "_source": "/Users/darwish/.codex/worktrees/mixed-follow-along/tsz-rust/docs/openapi.json",
+  "_source_sha256": "30bfccfdd8d675550148ae7768e1f43ca11713735689c7a482086f85eb812faf",
   "roots": [
     "LexiconTaxonomy",
     "LexiconTaxonomyKind",
@@ -2613,6 +2613,9 @@
         "answer_id": { "type": "string", "format": "uuid" },
         "correct_option_id": { "type": "string" },
         "explanation": { "type": "string" },
+        "follow_along_outcome": {
+          "$ref": "#/$defs/LearningFollowAlongOutcome"
+        },
         "is_correct": { "type": "boolean" },
         "submitted_answer": { "type": "string" }
       },
@@ -2767,6 +2770,37 @@
         "no_base_form": { "type": "integer" },
         "no_chinese_definition": { "type": "integer" },
         "unavailable_entries": { "type": "integer" }
+      },
+      "additionalProperties": false
+    },
+    "LearningFollowAlongOutcome": {
+      "type": "string",
+      "enum": ["confirmed", "uncertain", "skipped"]
+    },
+    "LearningFollowAlongQuestion": {
+      "type": "object",
+      "required": [
+        "id",
+        "position",
+        "word",
+        "part_of_speech",
+        "ipa",
+        "locale",
+        "meanings",
+        "content_available"
+      ],
+      "properties": {
+        "content_available": { "type": "boolean" },
+        "id": { "type": "string", "format": "uuid" },
+        "ipa": { "type": ["string", "null"] },
+        "locale": { "$ref": "#/$defs/FollowAlongLocale" },
+        "meanings": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/FollowAlongMeaning" }
+        },
+        "part_of_speech": { "type": ["string", "null"] },
+        "position": { "type": "integer", "minimum": 1 },
+        "word": { "type": "string" }
       },
       "additionalProperties": false
     },
@@ -3010,6 +3044,7 @@
             { "type": "null" }
           ]
         },
+        "follow_along": { "$ref": "#/$defs/LearningFollowAlongQuestion" },
         "id": { "type": "string", "format": "uuid" },
         "meaning_choice": { "$ref": "#/$defs/LearningMeaningChoice" },
         "options": {

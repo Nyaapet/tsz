@@ -442,13 +442,20 @@ export function createHttpClient({
         ...(opts?.headers ? { headers: opts.headers } : {}),
         ...(opts?.signal ? { signal: opts.signal } : {})
       }),
-    putBlob: <T>(path: string, body: Blob, opts?: { signal?: AbortSignal }) =>
-      request<T>(path, {
+    putBlob: <T>(
+      path: string,
+      body: Blob,
+      opts?: { signal?: AbortSignal; headers?: HeadersInit }
+    ) => {
+      const headers = new Headers(opts?.headers);
+      headers.set("Content-Type", body.type || "application/octet-stream");
+      return request<T>(path, {
         method: "PUT",
         body,
-        headers: { "Content-Type": body.type || "application/octet-stream" },
+        headers,
         signal: opts?.signal
-      }),
+      });
+    },
     patch: <T>(
       path: string,
       data?: unknown,

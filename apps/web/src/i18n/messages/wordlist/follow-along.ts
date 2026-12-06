@@ -171,6 +171,7 @@ export const webFollowAlong = /* @__PURE__ */ defineWebMessages(
     ],
     retry_progress: ["重试加载进度", "重試載入進度", "Retry loading progress"],
     completed: ["本轮练习结束", "本輪練習結束", "Round finished"],
+    back_to_task: ["返回任务", "返回任務", "Back to task"],
     count_confirmed: ["已确认", "已確認", "Confirmed"],
     count_uncertain: ["未确认", "未確認", "Unconfirmed"],
     confirmation_rate: ["确认率", "確認率", "Confirmation rate"],

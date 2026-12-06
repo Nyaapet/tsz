@@ -4,14 +4,16 @@ import { randomUuid } from "@tsz/shared";
 import { useEffect, useRef, useState } from "react";
 import { HttpError } from "@tsz/api-client";
 import type { FollowAlongOutcome } from "@tsz/types";
-import { api } from "@/lib/request";
 import {
   FollowAlongRecordingError,
   maxRecordingSeconds,
   recordFollowAlong
 } from "./follow-along-recording";
 
-import { followAlongNeedsRefresh } from "./follow-along";
+import {
+  followAlongNeedsRefresh,
+  type FollowAlongTransport
+} from "./follow-along";
 
 type RecordingFailure = FollowAlongRecordingError["reason"];
 
@@ -46,7 +48,8 @@ type Assessment =
 export function useFollowAlongAttempt(
   runId: string,
   questionId: string,
-  refreshQuestion: (signal: AbortSignal) => Promise<void>
+  refreshQuestion: (signal: AbortSignal) => Promise<void>,
+  transport: FollowAlongTransport
 ) {
   const [assessment, setAssessment] = useState<Assessment>({ phase: "ready" });
   const [elapsed, setElapsed] = useState(0);
@@ -88,7 +91,7 @@ export function useFollowAlongAttempt(
   async function assess(attempt: Attempt, controller: AbortController) {
     setAssessment({ phase: "assessing", attempt });
     try {
-      const result = await api.followAlong.assess(
+      const result = await transport.assess(
         runId,
         questionId,
         attempt.id,
@@ -212,7 +215,7 @@ export function useFollowAlongAttempt(
     request.current = controller;
     setAssessment({ phase: "cancelling_assessment", attemptId });
     try {
-      await api.followAlong.cancel(runId, questionId, attemptId, {
+      await transport.cancel(runId, questionId, attemptId, {
         signal: controller.signal
       });
       if (!controller.signal.aborted) setAssessment({ phase: "ready" });

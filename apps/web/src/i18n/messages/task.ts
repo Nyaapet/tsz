@@ -866,6 +866,38 @@ export const webTask = /* @__PURE__ */ defineWebMessages(
       "Read Chinese, choose English"
     ],
     spelling: ["拼写", "拼寫", "Spelling"],
+    follow_along: ["跟读", "跟讀", "Read aloud"],
+    listen_and_read_aloud: [
+      "听示范，读英文",
+      "聽示範，讀英文",
+      "Listen and read aloud"
+    ],
+    follow_along_unavailable: [
+      "跟读暂不可用，请取消勾选跟读后再创建任务。",
+      "跟讀暫不可用，請取消勾選跟讀後再建立任務。",
+      "Reading aloud is unavailable. Uncheck it before creating a task."
+    ],
+    choice_and_follow_along: [
+      "单选与跟读",
+      "單選與跟讀",
+      "Choice and read aloud"
+    ],
+    spelling_and_follow_along: [
+      "拼写与跟读",
+      "拼寫與跟讀",
+      "Spelling and read aloud"
+    ],
+    choice_spelling_and_follow_along: [
+      "单选、拼写与跟读",
+      "單選、拼寫與跟讀",
+      "Choice, spelling and read aloud"
+    ],
+    correct_or_confirmed: [
+      "答对或已确认",
+      "答對或已確認",
+      "Correct or confirmed"
+    ],
+    other_results: ["其他结果", "其他結果", "Other results"],
     read_chinese_write_english: [
       "看中文，写英文",
       "看中文，寫英文",

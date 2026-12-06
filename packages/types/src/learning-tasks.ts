@@ -1,11 +1,13 @@
 import type { CoinEntryPage } from "./coins";
+import type { FollowAlongQuestion } from "./follow-along";
 type PaginationMeta = CoinEntryPage["pagination"];
 export type LearningTaskType = "daily" | "longterm";
 export type LearningQuestionType =
   | "spelling_zh_to_en"
   | "choice_zh_to_en"
   | "choice_en_to_zh"
-  | "handwriting_zh_to_en";
+  | "handwriting_zh_to_en"
+  | "follow_along";
 export interface RecognizeHandwriting {
   strokes: { x: number; y: number; t: number }[][];
 }
@@ -44,6 +46,7 @@ export interface SubmitLearningAnswer {
   idempotency_key: string;
   question_id: string;
   answer: string;
+  follow_along_attempt_id?: string | null;
 }
 export interface LearningTask extends PreviewLearningTask {
   question_type?: LearningQuestionType;
@@ -109,6 +112,7 @@ export interface LearningQuestion {
   content_available: boolean;
   prompt: { definition: string; part_of_speech: string } | null;
   options?: { option_id: string; spelling: string }[];
+  follow_along?: FollowAlongQuestion;
   meaning_choice?: {
     spelling: string;
     options: { option_id: string; definition: string }[];
@@ -119,6 +123,7 @@ export interface LearningQuestion {
     is_correct: boolean;
     accepted_at: string;
     accepted_answers: string[];
+    follow_along_outcome?: "confirmed" | "uncertain" | "skipped";
     correct_option_id?: string;
     explanation?: string;
   } | null;

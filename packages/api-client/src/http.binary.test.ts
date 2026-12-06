@@ -58,14 +58,19 @@ describe("authenticated binary requests", () => {
     vi.stubGlobal("fetch", fetch);
     const audio = new Blob([new Uint8Array([1, 2, 3])], { type: "audio/wav" });
     const http = createHttpClient({ baseUrl: "/api", getToken: () => "token" });
-    await expect(http.putBlob("/attempts/attempt-1", audio)).resolves.toEqual({
-      outcome: "confirmed"
-    });
+    await expect(
+      http.putBlob("/attempts/attempt-1", audio, {
+        headers: { "X-TSZ-Learning-Capabilities": "mixed-follow-along-v1" }
+      })
+    ).resolves.toEqual({ outcome: "confirmed" });
     const [url, init] = fetch.mock.calls[0]!;
     expect(url).toBe("/api/attempts/attempt-1");
     expect(init.method).toBe("PUT");
     expect(init.body).toBe(audio);
     expect(init.headers.get("Content-Type")).toBe("audio/wav");
+    expect(init.headers.get("X-TSZ-Learning-Capabilities")).toBe(
+      "mixed-follow-along-v1"
+    );
     expect(init.headers.get("Authorization")).toBe("Bearer token");
   });
 

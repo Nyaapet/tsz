@@ -2,6 +2,7 @@
   "web": [
     "delete /api/v1/auth/account",
     "delete /api/v1/me/follow-along-runs/{run_id}/questions/{question_id}/attempts/{attempt_id}",
+    "delete /api/v1/me/learning-runs/{run_id}/questions/{question_id}/follow-along/attempts/{attempt_id}",
     "delete /api/v1/me/teacher-certification/files/{id}",
     "get /api/v1/dictionary",
     "get /api/v1/dictionary/entries/{id}",
@@ -24,6 +25,7 @@
     "get /api/v1/me/learning-runs/{id}",
     "get /api/v1/me/learning-runs/{id}/questions",
     "get /api/v1/me/learning-runs/{id}/questions/{question_id}/audio",
+    "get /api/v1/me/learning-runs/{run_id}/questions/{question_id}/follow-along/audio",
     "get /api/v1/me/learning-tasks",
     "get /api/v1/me/learning-tasks/{id}",
     "get /api/v1/me/learning-tasks/{id}/runs",
@@ -120,6 +122,7 @@
     "post /api/v1/wordlists/import-matches",
     "post /api/v1/wordlists/{id}/tips",
     "put /api/v1/me/follow-along-runs/{run_id}/questions/{question_id}/attempts/{attempt_id}",
+    "put /api/v1/me/learning-runs/{run_id}/questions/{question_id}/follow-along/attempts/{attempt_id}",
     "put /api/v1/me/learning-settings",
     "put /api/v1/me/wordlist-library/{space}/nodes/{id}",
     "put /api/v1/me/wordlists/{id}",

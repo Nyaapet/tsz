@@ -325,6 +325,35 @@ it("an old backend keeps single-type tasks available but does not accept an unsu
     "strict_tiered_v1"
   );
 });
+it("creates a task with choice, spelling and read-aloud selected together", async () => {
+  mocks.capabilities.mockResolvedValue({
+    question_types: ["spelling_zh_to_en", "choice_en_to_zh", "follow_along"],
+    choice_policies: ["strict_tiered_v1", "mixed_tiered_v1"]
+  });
+  renderWithProviders(<LearningTaskCreator wordlistId="list" owned />);
+  await screen.findByText("可练习 35 项内容");
+  fireEvent.click(screen.getByRole("checkbox", { name: /^单选 看英文/ }));
+  fireEvent.click(screen.getByRole("checkbox", { name: /^跟读 / }));
+  expect(screen.getByRole("checkbox", { name: /^拼写 / })).toBeChecked();
+  const submit = screen.getByRole("button", { name: "创建任务" });
+  await waitFor(() => expect(submit).toBeEnabled());
+  const selection = {
+    question_type: "choice_en_to_zh",
+    choice_policy: "mixed_tiered_v1",
+    follow_along_mode: "mixed_v1"
+  };
+  expect(mocks.preview).toHaveBeenLastCalledWith(
+    expect.objectContaining(selection),
+    expect.anything()
+  );
+  fireEvent.click(submit);
+  await waitFor(() =>
+    expect(mocks.create).toHaveBeenCalledWith(
+      expect.objectContaining(selection),
+      expect.anything()
+    )
+  );
+});
 it("clears cached capabilities on a legacy 404 and lets the learner remove an unsupported selected type", async () => {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } }
