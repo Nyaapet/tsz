@@ -3,7 +3,7 @@
 import { localText } from "@/i18n/catalog";
 import { useWebText } from "@/i18n/client";
 import { webWordlistReader as webWordlist } from "@/i18n/messages/wordlist/reader";
-import type { ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { RichTextReadOnly } from "@tsz/voice-editor/reader";
 import type { TextRole } from "@tsz/voice-editor/types";
 import type {
@@ -29,6 +29,29 @@ export function ReadingTable({
   children: ReactNode;
 }) {
   const uiText = useWebText(webWordlist);
+  const viewportRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const viewport = viewportRef.current;
+    if (
+      !viewport ||
+      globalThis.CSS?.supports("container-type", "inline-size") ||
+      typeof ResizeObserver === "undefined"
+    ) {
+      return;
+    }
+    const updateWidth = () => {
+      const width = viewport.clientWidth;
+      if (width > 0 && width <= 639) {
+        viewport.style.setProperty("--reading-container-width", `${width}px`);
+      } else {
+        viewport.style.removeProperty("--reading-container-width");
+      }
+    };
+    updateWidth();
+    const observer = new ResizeObserver(updateWidth);
+    observer.observe(viewport);
+    return () => observer.disconnect();
+  }, []);
   const headings = full
     ? [
         localText(webWordlist, "webWordlistReader:english_entry"),
@@ -72,6 +95,7 @@ export function ReadingTable({
         )}
       </p>
       <div
+        ref={viewportRef}
         className="overflow-x-auto rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         role="region"
         aria-label={uiText("webWordlistReader:entry_list")}
@@ -81,7 +105,7 @@ export function ReadingTable({
           data-full={full}
           data-simple={!full && simple}
           className={cn(
-            "w-full table-fixed border-collapse text-left text-sm leading-6 [&_td]:px-3 [&_td]:py-2 [&_td]:align-top [&_tr:first-child>td]:pt-6 [&_tr:last-child>td]:pb-6 [&_td[rowspan]]:pb-6",
+            "table-fixed border-collapse text-left text-sm leading-6 [&_td]:px-3 [&_td]:py-2 [&_td]:align-top [&_tr:first-child>td]:pt-6 [&_tr:last-child>td]:pb-6 [&_td[rowspan]]:pb-6",
             styles.table
           )}
         >
