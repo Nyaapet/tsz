@@ -63,6 +63,31 @@ printf 'candidate\n' >"$root/source/candidate.json"
 rsync -az --no-o --no-g --timeout=180 -e "$DEPLOY_RSYNC_RSH" "$root/source/" "tshb-test:$root/received/"
 diff -r "$root/source" "$root/received"
 [[ "$(stat -c '%a' "$root/received")" = 700 ]]
+
+# Exercise the same two transfers as Web publication, without switching any release.
+source /repo/deploy/deploy-ci-artifact.sh
+export LC_ALL=C
+python3 -I -c 'import os,sys; open(sys.argv[1], "wb").write(os.urandom(131072))' "$root/source/artifact/assets/unchanged.bin"
+cp -a "$root/source/artifact" "$root/accepted"
+printf 'modified artifact\n' >"$root/accepted/assets/payload.js"
+touch -r "$root/source/artifact/assets/payload.js" "$root/accepted/assets/payload.js"
+touch -t 200001010000 "$root/accepted/assets/unchanged.bin"
+printf 'previous release only\n' >"$root/accepted/old-only.txt"
+mkdir -m 700 "$root/delta" "$root/missing-basis"
+upload_deploy_artifact "$root/source" "$root/delta" "$root/accepted" >"$root/delta.log"
+diff -r "$root/source" "$root/delta"
+[[ "$(stat -c '%a' "$root/delta")" = 700 ]]
+[[ -L "$root/delta/artifact/link.js" ]]
+[[ "$(stat -c '%i' "$root/accepted/assets/unchanged.bin")" != "$(stat -c '%i' "$root/delta/artifact/assets/unchanged.bin")" ]]
+[[ "$(grep -c '^Total bytes sent:' "$root/delta.log")" = 2 ]]
+sent=0
+while IFS= read -r bytes; do
+  ((sent+=${bytes//,/}))
+done < <(grep '^Total bytes sent:' "$root/delta.log" | cut -d' ' -f4)
+((sent < 16384))
+upload_deploy_artifact "$root/source" "$root/missing-basis" "$root/pruned-release" >"$root/missing.log"
+diff -r "$root/source" "$root/missing-basis"
+
 # Another component borrows the same socket and must not close its owner.
 DEPLOY_SSH_CONTROL_PATH="$DEPLOY_SSH_CONTROL_PATH" bash -c '
   set -euo pipefail
