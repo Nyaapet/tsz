@@ -1,6 +1,6 @@
 # C 端设计风格
 
-本文件是 `apps/web` 的统一视觉与交互规范，也约束 `@tsz/ui` 的 Web 组件入口。后台词库按控件复用 Button 和 Input，后台视觉和密度由后台组件及页面样式定义。
+本文件是 `apps/web` 和 `@tsz/ui` Web 组件的统一视觉与交互规范。后台界面由 `tsz-admin` 维护。 [Admin 界面规范](https://github.com/Nyaapet/tsz-admin/blob/main/apps/admin/style.md)
 
 整体方向：清晰、克制、留白充足。参考 Cling 词灵的视觉语言：近白底配极淡网格、毛玻璃卡片、粗体收紧字距的标题、字距拉开的小标，主操作保留品牌蓝。业务原型（如学习首页原型）用于确认页面框架、功能和信息层级，不照搬原型的配色或标注元素。
 
@@ -12,7 +12,6 @@
 - 字体：[共享字体](../../packages/shared/src/fonts.css)。普通中英文使用系统字体，数字与指定标点使用 Inter Display，词汇与音标使用 Andika。不为单个页面引入新字体。
 - 已适配的基础组件：[Button、Input、Label、FormField、Select、Tabs、DropdownMenu](../../packages/ui/src/components/ui/)。从 `@tsz/ui/components` 导入，沿用 Tailwind 与 shadcn/Radix，不复制一份基础样式或引入另一套 UI 库。
 - 主题行为：[useTheme](src/features/theme/useTheme.ts)、[主题内核](src/lib/theme.ts)。页面通过 hook 使用主题，不自行操作存储或 `<html>`。
-- 品牌来源仍为配套总文档仓库的 `visual.md`；本文件规定 C 端的落地方式。
 - 质感工具类：`glass`（毛玻璃面板）、`grid-backdrop`（网格底纹，已由根布局铺在全站内容下方）、`shadow-glass`、`shadow-float`，均定义在 globals.css 并随主题切换。
 - 页面部件与共享样式串：[features/shell/Page.tsx](src/features/shell/Page.tsx)、[ComingSoon](src/features/shell/ComingSoon.tsx)、[AppTopbar](src/features/shell/AppTopbar.tsx)，用法见第 12 节。功能页优先组合这些部件，不在页面里重写一份页头、卡片或按钮样式。
 

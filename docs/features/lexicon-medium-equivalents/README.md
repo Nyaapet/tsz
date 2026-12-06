@@ -4,7 +4,9 @@
 
 ## 目标与已确认范围
 
-将新版智能词库「词义与译词」中的纯文本译词，扩展为按义项、媒介语言维护的常见译词组。截图是功能参照，界面沿用 [Admin 规范](../../../apps/admin/style.md) 和现有义项编辑布局。
+将新版智能词库「词义与译词」中的纯文本译词，扩展为按义项、媒介语言维护的常见译词组。截图是功能参照，界面沿用 [Admin 规范](https://github.com/Nyaapet/tsz-admin/blob/main/apps/admin/style.md) 和现有义项编辑布局。
+
+后台实现在 `tsz-admin` 维护。下文的消费者证据链接固定在本次评估基线。 [现行译词编辑入口](https://github.com/Nyaapet/tsz-admin/blob/main/apps/admin/src/features/lexicon-next/MeaningsStep.tsx)
 
 用户本轮确认：
 
@@ -30,7 +32,7 @@
 - 前端主线：`67badaf3b949b3470541ad4284af7b901486b43f`。
 - 后端评估基线：`a2cea083322b805ed587ce0466f2f457e5d3b355`，读取该提交的 `src/lexicon_next/{model,language,repository,mod}.rs`、`src/catalog/taxonomies/mod.rs` 与 `docs/openapi.json`。
 - 后端 OpenAPI SHA-256：`9694fe81b28e727eb440167899558065af63e08ae3248f340747bf5b974ec098`，与当前前端 runtime 的 `_source_sha256` 一致；本轮未执行契约生成器。
-- 主要消费者：[类型](../../../packages/types/src/lexicon-next.ts)、[请求层](../../../packages/api-client/src/lexicon-next.ts)、[译词编辑入口](../../../apps/admin/src/features/lexicon-next/MeaningsStep.tsx)、[文本行](../../../apps/admin/src/features/lexicon-next/ContentRows.tsx)、[本地预览](../../../apps/admin/src/features/lexicon-next/model.ts)、[预览组件](../../../apps/admin/src/features/lexicon-next/Preview.tsx)。
+- 主要消费者：[类型](https://github.com/Nyaapet/tsz/blob/67badaf3b949b3470541ad4284af7b901486b43f/packages/types/src/lexicon-next.ts)、[请求层](https://github.com/Nyaapet/tsz/blob/67badaf3b949b3470541ad4284af7b901486b43f/packages/api-client/src/lexicon-next.ts)、[译词编辑入口](https://github.com/Nyaapet/tsz/blob/67badaf3b949b3470541ad4284af7b901486b43f/apps/admin/src/features/lexicon-next/MeaningsStep.tsx)、[文本行](https://github.com/Nyaapet/tsz/blob/67badaf3b949b3470541ad4284af7b901486b43f/apps/admin/src/features/lexicon-next/ContentRows.tsx)、[本地预览](https://github.com/Nyaapet/tsz/blob/67badaf3b949b3470541ad4284af7b901486b43f/apps/admin/src/features/lexicon-next/model.ts)、[预览组件](https://github.com/Nyaapet/tsz/blob/67badaf3b949b3470541ad4284af7b901486b43f/apps/admin/src/features/lexicon-next/Preview.tsx)。
 - 目录既有边界见 [语体色彩与行业领域配置](../lexicon-taxonomies/README.md)；总体语言与审核要求沿用 [原需求](../smart-lexicon-reconstruction/requirements.md)。
 
 补查既有评估所引用的本地第二版 HTML 原型，SHA-256 仍为 `2c5eda79e4c566e5ab62ac2fb0bc32fe452779f7fb302727cf0ba9c933ef4d65`。静态核对最终覆盖的 `renderFrequency`、`renderTokens`，以及 `addWords`、`scoreInfo`、批量标签控件；不把原型中的演示生成、浏览器本地存储和审核模拟当作真实能力。

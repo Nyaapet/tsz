@@ -5,17 +5,15 @@
 
 ## 验收前固定环境
 
-- 读取本仓 [dev-env](../../dev-env/SKILL.md)，核实本次前后端 checkout、实际构建/进程版本、URL、代理和数据库/Redis 隔离。
+- 核实本次前后端 checkout、实际构建与进程版本、URL、代理及数据库和 Redis 隔离。Web 在 `tsz` 启动，Admin 使用所选 `tsz-admin` checkout。 [本地环境](../../dev-env/SKILL.md) · [Admin 环境核对](../../dev-env/references/environment-checks.md#tsz-admin-环境)
 - 后端进程必须确实加载目标代码；本地 HEAD、导出的 OpenAPI 或 health 返回成功都不能单独证明这一点。
 - 启动 Rust API 会自动跑 migration；先确认隔离数据目标和迁移影响。Agent API/worker 不自动迁移，涉及该链路时读取所选 tsz-agent 的 test/dev-env，分别核实 API、worker 版本及显式迁移状态。仅要求验收设计时不启动服务、不写数据；已明确要求在指定隔离环境完成联调时，必要登录与测试数据操作沿用该授权。
 - 使用现有测试账号或授权凭据，记录 fixture 归属与清理方式；缺少凭据时完成无需登录的检查，准确标注其余未验证，不索取明文密码到报告中。
-- web 使用生产构建加 `next start`；admin 按实际 launch mode 核实代理。Vite dev 的路由配置不能作为 preview/生产路由已正确的证据。
+- Web 使用生产构建和 `next start`。Admin 按当前启动模式验证代理，分别确认 Vite dev、preview 或部署环境中实际使用的路径。
 
 ## 建立一条真实请求链
 
-关闭目标路径的 mock：检查构建时开关、请求 client 装配、浏览器请求拦截、service worker 与 fixture。
-admin 相关的 `VITE_ADMIN_WORDS_MOCK`、`VITE_ADMIN_PART_OF_SPEECH_MOCK`、`VITE_ADMIN_TTS_MOCK` 应为 false；用实际 Network 响应确认。
-web placement 等直接创建 mock client 的路径即使开关关闭也仍是假数据，应报告接线缺口；不能在验收任务里顺便实现整套后端。
+关闭目标路径的 mock，核对构建开关、请求 client 装配、浏览器请求拦截、service worker 与 fixture。Admin 语音验收确认 `VITE_ADMIN_TTS_MOCK` 的有效值为 `false`，并核实实际 Network 响应。Web placement 等直接创建 mock client 的路径需报告真实接线缺项。
 
 根据改动选最小有效链路，不要求每次穷举：
 

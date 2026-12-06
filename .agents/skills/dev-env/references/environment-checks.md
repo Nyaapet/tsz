@@ -11,18 +11,19 @@ Linux 用 `ss -ltnp`、`/proc/<pid>/cwd`、`/proc/<pid>/exe`；权限不足标�
 现有 manifest/构建日志能证明版本就复用；mtime、端口、当前 HEAD 或 health 本身不能证明构建 SHA。
 需要新进程才能绑定来源时，记录构建输入 SHA/差异和启动句柄，不擅自把原监听服务停掉。
 
-## 前端配置与 mock
+## tsz Web 环境
 
-| 来源                                                           | 核对内容                                                                                                  |
-| -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `apps/web/next.config.mjs`                                     | `/api/v1` rewrites；`BACKEND_API_URL` 默认 `http://localhost:8383/api/v1`；同时核实构建时和启动时输入     |
-| `apps/admin/vite.config.ts`、`apps/admin/src/lib/dev-proxy.ts` | 当前 mode 加载的 env、serve 代理、路径 rewrite、cookie domain；preview 的实际路由单独验证                 |
-| `apps/admin/src/lib/env.ts`、`apps/admin/src/lib/env-flags.ts` | `VITE_API_BASE_URL` 默认 `/api/v1`；布尔值使用受支持的 `true`/`false`，不用 `0`/`TRUE` 猜含义             |
-| 页面实际 client 装配                                           | 例如 `apps/web/src/features/placement/lib/client.ts` 当前直接创建 mock client；无真实接线的路径列为未接通 |
+- 从 `apps/web/next.config.mjs` 核对 `/api/v1` rewrites，以及构建、启动各自读取的 `BACKEND_API_URL`，默认 `http://localhost:8383/api/v1`。
+- 沿页面核对实际 client 装配，例如 `apps/web/src/features/placement/lib/client.ts` 直接创建 mock client。报告仍未接通真实 API 的路径。
 
-真实 admin 验收检查 `VITE_ADMIN_WORDS_MOCK`、`VITE_ADMIN_PART_OF_SPEECH_MOCK`、`VITE_ADMIN_TTS_MOCK` 的有效值为 false。
-功能开关只核对目标路径需要的项；voice preview/editor、related search、audio upload 等状态不能用「全开」替代已实现契约。
-还要检查 browser route 拦截、service worker 或 fixture 是否替换了目标请求；不得输出登录凭据。
+## tsz-admin 环境
+
+以下路径相对所选 `tsz-admin` checkout。启动命令与本地 env 配置见该仓说明。 [后台本地启动说明](https://github.com/Nyaapet/tsz-admin/blob/main/README.md)
+
+- 在 `apps/admin/vite.config.ts` 与 `apps/admin/src/lib/dev-proxy.ts` 核对 mode、代理目标、路径 rewrite 和 cookie domain。单独验证 preview 或部署产物实际经过的代理。
+- 在 `apps/admin/src/lib/env.ts` 与 `apps/admin/src/lib/env-flags.ts` 核对 `VITE_API_BASE_URL`（默认 `/api/v1`）及功能开关。真实语音验收要求 `VITE_ADMIN_TTS_MOCK` 的有效值为 `false`。
+
+两端都核对目标功能开关、浏览器拦截、service worker 和 fixture，通过实际网络响应确认请求去向。记录时省略登录凭据。
 
 ## 服务端依赖
 

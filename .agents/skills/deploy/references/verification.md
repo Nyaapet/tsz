@@ -18,9 +18,9 @@ CI 发布包还须核对 `<release-id>.ci.json` 的 SHA/tree、run/attempt、Nod
 HTTPS 域名在服务器本机用 `--resolve` 指到 127.0.0.1 验证（保留 SNI 与证书校验）；本机经代理 fake-ip 直连的结果不作数。
 web 目录为 /opt/tsz-releases/web/current，admin 为 /opt/tsz-releases/admin/current；仅两个 HTTPS 域名的 /api/v1/ 代理 127.0.0.1:8383。域名 HTTP 返回固定域名的 HTTPS 跳转；默认 HTTP 和旧 8081 端口统一 404，不再提供页面或 API（保留 8081 拒绝响应不等于端口已经从安全组关闭）。
 
-## HTTPS-only / Secure Cookie 首次切换门禁
+## HTTPS-only / Secure Cookie 配置切换
 
-仓库配置不代表服务器已经收口。首次部署前单独确认维护窗口和服务器配置变更授权，保留 nginx、独立 IP 配置和后端环境文件的受控备份，不输出其中的凭据：
+切换服务器的 HTTPS-only 或 Secure Cookie 配置时，单独确认维护窗口和配置变更授权。保留 Nginx、独立 IP 配置和后端环境文件的受控备份，记录时省略凭据。按以下顺序核对。
 
 1. 核验两个 HTTPS 域名、证书有效期、certbot nginx 续期方式和定时器；保留域名 80 端口供跳转及 HTTP-01 挑战，不盲目关闭所有 80 入口。
 2. `/etc/nginx/conf.d/zentao-ip.conf` 不由本次前端发布接管。切换时保留 `/etc/nginx/snippets/zentao.conf` 的 `/zentao` 路由，将其余业务路径改为 `location / { return 404; }`，去除 web/API 明文代理；不要在 server 层直接 return，以免屏蔽禅道。验证禅道原有访问和安装/升级路径限制不变。该前置变更未完成时，新发布冒烟会失败并回滚，不会自动修改禅道配置。

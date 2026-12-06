@@ -12,7 +12,7 @@ description: 同步 tsz 前端的 endpoint/runtime 快照、snake_case wire 类�
 
 ## 前端生成
 
-在所选前端 checkout 执行，`tsz_backend_root` 必须是已核实的 Rust checkout 绝对路径：
+在所选 `tsz` checkout 执行。将 `tsz_backend_root` 设为已核实的 Rust checkout 绝对路径。
 
 ```bash
 env -u SYNC_OPENAPI_RUNTIME_ONLY OPENAPI_SOURCE="$tsz_backend_root/docs/openapi.json" pnpm --filter @tsz/api-client sync:openapi
@@ -25,7 +25,7 @@ env -u SYNC_OPENAPI_RUNTIME_ONLY OPENAPI_SOURCE="$tsz_backend_root/docs/openapi.
 
 ## 前端验证
 
-发布门禁使用 `packages/api-client/scripts/{web,admin}.contract.json`。端点工厂或直接请求变化时，同步 `consumer-operations.json` 并通过端点契约测试核对实际调用。新增或移除业务分支依赖的机器码时，同步对应端的 `consumer-error-codes.json`。仅重新生成受影响端的发布快照。Admin 通过共享包版本更新接收其快照。
+本仓维护 `packages/api-client/scripts/{web,admin}.contract.json`。Web 直接读取 `web.contract.json`，`tsz-admin` 通过锁定版本的 `@nyaapet/tsz-frontend-core` 取得 `admin.contract.json`。端点工厂或直接请求变化时，同步 `consumer-operations.json` 并对照实际调用。业务依赖的机器码变化时更新 `consumer-error-codes.json` 中对应端的条目。仅重新生成受影响端的发布快照。
 
 ```bash
 pnpm --filter @tsz/api-client sync:consumer-contract web "$tsz_backend_root/docs/openapi.json"

@@ -1,18 +1,22 @@
-# 前端文档
+# tsz 文档
 
-## 日常入口
+## 开发与联调
 
-- [开发规范](../AGENTS.md)、[本地环境](../.agents/skills/dev-env/SKILL.md)、[部署流程](../.agents/skills/deploy/SKILL.md)。
-- [C 端设计规范](../apps/web/style.md)：统一颜色、排版、布局、按钮、菜单、表单状态与文案；新页面和逐步迁移按此接入。
-- [词条编辑指南](word-editor.md)：保留跨任务仍有效的交互和数据约束。
-- [契约同步](../.agents/skills/contract-sync/SKILL.md)、[后端对接](https://github.com/LonelyFellas/tsz-rust/blob/main/docs/frontend-integration.md)、[OpenAPI](https://github.com/LonelyFellas/tsz-rust/blob/main/docs/openapi.json)。
-- 产品范围以本仓相关功能设计为依据，界面规范见 `apps/web/style.md`、`apps/admin/style.md`；共享文档仓中的历史说明需核实时效，不依赖缺失的 product.md/visual.md。
+- Web 和共享包从本仓的任务规范、启动说明和界面规则开始。 [开发规范](../AGENTS.md) · [本地环境](../.agents/skills/dev-env/SKILL.md) · [Web 界面规范](../apps/web/style.md)
+- Admin 在 `tsz-admin` 独立开发，Vite 配置和界面规则以该仓为准。 [后台开发规范](https://github.com/Nyaapet/tsz-admin/blob/main/AGENTS.md) · [Admin 界面规范](https://github.com/Nyaapet/tsz-admin/blob/main/apps/admin/style.md)
+- 接口以本次任务选定的 `tsz-rust` 版本为准。 [OpenAPI](https://github.com/Nyaapet/tsz-rust/blob/main/docs/openapi.json) · [后端对接](https://github.com/Nyaapet/tsz-rust/blob/main/docs/frontend-integration.md) · [契约同步](../.agents/skills/contract-sync/SKILL.md) · [真实后端验收](../.agents/skills/test/references/real-backend-acceptance.md)
+- 涉及 AI 委托、模型或账本的跨仓改动，同时核对 Rust API 和所选 Agent 版本的协议。 [Agent 对接](https://github.com/Nyaapet/tsz-agent/blob/main/docs/integration.md)
+- V3 词条编辑的保存、关联和语音规则见指南。 [词条编辑指南](word-editor.md)
 
-## 尚未关闭或需重新核实的事项
+## 发布与运维
 
-- [账号身份与权限分批计划](account-identity-permissions-batches.md)、[注册登录](features/web-auth-register/)：保留分批范围与配套依赖。
-- [V3 待评审方案](features/smart-lexicon-v3-pending-review/)：独立需求，不从旧实现工作区推断已完成。
-- [自动生成词条内容](features/auto-generate-word-content/)：旧验收对应当时实现；当前后端 OpenAPI 未提供该生成接口，需重新确认 V3 方案和后端配套，不据旧报告宣称可用。
-- [词形重复检测矩阵](features/smart-lexicon-inflection-duplicate-detection/)、[词形列表审计矩阵](features/smart-lexicon-inflection-list-audit/)：尚未逐项确认关闭，保留其待核实场景。
+- 测试环境按组件消费各自仓库的 CI 制品。 [Web 部署](../.agents/skills/deploy/SKILL.md) · [Admin 发布入口](https://github.com/Nyaapet/tsz-admin/blob/main/README.md) · [配套发布清单](../.agents/skills/contract-sync/references/paired-release.md)
+- 生产切换、回退及测试环境发布目录的保留规则分开维护。 [生产发布与回退](../deploy/production-frontend.md) · [发布资源保留](../deploy/frontend-retention.md) · [前端拆仓记录](features/split-frontend-repositories/plan.md)
 
-已落地的一次性实施计划、旧验收报告和过时调研不再保留副本，通过 Git 历史查询。不要在新任务中复制接口定义、通用门禁或再新建历史归档目录。
+## 功能记录
+
+- 账号、身份和权限沿用已有批次编号及范围，实际进度按对应任务版本核实。 [六批交付记录](account-identity-permissions-batches.md) · [注册登录](features/web-auth-register/)
+- V3 三项评审和词条自动生成保留原需求，接续前核对当前后台实现及后端契约。智能词库 v2 的生成接口有独立契约。 [V3 评审记录](features/smart-lexicon-v3-pending-review/) · [V3 自动生成需求](features/auto-generate-word-content/requirements.md)
+- 词形检测和列表审计保留待核对的验收场景。 [重复检测矩阵](features/smart-lexicon-inflection-duplicate-detection/) · [列表审计矩阵](features/smart-lexicon-inflection-list-audit/)
+
+功能记录里的目录、命令和验收结论对应当时版本。新任务从上方的现行入口出发，已移除的一次性计划或调研可通过 Git 历史查询。

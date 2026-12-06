@@ -1,5 +1,13 @@
 # Web 与 Admin 前端拆仓方案
 
+## 现行入口
+
+- Web 与共享前端源码在 `tsz`，后台应用及其 UI 规范在 `tsz-admin`。 [Web 开发规范](../../../AGENTS.md) · [后台开发规范](https://github.com/Nyaapet/tsz-admin/blob/main/AGENTS.md)
+- 共享包由 Web 仓的手动工作流发布到 GitHub Release，Admin 用固定版本的 tarball 和自己的锁文件消费。Admin 的发布契约随包交付。 [共享包发布工作流](../../../.github/workflows/publish-frontend-core.yml) · [后台依赖与启动](https://github.com/Nyaapet/tsz-admin/blob/main/README.md)
+- 两仓各自构建并发布组件制品。核对测试环境部署、生产切换或回退时，按目标组件选择相应入口。 [Web 测试环境部署](../../../.agents/skills/deploy/SKILL.md) · [Admin 测试环境部署](https://github.com/Nyaapet/tsz-admin/blob/main/.github/workflows/deploy-tshb-test.yml) · [生产发布与回退](../../../deploy/production-frontend.md)
+
+以下保留拆分前的评估、初版选项和各阶段验收记录。
+
 ## 仓库边界
 
 保留 `Nyaapet/tsz` 维护 C 端 Web，Admin 迁到用户已创建的 `Nyaapet/tsz-admin`。Rust API 在 `Nyaapet/tsz-rust`，Agent 服务在 `Nyaapet/tsz-agent`。四仓都在 `Nyaapet` 组织内。两端各自安装、测试、合并、发布和回退。真正两端共用的代码留在 `tsz` 维护，通过私有版本包供 Admin 使用。应用继续使用各自的 Next 和 Vite 技术栈。
@@ -15,7 +23,7 @@
 
 迁移按实际消费者确认边界。Web 使用 `@tsz/voice-editor/reader`，语音编辑界面依赖 `@tsz/ui/admin/*`，两者分别落位。通用 UI 只有仍被双方使用且需要保持一致的小部件进入共享包。现有 `@tsz/*` 依赖通过 `workspace:*` 直接读取源码。拆分时要覆盖 Admin Vite 的恢复脚本、TypeScript paths、Tailwind 样式扫描，以及 Web 的字体、Next standalone tracing 和客户端入口。首版在两个干净 checkout 中安装打包结果，检查 JS、类型、CSS/字体和实际运行。React 使用 peer dependency，避免安装第二份 React。
 
-共享包发布独立运行，由可信主线触发。Admin 通过固定版本和自身 lockfile 消费，普通应用提交无需发包，包发布后也无需自动合并或部署任何一端。鉴权和响应解析等真正影响两端的改动，先在两个消费者验证，再各自升级。新仓通过 GitHub Packages 获得只读 Actions 权限，发布 workflow 持有写权限，个人开发凭据留在用户配置。权限能否满足干净 checkout 是首个迁移验证项。 [GitHub Packages npm 仓库](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry) · [包的访问控制](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility)
+共享包独立发布，Admin 通过固定版本和自身 lockfile 消费。鉴权和响应解析等影响两端的改动先在两个消费者验证，再各自升级。初版评估过 GitHub Packages 私有包和安装权限，实施时选择了 GitHub Release tarball。 [固定版本共享包](#固定版本共享包)
 
 ## CI 与 API 契约
 

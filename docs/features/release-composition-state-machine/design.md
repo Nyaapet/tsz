@@ -1,5 +1,7 @@
 # 前端发布组合状态机
 
+这份设计记录拆仓前的组合发布。旧的组合状态机随拆仓退役。现行 Web 和 Admin 发布分别绑定各自仓库的 CI 制品，配套发布仍需验证兼容性及回退顺序。 [拆仓记录](../split-frontend-repositories/plan.md) · [配套发布清单](../../../.agents/skills/contract-sync/references/paired-release.md)
+
 ## 目标
 
 让 Web、Admin 和当前线上 API 合约组成一个可恢复的发布组合。发布过程记录候选版本、依赖检查、合约验证、组件发布和最终接受状态，组件发布器继续负责单组件原子切换与回滚。

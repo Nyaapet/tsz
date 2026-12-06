@@ -1,15 +1,15 @@
 ---
 name: deploy
-description: 将已合入 GitHub main 且精确 CI 成功的前端 Linux 发布包部署到 tshb-test；不在部署端重新构建，保留原生切换、来源与验收门禁。
+description: 用于将 tsz Web 已合入且通过精确主线 CI 的版本部署到 tshb-test。
 ---
 
-# 前端部署到 tshb-test
+# Web 部署到 tshb-test
 
 通用授权与工作区遵循 [AGENTS.md](../../../AGENTS.md)。明确部署请求才执行远端发布；实现、构建和阅读本技能不授予服务器写入权限。
 
 ## 必须保留的约束
 
-- 本仓自动发布走 [Web 发布 workflow](../../../.github/workflows/deploy-tshb-test.yml) 和 [deploy-web.sh](../../../deploy/deploy-web.sh)。流程按 Web 当前 GitHub main 的精确 SHA 验证最新 `CI` run/attempt 为 completed/success。失败、无记录、来源未知或变化均停止。Admin 新发布来源与迁移期间的回退按 [拆仓记录](../../../docs/features/split-frontend-repositories/plan.md) 核对。
+- Web 按 GitHub 当前 `main` 的精确 SHA 核对最新 `CI` run/attempt 为 `completed/success`。失败、无记录、来源未知或变化时停止发布。 [Web 发布工作流](../../../.github/workflows/deploy-tshb-test.yml) · [Web 发布脚本](../../../deploy/deploy-web.sh)
 - 发布消费 CI 的 Linux/amd64 制品，不运行本地 pnpm install/build。服务器不拉源码、不编译，不运行旧根 deploy.sh 或旧 Docker Compose。
 - 入口从精确 Git 对象导出受信工具；下载包只作为数据安全解包，不导入其中的脚本。工作区脏文件和本地环境文件不进入发布包。
 - 原生 candidate manifest、共享远端锁、事务记录、原子切换、静态资源保留、smoke 和来源验证继续生效。不修改后端或数据库。
@@ -28,7 +28,7 @@ CI `quality` 在 Ubuntu 22.04 构建并验证 Web standalone/Sharp 制品。包�
 
 ## 2. 参数与顺序
 
-Web 自动发布由本仓 workflow 负责，使用原有的制品校验、原子切换、冒烟和回滚。Admin 由 [Nyaapet/tsz-admin](https://github.com/Nyaapet/tsz-admin/actions/workflows/deploy-tshb-test.yml) 独立发布，两条流程使用同一把远端发布锁。
+Web 与 Admin 分别消费各自仓库的发布制品，继续共用远端发布锁。Admin 发布使用 `tsz-admin` 的工作流。 [Admin 发布工作流](https://github.com/Nyaapet/tsz-admin/blob/main/.github/workflows/deploy-tshb-test.yml)
 
 自动发布设置 `DEPLOY_SELECT_COMPONENTS=1`；手动入口可设置同值启用组件选择。候选包仍完整验证，再在只读共享锁内复算在线制品、绑定已验收 CI 回执并核对 HTTPS 版本、页面和未登录 API。仅当构建参数、Node 及各组件最后验收 SHA 到候选 SHA 的输入均未变时跳过上传；另一端应用和文档可忽略，共享包、发布工具、根配置与未知路径保守触发发布。缺少历史回执或 Git 对象时发布，校验失败则停止。跳过保留该端原 SHA、CI、摘要和验收时间，不把候选写成已上线。
 
