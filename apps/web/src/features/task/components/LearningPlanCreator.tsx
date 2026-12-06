@@ -220,6 +220,7 @@ function PlanForm({
   const multi = questionTypes.includes("multi_select_en_to_zh");
   const spelling = questionTypes.includes("spelling_zh_to_en");
   const followAlong = questionTypes.includes("follow_along");
+  const translation = questionTypes.includes("translation_zh_to_en");
   const mixedPractice = choice && spelling;
   const validQuestionTypes = questionTypes.length > 0;
   const capabilities = useQuery({
@@ -273,8 +274,13 @@ function PlanForm({
   const followAlongSupported =
     !directPractice &&
     advertisedCapabilities?.question_types.includes("follow_along") === true;
+  const translationSupported =
+    !directPractice &&
+    advertisedCapabilities?.question_types.includes("translation_zh_to_en") ===
+      true;
   const unsupportedSelection =
     (followAlong && !followAlongSupported) ||
+    (translation && !translationSupported) ||
     (choice && !choiceSupported) ||
     (mixedPractice && !mixedSupported && !multi) ||
     (multi &&
@@ -332,6 +338,11 @@ function PlanForm({
       : undefined
   };
   const input: PreviewLearningPlan = {
+    ...(translation
+      ? {
+          translation_mode: questionTypes.length === 1 ? "only_v1" : "mixed_v1"
+        }
+      : {}),
     ...(followAlong
       ? {
           follow_along_mode:
@@ -575,17 +586,19 @@ function PlanForm({
                 ? uiText(
                     "webTask:this_service_does_not_support_resuming_word_list_practice_yet_continue_e"
                   )
-                : followAlong && !followAlongSupported
-                  ? uiText("webTask:follow_along_unavailable")
-                  : multi && !multiSupported
-                    ? uiText("webTask:multi_select_unsupported")
-                    : choice && !choiceSupported
-                      ? uiText(
-                          "webTask:this_service_does_not_support_multiple_choice_yet_choose_spelling_first"
-                        )
-                      : uiText(
-                          "webTask:this_service_does_not_support_combined_question_types_yet_choose_one_typ"
-                        )}
+                : translation && !translationSupported
+                  ? uiText("webTask:translation_unavailable")
+                  : followAlong && !followAlongSupported
+                    ? uiText("webTask:follow_along_unavailable")
+                    : multi && !multiSupported
+                      ? uiText("webTask:multi_select_unsupported")
+                      : choice && !choiceSupported
+                        ? uiText(
+                            "webTask:this_service_does_not_support_multiple_choice_yet_choose_spelling_first"
+                          )
+                        : uiText(
+                            "webTask:this_service_does_not_support_combined_question_types_yet_choose_one_typ"
+                          )}
               {directPractice && !directSupported && (
                 <Button asChild variant="link">
                   <Link href="/student/practice">
@@ -782,7 +795,19 @@ function PlanForm({
                       "follow_along",
                       localText(webTask, "webTask:follow_along"),
                       localText(webTask, "webTask:listen_and_read_aloud")
-                    ]
+                    ],
+                    ...(translationSupported || translation
+                      ? ([
+                          [
+                            "translation_zh_to_en",
+                            localText(webTask, "webTask:translation"),
+                            localText(
+                              webTask,
+                              "webTask:translate_chinese_into_english"
+                            )
+                          ]
+                        ] as const)
+                      : [])
                   ] as const
                 )
                   .filter(
@@ -1166,6 +1191,13 @@ function PlanForm({
                             }
                           )}
                         </label>
+                      )}
+                      {preview.data.translation_count !== undefined && (
+                        <p className="mt-2 text-sm text-foreground-muted">
+                          {uiText("webTask:translation_question_count", {
+                            v0: preview.data.translation_count
+                          })}
+                        </p>
                       )}
                       {preview.data.reasons.map((reason) => (
                         <p className="mt-2 text-sm text-danger" key={reason}>

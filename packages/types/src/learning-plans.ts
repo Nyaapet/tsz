@@ -17,6 +17,7 @@ export interface PreviewLearningPlan {
   reuse_active?: boolean;
   choice_policy?: LearningChoicePolicy;
   follow_along_mode?: "mixed_v1" | "only_v1";
+  translation_mode?: "mixed_v1" | "only_v1";
   practice_mode?: "mastery_v1";
   question_type?: LearningQuestionType;
   task_type: LearningTaskType;
@@ -56,6 +57,7 @@ export interface LearningPlanPreview extends Omit<
   "can_start"
 > {
   choice?: ChoicePlanPreview;
+  translation_count?: number;
   custom_word_count: number;
   estimated_learning_days: number | null;
   available_learning_days: number | null;

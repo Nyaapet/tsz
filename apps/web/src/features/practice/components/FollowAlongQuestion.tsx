@@ -38,26 +38,13 @@ import {
   type FollowAlongTransport
 } from "../follow-along";
 import { maxRecordingSeconds } from "../follow-along-recording";
+import { partsOfSpeech } from "../parts-of-speech";
 import { useFollowAlongAttempt } from "../useFollowAlongAttempt";
 import {
   PracticeStage,
   PracticeStageAction,
   PracticeStagePrompt
 } from "./PracticeStage";
-
-const partsOfSpeech = [
-  "noun",
-  "verb",
-  "adjective",
-  "adverb",
-  "pronoun",
-  "determiner",
-  "preposition",
-  "conjunction",
-  "interjection",
-  "numeral",
-  "particle"
-] as const;
 
 function Prompt({
   runId,

@@ -4,6 +4,7 @@ import {
   HttpError
 } from "@tsz/api-client";
 import { InterfaceI18nProvider } from "@tsz/shared/i18n/react";
+import { focusManager } from "@tanstack/react-query";
 import {
   act,
   screen,
@@ -18,6 +19,7 @@ const mocks = vi.hoisted(() => ({
   run: vi.fn(),
   questions: vi.fn(),
   answer: vi.fn(),
+  translation: vi.fn(),
   recognizeHandwriting: vi.fn(),
   captureFollowAlong: vi.fn(),
   assessFollowAlong: vi.fn(),
@@ -88,6 +90,7 @@ const question = {
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.answer.mockReset();
+  mocks.translation.mockReset();
   mocks.audio.mockResolvedValue({
     policy_version: "harmonic_v1",
     occurrence: 1,
@@ -155,6 +158,255 @@ it("invalidated practice explains withdrawal, preserves progress and links to re
     screen.queryByRole("button", { name: "提交答案" })
   ).not.toBeInTheDocument();
   expect(mocks.answer).not.toHaveBeenCalled();
+});
+
+it.each([
+  "receipt",
+  "recovery",
+  "polling",
+  "polling with stale questions",
+  "polling with stale run",
+  "another tab",
+  "a delayed focus read"
+])(
+  "keeps a correct paraphrase and shows the completed rewrite with %s",
+  async (delivery) => {
+    const first = "Put the picture in the middle of the wall.";
+    const reference = "Center the picture on the wall.";
+    const translation = {
+      clues: [{ text: "把画放在墙面正中央。", style: "balanced_fluency" }],
+      stage: "answer",
+      can_retry: false
+    };
+    const item = { ...question, prompt: null, translation };
+    const intermediate = {
+      ...item,
+      translation: {
+        ...translation,
+        stage: "rewrite",
+        target_word: "center",
+        part_of_speech: "verb",
+        first_answer: first,
+        first_assessment: { meaning: "correct", target_usage: "needs_work" }
+      }
+    };
+    const graded = {
+      ...intermediate,
+      answered: true,
+      feedback: { submitted_answer: first, is_correct: true },
+      translation: {
+        ...intermediate.translation,
+        stage: "complete",
+        rewrite_answer: reference,
+        rewrite_assessment: { meaning: "correct", target_usage: "correct" },
+        reference
+      }
+    };
+    const response = { items: [item], pagination: { total_pages: 1 } };
+    const active = { ...run, target_count: 1 };
+    mocks.questions.mockResolvedValue(response);
+    mocks.run.mockResolvedValue(active);
+    const finished = {
+      ...active,
+      state: "completed",
+      answered_count: 1,
+      correct_count: 1,
+      translation_summary: {
+        question_count: 1,
+        meaning_correct_count: 1,
+        meaning_needs_work_count: 0,
+        skipped_count: 0,
+        uncertain_count: 0,
+        independent_count: 0,
+        assisted_count: 1
+      }
+    };
+    if (delivery === "a delayed focus read") {
+      mocks.questions.mockResolvedValue({
+        ...response,
+        items: [
+          {
+            ...intermediate,
+            translation: {
+              ...intermediate.translation,
+              stage: "checking",
+              rewrite_answer: reference
+            }
+          }
+        ]
+      });
+      renderWithProviders(<LearningPractice id="run" />);
+      await screen.findByRole("status");
+      let resolveOldRun: () => void = () => {};
+      mocks.run
+        .mockImplementationOnce(
+          () =>
+            new Promise((resolve) => {
+              resolveOldRun = () => resolve(active);
+            })
+        )
+        .mockResolvedValue(finished);
+      mocks.questions.mockResolvedValue({ ...response, items: [graded] });
+      focusManager.setFocused(false);
+      try {
+        focusManager.setFocused(true);
+        await screen.findByText("提示后用出目标词");
+        await act(async () => resolveOldRun());
+        expect(
+          await screen.findByRole("button", { name: "查看本轮总结" })
+        ).toBeEnabled();
+      } finally {
+        focusManager.setFocused(undefined);
+      }
+      return;
+    }
+    let resolveOldReceipt: () => void = () => {};
+    mocks.translation
+      .mockImplementationOnce(async () => {
+        if (delivery === "recovery") {
+          mocks.questions.mockResolvedValue({
+            ...response,
+            items: [intermediate]
+          });
+          throw new Error("first POST response lost");
+        }
+        return { run: active, question: intermediate };
+      })
+      .mockImplementationOnce(async () => {
+        if (delivery === "another tab") {
+          await new Promise<void>((resolve) => {
+            resolveOldReceipt = resolve;
+          });
+          return {
+            run: active,
+            question: {
+              ...intermediate,
+              translation: {
+                ...intermediate.translation,
+                stage: "checking",
+                rewrite_answer: reference
+              }
+            }
+          };
+        }
+        if (delivery.startsWith("polling")) {
+          const checking = {
+            ...intermediate,
+            translation: {
+              ...intermediate.translation,
+              stage: "checking",
+              rewrite_answer: reference
+            }
+          };
+          let finishedQuestions = false;
+          mocks.questions
+            .mockResolvedValueOnce({ ...response, items: [checking] })
+            .mockImplementation(async () => {
+              finishedQuestions = true;
+              return { ...response, items: [graded] };
+            });
+          if (delivery === "polling with stale questions") {
+            mocks.run.mockResolvedValue(finished);
+          } else if (delivery === "polling with stale run") {
+            mocks.run.mockImplementation(async () =>
+              finishedQuestions ? finished : active
+            );
+          } else {
+            mocks.run.mockResolvedValueOnce(active).mockResolvedValue(finished);
+          }
+          throw new Error("rewrite POST response lost");
+        }
+        return { run: finished, question: graded };
+      });
+    renderWithProviders(<LearningPractice id="run" />);
+    const input = await screen.findByLabelText("英文译文");
+    expect(screen.queryByText("center")).not.toBeInTheDocument();
+    fireEvent.change(input, { target: { value: first } });
+    fireEvent.click(screen.getByRole("button", { name: "提交答案" }));
+    expect(await screen.findByText("译意正确")).toBeInTheDocument();
+    const rewrite = screen.getByLabelText("改写后的英文");
+    expect(rewrite).toHaveValue(first);
+    expect(rewrite).toBeEnabled();
+    expect(screen.queryByText(reference)).not.toBeInTheDocument();
+    fireEvent.change(rewrite, { target: { value: reference } });
+    fireEvent.click(screen.getByRole("button", { name: "提交改写" }));
+    if (delivery === "another tab") {
+      mocks.questions.mockResolvedValue({ ...response, items: [graded] });
+      mocks.run.mockResolvedValue(finished);
+      focusManager.setFocused(false);
+      try {
+        focusManager.setFocused(true);
+        expect(
+          await screen.findByText(reference, { selector: "p" })
+        ).toBeInTheDocument();
+        await act(async () => resolveOldReceipt());
+      } finally {
+        focusManager.setFocused(undefined);
+      }
+    }
+    expect(
+      await screen.findByRole(
+        "button",
+        { name: "查看本轮总结" },
+        { timeout: 4000 }
+      )
+    ).toBeInTheDocument();
+    expect(screen.getByText("提示后用出目标词")).toBeInTheDocument();
+    expect(screen.getByText(reference)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "查看本轮总结" }));
+    expect(await screen.findByText("正确 1")).toBeInTheDocument();
+    expect(mocks.answer).not.toHaveBeenCalled();
+  }
+);
+
+it("preserves a retry key and lets the learner see the reference while translation review is busy", async () => {
+  const reference = "Center the picture on the wall.";
+  const translation = {
+    clues: [{ text: "把画放在墙面正中央。", style: "balanced_fluency" }],
+    stage: "answer",
+    can_retry: false
+  };
+  const item = { ...question, prompt: null, translation };
+  const active = { ...run, target_count: 1 };
+  mocks.run.mockResolvedValue(active);
+  mocks.questions.mockResolvedValue({
+    items: [item],
+    pagination: { total_pages: 1 }
+  });
+  const busy = new HttpError(503, "判定暂时繁忙");
+  mocks.translation
+    .mockRejectedValueOnce(busy)
+    .mockRejectedValueOnce(busy)
+    .mockResolvedValueOnce({
+      run: { ...active, state: "completed", answered_count: 1 },
+      question: {
+        ...item,
+        answered: true,
+        feedback: { submitted_answer: "", is_correct: false },
+        translation: { ...translation, stage: "complete", reference }
+      }
+    });
+
+  renderWithProviders(<LearningPractice id="run" />);
+  const input = await screen.findByLabelText("英文译文");
+  fireEvent.change(input, { target: { value: reference } });
+  fireEvent.click(screen.getByRole("button", { name: "提交答案" }));
+  const retry = await screen.findByRole("button", { name: "重试原答案" });
+  await waitFor(() => expect(retry).toBeEnabled());
+  expect(input).toHaveValue(reference);
+  fireEvent.click(retry);
+  await waitFor(() => expect(retry).toBeEnabled());
+  expect(mocks.translation.mock.calls[1]![2]).toEqual(
+    mocks.translation.mock.calls[0]![2]
+  );
+  fireEvent.click(screen.getByRole("button", { name: "看参考句" }));
+  expect(await screen.findByText("已跳过")).toBeInTheDocument();
+  expect(mocks.translation.mock.calls[2]![2]).toMatchObject({
+    action: "reveal"
+  });
+  expect(mocks.translation.mock.calls[2]![2].idempotency_key).not.toBe(
+    mocks.translation.mock.calls[0]![2].idempotency_key
+  );
 });
 
 it("unknown answer result retains input and retries the original intent", async () => {

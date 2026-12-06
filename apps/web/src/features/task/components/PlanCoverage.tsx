@@ -320,11 +320,13 @@ export function PlanCoverage({
               v0: plan.mastery.next_review_day
             })}
         </p>
-        <p className="text-sm text-foreground-muted">
-          {uiText(
-            "webTask:up_to_20_new_words_per_practice_and_30_questions_including_retries_corre"
-          )}
-        </p>
+        {!plan.question_types?.includes("translation_zh_to_en") && (
+          <p className="text-sm text-foreground-muted">
+            {uiText(
+              "webTask:up_to_20_new_words_per_practice_and_30_questions_including_retries_corre"
+            )}
+          </p>
+        )}
         {!!c?.blocked_count && (
           <p className="text-sm text-danger">
             {uiText(

@@ -11,6 +11,8 @@ import type {
   LearningRunPage,
   LearningQuestionPage,
   LearningAnswerReceipt,
+  LearningTranslationReceipt,
+  SubmitLearningTranslation,
   LearningPageQuery,
   LearningCapabilities,
   LearningQuestionAudio,
@@ -162,6 +164,21 @@ export function createLearningTaskEndpoints(http: HttpClient) {
         )
         .then((v) =>
           decode<HandwritingRecognition>("HandwritingRecognition", v)
+        ),
+    translation: (
+      id: string,
+      questionId: string,
+      data: SubmitLearningTranslation,
+      o?: Options
+    ) =>
+      http
+        .post<unknown>(
+          `/me/learning-runs/${id}/questions/${questionId}/translation`,
+          data,
+          learningOptions(o)
+        )
+        .then((v) =>
+          decode<LearningTranslationReceipt>("LearningTranslationReceipt", v)
         ),
     answer: (id: string, data: SubmitLearningAnswer, o?: Options) =>
       http

@@ -29,8 +29,10 @@ import type {
   LearningRunState,
   LearningQuestion,
   LearningQuestionType,
+  LearningTranslationAction,
   StartLearningRun,
-  SubmitLearningAnswer
+  SubmitLearningAnswer,
+  SubmitLearningTranslation
 } from "@tsz/types";
 import { api } from "@/lib/request";
 import { cn } from "@tsz/ui/lib/cn";
@@ -38,6 +40,12 @@ import { LearningProgressBar as ProgressBar } from "./LearningProgressBar";
 import { LearningPlanCreator } from "./LearningPlanCreator";
 import { ChoiceAnswerField } from "./ChoiceAnswerField";
 import { HandwritingAnswerField } from "./HandwritingAnswerField";
+import {
+  TranslationDetails,
+  TranslationQuestion,
+  translationMeaning,
+  translationVerdicts
+} from "./TranslationQuestion";
 import { FollowAlongQuestion } from "@/features/practice/components/FollowAlongQuestion";
 import {
   PracticeStage,
@@ -75,6 +83,17 @@ function isSpellingQuestionType(type: LearningQuestionType) {
   return type === "spelling_zh_to_en" || type === "form_spelling_zh_to_en";
 }
 function questionTypeLabel(type?: string, types?: LearningQuestionType[]) {
+  if (
+    types?.includes("translation_zh_to_en") ||
+    type === "translation_zh_to_en"
+  ) {
+    return localText(
+      webTask,
+      types && types.length > 1
+        ? "webTask:translation_mixed"
+        : "webTask:translation"
+    );
+  }
   const followAlong = types?.includes("follow_along");
   const spelling = types?.some(isSpellingQuestionType);
   const single =
@@ -202,6 +221,27 @@ function useOperation(userId: string) {
       useUserStore.getState().user?.id === userId
   };
 }
+
+function translationAdvanced(
+  question: LearningQuestion | undefined,
+  action: LearningTranslationAction["action"]
+) {
+  if (!question) return false;
+  if (question.answered || !question.content_available) return true;
+  const translation = question.translation;
+  if (!translation) return false;
+  switch (action) {
+    case "submit":
+      return translation.first_answer !== undefined;
+    case "rewrite":
+      return translation.rewrite_answer !== undefined;
+    case "retry":
+      return translation.stage !== "review" || !translation.can_retry;
+    case "reveal":
+      return false;
+  }
+}
+
 export function LearningTaskList() {
   return <Student>{(id) => <TaskList key={id} userId={id} />}</Student>;
 }
@@ -524,9 +564,11 @@ function TaskDetail({ userId, id }: { userId: string; id: string }) {
         description={
           <>
             {q.data.mastery
-              ? uiText(
-                  "webTask:new_words_and_due_reviews_follow_your_mastery_with_up_to_30_questions_in"
-                )
+              ? q.data.question_types?.includes("translation_zh_to_en")
+                ? uiText("webTask:translation_review_schedule")
+                : uiText(
+                    "webTask:new_words_and_due_reviews_follow_your_mastery_with_up_to_30_questions_in"
+                  )
               : task.task_type === "daily"
                 ? uiText(
                     "webTask:v0_questions_daily_day_changes_at_04_00_beijing_time",
@@ -785,6 +827,11 @@ function AnswerDetails({ question }: { question: LearningQuestion }) {
   const uiText = useWebText(webTask);
   const { feedback } = question;
   if (!feedback || feedback.follow_along_outcome) return null;
+  if (question.translation) {
+    return (
+      <TranslationDetails question={question.translation} showVerdict={false} />
+    );
+  }
   if (question.multi_select) {
     const selected = new Set(feedback.selected_option_ids);
     const correct = new Set(feedback.correct_option_ids);
@@ -899,6 +946,10 @@ function Practice({ userId, id }: { userId: string; id: string }) {
     []
   );
   const [pending, setPending] = useState<SubmitLearningAnswer | null>(null);
+  const [translationIntent, setTranslationIntent] = useState<{
+    questionId: string;
+    data?: SubmitLearningTranslation;
+  } | null>(null);
   const [lastGraded, setLastGraded] = useState<LearningQuestion | null>(null);
   const continueButton = useRef<HTMLButtonElement>(null);
   const [recordFilter, setRecordFilter] = useState<"all" | "wrong" | "correct">(
@@ -975,7 +1026,23 @@ function Practice({ userId, id }: { userId: string; id: string }) {
     pending &&
     qs.data?.items.find((q) => q.id === pending.question_id && q.answered);
   const pendingAccepted = !!acceptedPending;
-  const graded = lastGraded ?? acceptedPending;
+  const checkingTranslation = next?.translation?.stage === "checking";
+  // A learner can reopen the page while a saved answer is still being checked.
+  if (checkingTranslation && !translationIntent) {
+    setTranslationIntent({ questionId: next.id });
+  }
+  const trackedTranslation = qs.data?.items.find(
+    (q) => q.id === translationIntent?.questionId
+  );
+  const acceptedTranslation =
+    translationIntent?.data &&
+    translationAdvanced(trackedTranslation, translationIntent.data.action);
+  const pendingTranslation =
+    active && !acceptedTranslation ? translationIntent?.data : undefined;
+  const graded =
+    lastGraded ??
+    acceptedPending ??
+    (trackedTranslation?.answered ? trackedTranslation : undefined);
   const revealed =
     (active || completed) &&
     graded?.feedback &&
@@ -986,6 +1053,39 @@ function Practice({ userId, id }: { userId: string; id: string }) {
       : null;
   const current = revealed ?? (active ? next : undefined);
   const focused = !!current;
+  const refreshRun = run.refetch;
+  const refreshQuestions = qs.refetch;
+  const refreshTranslation = useCallback(async () => {
+    // Read the round after its questions so a confirmed final answer has its summary.
+    const questions = await refreshQuestions();
+    await refreshRun();
+    return questions;
+  }, [refreshQuestions, refreshRun]);
+  const awaitingFinalQuestion = completed && !!next?.translation;
+  const awaitingFinalRun =
+    active &&
+    !!trackedTranslation?.answered &&
+    !next &&
+    page === qs.data?.pagination.total_pages;
+  useEffect(() => {
+    if (busy || !(awaitingFinalQuestion || (active && checkingTranslation))) {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      void refreshTranslation();
+    }, 1500);
+    return () => window.clearTimeout(timer);
+  }, [
+    active,
+    awaitingFinalQuestion,
+    busy,
+    checkingTranslation,
+    qs.dataUpdatedAt,
+    refreshTranslation
+  ]);
+  useEffect(() => {
+    if (awaitingFinalRun && !busy) void refreshRun();
+  }, [awaitingFinalRun, busy, refreshRun]);
   useEffect(() => {
     if (focused && window.scrollY > 0) window.scrollTo(0, 0);
   }, [focused]);
@@ -1068,6 +1168,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
     const replaying = !!pending && !pendingAccepted;
     if (
       submitting.current ||
+      next?.translation ||
       hint.isFetching ||
       revealed ||
       activeRecognition.current === next?.id ||
@@ -1143,6 +1244,71 @@ function Practice({ userId, id }: { userId: string; id: string }) {
       if (op.current()) setBusy(false);
     }
   }
+  async function submitTranslation(action?: LearningTranslationAction) {
+    if (!active || !next?.translation || revealed || submitting.current) return;
+    const questionId = next.id;
+    const data = action
+      ? { ...action, idempotency_key: randomUuid() }
+      : translationIntent?.questionId === questionId
+        ? pendingTranslation
+        : undefined;
+    if (!data) return;
+    submitting.current = true;
+    setTranslationIntent({ questionId, data });
+    setBusy(true);
+    setError("");
+    try {
+      const receipt = await api.learning.translation(
+        id,
+        questionId,
+        data,
+        op.options()
+      );
+      if (!op.current()) return;
+      const runKey = ["learning", userId, "run", id];
+      const questionsKey = ["learning", userId, "questions", id, page];
+      await Promise.all([
+        client.cancelQueries({ queryKey: runKey, exact: true }),
+        client.cancelQueries({ queryKey: questionsKey, exact: true })
+      ]);
+      if (!op.current()) return;
+      const currentQuestion = client
+        .getQueryData<typeof qs.data>(questionsKey)
+        ?.items.find((q) => q.id === questionId);
+      if (
+        currentQuestion !== next ||
+        client.getQueryData(runKey) !== run.data
+      ) {
+        // A background read may have observed a newer step while the POST was in flight.
+        await refreshTranslation();
+        return;
+      }
+      client.setQueryData(runKey, receipt.run);
+      client.setQueryData<typeof qs.data>(
+        questionsKey,
+        (data) =>
+          data && {
+            ...data,
+            items: data.items.map((q) =>
+              q.id === questionId ? receipt.question : q
+            )
+          }
+      );
+    } catch (e) {
+      if (!op.current()) return;
+      const refreshed = await refreshTranslation();
+      if (!op.current()) return;
+      const latest = refreshed.data?.items.find((q) => q.id === questionId);
+      if (translationAdvanced(latest, data.action)) return;
+      setError(learningError(e), e);
+      if (e instanceof HttpError && e.status < 500 && e.status !== 408) {
+        setTranslationIntent(null);
+      }
+    } finally {
+      submitting.current = false;
+      if (op.current()) setBusy(false);
+    }
+  }
   if (run.isError || qs.isError)
     return (
       <PageShell>
@@ -1157,7 +1323,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
         </PageNotice>
       </PageShell>
     );
-  if (!run.data || !qs.data)
+  if (!run.data || !qs.data || awaitingFinalQuestion)
     return (
       <PageShell>
         <PageNotice>
@@ -1166,6 +1332,18 @@ function Practice({ userId, id }: { userId: string; id: string }) {
       </PageShell>
     );
   const r = run.data;
+  const translationSummary = r.translation_summary;
+  const translationGraded = translationSummary
+    ? translationSummary.meaning_correct_count +
+      translationSummary.meaning_needs_work_count
+    : 0;
+  const gradedCount = Math.max(
+    0,
+    r.answered_count -
+      (translationSummary
+        ? translationSummary.uncertain_count + translationSummary.skipped_count
+        : 0)
+  );
   const meaningChoice = current?.meaning_choice;
   const multi = current?.multi_select;
   const taskHref = `/student/tasks/${r.task_id}`;
@@ -1193,13 +1371,14 @@ function Practice({ userId, id }: { userId: string; id: string }) {
       (q) => q.follow_along || q.feedback?.follow_along_outcome
     );
   const includesSpelling =
-    (!choiceTask && !includesFollowAlong) ||
+    (!choiceTask && !includesFollowAlong && !translationSummary) ||
     plan.data?.question_types?.some(isSpellingQuestionType) === true ||
     qs.data.items.some(
       (q) =>
         q.answered &&
         q.content_available &&
         !q.follow_along &&
+        !q.translation &&
         !q.feedback?.follow_along_outcome &&
         !q.options &&
         !q.meaning_choice &&
@@ -1208,9 +1387,11 @@ function Practice({ userId, id }: { userId: string; id: string }) {
   const records = qs.data.items.filter(
     (q) => q.answered || !q.content_available
   );
-  const wrongRecordsCount = records.filter(
-    (q) => q.feedback && !q.feedback.is_correct
-  ).length;
+  const missed = (q: LearningQuestion) =>
+    q.translation
+      ? translationMeaning(q.translation) === "needs_work"
+      : q.feedback?.is_correct === false;
+  const wrongRecordsCount = records.filter(missed).length;
   const correctRecordsCount = records.filter(
     (q) => q.feedback?.is_correct
   ).length;
@@ -1219,9 +1400,45 @@ function Practice({ userId, id }: { userId: string; id: string }) {
       ? records.filter((q) =>
           recordFilter === "correct"
             ? q.feedback?.is_correct === true
-            : q.feedback?.is_correct === false
+            : missed(q)
         )
       : records;
+  const practiceHeader = current && (
+    <header className="space-y-2 px-1">
+      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+        <Button
+          asChild
+          variant="ghost"
+          size="compact"
+          className="justify-self-start whitespace-nowrap text-foreground-muted"
+        >
+          <Link href={taskHref}>
+            <X className="size-4" aria-hidden />
+            {uiText("webTask:exit_practice")}
+          </Link>
+        </Button>
+        <p className="whitespace-nowrap text-sm tabular-nums text-foreground-muted">
+          <span className="font-semibold text-foreground">
+            {current.position + 1}
+          </span>
+          {" / "}
+          {r.target_count}
+        </p>
+        <span className="justify-self-end rounded-full border border-border/80 bg-surface/80 px-2.5 py-0.5 text-xs font-medium text-foreground-muted">
+          {r.settings.english_variant}
+        </span>
+      </div>
+      <ProgressBar
+        value={r.answered_count}
+        max={r.target_count}
+        label={uiText(
+          r.practice_mode
+            ? "webTask:progress_this_practice"
+            : "webTask:progress_this_round"
+        )}
+      />
+    </header>
+  );
   return (
     <PageShell size={focused ? "lg" : "md"}>
       {!focused && (
@@ -1243,11 +1460,12 @@ function Practice({ userId, id }: { userId: string; id: string }) {
           }
           description={
             <>
-              {r.practice_mode
+              {r.practice_mode && !translationSummary
                 ? uiText(
                     "webTask:up_to_30_questions_including_retries_per_practice_an_incorrect_question"
                   )
-                : uiText("webTask:completion_counts_valid_answers")}
+                : !translationSummary &&
+                  uiText("webTask:completion_counts_valid_answers")}
               {deadline && (
                 <>
                   {uiText("webTask:deadline")}
@@ -1273,8 +1491,13 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                 ? "webTask:other_results"
                 : "webTask:incorrect"
             )}
-            failCount={Math.max(0, r.answered_count - r.correct_count)}
+            failCount={Math.max(0, gradedCount - r.correct_count)}
             rateLabel={uiText("webTask:accuracy")}
+            emptyRateLabel={
+              translationSummary
+                ? uiText("webTask:translation_unscored")
+                : undefined
+            }
             filterLabel={uiText("webTask:filter_page_records")}
             filterValue={recordFilter}
             onFilterChange={setRecordFilter}
@@ -1293,6 +1516,26 @@ function Practice({ userId, id }: { userId: string; id: string }) {
               }
             ]}
           />
+        )}
+        {completed && !revealed && translationSummary && (
+          <p className="text-sm tabular-nums text-foreground-muted">
+            {translationSummary.question_count !== r.target_count &&
+              translationGraded > 0 && (
+                <>
+                  {uiText("webTask:translation_meaning_rate", {
+                    v0: translationSummary.meaning_correct_count,
+                    v1: translationGraded
+                  })}
+                  {" · "}
+                </>
+              )}
+            {uiText("webTask:translation_summary", {
+              v0: translationSummary.independent_count,
+              v1: translationSummary.assisted_count,
+              v2: translationSummary.uncertain_count,
+              v3: translationSummary.skipped_count
+            })}
+          </p>
         )}
         {completed && !revealed && includesSpelling && (
           <Link className={buttonClass} href="/student/review">
@@ -1328,45 +1571,35 @@ function Practice({ userId, id }: { userId: string; id: string }) {
               onRetry={() => void submit()}
             />
           </>
+        ) : current?.translation ? (
+          <PracticeStage header={practiceHeader}>
+            <TranslationQuestion
+              key={`${current.id}:${current.translation.stage}`}
+              question={current.translation}
+              busy={busy || (awaitingFinalRun && run.isFetching)}
+              retrySubmission={
+                !!pendingTranslation &&
+                translationIntent?.questionId === current.id
+              }
+              error={acceptedTranslation ? "" : uiText(error)}
+              continueLabel={uiText(
+                completed
+                  ? "webTask:view_round_summary"
+                  : next
+                    ? "webTask:next_question"
+                    : "webTask:continue_practice"
+              )}
+              continueRef={continueButton}
+              onAction={(action) => void submitTranslation(action)}
+              onContinue={() => {
+                setLastGraded(null);
+                setTranslationIntent(null);
+                setError("");
+              }}
+            />
+          </PracticeStage>
         ) : current ? (
-          <PracticeStage
-            header={
-              <header className="space-y-2 px-1">
-                <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-                  <Button
-                    asChild
-                    variant="ghost"
-                    size="compact"
-                    className="justify-self-start whitespace-nowrap text-foreground-muted"
-                  >
-                    <Link href={taskHref}>
-                      <X className="size-4" aria-hidden />
-                      {uiText("webTask:exit_practice")}
-                    </Link>
-                  </Button>
-                  <p className="whitespace-nowrap text-sm tabular-nums text-foreground-muted">
-                    <span className="font-semibold text-foreground">
-                      {current.position + 1}
-                    </span>
-                    {" / "}
-                    {r.target_count}
-                  </p>
-                  <span className="justify-self-end rounded-full border border-border/80 bg-surface/80 px-2.5 py-0.5 text-xs font-medium text-foreground-muted">
-                    {r.settings.english_variant}
-                  </span>
-                </div>
-                <ProgressBar
-                  value={r.answered_count}
-                  max={r.target_count}
-                  label={uiText(
-                    r.practice_mode
-                      ? "webTask:progress_this_practice"
-                      : "webTask:progress_this_round"
-                  )}
-                />
-              </header>
-            }
-          >
+          <PracticeStage header={practiceHeader}>
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -1658,10 +1891,11 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                     </p>
                     <p className="font-medium text-foreground">
                       {uiText("webTask:accuracy")}{" "}
-                      {r.answered_count
-                        ? Math.round((r.correct_count / r.answered_count) * 100)
-                        : 0}
-                      %
+                      {gradedCount
+                        ? `${Math.round((r.correct_count / gradedCount) * 100)}%`
+                        : translationSummary
+                          ? uiText("webTask:translation_unscored")
+                          : "0%"}
                     </p>
                   </div>
                 </div>
@@ -1679,7 +1913,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                       ? uiText(
                           "webTask:this_round_cannot_continue_answer_history_is_available_return_to_the_tas"
                         )
-                      : r.practice_mode
+                      : r.practice_mode && !translationSummary
                         ? uiText(
                             "webTask:practice_completed_correct_words_await_confirmation_on_later_days_unfini"
                           )
@@ -1801,7 +2035,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
             completionId={r.completion_id}
           />
         )}
-        {!revealed && (
+        {!revealed && (!current?.translation || records.length > 0) && (
           <div className={box}>
             <h2 className={sectionTitle}>
               {r.practice_mode
@@ -1822,7 +2056,8 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                 <li
                   className={`rounded-2xl border px-4 py-3.5 ${
                     !q.feedback ||
-                    (q.feedback.follow_along_outcome && !q.feedback.is_correct)
+                    (!q.feedback.is_correct &&
+                      (q.feedback.follow_along_outcome || !missed(q)))
                       ? "border-border bg-muted/50"
                       : q.feedback.is_correct
                         ? "border-success/25 bg-success-muted"
@@ -1836,6 +2071,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                         {q.position + 1}.
                       </span>
                       {q.follow_along?.word ??
+                        q.translation?.clues[0]?.text ??
                         q.multi_select?.text ??
                         q.meaning_choice?.spelling ??
                         q.prompt?.definition ??
@@ -1848,18 +2084,24 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                         className={`shrink-0 text-xs font-medium ${
                           q.feedback.is_correct
                             ? "text-success"
-                            : q.feedback.follow_along_outcome
+                            : q.feedback.follow_along_outcome || !missed(q)
                               ? "text-foreground-muted"
                               : "text-danger"
                         }`}
                       >
-                        {q.feedback.follow_along_outcome
-                          ? followAlongText(
-                              `webFollowAlong:count_${q.feedback.follow_along_outcome}`
+                        {q.translation
+                          ? uiText(
+                              translationVerdicts[
+                                translationMeaning(q.translation)
+                              ]
                             )
-                          : q.feedback.is_correct
-                            ? uiText("webTask:correct_2")
-                            : uiText("webTask:incorrect")}
+                          : q.feedback.follow_along_outcome
+                            ? followAlongText(
+                                `webFollowAlong:count_${q.feedback.follow_along_outcome}`
+                              )
+                            : q.feedback.is_correct
+                              ? uiText("webTask:correct_2")
+                              : uiText("webTask:incorrect")}
                       </span>
                     )}
                   </div>
@@ -1869,6 +2111,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                     </div>
                   )}
                   {q.answered &&
+                    !q.translation &&
                     q.feedback &&
                     !q.feedback.follow_along_outcome && (
                       <LearningAnswerAudio
@@ -1886,10 +2129,11 @@ function Practice({ userId, id }: { userId: string; id: string }) {
             <Pager
               page={page}
               total={qs.data.pagination.total_pages}
-              disabled={busy || uncertain}
+              disabled={busy || uncertain || !!pendingTranslation}
               onChange={(p) => {
                 setLastGraded(null);
                 setPending(null);
+                setTranslationIntent(null);
                 setPage(p);
                 setDraft(null);
                 setError("");

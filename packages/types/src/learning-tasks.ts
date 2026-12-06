@@ -9,7 +9,8 @@ export type LearningQuestionType =
   | "form_spelling_zh_to_en"
   | "multi_select_en_to_zh"
   | "handwriting_zh_to_en"
-  | "follow_along";
+  | "follow_along"
+  | "translation_zh_to_en";
 export interface RecognizeHandwriting {
   strokes: { x: number; y: number; t: number }[][];
 }
@@ -73,6 +74,15 @@ export interface LearningTask extends PreviewLearningTask {
   created_at: string;
 }
 export interface LearningRun {
+  translation_summary?: {
+    question_count: number;
+    meaning_correct_count: number;
+    meaning_needs_work_count: number;
+    skipped_count: number;
+    uncertain_count: number;
+    independent_count: number;
+    assisted_count: number;
+  };
   practice_mode?: "mastery_v1";
   id: string;
   task_id: string;
@@ -121,6 +131,7 @@ export interface LearningPreview {
   can_start: boolean;
 }
 export interface LearningQuestion {
+  translation?: LearningTranslationQuestion;
   practice_kind?: "review" | "retry";
   id: string;
   position: number;
@@ -162,6 +173,37 @@ export interface LearningAnswerReceipt {
   question_id: string;
   is_correct: boolean;
   accepted_at: string;
+  run: LearningRun;
+  question: LearningQuestion;
+}
+export type TranslationJudgment = "correct" | "needs_work" | "uncertain";
+export interface TranslationAssessment {
+  meaning: TranslationJudgment;
+  target_usage: TranslationJudgment;
+  comment?: string;
+}
+export interface LearningTranslationQuestion {
+  clues: {
+    text: string;
+    style: "word_for_word" | "balanced_fluency" | "adapted_creation";
+  }[];
+  stage: "answer" | "checking" | "rewrite" | "review" | "complete";
+  can_retry: boolean;
+  target_word?: string;
+  part_of_speech?: string;
+  first_answer?: string;
+  first_assessment?: TranslationAssessment;
+  rewrite_answer?: string;
+  rewrite_assessment?: TranslationAssessment;
+  reference?: string;
+}
+export type LearningTranslationAction =
+  | { action: "submit" | "rewrite"; answer: string }
+  | { action: "retry" | "reveal"; answer?: never };
+export type SubmitLearningTranslation = LearningTranslationAction & {
+  idempotency_key: string;
+};
+export interface LearningTranslationReceipt {
   run: LearningRun;
   question: LearningQuestion;
 }

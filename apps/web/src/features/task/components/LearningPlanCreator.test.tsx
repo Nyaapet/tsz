@@ -354,6 +354,41 @@ it("creates a task with choice, spelling and read-aloud selected together", asyn
     )
   );
 });
+it("previews translation alone and with another selected question type", async () => {
+  mocks.capabilities.mockResolvedValue({
+    question_types: [
+      "spelling_zh_to_en",
+      "follow_along",
+      "translation_zh_to_en"
+    ]
+  });
+  renderWithProviders(<LearningTaskCreator wordlistId="list" owned />);
+  const translation = await screen.findByRole("checkbox", { name: /^翻译 / });
+  fireEvent.click(translation);
+  await waitFor(() =>
+    expect(mocks.preview).toHaveBeenLastCalledWith(
+      expect.objectContaining({ translation_mode: "mixed_v1" }),
+      expect.anything()
+    )
+  );
+  fireEvent.click(screen.getByRole("checkbox", { name: /^拼写 / }));
+  await waitFor(() =>
+    expect(mocks.preview).toHaveBeenLastCalledWith(
+      expect.objectContaining({ translation_mode: "only_v1" }),
+      expect.anything()
+    )
+  );
+  fireEvent.click(screen.getByRole("checkbox", { name: /^跟读 / }));
+  await waitFor(() =>
+    expect(mocks.preview).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        follow_along_mode: "only_v1",
+        translation_mode: "mixed_v1"
+      }),
+      expect.anything()
+    )
+  );
+});
 it("preserves the multi-select fallback policy when read-aloud is also selected", async () => {
   mocks.capabilities.mockResolvedValue({
     question_types: [

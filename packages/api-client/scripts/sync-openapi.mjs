@@ -166,6 +166,7 @@ const RUNTIME_SCHEMA_ROOTS = [
   "LearningQuestionAudio",
   "HandwritingRecognition",
   "LearningAnswerReceipt",
+  "LearningTranslationReceipt",
 
   "WordlistInteractionStatsBatch",
   "WordlistInteractionState",
