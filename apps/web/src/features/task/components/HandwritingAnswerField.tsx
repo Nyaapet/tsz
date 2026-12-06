@@ -14,7 +14,8 @@ type StrokePoint = RecognizeHandwriting["strokes"][number][number] & {
 };
 type Stroke = StrokePoint[];
 
-const PALM_TOUCH_SIZE_PX = 24;
+const PALM_TOUCH_SIZE_PX = 64;
+const PEN_PALM_COOLDOWN_MS = 1000;
 const RENDER_MIN_STEP = 0.0015;
 const RECOGNIZE_MIN_STEP = 0.004;
 
@@ -172,7 +173,7 @@ export function HandwritingAnswerField({
   } | null>(null);
   const boundsRef = useRef<DOMRect | null>(null);
   const inkColorRef = useRef("#000000");
-  const penOnlyRef = useRef(false);
+  const lastPenTimeRef = useRef(-Infinity);
   const aspect = useRef(1);
   const request = useRef<AbortController | null>(null);
   const [keyMode, setKeyMode] = useState(false);
@@ -287,7 +288,7 @@ export function HandwritingAnswerField({
     if (isPenEraser(native)) return;
 
     if (pointerType === "pen") {
-      penOnlyRef.current = true;
+      lastPenTimeRef.current = Date.now();
       if (active.current) {
         if (active.current.pointerType !== "touch") return;
         // Preempt an accidental palm/finger touch when the stylus touches down.
@@ -297,7 +298,8 @@ export function HandwritingAnswerField({
     } else {
       if (
         pointerType === "touch" &&
-        (penOnlyRef.current || isPalmTouch(native))
+        (Date.now() - lastPenTimeRef.current < PEN_PALM_COOLDOWN_MS ||
+          isPalmTouch(native))
       )
         return;
       if (active.current) return;
@@ -328,6 +330,7 @@ export function HandwritingAnswerField({
   function move(event: PointerEvent<HTMLCanvasElement>) {
     const stroke = active.current;
     if (stroke?.id !== event.pointerId) return;
+    if (stroke.pointerType === "pen") lastPenTimeRef.current = Date.now();
     const bounds =
       boundsRef.current ?? event.currentTarget.getBoundingClientRect();
     const samples = event.nativeEvent.getCoalescedEvents?.();
@@ -344,6 +347,7 @@ export function HandwritingAnswerField({
   function finish(event: PointerEvent<HTMLCanvasElement>, keep: boolean) {
     const stroke = active.current;
     if (stroke?.id !== event.pointerId) return;
+    if (stroke.pointerType === "pen") lastPenTimeRef.current = Date.now();
     const shouldKeep =
       keep || (stroke.pointerType === "pen" && stroke.points.length > 1);
     if (shouldKeep) {
