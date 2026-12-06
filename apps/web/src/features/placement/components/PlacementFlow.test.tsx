@@ -85,7 +85,10 @@ describe("PlacementFlow — 欢迎屏与开测", () => {
     );
   });
 
-  it("应用测评结果同时携带预选等级与原回跳目标", async () => {
+  it("旧版 Safari 应用测评结果时保留预选等级与原回跳目标", async () => {
+    using _size = vi
+      .spyOn(URLSearchParams.prototype, "size", "get")
+      .mockReturnValue(undefined as never);
     mockParams.set("redirect", "/student/practice");
     seedQuota(3, "B2");
     renderWithProviders(<PlacementFlow />);

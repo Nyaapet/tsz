@@ -196,7 +196,7 @@ export function AccountSecurity() {
                           disabled={!user.phone || !user.email}
                           className={cn(
                             buttonClass,
-                            "text-danger hover:bg-danger/5"
+                            "text-danger hover:bg-danger-muted"
                           )}
                           aria-label={uiText("webAuthSecurity:unbind_v0", {
                             v0: uiText(LABELS[channel]).toLowerCase()
@@ -251,7 +251,7 @@ export function AccountSecurity() {
             href="/account/delete"
             className={cn(
               buttonClass,
-              "shrink-0 self-start text-danger hover:bg-danger/5 sm:self-auto"
+              "shrink-0 self-start text-danger hover:bg-danger-muted sm:self-auto"
             )}
           >
             {uiText("webAuthSecurity:request_account_deletion")}

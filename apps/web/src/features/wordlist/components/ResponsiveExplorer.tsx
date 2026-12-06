@@ -309,7 +309,7 @@ export function ResponsiveExplorer({
                 : uiText("webWordlistLibrary:directory_popover")
           }
           onPointerEnter={() => clearTimeout(closeTimer.current)}
-          className={`${visible ? "flex" : "hidden"} flex-col outline-none ${wide ? "sticky top-20 h-[var(--explorer-height,calc(100dvh-6rem))]" : drawer ? "fixed inset-y-0 left-0 z-50 w-[min(88vw,360px)] border-r border-border bg-surface shadow-float" : "fixed left-[var(--explorer-left)] top-[var(--explorer-top)] z-50 max-h-[calc(100dvh-var(--explorer-top)-16px)] w-[360px] max-w-[calc(100vw-2rem)] overflow-visible rounded-3xl border border-border bg-surface shadow-float"}`}
+          className={`${visible ? "flex" : "hidden"} flex-col outline-none ${wide ? "sticky top-20 h-[var(--explorer-height,calc(var(--tsz-viewport-height)-6rem))]" : drawer ? "fixed inset-y-0 left-0 z-50 w-[min(88vw,360px)] border-r border-border bg-surface shadow-float" : "fixed left-[var(--explorer-left)] top-[var(--explorer-top)] z-50 max-h-[calc(var(--tsz-viewport-height)-var(--explorer-top)-16px)] w-[360px] max-w-[calc(100vw-2rem)] overflow-visible rounded-3xl border border-border bg-surface shadow-float"}`}
         >
           {!wide && (
             <div className="flex shrink-0 items-center justify-between border-b border-border/60 px-3 py-2">

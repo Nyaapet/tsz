@@ -1,6 +1,6 @@
 import type { ComponentProps } from "react";
-import { render, screen, within } from "@testing-library/react";
-import { expect, it } from "vitest";
+import { act, render, screen, within } from "@testing-library/react";
+import { expect, it, vi } from "vitest";
 import type {
   WordlistEntry,
   WordlistForm,
@@ -90,6 +90,55 @@ function Entry(props: ComponentProps<typeof ReadingEntry>) {
     </ReadingTable>
   );
 }
+
+it("在无容器查询的浏览器中按阅读区宽度调整正文列", () => {
+  const originalCSS = globalThis.CSS;
+  const originalResizeObserver = globalThis.ResizeObserver;
+  let width = 272;
+  const observers = new Map<Element, () => void>();
+  using _clientWidth = vi
+    .spyOn(HTMLElement.prototype, "clientWidth", "get")
+    .mockImplementation(() => width);
+  vi.stubGlobal("CSS", { supports: () => false });
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      private target?: Element;
+      constructor(private callback: () => void) {}
+      observe(target: Element) {
+        this.target = target;
+        observers.set(target, this.callback);
+      }
+      disconnect() {
+        if (this.target) observers.delete(this.target);
+      }
+    }
+  );
+  try {
+    const view = render(
+      <Entry entry={readingEntry} level="C2" variant="BrE" simple />
+    );
+    const viewport = screen.getByRole("region", { name: "词条列表" });
+    const measuredWidth = () =>
+      viewport.style.getPropertyValue("--reading-container-width");
+    expect(measuredWidth()).toBe("272px");
+    const onResize = observers.get(viewport)!;
+
+    width = 728;
+    act(onResize);
+    expect(measuredWidth()).toBe("");
+
+    width = 414;
+    act(onResize);
+    expect(measuredWidth()).toBe("414px");
+    view.unmount();
+    expect(observers.has(viewport)).toBe(false);
+  } finally {
+    vi.stubGlobal("CSS", originalCSS);
+    vi.stubGlobal("ResizeObserver", originalResizeObserver);
+  }
+});
+
 it("full mode groups forms once per basic part of speech and shows only the first pronunciation", () => {
   const view = render(
     <Entry entry={readingEntry} level="A1" variant="BrE" full />

@@ -1134,7 +1134,7 @@ function Editor({
           <p
             id="wordlist-save-error"
             role="alert"
-            className="mt-3 rounded-2xl border border-danger/30 bg-danger/5 px-4 py-3 text-sm text-danger"
+            className="mt-3 rounded-2xl border border-danger/30 bg-danger-muted px-4 py-3 text-sm text-danger"
           >
             {uiText(error)}
           </p>

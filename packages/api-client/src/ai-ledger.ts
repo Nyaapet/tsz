@@ -33,8 +33,9 @@ export function createAiLedgerEndpoints(http: HttpClient) {
     for (const [key, value] of Object.entries(query)) {
       if (value !== undefined && value !== "") params.set(key, String(value));
     }
+    const encoded = params.toString();
     const result = await http.get<unknown>(
-      `${path}${params.size ? `?${params}` : ""}`,
+      `${path}${encoded ? `?${encoded}` : ""}`,
       { ...options, headers: { "x-tsz-ledger-version": "2" } }
     );
     if (!validateRuntimeSchema(root, result).valid)

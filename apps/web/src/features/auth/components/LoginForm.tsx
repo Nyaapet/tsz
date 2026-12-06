@@ -143,7 +143,8 @@ export function LoginForm() {
     if (invite) params.set("invite", invite);
     const redirect = searchParams.get("redirect");
     if (redirect) params.set("redirect", redirect);
-    router.push(params.size ? `/register?${params}` : "/register");
+    const query = params.toString();
+    router.push(query ? `/register?${query}` : "/register");
   }
 
   // 登录成功后仅重试资料加载，不重复提交密码；由 GuestGuard 负责导航。
@@ -230,7 +231,7 @@ export function LoginForm() {
       {securitySuccess && (
         <p
           role="status"
-          className="mb-6 rounded-lg bg-success/10 px-4 py-3 text-sm text-success"
+          className="mb-6 rounded-lg bg-success-highlight px-4 py-3 text-sm text-success"
         >
           {uiText(
             "webAuthAccess:account_security_details_updated_sign_in_again_with_your_currently_bound"
@@ -240,7 +241,7 @@ export function LoginForm() {
       {resetSuccess && (
         <p
           role="status"
-          className="mb-6 rounded-lg bg-success/10 px-4 py-3 text-sm text-success"
+          className="mb-6 rounded-lg bg-success-highlight px-4 py-3 text-sm text-success"
         >
           {uiText(
             "webAuthAccess:password_reset_sign_in_with_your_new_password"
@@ -250,7 +251,7 @@ export function LoginForm() {
       {deletedSuccess && (
         <p
           role="status"
-          className="mb-6 rounded-lg bg-success/10 px-4 py-3 text-sm text-success"
+          className="mb-6 rounded-lg bg-success-highlight px-4 py-3 text-sm text-success"
         >
           {uiText("webAuthAccess:account_deleted")}
         </p>
@@ -258,7 +259,7 @@ export function LoginForm() {
       {registeredSuccess && (
         <p
           role="status"
-          className="mb-6 rounded-lg bg-success/10 px-4 py-3 text-sm text-success"
+          className="mb-6 rounded-lg bg-success-highlight px-4 py-3 text-sm text-success"
         >
           {uiText(
             "webAuthAccess:account_created_sign_in_with_the_password_you_just_set"

@@ -42,7 +42,8 @@ function suffix(query: object) {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(query))
     if (value !== undefined && value !== "") params.set(key, String(value));
-  return params.size ? `?${params}` : "";
+  const encoded = params.toString();
+  return encoded ? `?${encoded}` : "";
 }
 export function createAdminCoinEndpoints(http: HttpClient) {
   return {

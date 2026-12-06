@@ -1,45 +1,44 @@
+/* 容器查询或旧浏览器的测量值可用时，一屏容纳固定词面和一列正文。
+   宽屏不设置容器宽度，表格沿用各阅读模式原有的百分比列宽和最小宽度。 */
 .table {
-  min-width: 640px;
+  --reading-word-width: min(104px, calc(var(--reading-container-width) / 2));
+  --reading-content-width: calc(
+    var(--reading-container-width) - var(--reading-word-width)
+  );
+  --reading-col-0: var(--reading-word-width);
+  --reading-col-1: min(64px, var(--reading-container-width));
+  --reading-col-2: var(--reading-content-width);
+  --reading-col-3: var(--reading-content-width);
+  --reading-table-width: calc(
+    var(--reading-word-width) + var(--reading-col-1) +
+      var(--reading-content-width) * 2
+  );
+  width: var(--reading-table-width, 100%);
+  min-width: var(--reading-table-width, 640px);
 }
 
 .table[data-full="true"] {
-  min-width: 1120px;
+  --reading-col-1: min(88px, var(--reading-container-width));
+  --reading-col-3: min(100px, var(--reading-container-width));
+  --reading-col-4: var(--reading-content-width);
+  --reading-col-5: var(--reading-content-width);
+  --reading-table-width: calc(
+    var(--reading-word-width) + var(--reading-col-1) + var(--reading-col-3) +
+      var(--reading-content-width) * 3
+  );
+  min-width: var(--reading-table-width, 1120px);
 }
 
 .table[data-simple="true"] {
-  min-width: 480px;
+  --reading-table-width: calc(
+    var(--reading-word-width) + var(--reading-col-1) +
+      var(--reading-content-width)
+  );
+  min-width: var(--reading-table-width, 480px);
 }
 
-/* 窄屏中，固定词面和一列正文应能同时完整显示。 */
 @container (max-width: 639px) {
   .table {
-    --reading-word-width: 104px;
-    --reading-content-width: calc(100cqw - var(--reading-word-width));
-    --reading-col-0: var(--reading-word-width);
-    --reading-col-1: 64px;
-    --reading-col-2: var(--reading-content-width);
-    --reading-col-3: var(--reading-content-width);
-    width: calc(
-      var(--reading-word-width) + 64px + var(--reading-content-width) * 2
-    );
-    min-width: 0;
-  }
-
-  .table[data-simple="true"] {
-    width: calc(
-      var(--reading-word-width) + 64px + var(--reading-content-width)
-    );
-    min-width: 0;
-  }
-
-  .table[data-full="true"] {
-    --reading-col-1: 88px;
-    --reading-col-3: 100px;
-    --reading-col-4: var(--reading-content-width);
-    --reading-col-5: var(--reading-content-width);
-    width: calc(
-      var(--reading-word-width) + 188px + var(--reading-content-width) * 3
-    );
-    min-width: 0;
+    --reading-container-width: 100cqw;
   }
 }

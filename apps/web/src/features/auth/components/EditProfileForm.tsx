@@ -549,7 +549,7 @@ export function EditProfileForm() {
             </div>
 
             {success && (
-              <p className="flex items-center justify-center gap-1.5 rounded-2xl bg-success/10 px-4 py-3 text-center text-sm font-medium text-success">
+              <p className="flex items-center justify-center gap-1.5 rounded-2xl bg-success-highlight px-4 py-3 text-center text-sm font-medium text-success">
                 <CheckIcon />
                 {uiText("webAuthProfile:saved")}
               </p>

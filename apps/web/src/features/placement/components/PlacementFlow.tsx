@@ -205,9 +205,8 @@ export function PlacementFlow() {
     const params = new URLSearchParams();
     if (level) params.set("level", level);
     if (returnTo !== "/") params.set("redirect", returnTo);
-    router.push(
-      params.size ? `/onboarding?${params.toString()}` : "/onboarding"
-    );
+    const query = params.toString();
+    router.push(query ? `/onboarding?${query}` : "/onboarding");
   }
 
   return (

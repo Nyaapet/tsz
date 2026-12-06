@@ -135,7 +135,8 @@ export function createLexiconNextEndpoints(http: HttpClient) {
     for (const [key, value] of Object.entries(query)) {
       if (value !== undefined && value !== "") params.set(key, String(value));
     }
-    return params.size ? `?${params}` : "";
+    const encoded = params.toString();
+    return encoded ? `?${encoded}` : "";
   };
   const publicationOptions = {
     headers: { "x-tsz-next-publications": "v1", "x-tsz-next-levels": "v1" }

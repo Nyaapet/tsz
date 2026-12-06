@@ -34,11 +34,9 @@ export function createWordlistLibraryEndpoints(http: HttpClient) {
       const params = new URLSearchParams();
       for (const [key, value] of Object.entries(query))
         if (value !== undefined) params.set(key, String(value));
+      const encoded = params.toString();
       return http
-        .get<unknown>(
-          `${base(space)}${params.size ? `?${params}` : ""}`,
-          options
-        )
+        .get<unknown>(`${base(space)}${encoded ? `?${encoded}` : ""}`, options)
         .then((value) => decode<LibraryPage>("LibraryPage", value));
     },
     selection: (

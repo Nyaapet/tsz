@@ -260,7 +260,11 @@ describe("LoginForm — 密码与手机验证码登录", () => {
     );
   });
 
-  it("邮箱规范化后登录失败，保留邮箱注册方式及安全回跳", async () => {
+  it("旧版 Safari 登录失败后仍保留邮箱注册方式、邀请码和安全回跳", async () => {
+    using _size = vi
+      .spyOn(URLSearchParams.prototype, "size", "get")
+      .mockReturnValue(undefined as never);
+    params.invite = "0123456789ABCDEF";
     params.redirect = "/student/practice";
     mockLogin.mockRejectedValueOnce(new Error("invalid credentials"));
     renderWithProviders(<LoginForm />);
@@ -276,7 +280,7 @@ describe("LoginForm — 密码与手机验证码登录", () => {
       signal: expect.any(AbortSignal)
     });
     expect(mockPush).toHaveBeenCalledWith(
-      "/register?method=email&redirect=%2Fstudent%2Fpractice"
+      "/register?method=email&invite=0123456789ABCDEF&redirect=%2Fstudent%2Fpractice"
     );
   });
 
