@@ -9,37 +9,138 @@ import { useWebText } from "@/i18n/client";
 import { webTask } from "@/i18n/messages/task";
 import { api } from "@/lib/request";
 
-type Stroke = RecognizeHandwriting["strokes"][number];
+type StrokePoint = RecognizeHandwriting["strokes"][number][number] & {
+  p?: number;
+};
+type Stroke = StrokePoint[];
 
-function paint(canvas: HTMLCanvasElement, strokes: Stroke[], aspect: number) {
-  const context = canvas.getContext("2d");
+const PALM_TOUCH_SIZE_PX = 24;
+const RENDER_MIN_STEP = 0.0015;
+const RECOGNIZE_MIN_STEP = 0.004;
+
+function getCanvasContext(canvas: HTMLCanvasElement) {
+  return (
+    canvas.getContext("2d", { desynchronized: true }) ?? canvas.getContext("2d")
+  );
+}
+
+function strokeWidth(height: number, pressure?: number) {
+  const base = height * 0.024;
+  if (
+    pressure === undefined ||
+    pressure <= 0 ||
+    pressure >= 1 ||
+    Math.abs(pressure - 0.5) <= 0.01
+  ) {
+    return base;
+  }
+  return base * (0.75 + pressure * 0.5);
+}
+
+function drawStrokeIncremental(
+  context: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  aspect: number,
+  color: string,
+  points: Stroke,
+  fromIndex: number
+) {
+  if (!points.length) return;
+  const scaleX = width / aspect;
+  context.lineCap = context.lineJoin = "round";
+  context.fillStyle = context.strokeStyle = color;
+
+  if (points.length === 1) {
+    if (fromIndex > 0) return;
+    const first = points[0]!;
+    context.beginPath();
+    context.arc(
+      first.x * scaleX,
+      first.y * height,
+      strokeWidth(height, first.p) / 2,
+      0,
+      Math.PI * 2
+    );
+    context.fill();
+    return;
+  }
+
+  const start = Math.max(1, fromIndex);
+  for (let i = start; i < points.length; i += 1) {
+    const prev = points[i - 1]!;
+    const curr = points[i]!;
+    const prevPrev = points[i - 2];
+    context.lineWidth = strokeWidth(height, curr.p);
+    context.beginPath();
+    if (!prevPrev) {
+      context.moveTo(prev.x * scaleX, prev.y * height);
+      context.lineTo(
+        ((prev.x + curr.x) / 2) * scaleX,
+        ((prev.y + curr.y) / 2) * height
+      );
+    } else {
+      context.moveTo(
+        ((prevPrev.x + prev.x) / 2) * scaleX,
+        ((prevPrev.y + prev.y) / 2) * height
+      );
+      context.quadraticCurveTo(
+        prev.x * scaleX,
+        prev.y * height,
+        ((prev.x + curr.x) / 2) * scaleX,
+        ((prev.y + curr.y) / 2) * height
+      );
+    }
+    context.stroke();
+  }
+}
+
+function paint(
+  canvas: HTMLCanvasElement,
+  strokes: Stroke[],
+  aspect: number,
+  color: string
+) {
+  const context = getCanvasContext(canvas);
   if (!context) return;
   const { width, height } = canvas;
   context.clearRect(0, 0, width, height);
-  context.lineCap = context.lineJoin = "round";
-  context.lineWidth = height * 0.024;
-  context.fillStyle = context.strokeStyle = getComputedStyle(canvas).color;
-  const scaleX = width / aspect;
   for (const stroke of strokes) {
-    const first = stroke[0];
-    if (!first) continue;
-    context.beginPath();
-    if (stroke.length === 1) {
-      context.arc(
-        first.x * scaleX,
-        first.y * height,
-        context.lineWidth / 2,
-        0,
-        Math.PI * 2
-      );
-      context.fill();
-    } else {
-      context.moveTo(first.x * scaleX, first.y * height);
-      for (const point of stroke.slice(1))
-        context.lineTo(point.x * scaleX, point.y * height);
-      context.stroke();
+    drawStrokeIncremental(context, width, height, aspect, color, stroke, 0);
+  }
+}
+
+function downsampleForRecognize(stroke: Stroke) {
+  const result: RecognizeHandwriting["strokes"][number] = [];
+  for (const pt of stroke) {
+    const last = result.at(-1);
+    if (
+      !last ||
+      Math.hypot(pt.x - last.x, pt.y - last.y) >= RECOGNIZE_MIN_STEP
+    ) {
+      result.push({ x: pt.x, y: pt.y, t: pt.t });
     }
   }
+  const tail = stroke.at(-1);
+  const last = result.at(-1);
+  if (tail && last && (tail.x !== last.x || tail.y !== last.y)) {
+    result.push({ x: tail.x, y: tail.y, t: tail.t });
+  }
+  return result.map(({ x, y, t }) => ({ x: x * 256, y: y * 256, t }));
+}
+
+function isPalmTouch(event: globalThis.PointerEvent) {
+  return (
+    event.pointerType === "touch" &&
+    (event.width > PALM_TOUCH_SIZE_PX || event.height > PALM_TOUCH_SIZE_PX)
+  );
+}
+
+function isPenEraser(event: globalThis.PointerEvent) {
+  return (
+    event.pointerType === "pen" &&
+    (event.button === 5 || (event.buttons & 32) !== 0)
+  );
 }
 
 export function HandwritingAnswerField({
@@ -63,7 +164,15 @@ export function HandwritingAnswerField({
   const answerId = useId();
   const board = useRef<HTMLCanvasElement>(null);
   const strokes = useRef<Stroke[]>([]);
-  const active = useRef<{ id: number; points: Stroke } | null>(null);
+  const active = useRef<{
+    id: number;
+    pointerType: string;
+    points: Stroke;
+    drawnCount: number;
+  } | null>(null);
+  const boundsRef = useRef<DOMRect | null>(null);
+  const inkColorRef = useRef("#000000");
+  const penOnlyRef = useRef(false);
   const aspect = useRef(1);
   const request = useRef<AbortController | null>(null);
   const [keyMode, setKeyMode] = useState(false);
@@ -90,18 +199,34 @@ export function HandwritingAnswerField({
     if (!showBoard) return;
     const canvas = board.current;
     if (!canvas) return;
+    const preventTouch = (event: TouchEvent) => {
+      event.preventDefault();
+    };
     const resize = () => {
       const bounds = canvas.getBoundingClientRect();
       if (!bounds.width || !bounds.height) return;
+      boundsRef.current = bounds;
+      inkColorRef.current = getComputedStyle(canvas).color;
       const ratio = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.ceil(bounds.width * ratio);
       canvas.height = Math.ceil(bounds.height * ratio);
-      paint(canvas, strokes.current, aspect.current);
+      const paths = active.current
+        ? [...strokes.current, active.current.points]
+        : strokes.current;
+      paint(canvas, paths, aspect.current, inkColorRef.current);
+      if (active.current)
+        active.current.drawnCount = active.current.points.length;
     };
     resize();
+    canvas.addEventListener("touchstart", preventTouch, { passive: false });
+    canvas.addEventListener("touchmove", preventTouch, { passive: false });
     const observer = new ResizeObserver(resize);
     observer.observe(canvas);
-    return () => observer.disconnect();
+    return () => {
+      canvas.removeEventListener("touchstart", preventTouch);
+      canvas.removeEventListener("touchmove", preventTouch);
+      observer.disconnect();
+    };
   }, [showBoard]);
 
   function redraw() {
@@ -109,7 +234,27 @@ export function HandwritingAnswerField({
     const paths = active.current
       ? [...strokes.current, active.current.points]
       : strokes.current;
-    paint(board.current, paths, aspect.current);
+    paint(board.current, paths, aspect.current, inkColorRef.current);
+    if (active.current)
+      active.current.drawnCount = active.current.points.length;
+  }
+
+  function flushActiveSegment() {
+    const canvas = board.current;
+    const stroke = active.current;
+    if (!canvas || !stroke) return;
+    const context = getCanvasContext(canvas);
+    if (!context) return;
+    drawStrokeIncremental(
+      context,
+      canvas.width,
+      canvas.height,
+      aspect.current,
+      inkColorRef.current,
+      stroke.points,
+      stroke.drawnCount
+    );
+    stroke.drawnCount = stroke.points.length;
   }
 
   function syncInk() {
@@ -118,55 +263,99 @@ export function HandwritingAnswerField({
     redraw();
   }
 
-  function point(event: globalThis.PointerEvent, bounds: DOMRect) {
+  function point(
+    event: globalThis.PointerEvent,
+    bounds: DOMRect,
+    last?: StrokePoint
+  ): StrokePoint {
     const clamp = (n: number) => Math.min(0.998, Math.max(0.002, n));
+    const rawTime = Math.round(event.timeStamp);
+    const t = last ? Math.max(last.t, rawTime || last.t) : rawTime;
     return {
       x: clamp((event.clientX - bounds.left) / bounds.width) * aspect.current,
       y: clamp((event.clientY - bounds.top) / bounds.height),
-      t: Math.round(event.timeStamp)
+      t,
+      p: event.pointerType === "pen" ? event.pressure : undefined
     };
   }
 
   function start(event: PointerEvent<HTMLCanvasElement>) {
-    if (disabled || request.current || event.button !== 0 || active.current)
-      return;
+    if (disabled || request.current) return;
+    const native = event.nativeEvent;
+    const pointerType = native.pointerType || "mouse";
+    if (pointerType === "mouse" && event.button !== 0) return;
+    if (isPenEraser(native)) return;
+
+    if (pointerType === "pen") {
+      penOnlyRef.current = true;
+      if (active.current) {
+        if (active.current.pointerType !== "touch") return;
+        // Preempt an accidental palm/finger touch when the stylus touches down.
+        active.current = null;
+        redraw();
+      }
+    } else {
+      if (
+        pointerType === "touch" &&
+        (penOnlyRef.current || isPalmTouch(native))
+      )
+        return;
+      if (active.current) return;
+    }
+
     const bounds = event.currentTarget.getBoundingClientRect();
+    if (!bounds.width || !bounds.height) return;
+    boundsRef.current = bounds;
+    inkColorRef.current = getComputedStyle(event.currentTarget).color;
     event.preventDefault();
     if (!strokes.current.length) aspect.current = bounds.width / bounds.height;
-    event.currentTarget.setPointerCapture(event.pointerId);
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {
+      // Some tablet browsers throw InvalidStateError if capture is unavailable.
+    }
     active.current = {
       id: event.pointerId,
-      points: [point(event.nativeEvent, bounds)]
+      pointerType,
+      points: [point(native, bounds)],
+      drawnCount: 0
     };
-    discardResult();
+    if (recognized || error || value) discardResult();
     setDrawing(true);
-    redraw();
+    flushActiveSegment();
   }
 
   function move(event: PointerEvent<HTMLCanvasElement>) {
     const stroke = active.current;
     if (stroke?.id !== event.pointerId) return;
-    const bounds = event.currentTarget.getBoundingClientRect();
+    const bounds =
+      boundsRef.current ?? event.currentTarget.getBoundingClientRect();
     const samples = event.nativeEvent.getCoalescedEvents?.();
     for (const sample of samples?.length ? samples : [event.nativeEvent]) {
-      const next = point(sample, bounds);
       const last = stroke.points.at(-1)!;
-      if (Math.hypot(next.x - last.x, next.y - last.y) >= 0.004)
+      const next = point(sample, bounds, last);
+      if (Math.hypot(next.x - last.x, next.y - last.y) >= RENDER_MIN_STEP) {
         stroke.points.push(next);
+      }
     }
-    redraw();
+    flushActiveSegment();
   }
 
   function finish(event: PointerEvent<HTMLCanvasElement>, keep: boolean) {
-    if (active.current?.id !== event.pointerId) return;
-    if (keep) {
-      move(event);
-      strokes.current.push(active.current.points);
-      discardResult();
+    const stroke = active.current;
+    if (stroke?.id !== event.pointerId) return;
+    const shouldKeep =
+      keep || (stroke.pointerType === "pen" && stroke.points.length > 1);
+    if (shouldKeep) {
+      if (keep) move(event);
+      strokes.current.push(stroke.points);
+      if (recognized || error || value) discardResult();
     }
     active.current = null;
     setDrawing(false);
-    syncInk();
+    setInk(strokes.current.length > 0);
+    setCanRecognize(strokes.current.some((item) => item.length > 1));
+    if (!shouldKeep) redraw();
   }
 
   function discardResult() {
@@ -200,9 +389,7 @@ export function HandwritingAnswerField({
     setLoading(true);
     setError(null);
     try {
-      const payload = strokes.current.map((stroke) =>
-        stroke.map(({ x, y, t }) => ({ x: x * 256, y: y * 256, t }))
-      );
+      const payload = strokes.current.map(downsampleForRecognize);
       const result = await api.learning.recognizeHandwriting(
         runId,
         questionId,
