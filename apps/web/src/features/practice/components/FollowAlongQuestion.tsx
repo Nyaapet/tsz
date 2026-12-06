@@ -13,12 +13,15 @@ import {
   ArrowRight,
   AudioLines,
   ChevronDown,
+  CircleCheck,
+  Info,
   Mic,
   Square,
   Volume2,
   X
 } from "lucide-react";
 import { Button } from "@tsz/ui/components";
+import { cn } from "@tsz/ui/lib/cn";
 import Link from "next/link";
 import type { FollowAlongQuestion as Question } from "@tsz/types";
 import {
@@ -240,6 +243,7 @@ export function FollowAlongQuestion({
   const phase = assessment.phase;
   const recordingLabel = useId();
   const feedbackId = useId();
+  const advanceHintId = useId();
   const [finishOpen, setFinishOpen] = useState(false);
   const [playingMine, setPlayingMine] = useState(false);
   const demonstrationRef = useRef<AudioButtonHandle>(null);
@@ -305,6 +309,9 @@ export function FollowAlongQuestion({
     assessment.phase === "result" && assessment.outcome !== "no_speech"
       ? assessment.attemptId
       : null;
+  const confirmed =
+    assessment.phase === "result" && assessment.outcome === "confirmed";
+  const ResultIcon = confirmed ? CircleCheck : Info;
 
   let feedback: string;
   let micLabel = uiText("webFollowAlong:record_again");
@@ -513,26 +520,48 @@ export function FollowAlongQuestion({
                 <span id={recordingLabel} className="mt-3 text-sm font-medium">
                   {micLabel}
                 </span>
-                <div className="mt-1.5 text-sm leading-6 text-foreground-muted">
-                  <span
-                    id={feedbackId}
-                    role="status"
+                <div
+                  role="status"
+                  className={cn(
+                    "mt-1.5 text-sm leading-6 text-foreground-muted",
+                    resultId &&
+                      "mt-3 w-full max-w-sm rounded-2xl border px-4 py-3",
+                    resultId &&
+                      (confirmed
+                        ? "border-success/25 bg-success-muted"
+                        : "border-border bg-surface")
+                  )}
+                >
+                  <div
                     className={
-                      assessment.phase === "result" &&
-                      assessment.outcome === "confirmed"
-                        ? "font-medium text-success"
+                      resultId
+                        ? "flex items-center justify-center gap-2 text-base font-semibold text-foreground"
                         : undefined
                     }
                   >
-                    {feedback}
-                  </span>
-                  {recording && (
-                    <span aria-hidden className="ml-2 tabular-nums">
-                      {uiText("webFollowAlong:recording_time", {
-                        elapsed,
-                        limit: maxRecordingSeconds
-                      })}
-                    </span>
+                    {resultId && (
+                      <ResultIcon
+                        className={cn(
+                          "size-5 shrink-0",
+                          confirmed ? "text-success" : "text-foreground-muted"
+                        )}
+                        aria-hidden
+                      />
+                    )}
+                    <span id={feedbackId}>{feedback}</span>
+                    {recording && (
+                      <span aria-hidden className="ml-2 tabular-nums">
+                        {uiText("webFollowAlong:recording_time", {
+                          elapsed,
+                          limit: maxRecordingSeconds
+                        })}
+                      </span>
+                    )}
+                  </div>
+                  {resultId && (
+                    <p id={advanceHintId} className="mt-1">
+                      {uiText("webFollowAlong:advance_records_result")}
+                    </p>
                   )}
                 </div>
                 {resultWav && (
@@ -591,6 +620,7 @@ export function FollowAlongQuestion({
                         : "outline"
                     }
                     disabled={pendingSave || !canAdvance}
+                    aria-describedby={resultId ? advanceHintId : undefined}
                     onClick={() => {
                       discard();
                       onAdvance(resultId);

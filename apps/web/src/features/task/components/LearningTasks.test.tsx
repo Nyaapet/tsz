@@ -246,7 +246,7 @@ it.each([
         }
       );
       fireEvent.click(await screen.findByRole("button", { name: "开始录音" }));
-      await screen.findByText("这次发音未能确认");
+      await screen.findByText("这次跟读未确认");
       expect(screen.getByRole("button", { name: "重新录音" })).toBeEnabled();
       expect(mocks.assessFollowAlong).toHaveBeenCalledWith(
         "run",
