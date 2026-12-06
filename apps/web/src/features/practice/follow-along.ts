@@ -26,6 +26,7 @@ export function useFollowAlongAvailability(
   return useQuery({
     queryKey: ["follow-along", userId, "availability", wordlistId],
     enabled,
+    refetchOnMount: "always",
     retry: false,
     queryFn: ({ signal }) =>
       api.followAlong.availability(wordlistId, { signal })
