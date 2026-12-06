@@ -61,7 +61,9 @@ for (const component of ["web", "admin"]) {
       outputPath: manifestPath
     });
     const before = await readFile(manifestPath, "utf8");
-    assert.equal((await readAcceptedRelease(options)).receipt, null);
+    const withoutReceipt = await readAcceptedRelease(options);
+    assert.equal(withoutReceipt.receipt, null);
+    assert.equal(withoutReceipt.release_name, undefined);
     const receiptPath = path.join(
       componentRoot,
       "manifests/transaction-id.ci.json"
@@ -70,6 +72,10 @@ for (const component of ["web", "admin"]) {
     const state = await readAcceptedRelease(options);
     assert.equal(state.manifest.source.git_sha, "a".repeat(40));
     assert.deepEqual(state.receipt, receipt);
+    assert.equal(
+      state.release_name,
+      component === "web" ? "transaction-id" : undefined
+    );
     assert.equal(await readFile(manifestPath, "utf8"), before);
     assert.deepEqual(await readdir(manifestsRoot), [`${component}.json`]);
     await writeFile(receiptPath, "null");

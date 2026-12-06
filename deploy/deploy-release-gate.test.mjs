@@ -84,6 +84,8 @@ async function run(scenario, approved = true) {
       },
       receipt: JSON.parse(await readFile(join(bundle, "release.json")))
     };
+    if (scenario.startsWith("select-delta"))
+      state.release_name = "accepted-transaction-id";
     if (scenario === "select-missing") state.receipt = null;
     await writeFile(join(root, "accepted-state.json"), JSON.stringify(state));
     const zip = join(root, "package.zip");
@@ -123,7 +125,7 @@ async function run(scenario, approved = true) {
       'cat-file -e '*) ;;
       'rev-parse '*'^'{tree}) echo ${identity.tree} ;;
       'merge-base --is-ancestor '*) ;;
-      'diff --name-only '*) [[ '${scenario}' != select-input ]] || printf 'packages/ui/changed.tsx\\0' ;;
+      'diff --name-only '*) if [[ '${scenario}' = select-input || '${scenario}' = select-delta* ]]; then printf 'packages/ui/changed.tsx\\0'; fi ;;
       'show '*) echo '${process.version.slice(1)}' ;;
       'archive --format=tar '*) tar -cf - -C '${root}' deploy scripts .node-version ;;
       *) exit 91 ;;
@@ -178,6 +180,12 @@ async function run(scenario, approved = true) {
       [[ '${scenario}' != *-upload ]] || touch '${phase}'
       [[ '${scenario}' != api-changed* ]] || touch '${phase}'
       args=("$@"); count=\${#args[@]}
+      if [[ "\${args[count-1]}" = */artifact/ ]]; then
+        [[ '${scenario}' != select-delta-failure ]] || exit 23
+        cp "\${args[count-2]}apps/web/public/font-licenses/Andika-OFL.txt" '${root}/uploaded-license'
+        exit 0
+      fi
+      [[ "$*" != *'--exclude=/artifact/'* ]] || exit 0
       cp -R "\${args[count-2]}" '${root}/uploaded'
       if [[ '${component}' = web ]]; then
         cp "\${args[count-2]}artifact/apps/web/public/font-licenses/Andika-OFL.txt" '${root}/uploaded-license'
@@ -451,6 +459,34 @@ for (const scenario of ["select-missing", "select-input"]) {
     assert.match(result.calls, /publish-compatible.sh/);
   });
 }
+test("Web uploads trusted tools separately and pins the incremental artifact basis", async () => {
+  const result = await run("select-delta");
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  const uploads = result.calls
+    .split("\n")
+    .filter((line) => line.startsWith("rsync "));
+  assert.equal(uploads.length, 2);
+  assert.match(
+    uploads[0],
+    /--exclude=\/artifact\/ .*tshb-test:\/opt\/tsz-release-stage\.ABC123\/$/
+  );
+  assert.doesNotMatch(uploads[0], /--copy-dest/);
+  assert.match(
+    uploads[1],
+    /--checksum --copy-dest=\/opt\/tsz-releases\/web\/releases\/accepted-transaction-id .*tshb-test:\/opt\/tsz-release-stage\.ABC123\/artifact\/$/
+  );
+  assert.match(result.calls, /publish-compatible.sh/);
+  assert.equal(result.license, "font license");
+});
+
+test("Web does not publish or retry a failed incremental upload", async () => {
+  const result = await run("select-delta-failure");
+  assert.equal(result.status, 23, result.stdout + result.stderr);
+  assert.equal(result.calls.match(/^rsync /gm)?.length, 2);
+  assert.doesNotMatch(result.calls, /publish-compatible.sh|rm -rf/);
+  assert.match(result.stderr, /remote stage retained for recovery/);
+});
+
 test(`Web: a failed live verification cannot be treated as unchanged`, async () => {
   const result = await run("select-failure");
   assert.equal(result.status, 43, result.stdout + result.stderr);
