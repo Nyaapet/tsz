@@ -4,7 +4,7 @@
 
 ## 准备镜像
 
-1. 在目标仓选定当前 `main` 的成功 push CI。手动运行本仓的 `production-image.yml`，填入该 CI 的 run ID。工作流校验仓库、主线、提交、run 和结果，并从同一份通过校验的生产包封装镜像。
+1. 在目标组件的仓库选择当前 `main` 上成功的 push CI。手动运行该仓的生产镜像工作流，将对应 run ID 填入 `source_ci_run`。工作流验证该 CI 后构建生产包，以通过校验的同一份包封装运行时镜像。 [Web 工作流](../.github/workflows/production-image.yml) · [Admin 工作流](https://github.com/Nyaapet/tsz-admin/blob/main/.github/workflows/production-image.yml)
 2. 从成功的生产工作流下载名称包含该组件、SHA 和 attempt 的制品。核对 `image.json`、`release.json`、`candidate.json` 的组件、源仓库、源码 SHA、CI run/attempt 以及生产构建参数。计算 `image.tar.gz` 和 `release.tar.gz` 的 SHA-256，与回执比较。
 3. 保存每个活动容器的完整镜像 ID 和可恢复的 `docker image save` 归档，记录归档 SHA-256。保存生产 Compose、Nginx 配置、容器 ID 和当前 HTTP 版本。确认实际生产 API 契约与本次候选及回退版本均兼容。若生产没有可追溯的 OpenAPI 或运行时契约，先补齐来源证据。
 4. 在隔离项目运行候选和回退用例。上线窗口里将候选镜像载入生产 Docker，核对 `docker image inspect` 的 `.Id` 与 `image.json` 一致。将 `TSZ_WEB_IMAGE` 和 `TSZ_ADMIN_IMAGE` 都初始化为当前活动镜像的完整 `sha256:…` ID。保留回退包和回执。

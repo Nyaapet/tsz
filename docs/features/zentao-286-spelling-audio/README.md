@@ -1,12 +1,14 @@
 # 禅道 286 按读法独立获取词形拼写音频
 
+本页记录拆仓前的设计与合入前验收，前端已通过 PR #1060 合入。当前后台代码在 `tsz-admin`，源码链接按本页记录的版本固定。 [前端 PR](https://github.com/Nyaapet/tsz/pull/1060) · [后台开发规范](https://github.com/Nyaapet/tsz-admin/blob/main/AGENTS.md)
+
 ## 目标
 
 同一词形、同一口音下，每条读法都能单独获取、更换和试听「词形拼写」音频。从一条读法保存配音设置后，其他读法的音色与已选音频应保留。方案按「独立配置、独立保存音频引用」理解任务中的「独立获取」。拼写来源以词形文本合成，音标决定编辑的是哪条读法。编辑如果需要指定发音音素，可以使用该条读法的 IPA 或 UPS 来源。[禅道任务与录屏](https://chan.tianshengzhi.com/zentao/index.php?m=task&f=view&taskID=286)
 
-## 当前行为
+## 修复前行为
 
-- 后台列表将词形变体的 `spelling_speech` 传给每条读法。设置窗口回写词形变体，汇总页按变体注册生成任务。前端基线 `0f1b14e5` 的定向组件测试确认，在第二条保存音色后，第一条会读取到该音色。[读法列表](../../../apps/admin/src/features/dictionary/word-creation-v3/components/V3PronunciationList.tsx#L149) · [生成任务](../../../apps/admin/src/features/dictionary/word-creation-v3/components/V3FormsAudioTasks.tsx#L230) · [组件测试](../../../apps/admin/src/features/dictionary/word-creation-v3/components/V3SpellingSettings.test.tsx#L254)
+- 后台列表将词形变体的 `spelling_speech` 传给每条读法。设置窗口回写词形变体，汇总页按变体注册生成任务。前端基线 `0f1b14e5` 的定向组件测试确认，在第二条保存音色后，第一条会读取到该音色。[读法列表](https://github.com/Nyaapet/tsz/blob/0f1b14e569e10ef70584fb3ba022a7a6eb5fa135/apps/admin/src/features/dictionary/word-creation-v3/components/V3PronunciationList.tsx#L149) · [生成任务](https://github.com/Nyaapet/tsz/blob/0f1b14e569e10ef70584fb3ba022a7a6eb5fa135/apps/admin/src/features/dictionary/word-creation-v3/components/V3FormsAudioTasks.tsx#L230) · [组件测试](https://github.com/Nyaapet/tsz/blob/0f1b14e569e10ef70584fb3ba022a7a6eb5fa135/apps/admin/src/features/dictionary/word-creation-v3/components/V3SpellingSettings.test.tsx#L254)
 - 后端基线 `e1f61fa` 的发布校验和词典索引也从词形变体读取拼写音频，再关联到各读法。这与 #195 的共享设计一致。独立配置需要前后端一起更新。[原设计约定](../task-195-speech-source-settings/README.md#产品与数据约束)
 
 ## 数据与交互
@@ -19,7 +21,7 @@
 ## 实施顺序
 
 1. **Rust API。** DTO 新增可选字段，补齐草稿、共享词形内容与发布快照的保存和回读。同步拼写文本、停顿、口音和资产归属校验，并将专属字段纳入引用收集、保留及回收逻辑。发布校验、读音输出和词典索引按「读法专属配置 → 变体历史配置」取值，发布后的读音继续按读法 ID 和口音关联。沿用已有配音解析和生成接口。
-2. **前端契约及后台。** 从相应 Rust 版本导出 OpenAPI，更新 `@tsz/types`、endpoint 快照及运行时 schema。设置入口携带读法 ID 和口音，复用当前配音编辑器和保存流程。汇总页仅为当前使用拼写来源且缺音频的目标安排任务，旧数据的继承路径保留原有行为。编辑区、审核页和播放共用同一套专属配置与历史回退规则。[契约同步流程](../../../.agents/skills/contract-sync/SKILL.md) · [审核页](../../../apps/admin/src/features/dictionary/word-creation-v3/V3ReviewContent.tsx#L328) · [播放选择](../../../packages/shared/src/pronunciation-synthesis.ts#L836)
+2. **前端契约及后台。** 从相应 Rust 版本导出 OpenAPI，更新 `@tsz/types`、endpoint 快照及运行时 schema。设置入口携带读法 ID 和口音，复用当前配音编辑器和保存流程。汇总页仅为当前使用拼写来源且缺音频的目标安排任务，旧数据的继承路径保留原有行为。编辑区、审核页和播放共用同一套专属配置与历史回退规则。[契约同步流程](../../../.agents/skills/contract-sync/SKILL.md) · [审核页](https://github.com/Nyaapet/tsz/blob/0f1b14e569e10ef70584fb3ba022a7a6eb5fa135/apps/admin/src/features/dictionary/word-creation-v3/V3ReviewContent.tsx#L328) · [播放选择](https://github.com/Nyaapet/tsz/blob/0f1b14e569e10ef70584fb3ba022a7a6eb5fa135/packages/shared/src/pronunciation-synthesis.ts#L836)
 3. **配套发布。** 当前旧前端运行时 schema 拒绝候选对象里的未知字段，旧 Rust DTO 也会拒绝新字段。预定先发支持双读的 API，再发识别能力并写专属字段的 Admin。API 对旧客户端投影兼容响应，并按稳定 ID 保全旧客户端整份保存时省略的专属字段。新 Admin 对旧 API 降级到原有共享方式。上线前验证这两组过渡组合，以及新数据写入后的回退。预计无需批量迁移历史草稿和快照。新字段入库后若旧 Rust 无法反序列化，则回退到支持双读的 API 版本。[配套发布流程](../../../.agents/skills/contract-sync/references/paired-release.md)
 
 ## 验收
@@ -37,10 +39,10 @@
 
 录屏中的智能词库 v2 通过 `/admin/lexicon-next` 的整份草稿接口持久化词形，使用共享内容中的读法槽位 ID。API 根据 `X-TSZ-Reading-Spelling-Speech: v1` 返回 `reading_spelling_speech` 能力和专属配置。发布快照保存完整配置，旧客户端读取投影省去新增字段。旧客户端更新原有草稿时按词形和读法槽位保全专属配置，词形改字后重新按新正文获取音频。
 
-智能词库 v2 的词形弹窗先提交草稿，再沿现有音频任务生成并补写本行引用。旧版 V3 编辑器使用同一读法配置和兼容规则，并在审核和词典读音中优先消费专属音频。[智能词库 v2 入口](../../../apps/admin/src/pages/LexiconNext.tsx) · [读法设置组件](../../../apps/admin/src/features/dictionary/word-creation-v3/components/V3ReadingSpellingSettings.tsx)
+智能词库 v2 的词形弹窗先提交草稿，再沿现有音频任务生成并补写本行引用。旧版 V3 编辑器使用同一读法配置和兼容规则，并在审核和词典读音中优先消费专属音频。[智能词库 v2 入口](https://github.com/Nyaapet/tsz/blob/93df5017783028e24676b47d9f67b33b191bccd4/apps/admin/src/pages/LexiconNext.tsx) · [读法设置组件](https://github.com/Nyaapet/tsz/blob/93df5017783028e24676b47d9f67b33b191bccd4/apps/admin/src/features/dictionary/word-creation-v3/components/V3ReadingSpellingSettings.tsx)
 
-## 当前验收状态
+## 合入前验收记录
 
 - 本地前端回归、共享包测试、运行时契约、类型检查和 Admin 界面检查通过。两条英式读法在同一词形下并行获取时分别写回资产。
 - 隔离 API 验收通过。智能词库 v2 和旧版 V3 均已验证两条读法分别保存、旧客户端保存后保留专属字段、独立回读及发布快照。后端发布、词典读音和兼容性回归通过。临时 PostgreSQL 和 Redis 已清理。
-- 当前改动位于前后端任务分支，测试环境部署与浏览器实机验收待进行。
+- 截至任务分支验收时，测试环境部署与浏览器实机验收待进行。

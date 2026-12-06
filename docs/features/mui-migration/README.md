@@ -1,10 +1,10 @@
 # 管理后台与共享语音编辑器迁移 MUI
 
-当前工作：2026-10-18 按用户要求迁回 Ant Design，进展见第 11 节。第 1～10 节保留此前迁移记录。
+本页记录 2026-10-17 至 2026-10-18 的 MUI 迁移与迁回 Ant Design 的经过。第 11 节是当时的回迁记录。后续后台 UI 变更按独立仓库的规范执行。 [现行 Admin 界面规范](https://github.com/Nyaapet/tsz-admin/blob/main/apps/admin/style.md)
 
 原迁移更新：2026-10-17。源码基线：前端 `origin/main`，`095bb67e89b1820c41ef7d5108ed1098b1f7c716`。
 
-当前阶段：P0～P5 实施、本地质量门、完整 e2e 与实际 200% 缩放验收完成。用户已授权修复、提交、推送并创建 PR；按 ship 技能执行精确提交的独立审查与原生 hooks。PR #471 已创建；用户进一步授权修复 CI、全绿后合并并部署测试环境，合并与部署均以精确 SHA 的 CI 为门禁。
+原迁移实施与交付记录。P0～P5 实施、本地质量门、完整 e2e 与实际 200% 缩放验收完成。用户已授权修复、提交、推送并创建 PR；按 ship 技能执行精确提交的独立审查与原生 hooks。PR #471 已创建；用户进一步授权修复 CI、全绿后合并并部署测试环境，合并与部署均以精确 SHA 的 CI 为门禁。
 
 ## 1. 目标、范围与默认决策
 
@@ -62,13 +62,13 @@
 
 重点证据：
 
-- [主题配置](../../../apps/admin/src/antd-theme.ts)、[Providers](../../../apps/admin/src/providers.tsx)、[路由](../../../apps/admin/src/router.tsx)：错误页和启动兜底处于原主题 Provider 外。
-- [动态发音列表](../../../apps/admin/src/features/dictionary/word-creation-v3/components/V3PronunciationList.tsx)：`Form.List` 和业务草稿同时参与排序、增加和删除。
-- [录入向导](../../../apps/admin/src/features/dictionary/word-creation-v3/V3WordCreationWizard.tsx)：错误字段展开与定位直接依赖 AntD 折叠、Tabs DOM。
-- [词义候选面板](../../../apps/admin/src/features/dictionary/word-creation-v3/components/V3TargetCascader.tsx)、[词形关联面板](../../../apps/admin/src/features/dictionary/word-creation-v3/components/V3GrammarFormPicker.tsx)：多级选择、异步加载和叶子提交，不是普通下拉框。
-- [权限提交弹窗](../../../apps/admin/src/features/permissions/PermissionChangeDialog.tsx)：版本冲突和结果未知时回读事实，不允许简单重试旧提交。
-- [语音编辑器](../../../packages/voice-editor/src/editor/next/VoiceEditor.tsx)：选区、快捷键、浮层和富文本操作存在关联。
-- [Vite 配置](../../../apps/admin/vite.config.ts)：存在 AntD 专用 chunk 分组，不能只删 package.json 依赖。
+- [主题配置](https://github.com/Nyaapet/tsz/blob/095bb67e89b1820c41ef7d5108ed1098b1f7c716/apps/admin/src/antd-theme.ts)、[Providers](https://github.com/Nyaapet/tsz/blob/095bb67e89b1820c41ef7d5108ed1098b1f7c716/apps/admin/src/providers.tsx)、[路由](https://github.com/Nyaapet/tsz/blob/095bb67e89b1820c41ef7d5108ed1098b1f7c716/apps/admin/src/router.tsx)：错误页和启动兜底处于原主题 Provider 外。
+- [动态发音列表](https://github.com/Nyaapet/tsz/blob/095bb67e89b1820c41ef7d5108ed1098b1f7c716/apps/admin/src/features/dictionary/word-creation-v3/components/V3PronunciationList.tsx)：`Form.List` 和业务草稿同时参与排序、增加和删除。
+- [录入向导](https://github.com/Nyaapet/tsz/blob/095bb67e89b1820c41ef7d5108ed1098b1f7c716/apps/admin/src/features/dictionary/word-creation-v3/V3WordCreationWizard.tsx)：错误字段展开与定位直接依赖 AntD 折叠、Tabs DOM。
+- [词义候选面板](https://github.com/Nyaapet/tsz/blob/095bb67e89b1820c41ef7d5108ed1098b1f7c716/apps/admin/src/features/dictionary/word-creation-v3/components/V3TargetCascader.tsx)、[词形关联面板](https://github.com/Nyaapet/tsz/blob/095bb67e89b1820c41ef7d5108ed1098b1f7c716/apps/admin/src/features/dictionary/word-creation-v3/components/V3GrammarFormPicker.tsx)：多级选择、异步加载和叶子提交，不是普通下拉框。
+- [权限提交弹窗](https://github.com/Nyaapet/tsz/blob/095bb67e89b1820c41ef7d5108ed1098b1f7c716/apps/admin/src/features/permissions/PermissionChangeDialog.tsx)：版本冲突和结果未知时回读事实，不允许简单重试旧提交。
+- [语音编辑器](https://github.com/Nyaapet/tsz/blob/095bb67e89b1820c41ef7d5108ed1098b1f7c716/packages/voice-editor/src/editor/next/VoiceEditor.tsx)：选区、快捷键、浮层和富文本操作存在关联。
+- [Vite 配置](https://github.com/Nyaapet/tsz/blob/095bb67e89b1820c41ef7d5108ed1098b1f7c716/apps/admin/vite.config.ts)：存在 AntD 专用 chunk 分组，不能只删 package.json 依赖。
 
 ## 3. 技术栈与版本策略
 

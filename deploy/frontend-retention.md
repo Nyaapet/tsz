@@ -1,6 +1,6 @@
 # 前端发布资源每日清理
 
-`tsz-frontend-retention.timer` 每天按服务器本地时区 04:17 触发，增加最多 5 分钟随机延迟。`Persistent=true` 在关机错过计划后补触发一次。普通前端发布仍按既有流程清理该组件；本任务补上长期不发布时的清理。
+`tsz-frontend-retention.timer` 每天按服务器本地时区 04:17 触发，最多随机延迟 5 分钟。`Persistent=true` 在关机错过计划后补触发一次。日常发布清理目标组件，已安装的 timer 按计划检查两端的资源保留范围。
 
 ## 保留范围
 
@@ -16,7 +16,7 @@
 
 ## 安装与更新（单独授权后）
 
-本 PR 不自动安装或启用服务器任务。安装前遵守项目精确 main/CI 门禁：fetch，确认 GitHub 当前 main 的最新 `CI` run/attempt 为 `completed/success`，记录完整 SHA、run ID、attempt，并在远端写入和安装前重新核对。
+获得安装授权后，先 fetch 并确认 GitHub 当前 `main` 的最新 `CI` run/attempt 为 `completed/success`。记录完整 SHA、run ID、attempt，在远端写入及安装前重新核对。
 
 从该提交 `git archive` 导出可信部署目录，将以下文件按目录结构上传至一个新建的、root 所有的 `/opt/tsz-retention-install.XXXXXX/deploy/`：
 

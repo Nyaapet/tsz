@@ -4,7 +4,7 @@
 
 2026-11-14，本轮按用户要求只优化登录、工作台、个人设置，并收紧后续 AI 使用的视觉与交互规范。业务接口、权限、提交时机、草稿和持久化格式沿用现有实现。
 
-长期规则维护在 [Admin 界面规范](../../../apps/admin/style.md)，设计值维护在 [tokens.css](../../../packages/ui/src/admin/tokens.css)。此前的基础收拢已在 PR #689 合入；其截图只代表历史版本，不作为本轮验收证据。
+长期规则维护在 [Admin 界面规范](https://github.com/Nyaapet/tsz-admin/blob/main/apps/admin/style.md)，设计值维护在 [tokens.css](https://github.com/Nyaapet/tsz-admin/blob/main/packages/ui/src/admin/tokens.css)。此前的基础收拢已在 PR #689 合入；其截图只代表历史版本，不作为本轮验收证据。
 
 ## 实现
 
