@@ -15,7 +15,9 @@ import type {
   LearningCapabilities,
   LearningQuestionAudio,
   RecognizeHandwriting,
-  HandwritingRecognition
+  HandwritingRecognition,
+  FollowAlongAssessment,
+  FollowAlongAudio
 } from "@tsz/types";
 import type { HttpClient } from "./http";
 import { learningOptions } from "./learning-capabilities";
@@ -39,6 +41,10 @@ function query(q: LearningPageQuery) {
   const encoded = p.toString();
   return encoded ? `?${encoded}` : "";
 }
+function followAlongPath(runId: string, questionId: string) {
+  return `/me/learning-runs/${runId}/questions/${questionId}/follow-along`;
+}
+
 export function createLearningTaskEndpoints(http: HttpClient) {
   return {
     capabilities: (o?: Options) =>
@@ -110,6 +116,38 @@ export function createLearningTaskEndpoints(http: HttpClient) {
           learningOptions(o)
         )
         .then((v) => decode<LearningQuestionAudio>("LearningQuestionAudio", v)),
+    followAlongAudio: (id: string, questionId: string, o?: Options) =>
+      http
+        .get<unknown>(
+          `${followAlongPath(id, questionId)}/audio`,
+          learningOptions(o)
+        )
+        .then((v) => decode<FollowAlongAudio>("FollowAlongAudio", v)),
+    assessFollowAlong: (
+      id: string,
+      questionId: string,
+      attemptId: string,
+      wav: Blob,
+      o?: Options
+    ) =>
+      http
+        .putBlob<unknown>(
+          `${followAlongPath(id, questionId)}/attempts/${attemptId}`,
+          wav,
+          learningOptions(o)
+        )
+        .then((v) => decode<FollowAlongAssessment>("FollowAlongAssessment", v)),
+    cancelFollowAlong: (
+      id: string,
+      questionId: string,
+      attemptId: string,
+      o?: Options
+    ) =>
+      http.del<void>(
+        `${followAlongPath(id, questionId)}/attempts/${attemptId}`,
+        undefined,
+        learningOptions(o)
+      ),
     recognizeHandwriting: (
       id: string,
       questionId: string,

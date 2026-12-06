@@ -6,6 +6,7 @@ import { localText, type WebNotice, webErrorText } from "@/i18n/catalog";
 import { useWebLocale, useWebText } from "@/i18n/client";
 
 import { webTask } from "@/i18n/messages/task";
+import { webFollowAlong } from "@/i18n/messages/wordlist/follow-along";
 
 import {
   useCallback,
@@ -37,6 +38,7 @@ import { LearningProgressBar as ProgressBar } from "./LearningProgressBar";
 import { LearningPlanCreator } from "./LearningPlanCreator";
 import { ChoiceAnswerField } from "./ChoiceAnswerField";
 import { HandwritingAnswerField } from "./HandwritingAnswerField";
+import { FollowAlongQuestion } from "@/features/practice/components/FollowAlongQuestion";
 import {
   PracticeStage,
   PracticeStageAction,
@@ -67,6 +69,21 @@ const hintText = "text-sm leading-6 text-foreground-muted";
 const retryLink =
   "ml-1 font-medium text-primary underline-offset-4 hover:underline";
 function questionTypeLabel(type?: string, types?: LearningQuestionType[]) {
+  if (types?.includes("follow_along")) {
+    const spelling = types.includes("spelling_zh_to_en");
+    const choice =
+      types.includes("choice_en_to_zh") || types.includes("choice_zh_to_en");
+    return localText(
+      webTask,
+      choice && spelling
+        ? "webTask:choice_spelling_and_follow_along"
+        : choice
+          ? "webTask:choice_and_follow_along"
+          : spelling
+            ? "webTask:spelling_and_follow_along"
+            : "webTask:follow_along"
+    );
+  }
   if (type === "choice_en_to_zh" || types?.includes("choice_en_to_zh")) {
     return localText(
       webTask,
@@ -717,7 +734,7 @@ function TaskDetail({ userId, id }: { userId: string; id: string }) {
 function AnswerDetails({ question }: { question: LearningQuestion }) {
   const uiText = useWebText(webTask);
   const { feedback } = question;
-  if (!feedback) return null;
+  if (!feedback || feedback.follow_along_outcome) return null;
   const submitted =
     question.meaning_choice?.options.find(
       ({ option_id }) => option_id === feedback.submitted_answer
@@ -759,6 +776,7 @@ export function LearningPractice({ id }: { id: string }) {
 function Practice({ userId, id }: { userId: string; id: string }) {
   const locale = useWebLocale();
   const uiText = useWebText(webTask);
+  const followAlongText = useWebText(webFollowAlong);
   const client = useQueryClient();
   const op = useOperation(userId);
   const [page, setPage] = useState(1);
@@ -872,6 +890,8 @@ function Practice({ userId, id }: { userId: string; id: string }) {
   const revealed =
     (active || completed) &&
     graded?.feedback &&
+    !graded.feedback.follow_along_outcome &&
+    !graded.follow_along &&
     qs.data?.items.some((q) => q.id === graded.id && q.content_available)
       ? graded
       : null;
@@ -912,8 +932,9 @@ function Practice({ userId, id }: { userId: string; id: string }) {
   }, [active, revealed, choiceOptions, busy, uncertain, next]);
   const recognizingAnswer = recognizingQuestionId === next?.id;
   const answer = draft?.questionId === next?.id ? (draft?.value ?? "") : "";
-  async function submit(unsure = false) {
-    const submittedValue = unsure ? "不确定" : answer;
+  async function submit(unsure = false, followAlongAttemptId?: string | null) {
+    const followAlong = followAlongAttemptId !== undefined;
+    const submittedValue = followAlong ? "" : unsure ? "不确定" : answer;
     const replaying = !!pending && !pendingAccepted;
     if (
       submitting.current ||
@@ -924,11 +945,13 @@ function Practice({ userId, id }: { userId: string; id: string }) {
       return;
     const isChoice = !!next?.options;
     if (
-      (!pending || pendingAccepted) &&
-      (!submittedValue.trim() ||
-        (isChoice &&
-          !unsure &&
-          !next?.options?.some((option) => option.option_id === answer)))
+      !replaying &&
+      (followAlong !== !!next?.follow_along ||
+        (!followAlong &&
+          (!submittedValue.trim() ||
+            (isChoice &&
+              !unsure &&
+              !next?.options?.some((option) => option.option_id === answer)))))
     )
       return;
     const submission =
@@ -938,7 +961,10 @@ function Practice({ userId, id }: { userId: string; id: string }) {
           ? {
               idempotency_key: randomUuid(),
               question_id: next.id,
-              answer: submittedValue
+              answer: submittedValue,
+              ...(followAlong
+                ? { follow_along_attempt_id: followAlongAttemptId }
+                : {})
             }
           : null;
     if (!submission) return;
@@ -1026,12 +1052,22 @@ function Practice({ userId, id }: { userId: string; id: string }) {
       capabilities.data?.practice_features?.includes(
         "spelling_handwriting_v1"
       ) === true);
+  const includesFollowAlong =
+    plan.data?.question_types?.includes("follow_along") === true ||
+    qs.data.items.some(
+      (q) => q.follow_along || q.feedback?.follow_along_outcome
+    );
   const includesSpelling =
-    !choiceTask ||
+    (!choiceTask && !includesFollowAlong) ||
     plan.data?.question_types?.includes("spelling_zh_to_en") === true ||
     qs.data.items.some(
       (q) =>
-        q.answered && q.content_available && !q.options && !q.meaning_choice
+        q.answered &&
+        q.content_available &&
+        !q.follow_along &&
+        !q.feedback?.follow_along_outcome &&
+        !q.options &&
+        !q.meaning_choice
     );
   const records = qs.data.items.filter(
     (q) => q.answered || !q.content_available
@@ -1065,7 +1101,9 @@ function Practice({ userId, id }: { userId: string; id: string }) {
           title={
             r.state === "completed"
               ? uiText("webTask:batch_completed")
-              : uiText(questionTypeLabel(r.question_type))
+              : uiText(
+                  questionTypeLabel(r.question_type, plan.data?.question_types)
+                )
           }
           description={
             <>
@@ -1088,9 +1126,17 @@ function Practice({ userId, id }: { userId: string; id: string }) {
       <div className="space-y-6">
         {completed && !revealed && (
           <SummaryRatioCard
-            passLabel={uiText("webTask:correct_2")}
+            passLabel={uiText(
+              includesFollowAlong
+                ? "webTask:correct_or_confirmed"
+                : "webTask:correct_2"
+            )}
             passCount={r.correct_count}
-            failLabel={uiText("webTask:incorrect")}
+            failLabel={uiText(
+              includesFollowAlong
+                ? "webTask:other_results"
+                : "webTask:incorrect"
+            )}
             failCount={Math.max(0, r.answered_count - r.correct_count)}
             rateLabel={uiText("webTask:accuracy")}
             filterLabel={uiText("webTask:filter_page_records")}
@@ -1103,11 +1149,11 @@ function Practice({ userId, id }: { userId: string; id: string }) {
               },
               {
                 value: "wrong",
-                label: `${uiText("webTask:incorrect")} (${wrongRecordsCount})`
+                label: `${uiText(includesFollowAlong ? "webTask:other_results" : "webTask:incorrect")} (${wrongRecordsCount})`
               },
               {
                 value: "correct",
-                label: `${uiText("webTask:correct_2")} (${correctRecordsCount})`
+                label: `${uiText(includesFollowAlong ? "webTask:correct_or_confirmed" : "webTask:correct_2")} (${correctRecordsCount})`
               }
             ]}
           />
@@ -1117,7 +1163,36 @@ function Practice({ userId, id }: { userId: string; id: string }) {
             {uiText("webTask:view_consolidation_and_review_schedule")}
           </Link>
         )}
-        {current ? (
+        {current?.follow_along ? (
+          <>
+            {error && !busy && !uncertain && (
+              <PageNotice tone="error">{uiText(error)}</PageNotice>
+            )}
+            <FollowAlongQuestion
+              key={current.id}
+              runId={id}
+              question={current.follow_along}
+              handled={r.answered_count}
+              total={r.target_count}
+              progressState={busy ? "saving" : uncertain ? "retry" : "idle"}
+              transport={{
+                audio: api.learning.followAlongAudio,
+                assess: api.learning.assessFollowAlong,
+                cancel: api.learning.cancelFollowAlong
+              }}
+              exitHref={taskHref}
+              onRefresh={async (signal) => {
+                await Promise.all([
+                  run.refetch({ throwOnError: true }),
+                  qs.refetch({ throwOnError: true })
+                ]);
+                signal.throwIfAborted();
+              }}
+              onAdvance={(attemptId) => void submit(false, attemptId)}
+              onRetry={() => void submit()}
+            />
+          </>
+        ) : current ? (
           <PracticeStage
             header={
               <header className="space-y-2 px-1">
@@ -1558,7 +1633,8 @@ function Practice({ userId, id }: { userId: string; id: string }) {
               {visibleRecords.map((q) => (
                 <li
                   className={`rounded-2xl border px-4 py-3.5 ${
-                    !q.feedback
+                    !q.feedback ||
+                    (q.feedback.follow_along_outcome && !q.feedback.is_correct)
                       ? "border-border bg-muted/50"
                       : q.feedback.is_correct
                         ? "border-success/25 bg-success-muted"
@@ -1571,7 +1647,8 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                       <span className="mr-2 tabular-nums text-foreground-muted">
                         {q.position + 1}.
                       </span>
-                      {q.meaning_choice?.spelling ??
+                      {q.follow_along?.word ??
+                        q.meaning_choice?.spelling ??
                         q.prompt?.definition ??
                         uiText(
                           "webTask:source_content_is_currently_inaccessible"
@@ -1580,29 +1657,39 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                     {q.feedback && (
                       <span
                         className={`shrink-0 text-xs font-medium ${
-                          q.feedback.is_correct ? "text-success" : "text-danger"
+                          q.feedback.is_correct
+                            ? "text-success"
+                            : q.feedback.follow_along_outcome
+                              ? "text-foreground-muted"
+                              : "text-danger"
                         }`}
                       >
-                        {q.feedback.is_correct
-                          ? uiText("webTask:correct_2")
-                          : uiText("webTask:incorrect")}
+                        {q.feedback.follow_along_outcome
+                          ? followAlongText(
+                              `webFollowAlong:count_${q.feedback.follow_along_outcome}`
+                            )
+                          : q.feedback.is_correct
+                            ? uiText("webTask:correct_2")
+                            : uiText("webTask:incorrect")}
                       </span>
                     )}
                   </div>
-                  {q.feedback && (
+                  {q.feedback && !q.feedback.follow_along_outcome && (
                     <div className="mt-2">
                       <AnswerDetails question={q} />
                     </div>
                   )}
-                  {q.answered && q.feedback && (
-                    <LearningAnswerAudio
-                      runId={id}
-                      questionId={q.id}
-                      userId={userId}
-                      available={q.content_available}
-                      accent={accent}
-                    />
-                  )}
+                  {q.answered &&
+                    q.feedback &&
+                    !q.feedback.follow_along_outcome && (
+                      <LearningAnswerAudio
+                        runId={id}
+                        questionId={q.id}
+                        userId={userId}
+                        available={q.content_available}
+                        accent={accent}
+                      />
+                    )}
                 </li>
               ))}
             </ul>

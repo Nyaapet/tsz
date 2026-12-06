@@ -19,6 +19,7 @@ import {
   X
 } from "lucide-react";
 import { Button } from "@tsz/ui/components";
+import Link from "next/link";
 import type { FollowAlongQuestion as Question } from "@tsz/types";
 import {
   AudioButton,
@@ -29,7 +30,10 @@ import { LibraryDialog } from "@/features/wordlist/components/LibraryDialog";
 import { useWebText } from "@/i18n/client";
 import { webFollowAlong } from "@/i18n/messages/wordlist/follow-along";
 import { api } from "@/lib/request";
-import { followAlongNeedsRefresh } from "../follow-along";
+import {
+  followAlongNeedsRefresh,
+  type FollowAlongTransport
+} from "../follow-along";
 import { maxRecordingSeconds } from "../follow-along-recording";
 import { useFollowAlongAttempt } from "../useFollowAlongAttempt";
 import {
@@ -55,6 +59,7 @@ const partsOfSpeech = [
 function Prompt({
   runId,
   question,
+  transport,
   playbackDisabled,
   demonstrationRef,
   onDemonstrationRequest,
@@ -62,6 +67,7 @@ function Prompt({
 }: {
   runId: string;
   question: Question;
+  transport: FollowAlongTransport;
   playbackDisabled: boolean;
   demonstrationRef: Ref<AudioButtonHandle>;
   onDemonstrationRequest: () => void;
@@ -134,7 +140,7 @@ function Prompt({
             key={`${runId}:${question.id}`}
             sign={async (signal) => {
               try {
-                return await api.followAlong.audio(runId, question.id, {
+                return await transport.audio(runId, question.id, {
                   signal
                 });
               } catch (error) {
@@ -204,6 +210,8 @@ export function FollowAlongQuestion({
   handled,
   total,
   progressState,
+  transport = api.followAlong,
+  exitHref,
   onRefresh,
   onAdvance,
   onFinish,
@@ -214,13 +222,20 @@ export function FollowAlongQuestion({
   handled: number;
   total: number;
   progressState: "idle" | "saving" | "retry";
+  transport?: FollowAlongTransport;
+  exitHref?: string;
   onRefresh: (signal: AbortSignal) => Promise<void>;
   onAdvance: (attemptId: string | null) => void;
-  onFinish: () => void;
+  onFinish?: () => void;
   onRetry: () => void;
 }) {
   const uiText = useWebText(webFollowAlong);
-  const capture = useFollowAlongAttempt(runId, question.id, onRefresh);
+  const capture = useFollowAlongAttempt(
+    runId,
+    question.id,
+    onRefresh,
+    transport
+  );
   const { assessment, elapsed } = capture;
   const phase = assessment.phase;
   const recordingLabel = useId();
@@ -388,16 +403,29 @@ export function FollowAlongQuestion({
                 max={total}
               />
             </div>
-            <Button
-              type="button"
-              variant="outline"
-              size="compact"
-              className="justify-self-end"
-              disabled={pendingSave}
-              onClick={() => setFinishOpen(true)}
-            >
-              {uiText("webFollowAlong:end_practice")}
-            </Button>
+            {exitHref ? (
+              <Button
+                asChild
+                variant="ghost"
+                size="compact"
+                className="justify-self-end"
+              >
+                <Link href={exitHref}>
+                  {uiText("webFollowAlong:back_to_task")}
+                </Link>
+              </Button>
+            ) : onFinish ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="compact"
+                className="justify-self-end"
+                disabled={pendingSave}
+                onClick={() => setFinishOpen(true)}
+              >
+                {uiText("webFollowAlong:end_practice")}
+              </Button>
+            ) : null}
           </header>
         }
       >
@@ -407,6 +435,7 @@ export function FollowAlongQuestion({
               <Prompt
                 runId={runId}
                 question={question}
+                transport={transport}
                 demonstrationRef={demonstrationRef}
                 onDemonstrationRequest={stopMyPlayback}
                 onRefresh={onRefresh}
@@ -608,7 +637,7 @@ export function FollowAlongQuestion({
         )}
       </PracticeStage>
 
-      {finishOpen && (
+      {finishOpen && onFinish && (
         <LibraryDialog
           title={uiText("webFollowAlong:end_title")}
           onClose={() => setFinishOpen(false)}

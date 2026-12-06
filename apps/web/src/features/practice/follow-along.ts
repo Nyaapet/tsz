@@ -6,6 +6,11 @@ import { useQuery } from "@tanstack/react-query";
 import type { FollowAlongRun } from "@tsz/types";
 import { api } from "@/lib/request";
 
+export type FollowAlongTransport = Pick<
+  typeof api.followAlong,
+  "audio" | "assess" | "cancel"
+>;
+
 export function followAlongStartHref(wordlistId: string, owned: boolean) {
   return `/student/follow-along/new?${new URLSearchParams({
     wordlist: wordlistId,

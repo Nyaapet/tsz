@@ -14,6 +14,7 @@ export interface LearningSchedule {
 }
 export interface PreviewLearningPlan {
   choice_policy?: "strict_tiered_v1" | "mixed_tiered_v1";
+  follow_along_mode?: "mixed_v1" | "only_v1";
   practice_mode?: "mastery_v1";
   question_type?: LearningQuestionType;
   task_type: LearningTaskType;

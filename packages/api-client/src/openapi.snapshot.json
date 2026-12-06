@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED from backend docs/openapi.json via `pnpm --filter @tsz/api-client sync:openapi`. 勿手改。",
-  "_source": "/Users/darwish/Dev/tsz-core/.worktrees/backend/fix-follow-along-dec06/docs/openapi.json",
-  "_generatedAt": "2026-12-06T01:50:20.431Z",
+  "_source": "/Users/darwish/.codex/worktrees/mixed-follow-along/tsz-rust/docs/openapi.json",
+  "_generatedAt": "2026-12-06T06:28:01.147Z",
   "paths": {
     "/admin/admins": ["get", "post"],
     "/admin/admins/create-code": ["post"],
@@ -267,6 +267,13 @@
     "/me/learning-runs/{id}/questions": ["get"],
     "/me/learning-runs/{id}/questions/{question_id}/audio": ["get"],
     "/me/learning-runs/{id}/questions/{question_id}/handwriting": ["post"],
+    "/me/learning-runs/{run_id}/questions/{question_id}/follow-along/attempts/{attempt_id}": [
+      "delete",
+      "put"
+    ],
+    "/me/learning-runs/{run_id}/questions/{question_id}/follow-along/audio": [
+      "get"
+    ],
     "/me/learning-settings": ["put"],
     "/me/learning-tasks": ["get", "post"],
     "/me/learning-tasks/preview": ["post"],
@@ -5456,7 +5463,8 @@
         "403": { "$ref": "#/components/schemas/ProblemDetails" },
         "404": { "$ref": "#/components/schemas/ProblemDetails" },
         "409": { "$ref": "#/components/schemas/ProblemDetails" },
-        "422": { "$ref": "#/components/schemas/ProblemDetails" }
+        "422": { "$ref": "#/components/schemas/ProblemDetails" },
+        "503": { "$ref": "#/components/schemas/ProblemDetails" }
       }
     },
     "post /me/learning-plans/preview": {
@@ -5468,7 +5476,8 @@
         "403": { "$ref": "#/components/schemas/ProblemDetails" },
         "404": { "$ref": "#/components/schemas/ProblemDetails" },
         "409": { "$ref": "#/components/schemas/ProblemDetails" },
-        "422": { "$ref": "#/components/schemas/ProblemDetails" }
+        "422": { "$ref": "#/components/schemas/ProblemDetails" },
+        "503": { "$ref": "#/components/schemas/ProblemDetails" }
       }
     },
     "get /me/learning-plans/{id}": {
@@ -8918,6 +8927,7 @@
           "type": ["integer", "null"],
           "format": "int32"
         },
+        "follow_along_mode": { "$ref": "#/components/schemas/FollowAlongMode" },
         "idempotency_key": { "type": "string", "format": "uuid" },
         "name": { "type": "string" },
         "practice_mode": { "type": "string" },
@@ -9222,6 +9232,7 @@
       },
       "additionalProperties": false
     },
+    "FollowAlongMode": { "type": "string", "enum": ["mixed_v1", "only_v1"] },
     "FormContentBindingV3": {
       "type": "object",
       "required": ["id", "form_type", "content_id", "regional_bindings"],
@@ -10625,6 +10636,7 @@
           "type": ["integer", "null"],
           "format": "int32"
         },
+        "follow_along_mode": { "$ref": "#/components/schemas/FollowAlongMode" },
         "practice_mode": { "type": "string" },
         "question_type": { "type": "string" },
         "schedule": {

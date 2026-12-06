@@ -19,6 +19,8 @@ const mocks = vi.hoisted(() => ({
   questions: vi.fn(),
   answer: vi.fn(),
   recognizeHandwriting: vi.fn(),
+  captureFollowAlong: vi.fn(),
+  assessFollowAlong: vi.fn(),
   capabilities: vi.fn(),
   audio: vi.fn(),
   list: vi.fn(),
@@ -43,6 +45,12 @@ vi.mock("@/lib/request", () => ({
     },
     learningRewards: { day: mocks.day }
   }
+}));
+vi.mock("@/features/practice/follow-along-recording", async (original) => ({
+  ...(await original<
+    typeof import("@/features/practice/follow-along-recording")
+  >()),
+  recordFollowAlong: mocks.captureFollowAlong
 }));
 vi.mock("@/stores/user", () => ({
   useUserStore: Object.assign(
@@ -168,6 +176,108 @@ it("unknown answer result retains input and retries the original intent", async 
   await waitFor(() => expect(mocks.answer).toHaveBeenCalledTimes(2));
   expect(mocks.answer.mock.calls[1]![1]).toEqual(first[1]);
 });
+
+it.each([
+  { outcome: "skipped", label: "已跳过" },
+  { outcome: "uncertain", label: "未确认" }
+])(
+  "replays the read-aloud answer ($outcome) and continues to spelling",
+  async ({ outcome, label }) => {
+    const spoken = {
+      ...question,
+      prompt: null,
+      follow_along: {
+        id: "q1",
+        position: 1,
+        word: "apple",
+        part_of_speech: "noun",
+        ipa: null,
+        locale: "en-GB",
+        meanings: [],
+        content_available: true
+      }
+    };
+    const spelling = {
+      ...question,
+      id: "q2",
+      position: 1,
+      prompt: {
+        definition: "梨",
+        part_of_speech: "noun"
+      }
+    };
+    const page = {
+      items: [spoken, spelling],
+      pagination: { total_pages: 1 }
+    };
+    mocks.questions.mockResolvedValue(page);
+    mocks.answer
+      .mockRejectedValueOnce(new RequestTimeoutError("POST"))
+      .mockImplementationOnce(async () => {
+        const answered = {
+          ...spoken,
+          answered: true,
+          feedback: {
+            answer_id: "saved",
+            submitted_answer: "",
+            accepted_answers: [],
+            accepted_at: "2026-10-07T00:00:00Z",
+            is_correct: false,
+            follow_along_outcome: outcome
+          }
+        };
+        const advanced = { ...run, answered_count: 1 };
+        mocks.run.mockResolvedValue(advanced);
+        mocks.questions.mockResolvedValue({
+          ...page,
+          items: [answered, spelling]
+        });
+        return { run: advanced, question: answered };
+      });
+    renderWithProviders(<LearningPractice id="run" />);
+    let attemptId: string | null = null;
+    if (outcome === "uncertain") {
+      const wav = new Blob(["speech"], { type: "audio/wav" });
+      mocks.captureFollowAlong.mockResolvedValueOnce(wav);
+      mocks.assessFollowAlong.mockImplementationOnce(
+        async (_run, _question, attempt_id) => {
+          attemptId = attempt_id;
+          return { attempt_id, outcome };
+        }
+      );
+      fireEvent.click(await screen.findByRole("button", { name: "开始录音" }));
+      await screen.findByText("这次发音未能确认");
+      expect(screen.getByRole("button", { name: "重新录音" })).toBeEnabled();
+      expect(mocks.assessFollowAlong).toHaveBeenCalledWith(
+        "run",
+        "q1",
+        expect.any(String),
+        wav,
+        { signal: expect.any(AbortSignal) }
+      );
+      expect(mocks.answer).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole("button", { name: "下一题" }));
+    } else {
+      fireEvent.click(await screen.findByRole("button", { name: "跳过本题" }));
+    }
+    const retry = await screen.findByRole("button", { name: "重试加载进度" });
+    expect(screen.queryByLabelText("英文拼写")).not.toBeInTheDocument();
+    expect(mocks.answer.mock.calls[0]![1]).toMatchObject({
+      question_id: "q1",
+      answer: "",
+      follow_along_attempt_id: attemptId
+    });
+    fireEvent.click(retry);
+    await screen.findByLabelText("英文拼写");
+    expect(mocks.answer.mock.calls[1]![1]).toEqual(
+      mocks.answer.mock.calls[0]![1]
+    );
+    expect(screen.getByText(label)).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "开始录音" })
+    ).not.toBeInTheDocument();
+  }
+);
 
 it.each([
   { state: "expired", kind: "spelling_zh_to_en" },

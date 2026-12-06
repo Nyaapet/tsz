@@ -216,7 +216,9 @@ function PlanForm({
     }
   }, [selectionKey, questionTypes]);
   const choice = questionTypes.includes("choice_zh_to_en");
-  const mixedPractice = choice && questionTypes.includes("spelling_zh_to_en");
+  const spelling = questionTypes.includes("spelling_zh_to_en");
+  const followAlong = questionTypes.includes("follow_along");
+  const mixedPractice = choice && spelling;
   const validQuestionTypes = questionTypes.length > 0;
   const capabilities = useQuery({
     queryKey: ["learning", userId, "capabilities"],
@@ -251,7 +253,11 @@ function PlanForm({
     advertisedCapabilities?.practice_features?.includes(
       "resume_wordlist_v1"
     ) === true;
+  const followAlongSupported =
+    !directPractice &&
+    advertisedCapabilities?.question_types.includes("follow_along") === true;
   const unsupportedSelection =
+    (followAlong && !followAlongSupported) ||
     (choice && !choiceSupported) ||
     (mixedPractice && !mixedSupported) ||
     (directPractice && !directSupported);
@@ -306,6 +312,9 @@ function PlanForm({
       : undefined
   };
   const input: PreviewLearningPlan = {
+    ...(followAlong
+      ? { follow_along_mode: choice || spelling ? "mixed_v1" : "only_v1" }
+      : {}),
     ...(masterySupported ? { practice_mode: "mastery_v1" as const } : {}),
     ...(choice
       ? {
@@ -538,13 +547,15 @@ function PlanForm({
                 ? uiText(
                     "webTask:this_service_does_not_support_resuming_word_list_practice_yet_continue_e"
                   )
-                : !choiceSupported
-                  ? uiText(
-                      "webTask:this_service_does_not_support_multiple_choice_yet_choose_spelling_first"
-                    )
-                  : uiText(
-                      "webTask:this_service_does_not_support_combined_question_types_yet_choose_one_typ"
-                    )}
+                : followAlong && !followAlongSupported
+                  ? uiText("webTask:follow_along_unavailable")
+                  : !choiceSupported
+                    ? uiText(
+                        "webTask:this_service_does_not_support_multiple_choice_yet_choose_spelling_first"
+                      )
+                    : uiText(
+                        "webTask:this_service_does_not_support_combined_question_types_yet_choose_one_typ"
+                      )}
               {directPractice && !directSupported && (
                 <Button asChild variant="link">
                   <Link href="/student/practice">
@@ -723,44 +734,56 @@ function PlanForm({
                       "spelling_zh_to_en",
                       localText(webTask, "webTask:spelling"),
                       localText(webTask, "webTask:read_chinese_write_english")
+                    ],
+                    [
+                      "follow_along",
+                      localText(webTask, "webTask:follow_along"),
+                      localText(webTask, "webTask:listen_and_read_aloud")
                     ]
                   ] as const
-                ).map(([value, label, description]) => (
-                  <label
-                    key={value}
-                    className="flex min-h-16 cursor-pointer items-center gap-2 rounded-xl border border-border px-3 py-2 has-checked:border-primary has-checked:bg-primary-muted has-disabled:cursor-not-allowed has-disabled:opacity-60 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary"
-                  >
-                    <input
-                      type="checkbox"
-                      name="question-type"
-                      value={value}
-                      className="size-4 shrink-0 accent-primary"
-                      checked={questionTypes.includes(value)}
-                      disabled={
-                        value === "choice_zh_to_en" &&
-                        !choiceSupported &&
-                        !questionTypes.includes(value)
-                      }
-                      aria-invalid={!validQuestionTypes}
-                      onChange={(e) => {
-                        const checked = e.target.checked;
-                        setQuestionTypes((old) =>
-                          checked
-                            ? [...old, value]
-                            : old.filter((type) => type !== value)
-                        );
-                      }}
-                    />
-                    <span>
-                      <span className="block text-sm font-medium">
-                        {uiText(label)}
-                      </span>{" "}
-                      <span className="mt-1 block text-xs text-foreground-muted">
-                        {uiText(description)}
+                )
+                  .filter(
+                    ([value]) =>
+                      value !== "follow_along" ||
+                      followAlongSupported ||
+                      followAlong
+                  )
+                  .map(([value, label, description]) => (
+                    <label
+                      key={value}
+                      className="flex min-h-16 cursor-pointer items-center gap-2 rounded-xl border border-border px-3 py-2 has-checked:border-primary has-checked:bg-primary-muted has-disabled:cursor-not-allowed has-disabled:opacity-60 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary"
+                    >
+                      <input
+                        type="checkbox"
+                        name="question-type"
+                        value={value}
+                        className="size-4 shrink-0 accent-primary"
+                        checked={questionTypes.includes(value)}
+                        disabled={
+                          value === "choice_zh_to_en" &&
+                          !choiceSupported &&
+                          !questionTypes.includes(value)
+                        }
+                        aria-invalid={!validQuestionTypes}
+                        onChange={(e) => {
+                          const checked = e.target.checked;
+                          setQuestionTypes((old) =>
+                            checked
+                              ? [...old, value]
+                              : old.filter((type) => type !== value)
+                          );
+                        }}
+                      />
+                      <span>
+                        <span className="block text-sm font-medium">
+                          {uiText(label)}
+                        </span>{" "}
+                        <span className="mt-1 block text-xs text-foreground-muted">
+                          {uiText(description)}
+                        </span>
                       </span>
-                    </span>
-                  </label>
-                ))}
+                    </label>
+                  ))}
               </fieldset>
               {!choiceSupported && !capabilitiesFailed && (
                 <p className="mt-2 text-xs text-foreground-muted">
@@ -1033,21 +1056,22 @@ function PlanForm({
                                 }
                               )}
                             </p>
-                            {mixedPractice ? (
-                              <p>
-                                {uiText(
-                                  "webTask:multiple_choice_is_preferred_content_without_reliable_options_uses_spell"
-                                )}
-                              </p>
-                            ) : (
-                              choice && (
+                            {!followAlong &&
+                              (mixedPractice ? (
                                 <p>
                                   {uiText(
-                                    "webTask:practise_only_content_with_reliable_multiple_choice_options_without_swit"
+                                    "webTask:multiple_choice_is_preferred_content_without_reliable_options_uses_spell"
                                   )}
                                 </p>
-                              )
-                            )}
+                              ) : (
+                                choice && (
+                                  <p>
+                                    {uiText(
+                                      "webTask:practise_only_content_with_reliable_multiple_choice_options_without_swit"
+                                    )}
+                                  </p>
+                                )
+                              ))}
                             <p>
                               {masterySupported
                                 ? uiText(
