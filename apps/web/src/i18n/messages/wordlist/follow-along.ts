@@ -6,9 +6,9 @@ export const webFollowAlong = /* @__PURE__ */ defineWebMessages(
     title: ["跟读练习", "跟讀練習", "Read aloud"],
     start_practice: ["开始跟读", "開始跟讀", "Start practice"],
     eligible: [
-      "本轮有 {{count}} 个单词可跟读。",
-      "本輪有 {{count}} 個單字可跟讀。",
-      "{{count}} words are available this round."
+      "本轮有 {{count}} 个词条可跟读。",
+      "本輪有 {{count}} 個詞條可跟讀。",
+      "{{count}} items are available this round."
     ],
     unavailable: [
       "这张词表暂时无法进行跟读练习。",
@@ -31,9 +31,9 @@ export const webFollowAlong = /* @__PURE__ */ defineWebMessages(
       "Could not load read-aloud practice. Try again."
     ],
     no_eligible_words: [
-      "当前口音没有可跟读的单词。",
-      "目前口音沒有可跟讀的單字。",
-      "No words are available for your selected pronunciation."
+      "当前口音没有可跟读的词条。",
+      "目前口音沒有可跟讀的詞條。",
+      "No items are available for your selected pronunciation."
     ],
     start_failed: [
       "暂时无法开始练习，请重试。",
@@ -109,7 +109,7 @@ export const webFollowAlong = /* @__PURE__ */ defineWebMessages(
       "暫時無法確認是否已取消評估，請重試。",
       "Could not confirm cancellation. Try cancelling again."
     ],
-    confirmed: ["已听到目标词", "已聽到目標詞", "Target word heard"],
+    confirmed: ["已听到目标内容", "已聽到目標內容", "Target content heard"],
     uncertain: [
       "这次跟读未确认",
       "這次跟讀未確認",
