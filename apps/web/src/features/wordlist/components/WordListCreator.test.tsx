@@ -1084,7 +1084,7 @@ it("无匹配时创建自定义词，校验释义并保存稳定标识及注", a
   );
 });
 
-it("再次搜索相同词条时能选中刚通过测评审核的词条", async () => {
+it("再次搜索相同词条时能选中刚发布的词条", async () => {
   const { QueryClient, QueryClientProvider } =
     await import("@tanstack/react-query");
   const client = new QueryClient({ defaultOptions: browserQueryDefaults });
