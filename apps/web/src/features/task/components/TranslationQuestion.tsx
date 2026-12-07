@@ -1,6 +1,8 @@
 "use client";
 
-import { useId, useState, type Ref } from "react";
+import { useEffect, useId, useRef, useState, type Ref } from "react";
+import { createPortal } from "react-dom";
+import { TriangleAlert } from "lucide-react";
 import type {
   LearningTranslationAction,
   LearningTranslationQuestion,
@@ -144,6 +146,9 @@ export function TranslationQuestion({
   const [draft, setDraft] = useState(
     rewrite ? (question.first_answer ?? "") : ""
   );
+  const [showPasteWarning, setShowPasteWarning] = useState(false);
+  const pasteWarningTimeout = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(pasteWarningTimeout.current), []);
   const editable = stage === "answer" || rewrite;
   const pos = partsOfSpeech.find((tag) => tag === part_of_speech);
   const target =
@@ -208,6 +213,16 @@ export function TranslationQuestion({
               maxLength={600}
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
+              onPaste={(event) => {
+                if (!event.clipboardData.getData("text/plain")) return;
+
+                window.clearTimeout(pasteWarningTimeout.current);
+                setShowPasteWarning(true);
+                pasteWarningTimeout.current = window.setTimeout(
+                  () => setShowPasteWarning(false),
+                  4000
+                );
+              }}
               onKeyDown={(event) => {
                 if (event.altKey || event.shiftKey) return;
 
@@ -284,6 +299,19 @@ export function TranslationQuestion({
           )}
         </div>
       </PracticeStageAction>
+      {showPasteWarning &&
+        createPortal(
+          <div className="pointer-events-none fixed inset-x-4 top-[max(1rem,env(safe-area-inset-top))] z-50 flex justify-center">
+            <div
+              role="alert"
+              className="flex max-w-sm items-center gap-2 rounded-2xl bg-surface px-4 py-3 text-sm font-medium text-foreground shadow-float"
+            >
+              <TriangleAlert aria-hidden="true" className="size-4 shrink-0" />
+              {uiText("webTask:translation_paste_warning")}
+            </div>
+          </div>,
+          document.body
+        )}
     </form>
   );
 }

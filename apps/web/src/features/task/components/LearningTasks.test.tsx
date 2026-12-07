@@ -165,7 +165,7 @@ it.each([
   ["answer", "英文译文"],
   ["rewrite", "改写后的英文"]
 ])(
-  "blocks copy shortcuts in the translation %s field",
+  "blocks copy shortcuts and warns on paste in the translation %s field",
   async (stage, label) => {
     mocks.questions.mockResolvedValue({
       items: [
@@ -202,6 +202,14 @@ it.each([
       fireEvent(input, event);
       expect(event.defaultPrevented).toBe(prevented);
     }
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(
+      fireEvent.paste(input, {
+        clipboardData: { getData: () => "Center the picture." }
+      })
+    ).toBe(true);
+    expect(screen.getByRole("alert")).toHaveTextContent(/\S/);
   }
 );
 
