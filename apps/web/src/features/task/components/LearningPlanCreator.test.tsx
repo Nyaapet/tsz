@@ -399,14 +399,14 @@ it("previews and starts spelling with translation in direct practice", async () 
       translation_mode: "mixed_v1"
     })
   );
-  expect(mocks.preview.mock.lastCall?.[0]).not.toHaveProperty("reuse_active");
+  expect(mocks.preview.mock.lastCall?.[0]).toHaveProperty("reuse_active", true);
   const submit = screen.getByRole("button", { name: "开始练习" });
   await waitFor(() => expect(submit).toBeEnabled());
   fireEvent.click(submit);
   await waitFor(() =>
     expect(mocks.push).toHaveBeenCalledWith("/student/practice/run")
   );
-  expect(mocks.create.mock.lastCall?.[0]).not.toHaveProperty("reuse_active");
+  expect(mocks.create.mock.lastCall?.[0]).toHaveProperty("reuse_active", true);
 });
 
 it("creates a task with choice, spelling and read-aloud selected together", async () => {
@@ -466,7 +466,7 @@ it("previews translation alone and with another selected question type", async (
   await waitFor(() =>
     expect(mocks.preview).toHaveBeenLastCalledWith(
       expect.objectContaining({
-        follow_along_mode: "mixed_v1",
+        follow_along_mode: "only_v1",
         translation_mode: "mixed_v1"
       }),
       expect.anything()

@@ -278,15 +278,6 @@ function PlanForm({
   const translationSupported =
     advertisedCapabilities?.question_types.includes("translation_zh_to_en") ===
     true;
-  const reuseDirectPractice =
-    directPractice &&
-    !(
-      formSpellingSupported &&
-      spelling &&
-      !choice &&
-      !multi &&
-      (followAlong || translation)
-    );
   const unsupportedSelection =
     (followAlong && !followAlongSupported) ||
     (translation && !translationSupported) ||
@@ -355,7 +346,7 @@ function PlanForm({
     ...(followAlong
       ? {
           follow_along_mode:
-            choice || multi || spelling || translation ? "mixed_v1" : "only_v1"
+            choice || multi || spelling ? "mixed_v1" : "only_v1"
         }
       : {}),
     ...(masterySupported ? { practice_mode: "mastery_v1" as const } : {}),
@@ -369,7 +360,7 @@ function PlanForm({
       : spelling && formSpellingSupported
         ? {
             question_type: "form_spelling_zh_to_en" as const,
-            ...(reuseDirectPractice ? { reuse_active: true } : {})
+            ...(directPractice ? { reuse_active: true } : {})
           }
         : {}),
     task_type: kind,
@@ -462,7 +453,7 @@ function PlanForm({
       }
       intent.current = {
         ...input,
-        ...(reuseDirectPractice ? { reuse_active: true } : {}),
+        ...(directPractice ? { reuse_active: true } : {}),
         ...(partialChoice ? { accept_partial_choice: true } : {}),
         name: name.trim(),
         idempotency_key: randomUuid(),
