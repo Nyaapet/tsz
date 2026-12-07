@@ -42,7 +42,11 @@ export function createLearningPlanEndpoints(http: HttpClient) {
   return {
     preview: (data: PreviewLearningPlan, o?: Options) =>
       http
-        .post<unknown>(`${base}/preview`, data, learningOptions(o))
+        .post<unknown>(
+          `${base}/preview`,
+          data,
+          learningOptions(o, "practice-readiness-v1")
+        )
         .then((v) => decode<LearningPlanPreview>("LearningPlanPreview", v)),
     create: (data: CreateLearningPlan, o?: Options) =>
       http

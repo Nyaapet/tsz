@@ -52,11 +52,34 @@ export interface ChoicePlanPreview {
       | "custom_source_unsupported";
   }[];
 }
+export interface PracticeTypeReadiness {
+  question_type:
+    | "single_choice"
+    | "multi_select"
+    | "spelling"
+    | "follow_along"
+    | "translation";
+  source_count: number;
+  first_batch_count: number;
+  reasons: (
+    | "no_eligible_source"
+    | "missing_structure"
+    | "insufficient_correct_options"
+    | "evidence_incomplete"
+    | "target_unaligned"
+    | "insufficient_distractors"
+    | "missing_spelling_clue"
+    | "missing_official_audio"
+    | "missing_translation_example"
+    | "not_in_first_batch"
+  )[];
+}
 export interface LearningPlanPreview extends Omit<
   LearningPreview,
   "can_start"
 > {
   choice?: ChoicePlanPreview;
+  practice_readiness?: PracticeTypeReadiness[];
   translation_count?: number;
   custom_word_count: number;
   estimated_learning_days: number | null;
