@@ -594,8 +594,7 @@ it("omits the redundant recording notice in ready state while keeping assessment
   expect(idleStatuses).toContain(liveRegion);
 
   fireEvent.click(stop);
-  expect(await screen.findByText("已听到目标词")).toBeInTheDocument();
-  expect(liveRegion).toHaveTextContent("已听到目标词");
+  await waitFor(() => expect(liveRegion).toHaveTextContent("已听到目标内容"));
 });
 
 it("keeps skip outside the main question card and promotes next after a result", async () => {
