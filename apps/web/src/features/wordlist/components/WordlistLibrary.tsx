@@ -295,12 +295,12 @@ function Library({ userId }: { userId: string }) {
         <ResponsiveExplorer overlayActive={!!modal}>
           {({ closeDrawer }) => (
             <>
-              <div className="flex h-11 items-center px-4">
-                <h2 className="text-[11px] font-medium tracking-[0.12em] text-foreground-muted">
+              <div className="hidden h-9 shrink-0 items-center justify-between px-3 pt-1 lg:flex">
+                <h2 className="text-[11px] font-semibold tracking-[0.08em] text-foreground-muted">
                   {uiText("webWordlistLibrary:word_list_directory")}
                 </h2>
               </div>
-              <div data-leaves-page className="px-3 pb-4">
+              <div data-leaves-page className="px-2.5 pb-2.5 pt-2.5 lg:pt-0">
                 <Segmented
                   label={uiText("webWordlistLibrary:my_word_list_categories")}
                   value={space}
@@ -368,7 +368,7 @@ function Library({ userId }: { userId: string }) {
                   }
                 />
               </div>
-              <div className="shrink-0 border-t border-border/60 p-2">
+              <div className="shrink-0 border-t border-border/60 px-2 py-1.5">
                 <button
                   type="button"
                   data-leaves-page
@@ -378,18 +378,18 @@ function Library({ userId }: { userId: string }) {
                     closeDrawer();
                   }}
                   aria-pressed={trash}
-                  className="flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 text-left text-[13px] text-foreground-muted transition-colors hover:bg-foreground/5 hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-40 aria-pressed:bg-primary-muted aria-pressed:text-primary lg:min-h-10"
+                  className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2.5 text-left text-xs font-medium text-foreground-muted transition-colors hover:bg-foreground/6 hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-40 aria-pressed:bg-primary/10 aria-pressed:text-primary lg:min-h-8"
                 >
                   {trash ? (
                     <ArrowLeft
-                      className="size-4 shrink-0"
-                      strokeWidth={1.7}
+                      className="size-3.5 shrink-0"
+                      strokeWidth={1.75}
                       aria-hidden
                     />
                   ) : (
                     <Trash2
-                      className="size-4 shrink-0"
-                      strokeWidth={1.7}
+                      className="size-3.5 shrink-0"
+                      strokeWidth={1.75}
                       aria-hidden
                     />
                   )}
@@ -401,13 +401,13 @@ function Library({ userId }: { userId: string }) {
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="mt-1 min-h-11 w-full justify-start px-3 text-foreground-muted"
+                    className="mt-1 min-h-11 w-full justify-start rounded-lg px-2.5 text-xs text-foreground-muted lg:min-h-8"
                     disabled={
                       busy || !result.data || !trashRoot.data?.pagination.total
                     }
                     onClick={() => void confirm("purge", [], true)}
                   >
-                    <Trash2 className="size-4 shrink-0" aria-hidden />
+                    <Trash2 className="size-3.5 shrink-0" aria-hidden />
                     {uiText("webWordlistLibrary:empty_recycle_bin")}
                   </Button>
                 )}
@@ -420,7 +420,7 @@ function Library({ userId }: { userId: string }) {
                 aria-valuemax={420}
                 aria-valuenow={sidebarWidth}
                 tabIndex={0}
-                className="absolute inset-y-0 -right-1 z-10 hidden w-2 touch-none cursor-col-resize hover:bg-primary/30 focus-visible:bg-primary/40 focus-visible:outline-none lg:block"
+                className="group/sash absolute inset-y-0 -right-1 z-10 hidden w-2 touch-none cursor-col-resize focus-visible:outline-none lg:flex lg:justify-center"
                 onPointerDown={(event) => {
                   event.preventDefault();
                   resizeOrigin.current = {
@@ -460,7 +460,9 @@ function Library({ userId }: { userId: string }) {
                     );
                   }
                 }}
-              />
+              >
+                <span className="h-full w-[2px] bg-transparent transition-colors group-hover/sash:bg-primary/50 group-focus-visible/sash:bg-primary" />
+              </div>
             </>
           )}
         </ResponsiveExplorer>
@@ -588,7 +590,9 @@ function Library({ userId }: { userId: string }) {
                 aria-hidden
               />
               <h2 className="text-lg font-semibold">
-                {uiText("webWordlistLibrary:select_a_word_list_on_the_left")}
+                {uiText(
+                  "webWordlistLibrary:select_a_word_list_from_the_directory"
+                )}
               </h2>
               <p className="mt-2 text-sm leading-6 text-foreground-muted">
                 {trash

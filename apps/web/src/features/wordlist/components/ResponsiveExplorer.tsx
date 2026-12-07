@@ -263,7 +263,7 @@ export function ResponsiveExplorer({
           onClick={close}
         />
       )}
-      <div className="contents lg:block lg:min-w-0 lg:self-stretch lg:border-r lg:border-border/70 lg:bg-muted/55">
+      <div className="contents lg:block lg:min-w-0 lg:self-stretch lg:border-r lg:border-border/70 lg:bg-muted/35">
         <aside
           id="responsive-wordlist-explorer"
           ref={panel}

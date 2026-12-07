@@ -113,7 +113,7 @@ it("shows a selection hint instead of a duplicate file list until a wordlist is 
   renderWithProviders(<WordlistLibrary />);
   const content = screen.getByRole("region", { name: "内容区域" });
   expect(
-    within(content).getByRole("heading", { name: "从左侧选择词表" })
+    within(content).getByRole("heading", { name: "从目录选择词表" })
   ).toBeInTheDocument();
   expect(within(content).queryByRole("list")).toBeNull();
   expect(within(content).queryByRole("searchbox")).toBeNull();

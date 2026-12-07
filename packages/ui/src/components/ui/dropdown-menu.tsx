@@ -16,7 +16,7 @@ const DropdownMenuSubTrigger = forwardRef<
   <DropdownMenuPrimitive.SubTrigger
     ref={ref}
     className={cn(
-      "flex min-h-11 cursor-pointer select-none items-center rounded-lg px-3 py-2 text-sm text-foreground-muted outline-hidden focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary data-[highlighted]:bg-muted data-[highlighted]:text-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+      "flex min-h-9 cursor-pointer select-none items-center rounded-lg px-3 py-1.5 text-sm text-foreground-muted outline-hidden focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary data-[highlighted]:bg-muted data-[highlighted]:text-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
       className
     )}
     {...props}
@@ -90,7 +90,7 @@ const DropdownMenuItem = forwardRef<
         event.stopPropagation();
     }}
     className={cn(
-      "flex min-h-11 cursor-pointer select-none items-center rounded-lg px-3 py-2 text-sm text-foreground-muted outline-hidden focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary data-[highlighted]:bg-muted data-[highlighted]:text-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+      "flex min-h-9 cursor-pointer select-none items-center rounded-lg px-3 py-1.5 text-sm text-foreground-muted outline-hidden focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary data-[highlighted]:bg-muted data-[highlighted]:text-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
       className
     )}
     {...props}
