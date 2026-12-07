@@ -53,6 +53,7 @@ export function useFollowAlongAttempt(
 ) {
   const [assessment, setAssessment] = useState<Assessment>({ phase: "ready" });
   const [elapsed, setElapsed] = useState(0);
+  const [level, setLevel] = useState(0);
   const request = useRef<AbortController | null>(null);
   const stop = useRef<(() => void) | null>(null);
   const recordingStartedAt =
@@ -74,6 +75,7 @@ export function useFollowAlongAttempt(
     request.current?.abort();
     request.current = null;
     stop.current = null;
+    setLevel(0);
     setAssessment({ phase: "ready" });
   }
 
@@ -131,6 +133,7 @@ export function useFollowAlongAttempt(
     const controller = new AbortController();
     request.current = controller;
     setElapsed(0);
+    setLevel(0);
     setAssessment({ phase: "requesting_microphone" });
     try {
       const wav = await recordFollowAlong(
@@ -143,7 +146,11 @@ export function useFollowAlongAttempt(
         () => {
           if (controller.signal.aborted) return;
           stop.current = null;
+          setLevel(0);
           setAssessment({ phase: "processing" });
+        },
+        (next) => {
+          if (!controller.signal.aborted) setLevel(next);
         }
       );
       if (!controller.signal.aborted)
@@ -161,6 +168,7 @@ export function useFollowAlongAttempt(
       if (request.current === controller) {
         request.current = null;
         stop.current = null;
+        setLevel(0);
       }
     }
   }
@@ -169,6 +177,7 @@ export function useFollowAlongAttempt(
     const stopCapture = stop.current;
     if (!stopCapture) return;
     stop.current = null;
+    setLevel(0);
     setAssessment({ phase: "processing" });
     stopCapture();
   }
@@ -231,5 +240,14 @@ export function useFollowAlongAttempt(
     }
   }
 
-  return { assessment, elapsed, start, stopRecording, retry, cancel, discard };
+  return {
+    assessment,
+    elapsed,
+    level,
+    start,
+    stopRecording,
+    retry,
+    cancel,
+    discard
+  };
 }

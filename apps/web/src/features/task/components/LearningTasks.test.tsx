@@ -429,12 +429,9 @@ it("unknown answer result retains input and retries the original intent", async 
   expect(mocks.answer.mock.calls[1]![1]).toEqual(first[1]);
 });
 
-it.each([
-  { outcome: "skipped", label: "已跳过" },
-  { outcome: "uncertain", label: "未确认" }
-])(
-  "replays the read-aloud answer ($outcome) and continues to spelling",
-  async ({ outcome, label }) => {
+it.each(["skipped", "uncertain"] as const)(
+  "replays the read-aloud answer (%s) and continues to spelling",
+  async (outcome) => {
     const spoken = {
       ...question,
       prompt: null,
@@ -524,7 +521,10 @@ it.each([
     expect(mocks.answer.mock.calls[1]![1]).toEqual(
       mocks.answer.mock.calls[0]![1]
     );
-    expect(screen.getByText(label)).toBeVisible();
+    expect(screen.getByRole("progressbar")).toHaveAttribute(
+      "aria-valuenow",
+      "1"
+    );
     expect(
       screen.queryByRole("button", { name: "开始录音" })
     ).not.toBeInTheDocument();
@@ -1417,8 +1417,9 @@ it("mastery practice records uncertainty and restores the server retry queue", a
     answer: "不确定"
   });
   await screen.findByText(/错题重练/);
-  expect(screen.getByText(/已答 1\/3 题/)).toBeInTheDocument();
-  expect(screen.getByText(/你的答案：/)).toHaveTextContent("不确定");
+  const progressbar = screen.getByRole("progressbar");
+  expect(progressbar).toHaveAttribute("aria-valuenow", "1");
+  expect(progressbar).toHaveAttribute("aria-valuemax", "3");
 });
 
 function sourceRepairPlan(): LearningPlan {
@@ -1910,3 +1911,62 @@ it.each([
     }
   }
 );
+
+it("hides reward summary, deadline, and records list during active practice and restores them on completion", async () => {
+  const dailyRun = {
+    ...run,
+    task_type: "daily" as const,
+    business_day: "2026-10-07",
+    expires_at: "2026-12-08T04:00:00+08:00"
+  };
+  mocks.day.mockResolvedValue({
+    status: "in_progress",
+    business_day: "2026-10-07",
+    qualifying_units: 0,
+    minimum_units: 10,
+    daily_amount: 500
+  });
+  mocks.run.mockResolvedValue(dailyRun);
+  mocks.questions.mockResolvedValue({
+    items: [question],
+    pagination: { total_pages: 1 }
+  });
+
+  const rendered = renderWithProviders(<LearningPractice id="run" />);
+  await screen.findByLabelText("英文拼写");
+
+  expect(screen.queryByText("每日学习奖励")).not.toBeInTheDocument();
+  expect(screen.queryByText("本次记录")).not.toBeInTheDocument();
+  expect(screen.queryByText("本轮记录")).not.toBeInTheDocument();
+  expect(screen.queryByText(/截止/)).not.toBeInTheDocument();
+  expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
+
+  mocks.run.mockResolvedValue({
+    ...dailyRun,
+    state: "completed",
+    answered_count: 1,
+    correct_count: 1
+  });
+  mocks.questions.mockResolvedValue({
+    items: [
+      {
+        ...question,
+        answered: true,
+        feedback: {
+          answer_id: "a1",
+          submitted_answer: "apple",
+          is_correct: true,
+          accepted_at: "2026-10-07T00:00:00Z",
+          accepted_answers: ["apple"]
+        }
+      }
+    ],
+    pagination: { total_pages: 1 }
+  });
+  rendered.unmount();
+
+  renderWithProviders(<LearningPractice id="run" />);
+  expect(await screen.findByText("每日学习奖励")).toBeInTheDocument();
+  expect(screen.getByText("本轮记录")).toBeInTheDocument();
+  expect(screen.getByText(/截止/)).toBeInTheDocument();
+});
