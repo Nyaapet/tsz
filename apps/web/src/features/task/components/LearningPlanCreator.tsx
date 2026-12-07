@@ -183,13 +183,15 @@ function PlanForm({
           if (
             Array.isArray(saved) &&
             saved.length > 0 &&
-            saved.length <= 3 &&
+            saved.length <= 5 &&
             new Set(saved).size === saved.length &&
             saved.every(
               (type) =>
                 type === "spelling_zh_to_en" ||
                 type === "choice_zh_to_en" ||
                 type === "multi_select_en_to_zh" ||
+                type === "follow_along" ||
+                type === "translation_zh_to_en" ||
                 type === "handwriting_zh_to_en"
             )
           ) {
@@ -272,12 +274,19 @@ function PlanForm({
       "resume_wordlist_v1"
     ) === true;
   const followAlongSupported =
-    !directPractice &&
     advertisedCapabilities?.question_types.includes("follow_along") === true;
   const translationSupported =
-    !directPractice &&
     advertisedCapabilities?.question_types.includes("translation_zh_to_en") ===
-      true;
+    true;
+  const reuseDirectPractice =
+    directPractice &&
+    !(
+      formSpellingSupported &&
+      spelling &&
+      !choice &&
+      !multi &&
+      (followAlong || translation)
+    );
   const unsupportedSelection =
     (followAlong && !followAlongSupported) ||
     (translation && !translationSupported) ||
@@ -346,7 +355,7 @@ function PlanForm({
     ...(followAlong
       ? {
           follow_along_mode:
-            choice || multi || spelling ? "mixed_v1" : "only_v1"
+            choice || multi || spelling || translation ? "mixed_v1" : "only_v1"
         }
       : {}),
     ...(masterySupported ? { practice_mode: "mastery_v1" as const } : {}),
@@ -360,7 +369,7 @@ function PlanForm({
       : spelling && formSpellingSupported
         ? {
             question_type: "form_spelling_zh_to_en" as const,
-            ...(directPractice ? { reuse_active: true } : {})
+            ...(reuseDirectPractice ? { reuse_active: true } : {})
           }
         : {}),
     task_type: kind,
@@ -453,7 +462,7 @@ function PlanForm({
       }
       intent.current = {
         ...input,
-        ...(directPractice ? { reuse_active: true } : {}),
+        ...(reuseDirectPractice ? { reuse_active: true } : {}),
         ...(partialChoice ? { accept_partial_choice: true } : {}),
         name: name.trim(),
         idempotency_key: randomUuid(),
