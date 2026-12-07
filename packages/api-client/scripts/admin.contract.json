@@ -885,7 +885,7 @@
     "#/components/schemas/WordPronunciationV3": "b8f9fa953024340a86b5c4e30413d22ae4a6aa9464865b38bf431d0a65dbc947",
     "#/components/schemas/WordRegionalVariantsV3": "7447779e9a07fcaf8873fbad9b9437d7cc39991804f9401ea93437f4878b3165",
     "#/components/schemas/WordRelationV3": "25b3b206a06585dd08cb9d8f70cb53aba1efeec2cace2db247dee41cf5c575b1",
-    "#/components/schemas/WordRelationWritableV3": "ee6a531983d9c9894d065d66ddef40338743cd98d4ec49ccd02e3b62764409a4",
+    "#/components/schemas/WordRelationWritableV3": "bc01d28d38f58edacc1338ba3efc57f0a78e2bec5c576d28272d81f1ce41f5e6",
     "#/components/schemas/WordSenseV3": "f9d0eadac15a69aba58cffbf470065e80040f81ada84859c060483955f947a7d",
     "#/components/schemas/WordSenseWritableV3": "ec92c57b77fb5dc628ebfe26740dfe525fb268d10c33dd1e58b469700f0a83a9",
     "#/components/schemas/WordSentenceAssociationV3": "a909b7b7cb3c26971cd6303e7650efb179513864fb523dc9be05ad2b783ffc22",
