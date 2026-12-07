@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
   "_source": "/Users/darwish/.codex/worktrees/curated-multiselect/tsz-rust/docs/openapi.json",
-  "_source_sha256": "4287ff01136e24ad05c04d39abe605f6391370536baad372c1928e24b3affe5c",
+  "_source_sha256": "27d9b99b17c054de5ca2ef0b02de71414f10df95b3f1dffe5405398bebb03f63",
   "roots": [
     "LexiconTaxonomy",
     "LexiconTaxonomyKind",
@@ -8751,6 +8751,7 @@
             "id": { "type": "string", "format": "uuid" },
             "relation": { "type": "string" },
             "score": { "type": "string" },
+            "target_publication_id": { "type": "string", "format": "uuid" },
             "target_sense_id": { "type": "string", "format": "uuid" },
             "target_word_id": { "type": "string", "format": "uuid" }
           },

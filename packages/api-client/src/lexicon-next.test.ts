@@ -462,6 +462,7 @@ describe("lexicon-next authoritative wire contract", () => {
         relation: "contrast",
         target_word_id: uuid(91),
         target_sense_id: uuid(92),
+        target_publication_id: uuid(93),
         score: "100"
       }
     ];

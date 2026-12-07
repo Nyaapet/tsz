@@ -780,6 +780,8 @@ export interface WordRelationWritableV3 {
   relation: string;
   target_word_id?: string;
   target_sense_id?: string;
+  /** 多选对照词义审核时对应的发布版本。 */
+  target_publication_id?: string;
   /** 未显式绑定的关联词词面；保存和发布后仍为纯文本。 */
   pending_target_headword?: string;
   /** 未显式绑定的关联词词义；仅保存文本，不触发词条创建或关联。 */
