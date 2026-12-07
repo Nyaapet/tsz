@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED from backend docs/openapi.json via `pnpm --filter @tsz/api-client sync:openapi`. 勿手改。",
   "_source": "/Users/darwish/.codex/worktrees/curated-multiselect/tsz-rust/docs/openapi.json",
-  "_generatedAt": "2026-12-07T03:37:04.225Z",
+  "_generatedAt": "2026-12-07T04:00:56.894Z",
   "paths": {
     "/admin/admins": ["get", "post"],
     "/admin/admins/create-code": ["post"],
@@ -10337,7 +10337,7 @@
         },
         "relations": {
           "type": "array",
-          "items": { "$ref": "#/components/schemas/WordRelationWritableV3" }
+          "items": { "$ref": "#/components/schemas/NextWordRelation" }
         },
         "sense_group_id": { "type": "string", "format": "uuid" },
         "sentence_ids": {
@@ -10560,6 +10560,45 @@
         "voice_profile": { "$ref": "#/components/schemas/VoiceProfileV3" }
       },
       "additionalProperties": false
+    },
+    "NextWordRelation": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "id",
+            "relation",
+            "score",
+            "target_word_id",
+            "target_sense_id"
+          ],
+          "properties": {
+            "id": { "type": "string", "format": "uuid" },
+            "relation": { "type": "string" },
+            "score": { "type": "string" },
+            "target_publication_id": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Published target version explicitly reviewed for a contrast relation."
+            },
+            "target_sense_id": { "type": "string", "format": "uuid" },
+            "target_word_id": { "type": "string", "format": "uuid" }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["id", "relation", "score", "pending_target_headword"],
+          "properties": {
+            "id": { "type": "string", "format": "uuid" },
+            "pending_target_gloss": { "type": "string", "maxLength": 5000 },
+            "pending_target_headword": { "type": "string" },
+            "relation": { "type": "string" },
+            "score": { "type": "string" }
+          },
+          "additionalProperties": false
+        }
+      ]
     },
     "PasswordChangeRequest": {
       "type": "object",
@@ -12349,11 +12388,6 @@
             "id": { "type": "string", "format": "uuid" },
             "relation": { "type": "string" },
             "score": { "type": "string" },
-            "target_publication_id": {
-              "type": "string",
-              "format": "uuid",
-              "description": "Published target version explicitly reviewed for a contrast relation."
-            },
             "target_sense_id": { "type": "string", "format": "uuid" },
             "target_word_id": { "type": "string", "format": "uuid" }
           },

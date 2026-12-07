@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
   "_source": "/Users/darwish/.codex/worktrees/curated-multiselect/tsz-rust/docs/openapi.json",
-  "_source_sha256": "27d9b99b17c054de5ca2ef0b02de71414f10df95b3f1dffe5405398bebb03f63",
+  "_source_sha256": "c2bdecf48682b8da250e56e63539f18fcc7791b5402af33c7f76172ae0d09718",
   "roots": [
     "LexiconTaxonomy",
     "LexiconTaxonomyKind",
@@ -5134,7 +5134,7 @@
         "part_of_speech": { "type": ["string", "null"] },
         "relations": {
           "type": "array",
-          "items": { "$ref": "#/$defs/WordRelationWritableV3" }
+          "items": { "$ref": "#/$defs/NextWordRelation" }
         },
         "sense_group_id": { "type": "string", "format": "uuid" },
         "sentence_ids": {
@@ -5190,7 +5190,7 @@
         "no_equivalents": { "type": "boolean" },
         "relations": {
           "type": "array",
-          "items": { "$ref": "#/$defs/WordRelationWritableV3" }
+          "items": { "$ref": "#/$defs/NextWordRelation" }
         },
         "sense_group_id": { "type": "string", "format": "uuid" },
         "sentence_ids": {
@@ -5464,6 +5464,41 @@
         "voice_profile": { "$ref": "#/$defs/VoiceProfileV3" }
       },
       "additionalProperties": false
+    },
+    "NextWordRelation": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "id",
+            "relation",
+            "score",
+            "target_word_id",
+            "target_sense_id"
+          ],
+          "properties": {
+            "id": { "type": "string", "format": "uuid" },
+            "relation": { "type": "string" },
+            "score": { "type": "string" },
+            "target_publication_id": { "type": "string", "format": "uuid" },
+            "target_sense_id": { "type": "string", "format": "uuid" },
+            "target_word_id": { "type": "string", "format": "uuid" }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["id", "relation", "score", "pending_target_headword"],
+          "properties": {
+            "id": { "type": "string", "format": "uuid" },
+            "pending_target_gloss": { "type": "string", "maxLength": 5000 },
+            "pending_target_headword": { "type": "string" },
+            "relation": { "type": "string" },
+            "score": { "type": "string" }
+          },
+          "additionalProperties": false
+        }
+      ]
     },
     "NextWorkspaceCreator": {
       "type": "object",
@@ -8718,41 +8753,6 @@
             "target_headword": { "type": "string" },
             "target_sense_id": { "type": "string", "format": "uuid" },
             "target_status": { "$ref": "#/$defs/AdminWordStatus" },
-            "target_word_id": { "type": "string", "format": "uuid" }
-          },
-          "additionalProperties": false
-        },
-        {
-          "type": "object",
-          "required": ["id", "relation", "score", "pending_target_headword"],
-          "properties": {
-            "id": { "type": "string", "format": "uuid" },
-            "pending_target_gloss": { "type": "string", "maxLength": 5000 },
-            "pending_target_headword": { "type": "string" },
-            "relation": { "type": "string" },
-            "score": { "type": "string" }
-          },
-          "additionalProperties": false
-        }
-      ]
-    },
-    "WordRelationWritableV3": {
-      "oneOf": [
-        {
-          "type": "object",
-          "required": [
-            "id",
-            "relation",
-            "score",
-            "target_word_id",
-            "target_sense_id"
-          ],
-          "properties": {
-            "id": { "type": "string", "format": "uuid" },
-            "relation": { "type": "string" },
-            "score": { "type": "string" },
-            "target_publication_id": { "type": "string", "format": "uuid" },
-            "target_sense_id": { "type": "string", "format": "uuid" },
             "target_word_id": { "type": "string", "format": "uuid" }
           },
           "additionalProperties": false
