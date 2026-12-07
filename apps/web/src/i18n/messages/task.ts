@@ -1008,14 +1008,6 @@ export const webTask = /* @__PURE__ */ defineWebMessages(
       "把這句話譯成英文",
       "Translate this sentence into English"
     ],
-    translation_more_clues: [
-      "查看其他中文提示",
-      "查看其他中文提示",
-      "See other Chinese prompts"
-    ],
-    translation_word_for_word: ["直译", "直譯", "Literal"],
-    translation_balanced_fluency: ["通顺", "通順", "Natural"],
-    translation_adapted_creation: ["意译", "意譯", "Free translation"],
     translation_answer: ["英文译文", "英文譯文", "English translation"],
     translation_rewrite_answer: [
       "改写后的英文",

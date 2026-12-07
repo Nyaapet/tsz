@@ -145,7 +145,6 @@ export function TranslationQuestion({
     rewrite ? (question.first_answer ?? "") : ""
   );
   const editable = stage === "answer" || rewrite;
-  const [main, ...otherClues] = clues;
   const pos = partsOfSpeech.find((tag) => tag === part_of_speech);
   const target =
     target_word &&
@@ -169,25 +168,8 @@ export function TranslationQuestion({
           {uiText("webTask:translation_prompt")}
         </h1>
         <p className="text-xl font-semibold leading-snug wrap-anywhere sm:text-2xl">
-          {main?.text}
+          {clues[0]?.text}
         </p>
-        {otherClues.length > 0 && (
-          <details className="text-sm text-foreground-muted">
-            <summary className="w-fit cursor-pointer rounded-sm focus-visible:outline-2 focus-visible:outline-primary">
-              {uiText("webTask:translation_more_clues")}
-            </summary>
-            <ul className="mt-3 space-y-2">
-              {otherClues.map((clue) => (
-                <li className="wrap-anywhere" key={clue.text}>
-                  <span className="mr-2 text-xs">
-                    {uiText(`webTask:translation_${clue.style}`)}
-                  </span>
-                  <span className="text-foreground">{clue.text}</span>
-                </li>
-              ))}
-            </ul>
-          </details>
-        )}
       </PracticeStagePrompt>
       <PracticeStageAction className="space-y-4">
         {stage === "checking" ? (
