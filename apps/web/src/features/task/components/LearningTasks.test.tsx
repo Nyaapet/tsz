@@ -64,7 +64,7 @@ vi.mock("@/stores/user", () => ({
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 import { HandwritingAnswerField } from "./HandwritingAnswerField";
 import { PlanCoverage } from "./PlanCoverage";
-import type { LearningPlan } from "@tsz/types";
+import type { LearningPlan, LearningQuestion } from "@tsz/types";
 import {
   learningReloadSuggested,
   LearningPractice,
@@ -88,6 +88,32 @@ const question = {
   prompt: { definition: "苹果", part_of_speech: "noun" },
   feedback: null
 };
+const readAloudQuestion = {
+  ...question,
+  prompt: null,
+  follow_along: {
+    id: "q1",
+    position: 1,
+    word: "apple",
+    part_of_speech: "noun",
+    ipa: null,
+    locale: "en-GB",
+    meanings: [],
+    content_available: true
+  }
+} satisfies LearningQuestion;
+const skippedReadAloud = {
+  ...readAloudQuestion,
+  answered: true,
+  feedback: {
+    answer_id: "spoken-answer",
+    submitted_answer: "skipped",
+    accepted_answers: [],
+    accepted_at: "2026-12-07T00:00:00Z",
+    is_correct: false,
+    follow_along_outcome: "skipped"
+  }
+} satisfies LearningQuestion;
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.answer.mockReset();
@@ -485,20 +511,7 @@ it("unknown answer result retains input and retries the original intent", async 
 it.each(["skipped", "uncertain"] as const)(
   "replays the read-aloud answer (%s) and continues to spelling",
   async (outcome) => {
-    const spoken = {
-      ...question,
-      prompt: null,
-      follow_along: {
-        id: "q1",
-        position: 1,
-        word: "apple",
-        part_of_speech: "noun",
-        ipa: null,
-        locale: "en-GB",
-        meanings: [],
-        content_available: true
-      }
-    };
+    const spoken = readAloudQuestion;
     const spelling = {
       ...question,
       id: "q2",
@@ -639,6 +652,304 @@ it.each([
     expect(screen.getByRole("button", { name: "下一页" })).toBeEnabled();
   }
 );
+it.each(["submit", "reveal"] as const)(
+  "shows translation feedback before advancing after read-aloud (%s)",
+  async (action) => {
+    const reference = "Center the picture on the wall.";
+    const submitted = action === "submit";
+    const translation = {
+      ...question,
+      id: "q2",
+      position: 1,
+      prompt: null,
+      translation: {
+        clues: [{ text: "把画放在墙面正中央。", style: "balanced_fluency" }],
+        stage: "answer",
+        can_retry: false
+      }
+    } satisfies LearningQuestion;
+    const choice = {
+      ...question,
+      id: "q3",
+      position: 2,
+      prompt: null,
+      meaning_choice: {
+        spelling: "banana",
+        options: [
+          { option_id: "a", definition: "香蕉" },
+          { option_id: "b", definition: "梨" }
+        ]
+      }
+    } satisfies LearningQuestion;
+    const pagination = { total_pages: 1 };
+    const initial = { ...run, target_count: 3, practice_mode: "mastery_v1" };
+    mocks.run.mockResolvedValue(initial);
+    mocks.questions.mockResolvedValue({
+      items: [readAloudQuestion, translation, choice],
+      pagination
+    });
+    mocks.answer.mockImplementationOnce(async () => {
+      const advanced = { ...initial, answered_count: 1 };
+      mocks.run.mockResolvedValue(advanced);
+      mocks.questions.mockResolvedValue({
+        items: [skippedReadAloud, translation, choice],
+        pagination
+      });
+      if (!submitted) throw new RequestTimeoutError("POST");
+      return { run: advanced, question: skippedReadAloud };
+    });
+    mocks.translation.mockResolvedValueOnce({
+      run: {
+        ...initial,
+        answered_count: 2,
+        correct_count: submitted ? 1 : 0
+      },
+      question: {
+        ...translation,
+        answered: true,
+        translation: {
+          ...translation.translation,
+          stage: "complete",
+          reference,
+          ...(submitted && {
+            first_answer: reference,
+            first_assessment: { meaning: "correct", target_usage: "correct" }
+          })
+        },
+        feedback: {
+          answer_id: "translation-answer",
+          submitted_answer: submitted ? reference : "",
+          accepted_answers: [reference],
+          accepted_at: "2026-12-07T00:00:00Z",
+          is_correct: submitted
+        }
+      }
+    });
+
+    renderWithProviders(<LearningPractice id="run" />);
+    fireEvent.click(await screen.findByRole("button", { name: "跳过本题" }));
+    const input = await screen.findByLabelText("英文译文");
+    if (submitted) {
+      fireEvent.change(input, { target: { value: reference } });
+      fireEvent.click(screen.getByRole("button", { name: "提交答案" }));
+    } else {
+      fireEvent.click(screen.getByRole("button", { name: "不确定" }));
+    }
+
+    await waitFor(() =>
+      expect(screen.getByRole("progressbar")).toHaveAttribute(
+        "aria-valuenow",
+        "2"
+      )
+    );
+    expect(
+      screen.getByText(submitted ? "译意正确" : "已跳过")
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("radio", { name: "香蕉" })
+    ).not.toBeInTheDocument();
+    const nextButton = screen.getByRole("button", { name: "下一题" });
+    await waitFor(() => expect(nextButton).toBeEnabled());
+    fireEvent.click(nextButton);
+    expect(
+      await screen.findByRole("radio", { name: "香蕉" })
+    ).toBeInTheDocument();
+  }
+);
+
+it.each([
+  {
+    withReadAloud: true,
+    total: 4,
+    otherTotal: 3,
+    correctLabel: "答对或已确认",
+    rate: "答对或已确认占比 25%"
+  },
+  {
+    withReadAloud: false,
+    total: 3,
+    otherTotal: 2,
+    correctLabel: "正确",
+    rate: "答对占比 33%"
+  }
+])(
+  "includes ungraded translations in mixed results (read-aloud: $withReadAloud)",
+  async ({ withReadAloud, total, otherTotal, correctLabel, rate }) => {
+    const correctSpelling = {
+      ...question,
+      id: "spelling",
+      position: 1,
+      answered: true,
+      feedback: {
+        answer_id: "spelling-answer",
+        submitted_answer: "apple",
+        accepted_answers: ["apple"],
+        accepted_at: "2026-12-07T00:00:00Z",
+        is_correct: true
+      }
+    } satisfies LearningQuestion;
+    const skippedTranslation = {
+      ...question,
+      id: "translation-skipped",
+      position: 2,
+      prompt: null,
+      answered: true,
+      translation: {
+        clues: [{ text: "把画放在墙面正中央。", style: "balanced_fluency" }],
+        stage: "complete",
+        can_retry: false,
+        reference: "Center the picture on the wall."
+      },
+      feedback: {
+        answer_id: "skipped-answer",
+        submitted_answer: "",
+        accepted_answers: ["Center the picture on the wall."],
+        accepted_at: "2026-12-07T00:00:00Z",
+        is_correct: false
+      }
+    } satisfies LearningQuestion;
+    const uncertainTranslation = {
+      ...skippedTranslation,
+      id: "translation-uncertain",
+      position: 3,
+      translation: {
+        ...skippedTranslation.translation,
+        clues: [{ text: "打开门。", style: "balanced_fluency" }],
+        reference: "Open the door.",
+        first_answer: "Please open the door.",
+        first_assessment: { meaning: "uncertain", target_usage: "uncertain" }
+      },
+      feedback: {
+        ...skippedTranslation.feedback,
+        answer_id: "uncertain-answer",
+        submitted_answer: "Please open the door.",
+        accepted_answers: ["Open the door."]
+      }
+    } satisfies LearningQuestion;
+    const items = [
+      ...(withReadAloud ? [skippedReadAloud] : []),
+      correctSpelling,
+      skippedTranslation,
+      uncertainTranslation
+    ].map((item, position) => ({ ...item, position }));
+    mocks.run.mockResolvedValue({
+      ...run,
+      state: "completed",
+      target_count: items.length,
+      answered_count: items.length,
+      correct_count: 1,
+      translation_summary: {
+        question_count: 2,
+        meaning_correct_count: 0,
+        meaning_needs_work_count: 0,
+        skipped_count: 1,
+        uncertain_count: 1,
+        independent_count: 0,
+        assisted_count: 0
+      }
+    });
+    mocks.questions.mockResolvedValue({
+      items,
+      pagination: { total_pages: 1 }
+    });
+
+    renderWithProviders(<LearningPractice id="run" />);
+    const filters = await screen.findByRole("group", { name: "筛选本页记录" });
+    expect(
+      within(filters).getByRole("button", { name: `全部 (${total})` })
+    ).toBeInTheDocument();
+    fireEvent.click(
+      within(filters).getByRole("button", { name: `其他结果 (${otherTotal})` })
+    );
+    expect(
+      screen.getByRole("img", {
+        name: `${correctLabel} 1，其他结果 ${otherTotal}`
+      })
+    ).toBeInTheDocument();
+    expect(screen.getByText(rate)).toBeInTheDocument();
+    expect(screen.getAllByRole("listitem")).toHaveLength(otherTotal);
+    expect(screen.getByText("把画放在墙面正中央。")).toBeInTheDocument();
+    expect(screen.getByText("打开门。")).toBeInTheDocument();
+    expect(screen.queryByText("苹果")).not.toBeInTheDocument();
+  }
+);
+
+it("uses graded answers for a translation-only batch from a mixed plan", async () => {
+  const reference = "Open the door.";
+  const skipped = {
+    ...question,
+    prompt: null,
+    answered: true,
+    translation: {
+      stage: "complete",
+      can_retry: false,
+      clues: [{ text: "打开门。", style: "balanced_fluency" }],
+      reference
+    },
+    feedback: {
+      answer_id: "skipped",
+      submitted_answer: "",
+      accepted_answers: [reference],
+      accepted_at: "2026-12-07T00:00:00Z",
+      is_correct: false
+    }
+  } satisfies LearningQuestion;
+  const correct = {
+    ...skipped,
+    id: "q2",
+    position: 1,
+    translation: {
+      ...skipped.translation,
+      clues: [{ text: "关上门。", style: "balanced_fluency" }],
+      reference: "Close the door.",
+      first_answer: "Close the door.",
+      first_assessment: { meaning: "correct", target_usage: "correct" }
+    },
+    feedback: {
+      ...skipped.feedback,
+      answer_id: "correct",
+      submitted_answer: "Close the door.",
+      accepted_answers: ["Close the door."],
+      is_correct: true
+    }
+  } satisfies LearningQuestion;
+  mocks.plansDetail.mockResolvedValue({
+    ...sourceRepairPlan(),
+    question_types: [
+      "spelling_zh_to_en",
+      "follow_along",
+      "translation_zh_to_en"
+    ]
+  });
+  mocks.run.mockResolvedValue({
+    ...run,
+    state: "completed",
+    answered_count: 2,
+    correct_count: 1,
+    translation_summary: {
+      question_count: 2,
+      meaning_correct_count: 1,
+      meaning_needs_work_count: 0,
+      skipped_count: 1,
+      uncertain_count: 0,
+      independent_count: 1,
+      assisted_count: 0
+    }
+  });
+  mocks.questions.mockResolvedValue({
+    items: [skipped, correct],
+    pagination: { total_pages: 1 }
+  });
+
+  renderWithProviders(<LearningPractice id="run" />);
+  await screen.findByRole("link", { name: "查看待巩固内容与复习安排" });
+  expect(screen.getByText("正确率 100%")).toBeInTheDocument();
+  const filters = screen.getByRole("group", { name: "筛选本页记录" });
+  expect(
+    within(filters).getByRole("button", { name: "回答有误 (0)" })
+  ).toBeInTheDocument();
+});
+
 it("completion is server-owned and zero correct still displays completed", async () => {
   mocks.run.mockResolvedValue({
     ...run,

@@ -1111,6 +1111,12 @@ export const webTask = /* @__PURE__ */ defineWebMessages(
       "答對或已確認",
       "Correct or confirmed"
     ],
+    correct_share: ["答对占比", "答對占比", "Share correct"],
+    correct_or_confirmed_rate: [
+      "答对或已确认占比",
+      "答對或已確認占比",
+      "Share correct or confirmed"
+    ],
     other_results: ["其他结果", "其他結果", "Other results"],
     read_chinese_write_english: [
       "看中文，写英文",
