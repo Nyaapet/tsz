@@ -1039,18 +1039,24 @@ function Practice({ userId, id }: { userId: string; id: string }) {
     translationAdvanced(trackedTranslation, translationIntent.data.action);
   const pendingTranslation =
     active && !acceptedTranslation ? translationIntent?.data : undefined;
-  const graded =
-    lastGraded ??
-    acceptedPending ??
-    (trackedTranslation?.answered ? trackedTranslation : undefined);
+  // A read-aloud result advances directly. Its receipt must not hide feedback
+  // from the following translation.
   const revealed =
-    (active || completed) &&
-    graded?.feedback &&
-    !graded.feedback.follow_along_outcome &&
-    !graded.follow_along &&
-    qs.data?.items.some((q) => q.id === graded.id && q.content_available)
-      ? graded
-      : null;
+    active || completed
+      ? [
+          lastGraded,
+          acceptedPending,
+          trackedTranslation?.answered ? trackedTranslation : undefined
+        ].find(
+          (result) =>
+            result?.feedback &&
+            !result.feedback.follow_along_outcome &&
+            !result.follow_along &&
+            qs.data?.items.some(
+              (q) => q.id === result.id && q.content_available
+            )
+        )
+      : undefined;
   const current = revealed ?? (active ? next : undefined);
   const focused = !!current;
   const refreshRun = run.refetch;
@@ -1337,13 +1343,6 @@ function Practice({ userId, id }: { userId: string; id: string }) {
     ? translationSummary.meaning_correct_count +
       translationSummary.meaning_needs_work_count
     : 0;
-  const gradedCount = Math.max(
-    0,
-    r.answered_count -
-      (translationSummary
-        ? translationSummary.uncertain_count + translationSummary.skipped_count
-        : 0)
-  );
   const meaningChoice = current?.meaning_choice;
   const multi = current?.multi_select;
   const taskHref = `/student/tasks/${r.task_id}`;
@@ -1365,11 +1364,36 @@ function Practice({ userId, id }: { userId: string; id: string }) {
       capabilities.data?.practice_features?.includes(
         "spelling_handwriting_v1"
       ) === true);
+  const translationOnly = translationSummary?.question_count === r.target_count;
   const includesFollowAlong =
-    plan.data?.question_types?.includes("follow_along") === true ||
-    qs.data.items.some(
-      (q) => q.follow_along || q.feedback?.follow_along_outcome
-    );
+    !translationOnly &&
+    (plan.data?.question_types?.includes("follow_along") === true ||
+      qs.data.items.some(
+        (q) => q.follow_along || q.feedback?.follow_along_outcome
+      ));
+  const usesAllResults =
+    includesFollowAlong || (!!translationSummary && !translationOnly);
+  const resultCount = usesAllResults
+    ? r.answered_count
+    : Math.max(
+        0,
+        r.answered_count -
+          (translationSummary?.uncertain_count ?? 0) -
+          (translationSummary?.skipped_count ?? 0)
+      );
+  const passLabel = uiText(
+    includesFollowAlong ? "webTask:correct_or_confirmed" : "webTask:correct_2"
+  );
+  const otherLabel = uiText(
+    usesAllResults ? "webTask:other_results" : "webTask:incorrect"
+  );
+  const rateLabel = uiText(
+    includesFollowAlong
+      ? "webTask:correct_or_confirmed_rate"
+      : usesAllResults
+        ? "webTask:correct_share"
+        : "webTask:accuracy"
+  );
   const includesSpelling =
     (!choiceTask && !includesFollowAlong && !translationSummary) ||
     plan.data?.question_types?.some(isSpellingQuestionType) === true ||
@@ -1391,18 +1415,16 @@ function Practice({ userId, id }: { userId: string; id: string }) {
     q.translation
       ? translationMeaning(q.translation) === "needs_work"
       : q.feedback?.is_correct === false;
-  const wrongRecordsCount = records.filter(missed).length;
-  const correctRecordsCount = records.filter(
-    (q) => q.feedback?.is_correct
-  ).length;
+  const otherRecords = records.filter((q) =>
+    usesAllResults ? q.feedback?.is_correct === false : missed(q)
+  );
+  const correctRecords = records.filter((q) => q.feedback?.is_correct === true);
   const visibleRecords =
-    r.state === "completed" && recordFilter !== "all"
-      ? records.filter((q) =>
-          recordFilter === "correct"
-            ? q.feedback?.is_correct === true
-            : missed(q)
-        )
-      : records;
+    r.state !== "completed" || recordFilter === "all"
+      ? records
+      : recordFilter === "correct"
+        ? correctRecords
+        : otherRecords;
   const practiceHeader = current && (
     <header className="space-y-2.5 px-1">
       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
@@ -1486,19 +1508,11 @@ function Practice({ userId, id }: { userId: string; id: string }) {
       >
         {completed && !revealed && (
           <SummaryRatioCard
-            passLabel={uiText(
-              includesFollowAlong
-                ? "webTask:correct_or_confirmed"
-                : "webTask:correct_2"
-            )}
+            passLabel={passLabel}
             passCount={r.correct_count}
-            failLabel={uiText(
-              includesFollowAlong
-                ? "webTask:other_results"
-                : "webTask:incorrect"
-            )}
-            failCount={Math.max(0, gradedCount - r.correct_count)}
-            rateLabel={uiText("webTask:accuracy")}
+            failLabel={otherLabel}
+            failCount={Math.max(0, resultCount - r.correct_count)}
+            rateLabel={rateLabel}
             emptyRateLabel={
               translationSummary
                 ? uiText("webTask:translation_unscored")
@@ -1514,27 +1528,26 @@ function Practice({ userId, id }: { userId: string; id: string }) {
               },
               {
                 value: "wrong",
-                label: `${uiText(includesFollowAlong ? "webTask:other_results" : "webTask:incorrect")} (${wrongRecordsCount})`
+                label: `${otherLabel} (${otherRecords.length})`
               },
               {
                 value: "correct",
-                label: `${uiText(includesFollowAlong ? "webTask:correct_or_confirmed" : "webTask:correct_2")} (${correctRecordsCount})`
+                label: `${passLabel} (${correctRecords.length})`
               }
             ]}
           />
         )}
         {completed && !revealed && translationSummary && (
           <p className="text-sm tabular-nums text-foreground-muted">
-            {translationSummary.question_count !== r.target_count &&
-              translationGraded > 0 && (
-                <>
-                  {uiText("webTask:translation_meaning_rate", {
-                    v0: translationSummary.meaning_correct_count,
-                    v1: translationGraded
-                  })}
-                  {" · "}
-                </>
-              )}
+            {!translationOnly && translationGraded > 0 && (
+              <>
+                {uiText("webTask:translation_meaning_rate", {
+                  v0: translationSummary.meaning_correct_count,
+                  v1: translationGraded
+                })}
+                {" · "}
+              </>
+            )}
             {uiText("webTask:translation_summary", {
               v0: translationSummary.independent_count,
               v1: translationSummary.assisted_count,
@@ -1901,9 +1914,9 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                         uiText("webTask:up_to_30_questions_this_practice")}
                     </p>
                     <p className="font-medium text-foreground">
-                      {uiText("webTask:accuracy")}{" "}
-                      {gradedCount
-                        ? `${Math.round((r.correct_count / gradedCount) * 100)}%`
+                      {rateLabel}{" "}
+                      {resultCount
+                        ? `${Math.round((r.correct_count / resultCount) * 100)}%`
                         : translationSummary
                           ? uiText("webTask:translation_unscored")
                           : "0%"}
