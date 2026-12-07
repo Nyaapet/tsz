@@ -19,11 +19,11 @@ const buttonVariants = cva(
         link: "text-primary underline-offset-4 hover:underline"
       },
       size: {
-        default: "min-h-12 px-5 py-3",
-        sm: "min-h-10 px-4 py-2",
-        compact: "min-h-11 px-3 py-2 sm:min-h-9 sm:py-1.5",
-        lg: "min-h-13 px-6 py-3",
-        icon: "size-11 shrink-0 p-0"
+        default: "min-h-10 px-4 py-2",
+        sm: "min-h-8 px-3.5 py-1.5",
+        compact: "min-h-9 px-3 py-1.5 sm:min-h-8",
+        lg: "min-h-11 px-5 py-2.5",
+        icon: "size-9 shrink-0 p-0"
       }
     },
     defaultVariants: {

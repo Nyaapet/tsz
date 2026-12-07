@@ -85,7 +85,7 @@ export const SearchField = forwardRef<HTMLInputElement, SearchFieldProps>(
               clear();
             }
           }}
-          className="pl-11 pr-12 [&::-webkit-search-cancel-button]:appearance-none"
+          className="min-h-12 pl-11 pr-12 [&::-webkit-search-cancel-button]:appearance-none"
         />
         {value && (
           <Button
@@ -95,7 +95,7 @@ export const SearchField = forwardRef<HTMLInputElement, SearchFieldProps>(
             disabled={disabled || readOnly}
             aria-label={uiText("webShell:clear_search")}
             onClick={clear}
-            className="absolute right-0.5 top-0.5"
+            className="absolute right-0.5 top-0.5 size-11"
           >
             <X className="size-4" aria-hidden />
           </Button>

@@ -110,10 +110,10 @@ export const webWordlistLibrary = /* @__PURE__ */ defineWebMessages(
       "原詞表暫不可用，收藏位置和個人備註仍然保留。",
       "The original list is unavailable. Your favourite location and private notes are preserved."
     ],
-    select_a_word_list_on_the_left: [
-      "从左侧选择词表",
-      "從左側選擇詞表",
-      "Select a word list on the left"
+    select_a_word_list_from_the_directory: [
+      "从目录选择词表",
+      "從目錄選擇詞表",
+      "Select a word list from the directory"
     ],
     restore_the_word_list_to_view_its_content: [
       "恢复词表后即可查看内容。",

@@ -15,7 +15,7 @@ const SelectTrigger = forwardRef<
   <SelectPrimitive.Trigger
     ref={ref}
     className={cn(
-      "flex min-h-12 w-full items-center justify-between gap-3 rounded-full border border-border bg-surface px-4 text-left text-sm text-foreground outline-hidden focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-primary/15 data-[state=open]:border-primary disabled:cursor-not-allowed disabled:opacity-60 [&>span:first-child]:truncate",
+      "flex min-h-10 w-full items-center justify-between gap-2.5 rounded-full border border-border bg-surface px-4 text-left text-sm text-foreground outline-hidden focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-primary/15 data-[state=open]:border-primary disabled:cursor-not-allowed disabled:opacity-60 [&>span:first-child]:truncate",
       className
     )}
     {...props}
@@ -56,7 +56,7 @@ const SelectItem = forwardRef<
   <SelectPrimitive.Item
     ref={ref}
     className={cn(
-      "relative flex min-h-11 cursor-pointer items-center rounded-xl px-4 pr-10 text-sm outline-hidden select-none data-[highlighted]:bg-muted data-[state=checked]:font-medium",
+      "relative flex min-h-9 cursor-pointer items-center rounded-lg px-3 pr-9 text-sm outline-hidden select-none data-[highlighted]:bg-muted data-[state=checked]:font-medium",
       className
     )}
     {...props}
