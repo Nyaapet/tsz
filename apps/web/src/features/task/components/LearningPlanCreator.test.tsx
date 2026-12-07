@@ -375,6 +375,28 @@ it("explains missing question sources separately from first-batch selection", as
   expect(breakdown.getByText(/3 项题源 · 首批 3 题/)).toBeInTheDocument();
 });
 
+it("does not present a new first batch for practice that may resume a saved round", async () => {
+  mocks.preview.mockResolvedValue({
+    ...preview,
+    practice_readiness: [
+      {
+        question_type: "spelling",
+        source_count: 35,
+        first_batch_count: 20,
+        reasons: []
+      }
+    ]
+  });
+  renderWithProviders(
+    <LearningTaskCreator wordlistId="list" owned directPractice />
+  );
+  await screen.findByText("可练习 35 项内容");
+  expect(
+    screen.queryByRole("list", { name: "分题型预览" })
+  ).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "开始练习" })).toBeEnabled();
+});
+
 it("offers all five question types in direct practice and preserves the selection", async () => {
   mocks.capabilities.mockResolvedValue({
     question_types: [

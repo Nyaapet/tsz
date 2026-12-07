@@ -1193,7 +1193,7 @@ function PlanForm({
                           )}
                         </label>
                       )}
-                      {preview.data.practice_readiness ? (
+                      {!directPractice && preview.data.practice_readiness ? (
                         <PracticeReadinessPreview
                           rows={preview.data.practice_readiness}
                         />
