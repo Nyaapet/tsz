@@ -164,10 +164,10 @@ export function TranslationQuestion({
       }}
     >
       <PracticeStagePrompt className="space-y-4">
-        <h1 className="text-sm font-medium text-foreground-muted">
+        <h1 className="inline-flex rounded-full bg-primary-muted px-2.5 py-0.5 text-xs font-semibold text-foreground">
           {uiText("webTask:translation_prompt")}
         </h1>
-        <p className="text-xl font-semibold leading-snug wrap-anywhere sm:text-2xl">
+        <p className="text-xl font-bold leading-snug tracking-tight wrap-anywhere text-foreground sm:text-2xl">
           {clues[0]?.text}
         </p>
       </PracticeStagePrompt>
@@ -219,7 +219,7 @@ export function TranslationQuestion({
             {error}
           </p>
         )}
-        <div className="flex flex-wrap items-center justify-end gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border/70 pt-4">
           {stage === "complete" ? (
             <Button
               ref={continueRef}

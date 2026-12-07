@@ -80,11 +80,6 @@ export const webFollowAlong = /* @__PURE__ */ defineWebMessages(
     record_again: ["重新录音", "重新錄音", "Record again"],
     play_my_recording: ["听我的录音", "聽我的錄音", "Play my recording"],
     stop_playback: ["停止回放", "停止播放", "Stop playback"],
-    recording_notice: [
-      "录音将发送给语音评测服务",
-      "錄音將傳送至語音評估服務",
-      "Your recording will be sent to a speech assessment service."
-    ],
     requesting_microphone: [
       "正在请求麦克风权限…",
       "正在要求麥克風權限…",
