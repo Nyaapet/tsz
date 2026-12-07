@@ -7,6 +7,7 @@ import { InterfaceI18nProvider } from "@tsz/shared/i18n/react";
 import { focusManager } from "@tanstack/react-query";
 import {
   act,
+  createEvent,
   screen,
   fireEvent,
   waitFor,
@@ -159,6 +160,50 @@ it("invalidated practice explains withdrawal, preserves progress and links to re
   ).not.toBeInTheDocument();
   expect(mocks.answer).not.toHaveBeenCalled();
 });
+
+it.each([
+  ["answer", "英文译文"],
+  ["rewrite", "改写后的英文"]
+])(
+  "blocks copy shortcuts in the translation %s field",
+  async (stage, label) => {
+    mocks.questions.mockResolvedValue({
+      items: [
+        {
+          ...question,
+          prompt: null,
+          translation: {
+            clues: [
+              { text: "把画放在墙面正中央。", style: "balanced_fluency" }
+            ],
+            stage,
+            can_retry: false
+          }
+        }
+      ],
+      pagination: { total_pages: 1 }
+    });
+
+    renderWithProviders(<LearningPractice id="run" />);
+    const input = await screen.findByLabelText<HTMLTextAreaElement>(label);
+    fireEvent.change(input, { target: { value: "Center the picture." } });
+    input.select();
+
+    for (const [keys, prevented] of [
+      [{ key: "c", metaKey: true }, true],
+      [{ key: "C", ctrlKey: true }, true],
+      [{ key: "Insert", ctrlKey: true }, true],
+      [{ key: "c" }, false],
+      [{ key: "v", metaKey: true }, false],
+      [{ key: "v", ctrlKey: true }, false],
+      [{ key: "Insert", shiftKey: true }, false]
+    ] as const) {
+      const event = createEvent.keyDown(input, keys);
+      fireEvent(input, event);
+      expect(event.defaultPrevented).toBe(prevented);
+    }
+  }
+);
 
 it.each([
   "receipt",
