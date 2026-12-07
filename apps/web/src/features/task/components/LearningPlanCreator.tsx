@@ -38,6 +38,7 @@ import {
 } from "@/features/shell/Page";
 import { PlanSourcePicker, type SelectedSource } from "./PlanSourcePicker";
 import { ChoiceUnavailableItems } from "./ChoiceScopePreview";
+import { PracticeReadinessPreview } from "./PracticeReadinessPreview";
 import { PlanDateRange, type PlanDates } from "./PlanDateRange";
 import { missingPlans } from "./plan-api";
 export function LearningPlanCreator({
@@ -1192,12 +1193,18 @@ function PlanForm({
                           )}
                         </label>
                       )}
-                      {preview.data.translation_count !== undefined && (
-                        <p className="mt-2 text-sm text-foreground-muted">
-                          {uiText("webTask:translation_question_count", {
-                            v0: preview.data.translation_count
-                          })}
-                        </p>
+                      {!directPractice && preview.data.practice_readiness ? (
+                        <PracticeReadinessPreview
+                          rows={preview.data.practice_readiness}
+                        />
+                      ) : (
+                        preview.data.translation_count !== undefined && (
+                          <p className="mt-2 text-sm text-foreground-muted">
+                            {uiText("webTask:translation_question_count", {
+                              v0: preview.data.translation_count
+                            })}
+                          </p>
+                        )
                       )}
                       {preview.data.reasons.map((reason) => (
                         <p className="mt-2 text-sm text-danger" key={reason}>

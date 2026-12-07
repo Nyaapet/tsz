@@ -325,6 +325,78 @@ it("an old backend keeps single-type tasks available but does not accept an unsu
     "strict_tiered_v1"
   );
 });
+it("explains missing question sources separately from first-batch selection", async () => {
+  mocks.capabilities.mockResolvedValue({
+    question_types: [
+      "form_spelling_zh_to_en",
+      "multi_select_en_to_zh",
+      "follow_along"
+    ],
+    choice_policies: ["strict_tiered_v1", "mixed_tiered_v1"],
+    practice_modes: ["mastery_v1"]
+  });
+  mocks.preview.mockImplementation(async (input) => ({
+    ...preview,
+    practice_readiness:
+      input.question_type === "multi_select_en_to_zh" && input.follow_along_mode
+        ? [
+            {
+              question_type: "multi_select",
+              source_count: 0,
+              first_batch_count: 0,
+              reasons: ["missing_structure"]
+            },
+            {
+              question_type: "spelling",
+              source_count: 4,
+              first_batch_count: 0,
+              reasons: ["not_in_first_batch"]
+            },
+            {
+              question_type: "follow_along",
+              source_count: 3,
+              first_batch_count: 3,
+              reasons: []
+            }
+          ]
+        : undefined
+  }));
+  renderWithProviders(<LearningPlanCreator userId="learner" />);
+  await choose();
+  fireEvent.click(screen.getByRole("checkbox", { name: /^多选 / }));
+  fireEvent.click(screen.getByRole("checkbox", { name: /^跟读 / }));
+
+  const breakdown = within(
+    await screen.findByRole("list", { name: "分题型预览" })
+  );
+  expect(breakdown.getByText(/缺少合适的语法结构/)).toBeInTheDocument();
+  expect(breakdown.getByText(/有题源，本批未排入/)).toBeInTheDocument();
+  expect(breakdown.getByText(/4 项题源 · 首批 0 题/)).toBeInTheDocument();
+  expect(breakdown.getByText(/3 项题源 · 首批 3 题/)).toBeInTheDocument();
+});
+
+it("does not present a new first batch for practice that may resume a saved round", async () => {
+  mocks.preview.mockResolvedValue({
+    ...preview,
+    practice_readiness: [
+      {
+        question_type: "spelling",
+        source_count: 35,
+        first_batch_count: 20,
+        reasons: []
+      }
+    ]
+  });
+  renderWithProviders(
+    <LearningTaskCreator wordlistId="list" owned directPractice />
+  );
+  await screen.findByText("可练习 35 项内容");
+  expect(
+    screen.queryByRole("list", { name: "分题型预览" })
+  ).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "开始练习" })).toBeEnabled();
+});
+
 it("offers all five question types in direct practice and preserves the selection", async () => {
   mocks.capabilities.mockResolvedValue({
     question_types: [

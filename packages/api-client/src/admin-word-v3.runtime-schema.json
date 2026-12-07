@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
-  "_source": "/Users/darwish/.codex/worktrees/curated-multiselect/tsz-rust/docs/openapi.json",
-  "_source_sha256": "c2bdecf48682b8da250e56e63539f18fcc7791b5402af33c7f76172ae0d09718",
+  "_source": "/Users/darwish/.codex/worktrees/practice-source-readiness/tsz-rust/docs/openapi.json",
+  "_source_sha256": "206f6cb9cd460cd932808f3c2892f1be37736455014ee78146f2e1330743f7df",
   "roots": [
     "LexiconTaxonomy",
     "LexiconTaxonomyKind",
@@ -2959,6 +2959,10 @@
         "entry_count": { "type": "integer" },
         "estimated_learning_days": { "type": ["integer", "null"] },
         "exclusions": { "$ref": "#/$defs/LearningExclusions" },
+        "practice_readiness": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/PracticeTypeReadiness" }
+        },
         "preview_fingerprint": { "type": "string" },
         "reasons": { "type": "array", "items": { "type": "string" } },
         "server_time": { "type": "string", "format": "date-time" },
@@ -5884,6 +5888,50 @@
           "additionalProperties": false
         }
       ]
+    },
+    "PracticeQuestionType": {
+      "type": "string",
+      "enum": [
+        "single_choice",
+        "multi_select",
+        "spelling",
+        "follow_along",
+        "translation"
+      ]
+    },
+    "PracticeReadinessReason": {
+      "type": "string",
+      "enum": [
+        "no_eligible_source",
+        "missing_structure",
+        "insufficient_correct_options",
+        "evidence_incomplete",
+        "target_unaligned",
+        "insufficient_distractors",
+        "missing_spelling_clue",
+        "missing_official_audio",
+        "missing_translation_example",
+        "not_in_first_batch"
+      ]
+    },
+    "PracticeTypeReadiness": {
+      "type": "object",
+      "required": [
+        "question_type",
+        "source_count",
+        "first_batch_count",
+        "reasons"
+      ],
+      "properties": {
+        "first_batch_count": { "type": "integer" },
+        "question_type": { "$ref": "#/$defs/PracticeQuestionType" },
+        "reasons": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/PracticeReadinessReason" }
+        },
+        "source_count": { "type": "integer" }
+      },
+      "additionalProperties": false
     },
     "ProblemDetails": {
       "type": "object",

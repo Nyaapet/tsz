@@ -1168,6 +1168,67 @@ export const webTask = /* @__PURE__ */ defineWebMessages(
     edit: ["编辑", "編輯", "Edit"],
     v0_50_characters: ["{{v0}}/50 字", "{{v0}}/50 字", "{{v0}}/50 characters"],
     question_preview: ["题量预览", "題量預覽", "Question preview"],
+    practice_readiness: [
+      "分题型预览",
+      "分題型預覽",
+      "Preview by question type"
+    ],
+    readiness_single_choice: ["单选", "單選", "Single choice"],
+    readiness_source_and_batch: [
+      "{{v0}} 项题源 · 首批 {{v1}} 题",
+      "{{v0}} 項題源 · 首批 {{v1}} 題",
+      "{{v0}} eligible items · {{v1}} in the first batch"
+    ],
+    readiness_no_eligible_source: [
+      "没有符合当前设置的词义",
+      "沒有符合目前設定的詞義",
+      "No meanings match the current settings"
+    ],
+    readiness_missing_structure: [
+      "缺少合适的语法结构",
+      "缺少合適的語法結構",
+      "No suitable grammatical pattern"
+    ],
+    readiness_insufficient_correct_options: [
+      "同一结构下可确认的正确释义不足",
+      "同一結構下可確認的正確釋義不足",
+      "Too few verified meanings for the same pattern"
+    ],
+    readiness_evidence_incomplete: [
+      "词义资料不足",
+      "詞義資料不足",
+      "Incomplete evidence for the meaning"
+    ],
+    readiness_target_unaligned: [
+      "词义无法与题源词典准确对应",
+      "詞義無法與題源詞典準確對應",
+      "The meaning could not be matched to the source dictionary"
+    ],
+    readiness_insufficient_distractors: [
+      "缺少安全的干扰项",
+      "缺少安全的干擾項",
+      "Too few unambiguous distractors"
+    ],
+    readiness_missing_spelling_clue: [
+      "缺少能明确指向词形的中文线索",
+      "缺少能明確指向詞形的中文線索",
+      "No Chinese clue that identifies a specific form"
+    ],
+    readiness_missing_official_audio: [
+      "缺少当前口音和词形的正式示范音",
+      "缺少目前口音和詞形的正式示範音",
+      "No published audio for the selected accent and form"
+    ],
+    readiness_missing_translation_example: [
+      "缺少符合设置的已发布中英例句",
+      "缺少符合設定的已發布中英例句",
+      "No suitable published bilingual example"
+    ],
+    readiness_not_in_first_batch: [
+      "有题源，本批未排入",
+      "有題源，本批未排入",
+      "Eligible items are available but none are in the first batch"
+    ],
     calculating_eligible_questions: [
       "正在计算可出题数量…",
       "正在計算可出題數量…",

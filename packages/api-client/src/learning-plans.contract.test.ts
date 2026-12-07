@@ -125,6 +125,69 @@ it("plan creation preserves fingerprint, optional schedule and cancellation with
   );
 });
 
+it("opts in to initial practice diagnostics and also accepts legacy previews", async () => {
+  const legacy = {
+    entry_count: 3,
+    eligible_count: 3,
+    custom_word_count: 0,
+    exclusions: {
+      unavailable_entries: 0,
+      context_dependent: 0,
+      no_chinese_definition: 0,
+      no_base_form: 0,
+      answer_in_prompt: 0
+    },
+    settings: { cefr_level: "B1", english_variant: "AmE" },
+    estimated_learning_days: null,
+    available_learning_days: null,
+    can_create: true,
+    reasons: [],
+    preview_fingerprint: "fingerprint",
+    server_time: "2026-12-07T00:00:00Z",
+    business_day: "2026-12-07",
+    timezone: "Asia/Shanghai"
+  };
+  const readiness = [
+    {
+      question_type: "multi_select",
+      source_count: 0,
+      first_batch_count: 0,
+      reasons: ["missing_structure"]
+    },
+    {
+      question_type: "spelling",
+      source_count: 3,
+      first_batch_count: 0,
+      reasons: ["not_in_first_batch"]
+    }
+  ];
+  const post = vi
+    .fn()
+    .mockResolvedValueOnce({ ...legacy, practice_readiness: readiness })
+    .mockResolvedValueOnce(legacy)
+    .mockResolvedValueOnce({
+      ...legacy,
+      practice_readiness: [{ ...readiness[0], reasons: ["unknown_reason"] }]
+    });
+  const api = createLearningPlanEndpoints({ post } as unknown as HttpClient);
+  const input = {
+    task_type: "daily" as const,
+    wordlist_ids: [id],
+    daily_question_count: 1,
+    schedule: null
+  };
+  expect((await api.preview(input)).practice_readiness).toEqual(readiness);
+  expect(post).toHaveBeenCalledWith("/me/learning-plans/preview", input, {
+    headers: {
+      "X-TSZ-Learning-Capabilities": expect.stringContaining(
+        ",practice-readiness-v1"
+      )
+    }
+  });
+  expect((await api.preview(input)).practice_readiness).toBeUndefined();
+  await expect(api.preview(input)).rejects.toThrow("不符合接口契约");
+});
+
 it("source refresh uses the cycle protocol with typed recovery counts", async () => {
   const value = {
     source_refresh: {
