@@ -1009,6 +1009,11 @@ export const webTask = /* @__PURE__ */ defineWebMessages(
       "Translate this sentence into English"
     ],
     translation_answer: ["英文译文", "英文譯文", "English translation"],
+    translation_paste_warning: [
+      "请独立完成翻译",
+      "請獨立完成翻譯",
+      "Please translate the sentence yourself."
+    ],
     translation_rewrite_answer: [
       "改写后的英文",
       "改寫後的英文",
