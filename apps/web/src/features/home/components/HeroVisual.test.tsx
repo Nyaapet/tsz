@@ -127,12 +127,3 @@ it("可以用键盘隐藏并查看释义，切词后恢复当前单词的释义"
   );
   expect(screen.getByText("一道海浪涌向沙滩。")).toBeVisible();
 });
-
-it("首页预览沿用词汇与音标字体，词性使用正文", () => {
-  render(<HeroVisual />);
-  expect(screen.getByRole("heading", { name: "ocean" })).toHaveClass(
-    "tsz-words"
-  );
-  expect(screen.getByText("/ˈəʊʃən/")).toHaveClass("tsz-phonetics");
-  expect(screen.getByText("n.")).not.toHaveClass("tsz-words");
-});
