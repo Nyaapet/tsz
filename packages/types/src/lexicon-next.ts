@@ -244,6 +244,7 @@ export interface NextCapabilities {
   dialect_pairs?: boolean;
   sentence_drafts?: boolean;
   relations?: boolean;
+  contrast_relations?: boolean;
   sentence_details?: boolean;
   definition_details?: boolean;
   sentences?: boolean;

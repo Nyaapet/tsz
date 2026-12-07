@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
-  "_source": "/Users/darwish/.codex/worktrees/practice-translation-design/tsz-rust/docs/openapi.json",
-  "_source_sha256": "f8323472a06d0ded0a6f20ff2bfb21ceab06d92d73a129b77393e645e4532e2d",
+  "_source": "/Users/darwish/.codex/worktrees/curated-multiselect/tsz-rust/docs/openapi.json",
+  "_source_sha256": "4287ff01136e24ad05c04d39abe605f6391370536baad372c1928e24b3affe5c",
   "roots": [
     "LexiconTaxonomy",
     "LexiconTaxonomyKind",
@@ -4215,6 +4215,7 @@
         "publishing"
       ],
       "properties": {
+        "contrast_relations": { "type": "boolean" },
         "create_idempotency": { "type": "boolean" },
         "creation_snapshot": { "type": "boolean" },
         "definition_details": { "type": "boolean" },

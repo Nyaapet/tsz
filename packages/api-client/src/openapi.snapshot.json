@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED from backend docs/openapi.json via `pnpm --filter @tsz/api-client sync:openapi`. 勿手改。",
-  "_source": "/Users/darwish/.codex/worktrees/practice-translation-design/tsz-rust/docs/openapi.json",
-  "_generatedAt": "2026-12-06T10:16:02.358Z",
+  "_source": "/Users/darwish/.codex/worktrees/curated-multiselect/tsz-rust/docs/openapi.json",
+  "_generatedAt": "2026-12-07T03:09:31.293Z",
   "paths": {
     "/admin/admins": ["get", "post"],
     "/admin/admins/create-code": ["post"],
@@ -358,6 +358,12 @@
         "schema": { "type": ["string", "null"] }
       },
       {
+        "name": "x-tsz-next-contrasts",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
         "name": "x-tsz-next-create-idempotency",
         "in": "header",
         "required": false,
@@ -464,6 +470,12 @@
         "schema": { "type": ["string", "null"], "format": "uuid" }
       },
       {
+        "name": "x-tsz-next-contrasts",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
         "name": "x-tsz-next-creation-snapshot",
         "in": "header",
         "required": false,
@@ -520,6 +532,12 @@
         "schema": { "type": ["string", "null"] }
       },
       {
+        "name": "x-tsz-next-contrasts",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
         "name": "x-tsz-next-creation-snapshot",
         "in": "header",
         "required": false,
@@ -565,6 +583,12 @@
     "put /admin/lexicon-next/entries/{id}": [
       {
         "name": "x-tsz-next-component-usages",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
+        "name": "x-tsz-next-contrasts",
         "in": "header",
         "required": false,
         "schema": { "type": ["string", "null"] }
@@ -678,6 +702,12 @@
         "schema": { "type": ["string", "null"] }
       },
       {
+        "name": "x-tsz-next-contrasts",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
         "name": "x-tsz-next-dialect-pairs",
         "in": "header",
         "required": false,
@@ -718,6 +748,12 @@
         "schema": { "type": ["string", "null"] }
       },
       {
+        "name": "x-tsz-next-contrasts",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
         "name": "x-tsz-next-form-questions",
         "in": "header",
         "required": false,
@@ -745,6 +781,12 @@
     "get /admin/lexicon-next/entries/{id}/view": [
       {
         "name": "x-tsz-next-component-usages",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
+        "name": "x-tsz-next-contrasts",
         "in": "header",
         "required": false,
         "schema": { "type": ["string", "null"] }
