@@ -208,6 +208,15 @@ export function TranslationQuestion({
               maxLength={600}
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(event) => {
+                if (event.altKey || event.shiftKey) return;
+
+                const key = event.key.toLowerCase();
+                const copyShortcut =
+                  (key === "c" && (event.metaKey || event.ctrlKey)) ||
+                  (key === "insert" && event.ctrlKey);
+                if (copyShortcut) event.preventDefault();
+              }}
               disabled={busy || retrySubmission}
               autoComplete="off"
               className="block min-h-24 w-full resize-y rounded-2xl border border-border bg-surface px-4 py-3 text-base leading-6 text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-70"
