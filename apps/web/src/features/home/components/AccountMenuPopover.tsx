@@ -38,7 +38,7 @@ import { useTeacherIdentity } from "@/features/teacher-certification/TeacherIden
 import { AccountAvatar } from "./AccountAvatar";
 
 const MENU_ITEM_CLASS =
-  "gap-2.5 rounded-xl text-foreground data-[highlighted]:bg-primary-muted";
+  "min-h-11 gap-2.5 rounded-xl text-foreground data-[highlighted]:bg-primary-muted";
 
 function MenuIcon({ children }: { children: ReactNode }) {
   return (

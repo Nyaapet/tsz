@@ -183,13 +183,15 @@ function PlanForm({
           if (
             Array.isArray(saved) &&
             saved.length > 0 &&
-            saved.length <= 3 &&
+            saved.length <= 5 &&
             new Set(saved).size === saved.length &&
             saved.every(
               (type) =>
                 type === "spelling_zh_to_en" ||
                 type === "choice_zh_to_en" ||
                 type === "multi_select_en_to_zh" ||
+                type === "follow_along" ||
+                type === "translation_zh_to_en" ||
                 type === "handwriting_zh_to_en"
             )
           ) {
@@ -272,12 +274,10 @@ function PlanForm({
       "resume_wordlist_v1"
     ) === true;
   const followAlongSupported =
-    !directPractice &&
     advertisedCapabilities?.question_types.includes("follow_along") === true;
   const translationSupported =
-    !directPractice &&
     advertisedCapabilities?.question_types.includes("translation_zh_to_en") ===
-      true;
+    true;
   const unsupportedSelection =
     (followAlong && !followAlongSupported) ||
     (translation && !translationSupported) ||
