@@ -1369,7 +1369,7 @@ function WordRow({
   }, [text, composing]);
   const search = useQuery({
     queryKey: [...wordListKeys.mine(userId), "suggestions", searchText],
-    // 测评审核更新后，再次搜索同一个词也要读取最新候选。
+    // 词条发布状态可能变化，再次搜索同一个词也要读取最新候选。
     staleTime: 0,
     enabled:
       !row.entryId &&
