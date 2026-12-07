@@ -14,10 +14,86 @@ export class FollowAlongRecordingError extends Error {
   }
 }
 
+function startLevelMeter(
+  stream: MediaStream,
+  onLevel: (level: number) => void
+): () => void {
+  let context: AudioContext | undefined;
+  let source: MediaStreamAudioSourceNode | undefined;
+  let rafId: number | undefined;
+  let disposed = false;
+
+  const dispose = () => {
+    if (disposed) return;
+    disposed = true;
+    if (rafId !== undefined) cancelAnimationFrame(rafId);
+    try {
+      source?.disconnect();
+    } catch {
+      // The recorder and analyser share only the input stream.
+    }
+    try {
+      void Promise.resolve(context?.close()).catch(() => {});
+    } catch {
+      // Analyser teardown must not stop microphone cleanup.
+    }
+    onLevel(0);
+  };
+
+  try {
+    if (
+      typeof requestAnimationFrame !== "function" ||
+      typeof cancelAnimationFrame !== "function" ||
+      globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches
+    ) {
+      return dispose;
+    }
+
+    context = new AudioContext();
+    const analyser = context.createAnalyser();
+    analyser.fftSize = 256;
+    source = context.createMediaStreamSource(stream);
+    source.connect(analyser);
+    if (context.state === "suspended") {
+      void context.resume().catch(dispose);
+    }
+
+    const samples = new Uint8Array(analyser.fftSize);
+    let smoothed = 0;
+
+    const sample = () => {
+      if (disposed) return;
+      try {
+        analyser.getByteTimeDomainData(samples);
+      } catch {
+        dispose();
+        return;
+      }
+      let sumSquares = 0;
+      for (const value of samples) {
+        const centered = (value - 128) / 128;
+        sumSquares += centered * centered;
+      }
+      // 放大麦克风输入电平，让轻声和响亮的人声在声波上有明显区别。
+      const target = Math.min(1, Math.sqrt(sumSquares / samples.length) * 3.2);
+      smoothed += (target - smoothed) * (target > smoothed ? 0.45 : 0.2);
+      onLevel(smoothed);
+      rafId = requestAnimationFrame(sample);
+    };
+
+    rafId = requestAnimationFrame(sample);
+  } catch {
+    dispose();
+  }
+
+  return dispose;
+}
+
 export async function recordFollowAlong(
   signal: AbortSignal,
   onStarted: (stop: () => void) => void,
-  onStopped?: () => void
+  onStopped?: () => void,
+  onLevel?: (level: number) => void
 ): Promise<Blob> {
   if (
     !navigator.mediaDevices?.getUserMedia ||
@@ -52,7 +128,9 @@ export async function recordFollowAlong(
     const recorder = new MediaRecorder(stream);
     const data = await new Promise<Blob>((resolve, reject) => {
       const chunks: Blob[] = [];
+      let stopMeter: () => void = () => {};
       const stop = () => {
+        stopMeter();
         if (recorder.state !== "inactive") recorder.stop();
         release();
         clearTimeout(timeout);
@@ -90,6 +168,7 @@ export async function recordFollowAlong(
         reject(error);
         return;
       }
+      if (onLevel) stopMeter = startLevelMeter(stream, onLevel);
       onStarted(stop);
     });
     signal.throwIfAborted();

@@ -1404,7 +1404,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
         )
       : records;
   const practiceHeader = current && (
-    <header className="space-y-2 px-1">
+    <header className="space-y-2.5 px-1">
       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
         <Button
           asChild
@@ -1417,14 +1417,14 @@ function Practice({ userId, id }: { userId: string; id: string }) {
             {uiText("webTask:exit_practice")}
           </Link>
         </Button>
-        <p className="whitespace-nowrap text-sm tabular-nums text-foreground-muted">
+        <p className="whitespace-nowrap text-center text-sm tabular-nums text-foreground-muted">
           <span className="font-semibold text-foreground">
             {current.position + 1}
           </span>
           {" / "}
           {r.target_count}
         </p>
-        <span className="justify-self-end rounded-full border border-border/80 bg-surface/80 px-2.5 py-0.5 text-xs font-medium text-foreground-muted">
+        <span className="justify-self-end rounded-full border border-border/80 bg-muted/60 px-2.5 py-0.5 text-xs font-medium text-foreground-muted">
           {r.settings.english_variant}
         </span>
       </div>
@@ -1477,7 +1477,13 @@ function Practice({ userId, id }: { userId: string; id: string }) {
           }
         />
       )}
-      <div className="space-y-6">
+      <div
+        className={
+          focused && !current?.follow_along
+            ? "flex min-h-[calc(var(--tsz-viewport-height)-11rem)] flex-col justify-center space-y-6"
+            : "space-y-6"
+        }
+      >
         {completed && !revealed && (
           <SummaryRatioCard
             passLabel={uiText(
@@ -1606,37 +1612,48 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                 void submit();
               }}
             >
-              <PracticeStagePrompt className="flex min-h-[140px] flex-col justify-center gap-2.5 sm:min-h-[200px] sm:gap-3">
-                {current.practice_kind && (
-                  <p className="text-xs font-medium tracking-wide text-foreground-muted">
-                    {uiText(
-                      current.practice_kind === "retry"
-                        ? "webTask:retry_incorrect_answer"
-                        : "webTask:due_review"
+              <PracticeStagePrompt className="flex min-h-[140px] flex-col justify-center gap-3.5 sm:min-h-[188px] sm:gap-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="rounded-full bg-primary-muted px-2.5 py-0.5 text-xs font-semibold text-foreground">
+                      {uiText(
+                        multi
+                          ? "webTask:choose_all_meanings"
+                          : meaningChoice
+                            ? "webTask:choose_correct_meaning"
+                            : choice
+                              ? "webTask:choose_an_english_answer"
+                              : current.form_spelling
+                                ? "webTask:spell_base_form"
+                                : "webTask:read_chinese_write_english"
+                      )}
+                    </span>
+                    {current.practice_kind && (
+                      <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-foreground-muted">
+                        {uiText(
+                          current.practice_kind === "retry"
+                            ? "webTask:retry_incorrect_answer"
+                            : "webTask:due_review"
+                        )}
+                      </span>
                     )}
-                  </p>
-                )}
-                <p className="text-xs font-medium text-foreground-muted sm:text-sm">
-                  {uiText(
-                    multi
-                      ? "webTask:choose_all_meanings"
-                      : meaningChoice
-                        ? "webTask:choose_correct_meaning"
-                        : choice
-                          ? "webTask:choose_an_english_answer"
-                          : current.form_spelling
-                            ? "webTask:spell_base_form"
-                            : "webTask:read_chinese_write_english"
-                  )}
-                </p>
+                  </div>
+                  {!multi &&
+                    !meaningChoice &&
+                    current.prompt?.part_of_speech && (
+                      <span className="rounded-full border border-border/80 bg-muted/60 px-2.5 py-0.5 text-xs font-medium text-foreground-muted">
+                        {current.prompt.part_of_speech}
+                      </span>
+                    )}
+                </div>
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                   <h1
                     key={current.id}
                     className={cn(
-                      "min-w-0 wrap-anywhere font-bold leading-tight tracking-tight text-foreground",
+                      "min-w-0 font-bold leading-tight tracking-tight text-foreground",
                       multi || meaningChoice
-                        ? "font-[family-name:var(--tsz-font-words)] text-4xl sm:text-5xl"
-                        : "text-2xl sm:text-[32px]"
+                        ? "font-[family-name:var(--tsz-font-words)] text-[clamp(1.75rem,4.8vw,3rem)] break-normal [overflow-wrap:anywhere]"
+                        : "text-2xl wrap-anywhere sm:text-[30px]"
                     )}
                   >
                     <span className="sr-only">
@@ -1650,7 +1667,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                       (meaningChoice?.spelling ?? current.prompt?.definition)
                     )}
                   </h1>
-                  {multi || meaningChoice ? (
+                  {(multi || meaningChoice) && (
                     <LearningAnswerAudio
                       runId={id}
                       questionId={current.id}
@@ -1659,12 +1676,6 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                       accent={accent}
                       prompt={multi ? "usage" : "word"}
                     />
-                  ) : (
-                    current.prompt?.part_of_speech && (
-                      <span className="rounded-md bg-muted px-2.5 py-0.5 text-xs font-medium text-foreground-muted">
-                        {current.prompt.part_of_speech}
-                      </span>
-                    )
                   )}
                 </div>
                 {current.form_spelling && !revealed && (
@@ -1990,7 +2001,23 @@ function Practice({ userId, id }: { userId: string; id: string }) {
             </div>
           </div>
         )}
-        {r.task_type === "daily" &&
+        {focused && qs.data.pagination.total_pages > 1 && (
+          <Pager
+            page={page}
+            total={qs.data.pagination.total_pages}
+            disabled={busy || uncertain || !!pendingTranslation}
+            onChange={(p) => {
+              setLastGraded(null);
+              setPending(null);
+              setTranslationIntent(null);
+              setPage(p);
+              setDraft(null);
+              setError("");
+            }}
+          />
+        )}
+        {!focused &&
+          r.task_type === "daily" &&
           plan.data?.current_cycle &&
           !r.practice_mode && (
             <div className="rounded-2xl bg-muted/70 p-4 text-sm">
@@ -2011,23 +2038,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
               )}
             </div>
           )}
-        {focused && r.answered_count > 0 && (
-          <p className="px-1 text-sm tabular-nums text-foreground-muted">
-            {uiText("webTask:answered_v0_v1_correct_v2", {
-              v0: r.answered_count,
-              v1: r.target_count,
-              v2: r.correct_count
-            })}
-          </p>
-        )}
-        {focused && deadline && (
-          <p className="px-1 text-xs text-foreground-muted">
-            {uiText("webTask:deadline")}
-            {deadline}
-            {uiText("webTask:beijing_time")}
-          </p>
-        )}
-        {r.task_type === "daily" && r.business_day && (
+        {!focused && r.task_type === "daily" && r.business_day && (
           <LearningRewardSummary
             key={`${userId}:${r.business_day}`}
             userId={userId}
@@ -2035,7 +2046,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
             completionId={r.completion_id}
           />
         )}
-        {!revealed && (!current?.translation || records.length > 0) && (
+        {!focused && (
           <div className={box}>
             <h2 className={sectionTitle}>
               {r.practice_mode

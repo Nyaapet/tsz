@@ -572,3 +572,47 @@ it("loads a saved result without attempting to advance a completed run", async (
   expect(api.followAlong.advance).not.toHaveBeenCalled();
   expect(recordFollowAlong).not.toHaveBeenCalled();
 });
+
+it("omits the redundant recording notice in ready state while keeping assessment feedback", async () => {
+  vi.mocked(api.followAlong.assess).mockImplementation(
+    async (_run, _question, attempt_id) => ({
+      attempt_id,
+      outcome: "confirmed"
+    })
+  );
+  open();
+  const start = await screen.findByRole("button", { name: "开始录音" });
+  const idleStatuses = screen.getAllByRole("status");
+  expect(start).not.toHaveAttribute("aria-describedby");
+  expect(
+    screen.queryByText("录音将发送给语音评测服务")
+  ).not.toBeInTheDocument();
+
+  fireEvent.click(start);
+  const stop = await screen.findByRole("button", { name: "停止录音" });
+  const liveRegion = screen.getByText("正在录音").closest('[role="status"]');
+  expect(idleStatuses).toContain(liveRegion);
+
+  fireEvent.click(stop);
+  expect(await screen.findByText("已听到目标词")).toBeInTheDocument();
+  expect(liveRegion).toHaveTextContent("已听到目标词");
+});
+
+it("keeps skip outside the main question card and promotes next after a result", async () => {
+  vi.mocked(api.followAlong.assess).mockImplementation(
+    async (_run, _question, attempt_id) => ({
+      attempt_id,
+      outcome: "confirmed"
+    })
+  );
+  open();
+  const skip = await screen.findByRole("button", { name: "跳过本题" });
+  expect(skip.closest("footer")).toBeInTheDocument();
+  expect(skip.closest("section")).toBeNull();
+
+  await record();
+  const next = await screen.findByRole("button", { name: "下一题" });
+  expect(next.closest("footer")).toBeInTheDocument();
+  expect(next.closest("section")).toBeNull();
+  expect(next).toHaveAccessibleDescription("点「下一题」记录本题结果。");
+});
