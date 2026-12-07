@@ -83,6 +83,7 @@ export function createLexiconNextEndpoints(http: HttpClient) {
   let definitionDetails = false;
   let sentenceDrafts = false;
   let relations = false;
+  let contrastRelations = false;
   let senseComponentUsages = false;
   const componentUsagesHeader = { "x-tsz-next-component-usages": "v1" };
   let dialectPairs = false;
@@ -96,6 +97,7 @@ export function createLexiconNextEndpoints(http: HttpClient) {
       "x-tsz-next-publications": "v1",
       "x-tsz-next-dialect-pairs": "v1",
       "x-tsz-next-relations": "v1",
+      "x-tsz-next-contrasts": "v1",
       ...componentUsagesHeader,
       "x-tsz-next-definitions": "v1",
       "x-tsz-next-forms": "v1",
@@ -231,6 +233,7 @@ export function createLexiconNextEndpoints(http: HttpClient) {
           headers: {
             "X-TSZ-Reading-Spelling-Speech": "v1",
             "x-tsz-next-dialect-pairs": "v1",
+            "x-tsz-next-contrasts": "v1",
             "x-tsz-next-form-questions": "v1",
             "x-tsz-next-published-sentence-texts": "v1",
             ...componentUsagesHeader
@@ -251,6 +254,7 @@ export function createLexiconNextEndpoints(http: HttpClient) {
           headers: {
             "X-TSZ-Reading-Spelling-Speech": "v1",
             "x-tsz-next-form-questions": "v1",
+            "x-tsz-next-contrasts": "v1",
             "x-tsz-next-published-sentence-texts": "v1",
             ...componentUsagesHeader
           }
@@ -391,6 +395,7 @@ export function createLexiconNextEndpoints(http: HttpClient) {
           sentenceDrafts = capabilities.sentence_drafts === true;
           dialectPairs = capabilities.dialect_pairs === true;
           relations = capabilities.relations === true;
+          contrastRelations = capabilities.contrast_relations === true;
           senseComponentUsages = capabilities.sense_component_usages === true;
           grammarFormLinks = capabilities.grammar_form_links === true;
           sentenceAssociations = capabilities.sentence_associations === true;
@@ -451,6 +456,16 @@ export function createLexiconNextEndpoints(http: HttpClient) {
     get: (id: string) =>
       http.get<unknown>(entry(id), editorOptions).then(decodeNextEntry),
     save: (id: string, input: SaveNextDraft) => {
+      if (
+        !contrastRelations &&
+        input.draft.senses.some((sense) =>
+          sense.relations?.some((relation) => relation.relation === "contrast")
+        )
+      ) {
+        return Promise.reject(
+          new ClientResponseError("多选对照项能力尚未确认，请重新打开词条")
+        );
+      }
       if (
         !senseComponentUsages &&
         input.draft.senses.some((sense) => sense.component_usages !== undefined)

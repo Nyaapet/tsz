@@ -454,6 +454,60 @@ describe("lexicon-next authoritative wire contract", () => {
     expect(new Headers(req.headers).get("x-tsz-next-dialect-pairs")).toBe("v1");
     expect(JSON.parse(req.body)).toEqual(input);
   });
+  it("只在服务端支持时保存多选对照项，并协商读取", async () => {
+    const next: NextEntry = structuredClone(entry);
+    next.draft.senses[0]!.relations = [
+      {
+        id: uuid(90),
+        relation: "contrast",
+        target_word_id: uuid(91),
+        target_sense_id: uuid(92),
+        target_publication_id: uuid(93),
+        score: "100"
+      }
+    ];
+    const { api, fetch } = client(next);
+    const capabilities = {
+      schema_version: 1,
+      language_rules_version: "lexicon-next-en-zh-1",
+      languages: [],
+      manual_drafts: true,
+      generation: false,
+      publishing: false,
+      relations: true
+    };
+    fetch.mockResolvedValueOnce(
+      new Response(JSON.stringify(capabilities), {
+        headers: { "content-type": "application/json" }
+      })
+    );
+    await api.capabilities();
+    await expect(
+      api.save(entry.id, { expected_revision: 1, draft: next.draft })
+    ).rejects.toThrow("多选对照项能力尚未确认");
+    expect(fetch).toHaveBeenCalledTimes(1);
+    fetch.mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({ ...capabilities, contrast_relations: true }),
+        { headers: { "content-type": "application/json" } }
+      )
+    );
+    await api.capabilities();
+    expect(
+      new Headers(fetch.mock.calls[1]![1].headers).get("x-tsz-next-contrasts")
+    ).toBe("v1");
+    await expect(
+      api.save(entry.id, { expected_revision: 1, draft: next.draft })
+    ).resolves.toEqual(next);
+    await api.get(entry.id);
+    expect(
+      new Headers(fetch.mock.calls[2]![1].headers).get("x-tsz-next-contrasts")
+    ).toBe("v1");
+    expect(
+      new Headers(fetch.mock.calls[3]![1].headers).get("x-tsz-next-contrasts")
+    ).toBe("v1");
+  });
+
   it("拓展词协商后按 V1 wire 保存回读，旧服务不发送未知字段", async () => {
     const next: NextEntry = structuredClone(entry);
     next.draft.senses[0]!.relations = [
