@@ -309,7 +309,7 @@ it("announces each result and records only the latest attempt on Next", async ()
   open();
   await record();
 
-  const confirmed = await screen.findByText("已听到目标词");
+  const confirmed = await screen.findByText("已听到目标内容");
   expect(confirmed.closest('[role="status"]')).toBeInTheDocument();
   expect(
     screen.getByRole("button", { name: "下一题" })
@@ -320,7 +320,7 @@ it("announces each result and records only the latest attempt on Next", async ()
   await record("重新录音");
   const uncertain = await screen.findByText("这次跟读未确认");
   expect(uncertain.closest('[role="status"]')).toBeInTheDocument();
-  expect(screen.queryByText("已听到目标词")).not.toBeInTheDocument();
+  expect(screen.queryByText("已听到目标内容")).not.toBeInTheDocument();
   expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "0");
   expect(api.followAlong.advance).not.toHaveBeenCalled();
 
@@ -380,7 +380,7 @@ it("keeps the same recording available after reaching the assessment rate limit"
   await screen.findByText("刚刚评测次数较多，请稍后重试。");
 
   fireEvent.click(screen.getByRole("button", { name: "重试评测" }));
-  await screen.findByText("已听到目标词");
+  await screen.findByText("已听到目标内容");
   const [initial, retry] = vi.mocked(api.followAlong.assess).mock.calls;
   expect(retry?.slice(0, 4)).toEqual(initial?.slice(0, 4));
 });
@@ -594,8 +594,7 @@ it("omits the redundant recording notice in ready state while keeping assessment
   expect(idleStatuses).toContain(liveRegion);
 
   fireEvent.click(stop);
-  expect(await screen.findByText("已听到目标词")).toBeInTheDocument();
-  expect(liveRegion).toHaveTextContent("已听到目标词");
+  await waitFor(() => expect(liveRegion).toHaveTextContent("已听到目标内容"));
 });
 
 it("keeps skip outside the main question card and promotes next after a result", async () => {
