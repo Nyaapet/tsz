@@ -325,6 +325,90 @@ it("an old backend keeps single-type tasks available but does not accept an unsu
     "strict_tiered_v1"
   );
 });
+it("offers all five question types in direct practice and preserves the selection", async () => {
+  mocks.capabilities.mockResolvedValue({
+    question_types: [
+      "spelling_zh_to_en",
+      "form_spelling_zh_to_en",
+      "choice_en_to_zh",
+      "multi_select_en_to_zh",
+      "follow_along",
+      "translation_zh_to_en"
+    ],
+    choice_policies: [
+      "strict_tiered_v1",
+      "mixed_tiered_v1",
+      "multi_single_v1",
+      "multi_single_spelling_v1"
+    ],
+    practice_features: ["resume_wordlist_v1"],
+    practice_modes: ["mastery_v1"]
+  });
+  const view = renderWithProviders(
+    <LearningTaskCreator wordlistId="list" owned directPractice />
+  );
+  await screen.findByText("可练习 35 项内容");
+  for (const label of [/^单选 /, /^多选 /, /^跟读 /, /^翻译 /]) {
+    fireEvent.click(screen.getByRole("checkbox", { name: label }));
+  }
+  const selection = {
+    question_type: "multi_select_en_to_zh",
+    choice_policy: "multi_single_spelling_v1",
+    follow_along_mode: "mixed_v1",
+    translation_mode: "mixed_v1"
+  };
+  await waitFor(() =>
+    expect(mocks.preview.mock.lastCall?.[0]).toMatchObject(selection)
+  );
+  const submit = screen.getByRole("button", { name: "开始练习" });
+  await waitFor(() => expect(submit).toBeEnabled());
+  fireEvent.click(submit);
+  await waitFor(() =>
+    expect(mocks.push).toHaveBeenCalledWith("/student/practice/run")
+  );
+  expect(mocks.create.mock.lastCall?.[0]).toMatchObject({
+    ...selection,
+    reuse_active: true
+  });
+  view.unmount();
+  renderWithProviders(
+    <LearningTaskCreator wordlistId="list" owned directPractice />
+  );
+  for (const label of [/^单选 /, /^多选 /, /^拼写 /, /^跟读 /, /^翻译 /]) {
+    expect(await screen.findByRole("checkbox", { name: label })).toBeChecked();
+  }
+});
+
+it("previews and starts spelling with translation in direct practice", async () => {
+  mocks.capabilities.mockResolvedValue({
+    question_types: [
+      "spelling_zh_to_en",
+      "form_spelling_zh_to_en",
+      "translation_zh_to_en"
+    ],
+    practice_features: ["resume_wordlist_v1"],
+    practice_modes: ["mastery_v1"]
+  });
+  renderWithProviders(
+    <LearningTaskCreator wordlistId="list" owned directPractice />
+  );
+  fireEvent.click(await screen.findByRole("checkbox", { name: /^翻译 / }));
+  await waitFor(() =>
+    expect(mocks.preview.mock.lastCall?.[0]).toMatchObject({
+      question_type: "form_spelling_zh_to_en",
+      translation_mode: "mixed_v1"
+    })
+  );
+  expect(mocks.preview.mock.lastCall?.[0]).toHaveProperty("reuse_active", true);
+  const submit = screen.getByRole("button", { name: "开始练习" });
+  await waitFor(() => expect(submit).toBeEnabled());
+  fireEvent.click(submit);
+  await waitFor(() =>
+    expect(mocks.push).toHaveBeenCalledWith("/student/practice/run")
+  );
+  expect(mocks.create.mock.lastCall?.[0]).toHaveProperty("reuse_active", true);
+});
+
 it("creates a task with choice, spelling and read-aloud selected together", async () => {
   mocks.capabilities.mockResolvedValue({
     question_types: ["spelling_zh_to_en", "choice_en_to_zh", "follow_along"],
