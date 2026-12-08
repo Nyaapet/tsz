@@ -121,9 +121,9 @@
     "react": "^19.3.1"
   },
   "dependencies": {
-    "i18next": "^27.2.10",
+    "i18next": "^27.2.11",
     "js-yaml": "5.5.0",
-    "prettier": "^3.10.1",
+    "prettier": "^3.10.2",
     "react-i18next": "^18.0.3",
     "zustand": "^5.1.0"
   },
