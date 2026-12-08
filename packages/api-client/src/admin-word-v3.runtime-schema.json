@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
   "_source": "/Users/darwish/.codex/worktrees/remove-multiselect-contrasts/tsz-rust/docs/openapi.json",
-  "_source_sha256": "9ed87dccd1fd6522a01bc2af0f9bd27b35387293f7aeb702f8de994b361e7d8d",
+  "_source_sha256": "d90eeb95af8321b10cb1dfab6b29a5b9276a61ed2703c5b22d28ae50cb3b7542",
   "roots": [
     "LexiconTaxonomy",
     "LexiconTaxonomyKind",

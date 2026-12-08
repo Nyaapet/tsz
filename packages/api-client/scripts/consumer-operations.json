@@ -166,6 +166,8 @@
     "get /api/v1/admin/lexicon-next/equivalent-catalog",
     "get /api/v1/admin/lexicon-next/sentence-referencing-entries",
     "get /api/v1/admin/lexicon-next/sentences",
+    "get /api/v1/admin/lexicon-next/sentences/by-referencing-entry",
+    "get /api/v1/admin/lexicon-next/sentences/by-referencing-entry/{entry_id}",
     "get /api/v1/admin/lexicon-next/sentences/{id}",
     "get /api/v1/admin/lexicon-next/workspace/creators",
     "get /api/v1/admin/lexicon-next/workspace/entries",

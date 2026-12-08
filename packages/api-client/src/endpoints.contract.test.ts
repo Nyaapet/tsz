@@ -847,11 +847,27 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
     ).toEqual(["display_name", "id"]);
   });
 
+  it("按关联词条 ID 搜索例句沿用关键词和分页查询参数", () => {
+    const path =
+      "/admin/lexicon-next/sentences/by-referencing-entry/{entry_id}";
+    expect(specPaths[path]).toEqual(["get"]);
+    const parameters = snapshot.operationQueryParameters[`get ${path}`];
+    expect(parameters.map(({ name, required }) => [name, required])).toEqual([
+      ["keyword", false],
+      ["level", false],
+      ["medium_locale", true],
+      ["page", false],
+      ["page_size", false],
+      ["target_language", true],
+      ["target_locale", true]
+    ]);
+  });
+
   it("generated runtime closure 固定无主词、平级 concrete forms 与独立英美拼写列表", () => {
     // canary：把生成输入（后端 docs/openapi.json 的 sha256）钉成常量，后端 spec 变了就必须重新
     // sync 并显式改这里。每次契约同步后记得同步该值。
     expect(runtimeSchemaBundle._source_sha256).toBe(
-      "9ed87dccd1fd6522a01bc2af0f9bd27b35387293f7aeb702f8de994b361e7d8d"
+      "d90eeb95af8321b10cb1dfab6b29a5b9276a61ed2703c5b22d28ae50cb3b7542"
     );
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3");
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3Envelope");
@@ -2277,6 +2293,22 @@ it("默认共享配置的 GET/PUT 与 catalog 来自同一后端契约", () => {
   expect(snapshot.schemas.FormSharingGroup.additionalProperties).toBe(false);
 });
 
+it("例句关联词条搜索使用必填查询参数", () => {
+  const query =
+    snapshot.operationQueryParameters[
+      "get /admin/lexicon-next/sentences/by-referencing-entry"
+    ];
+  expect(query).toContainEqual({
+    name: "referencing_entry",
+    in: "query",
+    required: true,
+    schema: { type: "string" }
+  });
+  expect(query).toContainEqual(
+    expect.objectContaining({ name: "keyword", required: false })
+  );
+});
+
 describe("consumer release inventories", () => {
   it("records every supported operation from the app factories and direct calls", () => {
     const byFactory = (calls: { method: string; path: string }[]) =>
@@ -2312,6 +2344,8 @@ describe("consumer release inventories", () => {
         ),
         "head /api/v1/admin/auth/refresh",
         "get /api/v1/admin/lexicon-next/sentence-referencing-entries",
+        "get /api/v1/admin/lexicon-next/sentences/by-referencing-entry",
+        "get /api/v1/admin/lexicon-next/sentences/by-referencing-entry/{entry_id}",
         "get /api/v1/i18n/capabilities"
       ])
     );
