@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED from backend docs/openapi.json via `pnpm --filter @tsz/api-client sync:openapi`. 勿手改。",
-  "_source": "/Users/darwish/.codex/worktrees/practice-source-readiness/tsz-rust/docs/openapi.json",
-  "_generatedAt": "2026-12-07T08:23:29.146Z",
+  "_source": "/Users/darwish/.codex/worktrees/sentence-referencing-entries/tsz-rust/docs/openapi.json",
+  "_generatedAt": "2026-12-08T03:29:02.253Z",
   "paths": {
     "/admin/admins": ["get", "post"],
     "/admin/admins/create-code": ["post"],
@@ -50,6 +50,7 @@
     "/admin/lexicon-next/entries/{id}/view": ["get"],
     "/admin/lexicon-next/entry-matches": ["post"],
     "/admin/lexicon-next/equivalent-catalog": ["get"],
+    "/admin/lexicon-next/sentence-referencing-entries": ["get"],
     "/admin/lexicon-next/sentences": ["get", "post"],
     "/admin/lexicon-next/sentences/{id}": ["get", "put"],
     "/admin/lexicon-next/test-fixtures/dialect-pair": ["post"],
@@ -4063,6 +4064,17 @@
       "request": null,
       "responses": {
         "200": { "$ref": "#/components/schemas/NextEquivalentCatalog" },
+        "401": { "$ref": "#/components/schemas/ProblemDetails" },
+        "403": { "$ref": "#/components/schemas/ProblemDetails" }
+      }
+    },
+    "get /admin/lexicon-next/sentence-referencing-entries": {
+      "request": null,
+      "responses": {
+        "200": {
+          "$ref": "#/components/schemas/NextSentenceReferencingEntries"
+        },
+        "400": { "$ref": "#/components/schemas/ProblemDetails" },
         "401": { "$ref": "#/components/schemas/ProblemDetails" },
         "403": { "$ref": "#/components/schemas/ProblemDetails" }
       }
