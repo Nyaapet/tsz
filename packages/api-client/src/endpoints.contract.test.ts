@@ -847,11 +847,27 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
     ).toEqual(["display_name", "id"]);
   });
 
+  it("按关联词条 ID 搜索例句沿用关键词和分页查询参数", () => {
+    const path =
+      "/admin/lexicon-next/sentences/by-referencing-entry/{entry_id}";
+    expect(specPaths[path]).toEqual(["get"]);
+    const parameters = snapshot.operationQueryParameters[`get ${path}`];
+    expect(parameters.map(({ name, required }) => [name, required])).toEqual([
+      ["keyword", false],
+      ["level", false],
+      ["medium_locale", true],
+      ["page", false],
+      ["page_size", false],
+      ["target_language", true],
+      ["target_locale", true]
+    ]);
+  });
+
   it("generated runtime closure 固定无主词、平级 concrete forms 与独立英美拼写列表", () => {
     // canary：把生成输入（后端 docs/openapi.json 的 sha256）钉成常量，后端 spec 变了就必须重新
     // sync 并显式改这里。每次契约同步后记得同步该值。
     expect(runtimeSchemaBundle._source_sha256).toBe(
-      "d8c7d32bbdac1bcc8e0f59bc768648e97553af059d7e7361038fa59d7c37f076"
+      "7f90d13191a1b4eb93fa2620331ca5770dd03f3ae19f900ebfc845289a02b8ad"
     );
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3");
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3Envelope");
@@ -2338,6 +2354,7 @@ describe("consumer release inventories", () => {
         "head /api/v1/admin/auth/refresh",
         "get /api/v1/admin/lexicon-next/sentence-referencing-entries",
         "get /api/v1/admin/lexicon-next/sentences/by-referencing-entry",
+        "get /api/v1/admin/lexicon-next/sentences/by-referencing-entry/{entry_id}",
         "get /api/v1/i18n/capabilities"
       ])
     );

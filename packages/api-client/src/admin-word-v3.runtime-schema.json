@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
-  "_source": "/Users/darwish/.codex/worktrees/sentence-entry-search/tsz-rust/docs/openapi.json",
-  "_source_sha256": "d8c7d32bbdac1bcc8e0f59bc768648e97553af059d7e7361038fa59d7c37f076",
+  "_source": "/Users/darwish/Dev/tsz-core/.worktrees/backend/sentence-entry-autocomplete/docs/openapi.json",
+  "_source_sha256": "7f90d13191a1b4eb93fa2620331ca5770dd03f3ae19f900ebfc845289a02b8ad",
   "roots": [
     "LexiconTaxonomy",
     "LexiconTaxonomyKind",
