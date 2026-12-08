@@ -186,6 +186,20 @@ it("opts in to initial practice diagnostics and also accepts legacy previews", a
   });
   expect((await api.preview(input)).practice_readiness).toBeUndefined();
   await expect(api.preview(input)).rejects.toThrow("不符合接口契约");
+  post.mockResolvedValueOnce(legacy);
+  const signal = new AbortController().signal;
+  await api.preview(input, { signal, includeReadiness: false });
+  const defaultCapabilities =
+    post.mock.calls[0]![2].headers["X-TSZ-Learning-Capabilities"];
+  expect(post).toHaveBeenLastCalledWith("/me/learning-plans/preview", input, {
+    signal,
+    headers: {
+      "X-TSZ-Learning-Capabilities": defaultCapabilities
+        .split(",")
+        .filter((value: string) => value !== "practice-readiness-v1")
+        .join(",")
+    }
+  });
 });
 
 it("source refresh uses the cycle protocol with typed recovery counts", async () => {

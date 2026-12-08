@@ -375,26 +375,54 @@ it("explains missing question sources separately from first-batch selection", as
   expect(breakdown.getByText(/3 项题源 · 首批 3 题/)).toBeInTheDocument();
 });
 
-it("does not present a new first batch for practice that may resume a saved round", async () => {
-  mocks.preview.mockResolvedValue({
-    ...preview,
-    practice_readiness: [
-      {
-        question_type: "spelling",
-        source_count: 35,
-        first_batch_count: 20,
-        reasons: []
-      }
-    ]
+it("keeps direct practice and plan readiness separate for the same preview input", async () => {
+  mocks.capabilities.mockResolvedValue({
+    question_types: ["spelling_zh_to_en"],
+    practice_features: ["resume_wordlist_v1"],
+    practice_modes: ["mastery_v1"]
   });
-  renderWithProviders(
-    <LearningTaskCreator wordlistId="list" owned directPractice />
-  );
+  mocks.preview.mockImplementation(async (_input, options) => ({
+    ...preview,
+    practice_readiness:
+      options.includeReadiness === false
+        ? undefined
+        : [
+            {
+              question_type: "spelling",
+              source_count: 35,
+              first_batch_count: 20,
+              reasons: []
+            }
+          ]
+  }));
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: Infinity } }
+  });
+  const show = (directPractice: boolean) =>
+    render(
+      <QueryClientProvider client={client}>
+        <LearningTaskCreator
+          wordlistId="list"
+          owned
+          directPractice={directPractice}
+        />
+      </QueryClientProvider>
+    );
+  const direct = show(true);
   await screen.findByText("可练习 35 项内容");
+  const [directInput, options] = mocks.preview.mock.lastCall!;
+  expect(options).toMatchObject({ includeReadiness: false });
   expect(
     screen.queryByRole("list", { name: "分题型预览" })
   ).not.toBeInTheDocument();
   expect(screen.getByRole("button", { name: "开始练习" })).toBeEnabled();
+  direct.unmount();
+
+  show(false);
+  fireEvent.click(await screen.findByRole("button", { name: "长期任务" }));
+  const breakdown = await screen.findByRole("list", { name: "分题型预览" });
+  expect(within(breakdown).getByText(/35 项题源 · 首批 20 题/)).toBeVisible();
+  expect(mocks.preview.mock.lastCall![0]).toEqual(directInput);
 });
 
 it("offers all five question types in direct practice and preserves the selection", async () => {
@@ -1141,7 +1169,7 @@ it.each([false, true])(
     expect(mocks.list).not.toHaveBeenCalled();
     expect(mocks.preview).toHaveBeenLastCalledWith(
       expect.objectContaining({ wordlist_ids: ["list"] }),
-      { signal: expect.any(AbortSignal) }
+      { signal: expect.any(AbortSignal), includeReadiness: true }
     );
     fireEvent.click(screen.getByRole("button", { name: "创建任务" }));
     await waitFor(() => expect(mocks.create).toHaveBeenCalledOnce());
