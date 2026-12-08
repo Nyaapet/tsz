@@ -851,7 +851,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
     // canary：把生成输入（后端 docs/openapi.json 的 sha256）钉成常量，后端 spec 变了就必须重新
     // sync 并显式改这里。每次契约同步后记得同步该值。
     expect(runtimeSchemaBundle._source_sha256).toBe(
-      "08b388c18bfe9190a09d15a14618b6b4319a8bdc7aaa783f7ba84babc2c59114"
+      "d8c7d32bbdac1bcc8e0f59bc768648e97553af059d7e7361038fa59d7c37f076"
     );
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3");
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3Envelope");
@@ -2286,6 +2286,22 @@ it("默认共享配置的 GET/PUT 与 catalog 来自同一后端契约", () => {
   expect(snapshot.schemas.FormSharingGroup.additionalProperties).toBe(false);
 });
 
+it("例句关联词条搜索使用必填查询参数", () => {
+  const query =
+    snapshot.operationQueryParameters[
+      "get /admin/lexicon-next/sentences/by-referencing-entry"
+    ];
+  expect(query).toContainEqual({
+    name: "referencing_entry",
+    in: "query",
+    required: true,
+    schema: { type: "string" }
+  });
+  expect(query).toContainEqual(
+    expect.objectContaining({ name: "keyword", required: false })
+  );
+});
+
 describe("consumer release inventories", () => {
   it("records every supported operation from the app factories and direct calls", () => {
     const byFactory = (calls: { method: string; path: string }[]) =>
@@ -2321,6 +2337,7 @@ describe("consumer release inventories", () => {
         ),
         "head /api/v1/admin/auth/refresh",
         "get /api/v1/admin/lexicon-next/sentence-referencing-entries",
+        "get /api/v1/admin/lexicon-next/sentences/by-referencing-entry",
         "get /api/v1/i18n/capabilities"
       ])
     );
