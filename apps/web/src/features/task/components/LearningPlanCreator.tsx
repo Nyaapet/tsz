@@ -375,8 +375,16 @@ function PlanForm({
     const t = setTimeout(() => setDebounced(serialized), 250);
     return () => clearTimeout(t);
   }, [serialized]);
+  const includeReadiness = !directPractice;
   const preview = useQuery({
-    queryKey: ["learning-plans", userId, "v1", "preview", debounced],
+    queryKey: [
+      "learning-plans",
+      userId,
+      "v1",
+      "preview",
+      debounced,
+      includeReadiness
+    ],
     enabled:
       !sourceUnavailable &&
       !unknown &&
@@ -391,6 +399,7 @@ function PlanForm({
       debounced === serialized,
     queryFn: ({ signal }) =>
       api.learningPlans.preview(JSON.parse(debounced) as PreviewLearningPlan, {
+        includeReadiness,
         signal
       }),
     retry: false,

@@ -40,12 +40,21 @@ function query(q: LearningPageQuery) {
 export function createLearningPlanEndpoints(http: HttpClient) {
   const base = "/me/learning-plans";
   return {
-    preview: (data: PreviewLearningPlan, o?: Options) =>
+    preview: (
+      data: PreviewLearningPlan,
+      {
+        includeReadiness = true,
+        ...options
+      }: Options & { includeReadiness?: boolean } = {}
+    ) =>
       http
         .post<unknown>(
           `${base}/preview`,
           data,
-          learningOptions(o, "practice-readiness-v1")
+          learningOptions(
+            options,
+            includeReadiness ? "practice-readiness-v1" : undefined
+          )
         )
         .then((v) => decode<LearningPlanPreview>("LearningPlanPreview", v)),
     create: (data: CreateLearningPlan, o?: Options) =>
