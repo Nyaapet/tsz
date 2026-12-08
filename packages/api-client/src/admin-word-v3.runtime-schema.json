@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
   "_source": "/Users/darwish/.codex/worktrees/sentence-referencing-entries/tsz-rust/docs/openapi.json",
-  "_source_sha256": "fbe5953e88c699d3972865d75f62b0cecc4a64efa23935ed219a86a48dd1bcbf",
+  "_source_sha256": "08b388c18bfe9190a09d15a14618b6b4319a8bdc7aaa783f7ba84babc2c59114",
   "roots": [
     "LexiconTaxonomy",
     "LexiconTaxonomyKind",
