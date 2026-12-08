@@ -53,7 +53,9 @@ export function createLearningPlanEndpoints(http: HttpClient) {
           data,
           learningOptions(
             options,
-            includeReadiness ? "practice-readiness-v1" : undefined
+            includeReadiness
+              ? "practice-readiness-v1,multiselect-diagnostics-v1"
+              : "multiselect-diagnostics-v1"
           )
         )
         .then((v) => decode<LearningPlanPreview>("LearningPlanPreview", v)),
@@ -91,7 +93,11 @@ export function createLearningPlanEndpoints(http: HttpClient) {
         .then((v) => decode<LearningPlanRunPage>("LearningPlanRunPage", v)),
     cyclePreview: (id: string, data: PreviewLearningCycle, o?: Options) =>
       http
-        .post<unknown>(`${base}/${id}/cycles/preview`, data, learningOptions(o))
+        .post<unknown>(
+          `${base}/${id}/cycles/preview`,
+          data,
+          learningOptions(o, "multiselect-diagnostics-v1")
+        )
         .then((v) => decode<LearningCyclePreview>("LearningCyclePreview", v)),
     cycleCreate: (id: string, data: CreateLearningCycle, o?: Options) =>
       http

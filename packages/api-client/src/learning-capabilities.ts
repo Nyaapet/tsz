@@ -3,7 +3,9 @@ const learningCapabilities =
 
 export function learningOptions(
   options?: { signal?: AbortSignal },
-  capability?: "practice-readiness-v1"
+  capability?:
+    | "practice-readiness-v1,multiselect-diagnostics-v1"
+    | "multiselect-diagnostics-v1"
 ) {
   return {
     ...options,

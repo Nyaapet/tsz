@@ -851,7 +851,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
     // canary：把生成输入（后端 docs/openapi.json 的 sha256）钉成常量，后端 spec 变了就必须重新
     // sync 并显式改这里。每次契约同步后记得同步该值。
     expect(runtimeSchemaBundle._source_sha256).toBe(
-      "08b388c18bfe9190a09d15a14618b6b4319a8bdc7aaa783f7ba84babc2c59114"
+      "9ed87dccd1fd6522a01bc2af0f9bd27b35387293f7aeb702f8de994b361e7d8d"
     );
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3");
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3Envelope");
@@ -1170,10 +1170,6 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
       ...dialectPairsHeader,
       name: "x-tsz-next-form-questions"
     };
-    const contrastsHeader = {
-      ...dialectPairsHeader,
-      name: "x-tsz-next-contrasts"
-    };
     const publishedSentenceTextsHeader = {
       ...formQuestionsHeader,
       name: "x-tsz-next-published-sentence-texts"
@@ -1261,7 +1257,6 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
       ],
       "get /admin/lexicon-next/entries/{id}/publication": [
         componentUsagesHeader,
-        contrastsHeader,
         dialectPairsHeader,
         formQuestionsHeader,
         publishedSentenceTextsHeader,
@@ -1272,7 +1267,6 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
       ],
       "post /admin/lexicon-next/entries/{id}/publications": [
         componentUsagesHeader,
-        contrastsHeader,
         formQuestionsHeader,
         publishedSentenceTextsHeader,
         readingSpellingSpeechHeader,
@@ -1395,7 +1389,6 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
                   }
                 ]
               : [componentUsagesHeader]),
-            contrastsHeader,
             creationSnapshotHeader,
             {
               name: "x-tsz-next-definitions",
@@ -1424,7 +1417,6 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
       ),
       "get /admin/lexicon-next/entries/{id}/view": [
         "component-usages",
-        "contrasts",
         "definitions",
         "dialect-pairs",
         "equivalents",
@@ -1445,7 +1437,6 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
       })),
       "get /admin/lexicon-next/capabilities": [
         componentUsagesHeader,
-        contrastsHeader,
         { ...creationSnapshotHeader, name: "x-tsz-next-create-idempotency" },
         creationSnapshotHeader,
         {

@@ -61,14 +61,10 @@ export interface NextPhraseComponentUsage {
   target_source: "v3" | "lexicon_next";
   usage: PhraseComponentUsageV3;
 }
-export interface NextWordRelation extends WordRelationWritableV3 {
-  /** 多选对照词义审核时对应的发布版本。 */
-  target_publication_id?: string;
-}
 export interface NextSense {
   /** 缺省保留原关联，空数组清除。 */
   component_usages?: NextPhraseComponentUsage[];
-  relations?: NextWordRelation[];
+  relations?: WordRelationWritableV3[];
   sentence_ids?: string[];
   no_equivalents?: string[];
   level?: string;
@@ -248,7 +244,6 @@ export interface NextCapabilities {
   dialect_pairs?: boolean;
   sentence_drafts?: boolean;
   relations?: boolean;
-  contrast_relations?: boolean;
   sentence_details?: boolean;
   definition_details?: boolean;
   sentences?: boolean;
@@ -284,7 +279,7 @@ export interface NextViewQuery {
 }
 export interface NextSenseView {
   component_usages?: NextPhraseComponentUsage[];
-  relations?: NextWordRelation[];
+  relations?: WordRelationWritableV3[];
   sentence_ids?: string[];
   no_equivalents?: boolean;
   level?: string;
