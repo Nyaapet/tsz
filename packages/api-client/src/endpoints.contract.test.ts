@@ -2302,6 +2302,22 @@ it("默认共享配置的 GET/PUT 与 catalog 来自同一后端契约", () => {
   expect(snapshot.schemas.FormSharingGroup.additionalProperties).toBe(false);
 });
 
+it("例句关联词条搜索使用必填查询参数", () => {
+  const query =
+    snapshot.operationQueryParameters[
+      "get /admin/lexicon-next/sentences/by-referencing-entry"
+    ];
+  expect(query).toContainEqual({
+    name: "referencing_entry",
+    in: "query",
+    required: true,
+    schema: { type: "string" }
+  });
+  expect(query).toContainEqual(
+    expect.objectContaining({ name: "keyword", required: false })
+  );
+});
+
 describe("consumer release inventories", () => {
   it("records every supported operation from the app factories and direct calls", () => {
     const byFactory = (calls: { method: string; path: string }[]) =>
@@ -2337,6 +2353,7 @@ describe("consumer release inventories", () => {
         ),
         "head /api/v1/admin/auth/refresh",
         "get /api/v1/admin/lexicon-next/sentence-referencing-entries",
+        "get /api/v1/admin/lexicon-next/sentences/by-referencing-entry",
         "get /api/v1/admin/lexicon-next/sentences/by-referencing-entry/{entry_id}",
         "get /api/v1/i18n/capabilities"
       ])
