@@ -114,13 +114,25 @@ describe("setTheme", () => {
     expect(document.documentElement.classList.contains("dark")).toBe(false);
   });
 
-  it("持久化失败(如隐私模式)不抛错,仍更新 <html>", () => {
+  it("持久化失败时，系统配色变化不会覆盖本标签手动选择", () => {
+    const { fire } = stubMatchMedia(false);
+    const unsubscribe = subscribeTheme();
     const spy = vi.spyOn(storage, "setItem").mockImplementation(() => {
-      throw new Error("QuotaExceeded");
+      throw new DOMException("Storage quota exceeded", "QuotaExceededError");
     });
-    expect(() => setTheme("dark")).not.toThrow();
-    expect(document.documentElement.classList.contains("dark")).toBe(true);
-    spy.mockRestore();
+    try {
+      setTheme("dark");
+      expect(document.documentElement).toHaveClass("dark");
+
+      fire();
+
+      expect(document.documentElement).toHaveClass("dark");
+      expect(getStoredTheme()).toBe("dark");
+    } finally {
+      unsubscribe();
+      spy.mockRestore();
+      setTheme("system");
+    }
   });
 });
 

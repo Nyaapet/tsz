@@ -7,6 +7,9 @@ export type ResolvedTheme = "light" | "dark";
 
 export const THEME_STORAGE_KEY = "tsz-theme";
 
+// 存储写入失败时，当前标签页仍使用用户最后一次选择。
+let unsavedTheme: Theme | undefined;
+
 // 系统是否处于深色（matchMedia 不可用时——如 jsdom——回退为浅色）。
 function systemPrefersDark(): boolean {
   return (
@@ -53,8 +56,9 @@ function emit() {
   for (const l of listeners) l();
 }
 
-/** 读取用户已保存的选择;未保存即 system。 */
+/** 读取当前主题选择；没有选择时跟随系统。 */
 export function getStoredTheme(): Theme {
+  if (unsavedTheme !== undefined) return unsavedTheme;
   try {
     const v = localStorage.getItem(THEME_STORAGE_KEY);
     return v === "light" || v === "dark" ? v : "system";
@@ -68,17 +72,17 @@ export function setTheme(next: Theme) {
   try {
     if (next === "system") localStorage.removeItem(THEME_STORAGE_KEY);
     else localStorage.setItem(THEME_STORAGE_KEY, next);
+    unsavedTheme = undefined;
   } catch {
-    /* 隐私模式等场景下忽略持久化失败 */
+    unsavedTheme = next;
   }
   applyResolvedTheme(resolveTheme(next));
   emit();
 }
 
-/** 订阅主题变化:本标签的 setTheme、跨标签 storage、system 模式下的系统配色。
-    返回取消订阅函数(供 useEffect 清理)。 */
-export function subscribeTheme(cb: Listener): () => void {
-  listeners.add(cb);
+/** 监听浏览器主题变化并同步 DOM，可选回调也会收到本标签 setTheme 的通知。 */
+export function subscribeTheme(cb?: Listener): () => void {
+  if (cb) listeners.add(cb);
   const onStorage = (e: StorageEvent) => {
     if (e.key !== THEME_STORAGE_KEY) return;
     applyResolvedTheme(resolveTheme(getStoredTheme()));
@@ -97,7 +101,7 @@ export function subscribeTheme(cb: Listener): () => void {
       : null;
   mq?.addEventListener("change", onMedia);
   return () => {
-    listeners.delete(cb);
+    if (cb) listeners.delete(cb);
     window.removeEventListener("storage", onStorage);
     mq?.removeEventListener("change", onMedia);
   };

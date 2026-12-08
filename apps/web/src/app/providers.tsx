@@ -11,7 +11,7 @@ import { interfacePreferences } from "@/lib/interface-preferences";
 import dynamic from "next/dynamic";
 import { useEffect, useLayoutEffect } from "react";
 import { getQueryClient } from "@/lib/query-client";
-import { syncThemeToDom } from "@/lib/theme";
+import { subscribeTheme, syncThemeToDom } from "@/lib/theme";
 import { DailyLoginReward } from "@/features/coins/LoginReward";
 import { useSessionRestore } from "@/features/auth/hooks/useSessionRestore";
 import { useUserStore } from "@/stores/user";
@@ -27,9 +27,11 @@ const useIsoLayoutEffect =
 // 水合后重新把主题 class 写回 <html>。
 // React 水合 <html> 时会剥掉前置脚本加的 .dark,这里在首个 layout 阶段补回,
 // 既修正「视觉变浅但状态以为是深色」的脱节,又因在 paint 前执行而不闪。
+// 全站持续监听系统和跨标签主题变化，无需打开偏好设置。
 function ThemeSync() {
   useIsoLayoutEffect(() => {
     syncThemeToDom();
+    return subscribeTheme();
   }, []);
   return null;
 }
