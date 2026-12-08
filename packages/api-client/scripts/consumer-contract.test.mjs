@@ -22,6 +22,36 @@ const route = (schema) => ({
   }
 });
 
+test("accepts the pinned API's legacy readiness enums and rejects other drift", () => {
+  const { spec } = fixture();
+  for (const name of ["ChoiceUnavailableReason", "PracticeReadinessReason"]) {
+    const reasons = [
+      "missing_structure",
+      "overlapping_correct_options",
+      "preparing_distractors",
+      "evidence_incomplete"
+    ];
+    spec.paths[webPath] = route(name);
+    spec.components.schemas[name] = { type: "string", enum: reasons };
+    const expected = buildConsumerContract(spec, "web", ["get " + webPath], []);
+    const schema = spec.components.schemas[name];
+    schema.enum = ["missing_structure", "evidence_incomplete"];
+    assert.doesNotThrow(() => verifyConsumerContract(spec, expected, "web"));
+    schema.enum.shift();
+    assert.throws(
+      () => verifyConsumerContract(spec, expected, "web"),
+      /Reason/
+    );
+    schema.enum = reasons.filter(
+      (reason) => reason !== "preparing_distractors"
+    );
+    assert.throws(
+      () => verifyConsumerContract(spec, expected, "web"),
+      /Reason/
+    );
+  }
+});
+
 function fixture() {
   const spec = {
     paths: {
