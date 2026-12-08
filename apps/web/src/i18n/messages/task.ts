@@ -83,19 +83,19 @@ export const webTask = /* @__PURE__ */ defineWebMessages(
       "Select a different question type. This service does not support multiple selections."
     ],
     no_linked_structure: [
-      "缺少可用于此义项的语法结构",
-      "缺少可用於此義項的語法結構",
+      "缺少可用于此词义的语法结构",
+      "缺少可用於此詞義的語法結構",
       "No eligible structure is linked to this meaning"
     ],
     too_few_meanings: [
-      "这个用法缺少可区分的正确释义",
-      "這個用法缺少可區分的正確釋義",
+      "这个用法的正确词义不足",
+      "這個用法的正確詞義不足",
       "This usage has too few distinct correct meanings"
     ],
     too_few_safe_options: [
-      "缺少可靠的干扰项",
-      "缺少可靠的干擾項",
-      "Too few reliable distractors"
+      "可靠的错项少于两个",
+      "可靠的錯項少於兩個",
+      "Fewer than two reliable distractors"
     ],
     unsupported_custom_multi: [
       "自定义词缺少多选所需的用法绑定",
@@ -1190,14 +1190,29 @@ export const webTask = /* @__PURE__ */ defineWebMessages(
       "No suitable grammatical pattern"
     ],
     readiness_insufficient_correct_options: [
-      "同一结构下可确认的正确释义不足",
-      "同一結構下可確認的正確釋義不足",
+      "同一结构下可确认的正确词义不足",
+      "同一結構下可確認的正確詞義不足",
       "Too few verified meanings for the same pattern"
     ],
     readiness_evidence_incomplete: [
       "词义资料不足",
       "詞義資料不足",
       "Incomplete evidence for the meaning"
+    ],
+    multi_select_dictionary_evidence_incomplete: [
+      "词义缺少可核对的词典证据",
+      "詞義缺少可核對的詞典證據",
+      "The meanings lack verifiable dictionary evidence"
+    ],
+    readiness_overlapping_correct_options: [
+      "这个用法的正确词义有重叠",
+      "這個用法的正確詞義有重疊",
+      "The correct meanings overlap for this usage"
+    ],
+    readiness_preparing_distractors: [
+      "错项正在审核",
+      "錯項正在審核",
+      "Distractors are being reviewed"
     ],
     readiness_target_unaligned: [
       "词义无法与题源词典准确对应",

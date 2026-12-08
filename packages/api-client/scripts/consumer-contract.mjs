@@ -22,6 +22,14 @@ const namedEntries = new Set([
   "mapping",
   "$defs"
 ]);
+const readinessSchemas = new Set([
+  "#/components/schemas/ChoiceUnavailableReason",
+  "#/components/schemas/PracticeReadinessReason"
+]);
+const multiselectDiagnostics = [
+  "overlapping_correct_options",
+  "preparing_distractors"
+];
 
 function sorted(value) {
   return Object.keys(value).sort();
@@ -56,6 +64,26 @@ function normalize(value, addReference, named = false) {
 }
 
 function shapeForConsumer(reference, schema, surface, errorCodes) {
+  if (
+    surface === "web" &&
+    readinessSchemas.has(reference) &&
+    schema.type === "string" &&
+    Array.isArray(schema.enum) &&
+    multiselectDiagnostics.every((reason) => !schema.enum.includes(reason))
+  ) {
+    // Older servers return the fallback reasons. The new reasons are opt-in
+    // via multiselect-diagnostics-v1, and Web already decodes both responses.
+    const index = schema.enum.indexOf("evidence_incomplete");
+    if (index >= 0)
+      return {
+        ...schema,
+        enum: [
+          ...schema.enum.slice(0, index),
+          ...multiselectDiagnostics,
+          ...schema.enum.slice(index)
+        ]
+      };
+  }
   if (
     surface === "web" &&
     reference === "#/components/schemas/ProblemDetails"

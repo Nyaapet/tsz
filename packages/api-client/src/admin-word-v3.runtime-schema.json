@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
-  "_source": "/Users/darwish/Dev/tsz-core/.worktrees/backend/sentence-entry-autocomplete/docs/openapi.json",
-  "_source_sha256": "7f90d13191a1b4eb93fa2620331ca5770dd03f3ae19f900ebfc845289a02b8ad",
+  "_source": "/Users/darwish/.codex/worktrees/remove-multiselect-contrasts/tsz-rust/docs/openapi.json",
+  "_source_sha256": "d90eeb95af8321b10cb1dfab6b29a5b9276a61ed2703c5b22d28ae50cb3b7542",
   "roots": [
     "LexiconTaxonomy",
     "LexiconTaxonomyKind",
@@ -1136,6 +1136,8 @@
         "target_ineligible",
         "missing_structure",
         "insufficient_correct_options",
+        "overlapping_correct_options",
+        "preparing_distractors",
         "evidence_incomplete",
         "target_unaligned",
         "insufficient_distractors",
@@ -4219,7 +4221,6 @@
         "publishing"
       ],
       "properties": {
-        "contrast_relations": { "type": "boolean" },
         "create_idempotency": { "type": "boolean" },
         "creation_snapshot": { "type": "boolean" },
         "definition_details": { "type": "boolean" },
@@ -5138,7 +5139,7 @@
         "part_of_speech": { "type": ["string", "null"] },
         "relations": {
           "type": "array",
-          "items": { "$ref": "#/$defs/NextWordRelation" }
+          "items": { "$ref": "#/$defs/WordRelationWritableV3" }
         },
         "sense_group_id": { "type": "string", "format": "uuid" },
         "sentence_ids": {
@@ -5194,7 +5195,7 @@
         "no_equivalents": { "type": "boolean" },
         "relations": {
           "type": "array",
-          "items": { "$ref": "#/$defs/NextWordRelation" }
+          "items": { "$ref": "#/$defs/WordRelationWritableV3" }
         },
         "sense_group_id": { "type": "string", "format": "uuid" },
         "sentence_ids": {
@@ -5468,41 +5469,6 @@
         "voice_profile": { "$ref": "#/$defs/VoiceProfileV3" }
       },
       "additionalProperties": false
-    },
-    "NextWordRelation": {
-      "oneOf": [
-        {
-          "type": "object",
-          "required": [
-            "id",
-            "relation",
-            "score",
-            "target_word_id",
-            "target_sense_id"
-          ],
-          "properties": {
-            "id": { "type": "string", "format": "uuid" },
-            "relation": { "type": "string" },
-            "score": { "type": "string" },
-            "target_publication_id": { "type": "string", "format": "uuid" },
-            "target_sense_id": { "type": "string", "format": "uuid" },
-            "target_word_id": { "type": "string", "format": "uuid" }
-          },
-          "additionalProperties": false
-        },
-        {
-          "type": "object",
-          "required": ["id", "relation", "score", "pending_target_headword"],
-          "properties": {
-            "id": { "type": "string", "format": "uuid" },
-            "pending_target_gloss": { "type": "string", "maxLength": 5000 },
-            "pending_target_headword": { "type": "string" },
-            "relation": { "type": "string" },
-            "score": { "type": "string" }
-          },
-          "additionalProperties": false
-        }
-      ]
     },
     "NextWorkspaceCreator": {
       "type": "object",
@@ -5905,6 +5871,8 @@
         "no_eligible_source",
         "missing_structure",
         "insufficient_correct_options",
+        "overlapping_correct_options",
+        "preparing_distractors",
         "evidence_incomplete",
         "target_unaligned",
         "insufficient_distractors",
@@ -8801,6 +8769,40 @@
             "target_headword": { "type": "string" },
             "target_sense_id": { "type": "string", "format": "uuid" },
             "target_status": { "$ref": "#/$defs/AdminWordStatus" },
+            "target_word_id": { "type": "string", "format": "uuid" }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["id", "relation", "score", "pending_target_headword"],
+          "properties": {
+            "id": { "type": "string", "format": "uuid" },
+            "pending_target_gloss": { "type": "string", "maxLength": 5000 },
+            "pending_target_headword": { "type": "string" },
+            "relation": { "type": "string" },
+            "score": { "type": "string" }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "WordRelationWritableV3": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "id",
+            "relation",
+            "score",
+            "target_word_id",
+            "target_sense_id"
+          ],
+          "properties": {
+            "id": { "type": "string", "format": "uuid" },
+            "relation": { "type": "string" },
+            "score": { "type": "string" },
+            "target_sense_id": { "type": "string", "format": "uuid" },
             "target_word_id": { "type": "string", "format": "uuid" }
           },
           "additionalProperties": false

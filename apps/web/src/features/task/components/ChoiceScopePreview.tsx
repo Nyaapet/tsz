@@ -11,6 +11,14 @@ const reasons: Record<
 > = {
   missing_structure: localText(webTask, "webTask:no_linked_structure"),
   insufficient_correct_options: localText(webTask, "webTask:too_few_meanings"),
+  overlapping_correct_options: localText(
+    webTask,
+    "webTask:readiness_overlapping_correct_options"
+  ),
+  preparing_distractors: localText(
+    webTask,
+    "webTask:readiness_preparing_distractors"
+  ),
   target_ineligible: localText(
     webTask,
     "webTask:no_meanings_or_forms_apply_to_the_current_level_or_tier"
@@ -89,9 +97,14 @@ export function ChoiceUnavailableItems({
               {uiText(
                 multi && item.reason === "insufficient_distractors"
                   ? localText(webTask, "webTask:too_few_safe_options")
-                  : multi && item.reason === "custom_source_unsupported"
-                    ? localText(webTask, "webTask:unsupported_custom_multi")
-                    : reasons[item.reason]
+                  : multi && item.reason === "evidence_incomplete"
+                    ? localText(
+                        webTask,
+                        "webTask:multi_select_dictionary_evidence_incomplete"
+                      )
+                    : multi && item.reason === "custom_source_unsupported"
+                      ? localText(webTask, "webTask:unsupported_custom_multi")
+                      : reasons[item.reason]
               )}
             </p>
           </li>

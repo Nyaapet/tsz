@@ -45,6 +45,8 @@ export interface ChoicePlanPreview {
     reason:
       | "missing_structure"
       | "insufficient_correct_options"
+      | "overlapping_correct_options"
+      | "preparing_distractors"
       | "target_ineligible"
       | "evidence_incomplete"
       | "target_unaligned"
@@ -65,6 +67,8 @@ export interface PracticeTypeReadiness {
     | "no_eligible_source"
     | "missing_structure"
     | "insufficient_correct_options"
+    | "overlapping_correct_options"
+    | "preparing_distractors"
     | "evidence_incomplete"
     | "target_unaligned"
     | "insufficient_distractors"
