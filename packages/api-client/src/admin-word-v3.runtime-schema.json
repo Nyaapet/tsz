@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
-  "_source": "/Users/darwish/.codex/worktrees/remove-multiselect-contrasts/tsz-rust/docs/openapi.json",
-  "_source_sha256": "d90eeb95af8321b10cb1dfab6b29a5b9276a61ed2703c5b22d28ae50cb3b7542",
+  "_source": "/Users/darwish/Dev/tsz-core/.worktrees/backend/entry-assistant-publication/docs/openapi.json",
+  "_source_sha256": "44835aa4108ff50c6307c8f019ece0d6b45466e630288e1336da669c302548f0",
   "roots": [
     "LexiconTaxonomy",
     "LexiconTaxonomyKind",
@@ -26,6 +26,12 @@
     "NextDictionaryRefreshInput",
     "NextGenerationCandidates",
     "NextPublicationPreview",
+    "EntryAssistantStart",
+    "EntryAssistantRetry",
+    "EntryAssistantConfirm",
+    "EntryAssistantTask",
+    "EntryAssistantLatest",
+    "EntryAssistantConfirmed",
     "NextPublication",
     "NextEntry",
     "NextEntryList",
@@ -1678,6 +1684,135 @@
       "properties": {
         "active_run_count": { "type": "integer", "minimum": 0 },
         "wordlist_count": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "EntryAssistantConfirm": {
+      "type": "object",
+      "required": ["request_id", "base_revision", "content_version"],
+      "properties": {
+        "base_revision": { "type": "integer", "minimum": 1 },
+        "content_version": { "type": "string", "minLength": 1 },
+        "request_id": { "type": "string", "format": "uuid" }
+      },
+      "additionalProperties": false
+    },
+    "EntryAssistantConfirmed": {
+      "type": "object",
+      "required": ["review_item_id", "content_version", "confirmed"],
+      "properties": {
+        "confirmed": { "type": "boolean" },
+        "content_version": { "type": "string" },
+        "review_item_id": { "type": "string", "format": "uuid" }
+      },
+      "additionalProperties": false
+    },
+    "EntryAssistantIssue": {
+      "type": "object",
+      "required": ["node_id", "field", "message"],
+      "properties": {
+        "content_version": { "type": "string", "minLength": 1 },
+        "field": { "type": "string" },
+        "message": { "type": "string" },
+        "node_id": { "type": "string", "format": "uuid" },
+        "review_item_id": { "type": "string", "format": "uuid" },
+        "sense_id": { "type": "string", "format": "uuid" },
+        "sentence_id": { "type": "string", "format": "uuid" },
+        "target_locale": { "$ref": "#/$defs/EntryAssistantLocale" },
+        "translation_id": { "type": "string", "format": "uuid" },
+        "variant_id": { "type": "string", "format": "uuid" }
+      },
+      "additionalProperties": false
+    },
+    "EntryAssistantLatest": {
+      "type": "object",
+      "required": ["task"],
+      "properties": {
+        "task": {
+          "oneOf": [
+            { "$ref": "#/$defs/EntryAssistantTask" },
+            { "type": "null" }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "EntryAssistantLocale": { "type": "string", "enum": ["en-GB", "en-US"] },
+    "EntryAssistantRetry": {
+      "type": "object",
+      "required": ["request_id", "base_revision"],
+      "properties": {
+        "base_revision": { "type": "integer", "minimum": 1 },
+        "request_id": { "type": "string", "format": "uuid" }
+      },
+      "additionalProperties": false
+    },
+    "EntryAssistantStage": {
+      "type": "string",
+      "enum": [
+        "generate",
+        "semantic_review",
+        "audio",
+        "save",
+        "publication_check"
+      ]
+    },
+    "EntryAssistantStart": {
+      "type": "object",
+      "required": [
+        "request_id",
+        "base_revision",
+        "target_locale",
+        "medium_locale"
+      ],
+      "properties": {
+        "base_revision": { "type": "integer", "minimum": 1 },
+        "medium_locale": { "type": "string", "minLength": 1 },
+        "request_id": { "type": "string", "format": "uuid" },
+        "target_locale": { "$ref": "#/$defs/EntryAssistantLocale" }
+      },
+      "additionalProperties": false
+    },
+    "EntryAssistantStatus": {
+      "type": "string",
+      "enum": [
+        "queued",
+        "running",
+        "needs_review",
+        "needs_attention",
+        "ready",
+        "failed",
+        "conflict"
+      ]
+    },
+    "EntryAssistantTask": {
+      "type": "object",
+      "required": [
+        "task_id",
+        "entry_id",
+        "base_revision",
+        "target_locale",
+        "medium_locale",
+        "status",
+        "stage",
+        "audio_ready",
+        "audio_total",
+        "issues"
+      ],
+      "properties": {
+        "audio_ready": { "type": "integer", "minimum": 0 },
+        "audio_total": { "type": "integer", "minimum": 0 },
+        "base_revision": { "type": "integer", "minimum": 1 },
+        "entry_id": { "type": "string", "format": "uuid" },
+        "issues": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/EntryAssistantIssue" }
+        },
+        "medium_locale": { "type": "string" },
+        "stage": { "$ref": "#/$defs/EntryAssistantStage" },
+        "status": { "$ref": "#/$defs/EntryAssistantStatus" },
+        "target_locale": { "$ref": "#/$defs/EntryAssistantLocale" },
+        "task_id": { "type": "string", "format": "uuid" }
       },
       "additionalProperties": false
     },
@@ -4226,6 +4361,7 @@
         "definition_details": { "type": "boolean" },
         "dialect_pairs": { "type": ["boolean", "null"] },
         "dictionary_refresh": { "type": "boolean" },
+        "entry_assistant_tasks": { "type": "boolean" },
         "equivalent_metadata": { "type": "boolean" },
         "equivalent_suggestions": { "type": "boolean" },
         "form_editor": { "type": "boolean" },
@@ -4253,6 +4389,7 @@
         "sentence_associations": { "type": "boolean" },
         "sentence_details": { "type": "boolean" },
         "sentence_drafts": { "type": "boolean" },
+        "sentence_review_items": { "type": "boolean" },
         "sentences": { "type": "boolean" }
       },
       "additionalProperties": false
@@ -4952,9 +5089,16 @@
       "type": "object",
       "required": ["node_id", "field", "message"],
       "properties": {
+        "content_version": { "type": "string", "minLength": 1 },
         "field": { "type": "string" },
         "message": { "type": "string" },
-        "node_id": { "type": "string", "format": "uuid" }
+        "node_id": { "type": "string", "format": "uuid" },
+        "review_item_id": { "type": "string", "format": "uuid" },
+        "sense_id": { "type": "string", "format": "uuid" },
+        "sentence_id": { "type": "string", "format": "uuid" },
+        "target_locale": { "$ref": "#/$defs/EntryAssistantLocale" },
+        "translation_id": { "type": "string", "format": "uuid" },
+        "variant_id": { "type": "string", "format": "uuid" }
       },
       "additionalProperties": false
     },

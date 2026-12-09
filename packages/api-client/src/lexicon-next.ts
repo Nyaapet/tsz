@@ -1,4 +1,10 @@
 import type {
+  EntryAssistantConfirm,
+  EntryAssistantConfirmed,
+  EntryAssistantLatest,
+  EntryAssistantRetry,
+  EntryAssistantStart,
+  EntryAssistantTask,
   NextAgentInput,
   NextAgentResult,
   NextAgentSource,
@@ -76,6 +82,29 @@ export function decodeNextEntryView(value: unknown): NextEntryView {
     throw new ClientResponseError("新版词库语言视图响应不符合接口契约");
   return value as NextEntryView;
 }
+
+function checkEntryAssistantTask(
+  task: EntryAssistantTask,
+  entryId: string,
+  taskId?: string
+): EntryAssistantTask {
+  if (
+    task.entry_id.toLowerCase() !== entryId.toLowerCase() ||
+    (taskId !== undefined &&
+      task.task_id.toLowerCase() !== taskId.toLowerCase()) ||
+    (task.status === "ready" && task.issues.length > 0) ||
+    (task.status === "needs_review" &&
+      (task.issues.length === 0 ||
+        task.issues.some(
+          (issue) => !issue.review_item_id || !issue.content_version
+        )))
+  ) {
+    throw new ClientResponseError("词条助手任务响应不符合接口契约");
+  }
+  return task;
+}
+
+const sentenceReviewItemsHeader = { "x-tsz-next-sentence-review-items": "v1" };
 
 /** Uses the admin HttpClient (baseUrl=/api/v1/admin). Capability failure (including 404 on an old backend) must not fall back to V3. */
 export function createLexiconNextEndpoints(http: HttpClient) {
@@ -239,9 +268,67 @@ export function createLexiconNextEndpoints(http: HttpClient) {
         .then((value) =>
           decode<NextPublicationState>("NextPublicationState", value)
         ),
+    startEntryTask: (id: string, input: EntryAssistantStart) =>
+      http
+        .post<unknown>(`${entry(id)}/assistant-tasks`, input)
+        .then((value) =>
+          checkEntryAssistantTask(
+            decode<EntryAssistantTask>("EntryAssistantTask", value),
+            id
+          )
+        ),
+    getEntryTask: (id: string, signal?: AbortSignal) =>
+      http
+        .get<unknown>(`${entry(id)}/assistant-tasks/latest`, { signal })
+        .then((value) => {
+          const latest = decode<EntryAssistantLatest>(
+            "EntryAssistantLatest",
+            value
+          );
+          if (latest.task) checkEntryAssistantTask(latest.task, id);
+          return latest;
+        }),
+    retryEntryTask: (id: string, taskId: string, input: EntryAssistantRetry) =>
+      http
+        .post<unknown>(
+          `${entry(id)}/assistant-tasks/${encodeURIComponent(taskId)}/retry`,
+          input
+        )
+        .then((value) =>
+          checkEntryAssistantTask(
+            decode<EntryAssistantTask>("EntryAssistantTask", value),
+            id,
+            taskId
+          )
+        ),
+    confirmReviewItem: (
+      id: string,
+      reviewItemId: string,
+      input: EntryAssistantConfirm
+    ) =>
+      http
+        .post<unknown>(
+          `${entry(id)}/review-items/${encodeURIComponent(reviewItemId)}/confirm`,
+          input
+        )
+        .then((value) => {
+          const result = decode<EntryAssistantConfirmed>(
+            "EntryAssistantConfirmed",
+            value
+          );
+          if (
+            result.review_item_id.toLowerCase() !==
+              reviewItemId.toLowerCase() ||
+            result.content_version !== input.content_version
+          )
+            throw new ClientResponseError("例句复核确认响应不符合接口契约");
+          return result;
+        }),
     publicationPreview: (id: string, input: NextPublicationBase) =>
       http
-        .post<unknown>(`${entry(id)}/publication-preview`, input)
+        .post<unknown>(`${entry(id)}/publication-preview`, input, {
+          headers: sentenceReviewItemsHeader
+        })
         .then((value) =>
           decode<NextPublicationPreview>("NextPublicationPreview", value)
         ),
@@ -380,6 +467,7 @@ export function createLexiconNextEndpoints(http: HttpClient) {
         .get<unknown>(`${root}/capabilities`, {
           headers: {
             ...editorOptions.headers,
+            ...sentenceReviewItemsHeader,
             "x-tsz-next-create-idempotency": "v1"
           }
         })
