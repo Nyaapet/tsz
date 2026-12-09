@@ -867,7 +867,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
     // canary：把生成输入（后端 docs/openapi.json 的 sha256）钉成常量，后端 spec 变了就必须重新
     // sync 并显式改这里。每次契约同步后记得同步该值。
     expect(runtimeSchemaBundle._source_sha256).toBe(
-      "d90eeb95af8321b10cb1dfab6b29a5b9276a61ed2703c5b22d28ae50cb3b7542"
+      "44835aa4108ff50c6307c8f019ece0d6b45466e630288e1336da669c302548f0"
     );
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3");
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3Envelope");
@@ -1244,6 +1244,10 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
       ...dialectPairsHeader,
       name: "X-TSZ-Test-Run"
     };
+    const sentenceReviewItemsHeader = {
+      ...dialectPairsHeader,
+      name: "x-tsz-next-sentence-review-items"
+    };
     const readingSpellingSpeechHeader = {
       ...dialectPairsHeader,
       name: "X-TSZ-Reading-Spelling-Speech"
@@ -1278,7 +1282,15 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
         publishedSentenceTextsHeader,
         readingSpellingSpeechHeader
       ],
+      "post /admin/lexicon-next/entries/{id}/assistant-tasks": [testRunHeader],
+      "get /admin/lexicon-next/entries/{id}/assistant-tasks/latest": [
+        testRunHeader
+      ],
+      "post /admin/lexicon-next/entries/{id}/assistant-tasks/{task_id}/retry": [
+        testRunHeader
+      ],
       "post /admin/lexicon-next/entries/{id}/publication-preview": [
+        sentenceReviewItemsHeader,
         testRunHeader
       ],
       "post /admin/lexicon-next/entries/{id}/publications": [
@@ -1507,6 +1519,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
           required: false,
           schema: { type: ["string", "null"] }
         },
+        sentenceReviewItemsHeader,
         readingSpellingSpeechHeader
       ],
       "get /admin/speech/groups": [

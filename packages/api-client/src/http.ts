@@ -334,7 +334,9 @@ export function createHttpClient({
     const method = init.method ?? "GET";
     const longOperation =
       init.body instanceof Blob ||
-      /^\/lexicon-next\/entries\/[^/]+\/generation$/.test(path) ||
+      /^\/lexicon-next\/entries\/[^/]+\/(generation|publication-preview)$/.test(
+        path
+      ) ||
       path === "/lexicon/assistant" ||
       path === "/lexicon/assistant/stream" ||
       path === "/lexicon/assistant/form-candidates" ||

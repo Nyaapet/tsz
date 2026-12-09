@@ -264,6 +264,8 @@ export interface NextCapabilities {
   section_generation_candidates?: boolean;
   dictionary_refresh?: boolean;
   publishing: boolean;
+  entry_assistant_tasks?: boolean;
+  sentence_review_items?: boolean;
   form_editor?: boolean;
   reading_spelling_speech?: boolean;
   form_question_eligibility?: boolean;
@@ -517,7 +519,60 @@ export interface NextPublicationIssue {
   node_id: string;
   field: string;
   message: string;
+  sense_id?: string;
+  sentence_id?: string;
+  variant_id?: string;
+  target_locale?: EntryAssistantLocale;
+  translation_id?: string;
+  review_item_id?: string;
+  content_version?: string;
 }
+
+export type EntryAssistantLocale = "en-GB" | "en-US";
+export type EntryAssistantStatus =
+  | "queued"
+  | "running"
+  | "needs_review"
+  | "needs_attention"
+  | "ready"
+  | "failed"
+  | "conflict";
+export type EntryAssistantStage =
+  "generate" | "semantic_review" | "audio" | "save" | "publication_check";
+export type EntryAssistantIssue = NextPublicationIssue;
+
+export interface EntryAssistantTask {
+  task_id: string;
+  entry_id: string;
+  base_revision: number;
+  target_locale: EntryAssistantLocale;
+  medium_locale: string;
+  status: EntryAssistantStatus;
+  stage: EntryAssistantStage;
+  audio_ready: number;
+  audio_total: number;
+  issues: EntryAssistantIssue[];
+}
+export interface EntryAssistantLatest {
+  task: EntryAssistantTask | null;
+}
+export interface EntryAssistantRetry {
+  request_id: string;
+  base_revision: number;
+}
+export interface EntryAssistantStart extends EntryAssistantRetry {
+  target_locale: EntryAssistantLocale;
+  medium_locale: string;
+}
+export interface EntryAssistantConfirm extends EntryAssistantRetry {
+  content_version: string;
+}
+export interface EntryAssistantConfirmed {
+  review_item_id: string;
+  content_version: string;
+  confirmed: boolean;
+}
+
 export interface NextPublicationPreview {
   entry_id: string;
   revision: number;

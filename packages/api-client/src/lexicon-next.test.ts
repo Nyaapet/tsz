@@ -74,6 +74,252 @@ function client(reply: unknown, status = 200) {
   return { api, fetch };
 }
 
+describe("entry assistant Admin contract", () => {
+  const root = `https://test.invalid/api/v1/admin/lexicon-next/entries/${entry.id}`;
+  const queued = {
+    task_id: uuid(20),
+    entry_id: entry.id,
+    base_revision: 7,
+    target_locale: "en-GB",
+    medium_locale: "zh-Hans",
+    status: "queued",
+    stage: "generate",
+    audio_ready: 0,
+    audio_total: 0,
+    issues: []
+  };
+  const contentVersion = "a".repeat(64);
+  const reviewIssue = {
+    node_id: uuid(21),
+    field: "sentence_translation_review",
+    message: "请确认例句译文",
+    sense_id: uuid(22),
+    sentence_id: uuid(23),
+    variant_id: uuid(24),
+    target_locale: "en-GB",
+    translation_id: uuid(21),
+    review_item_id: uuid(25),
+    content_version: contentVersion
+  };
+  const review = {
+    ...queued,
+    base_revision: 8,
+    status: "needs_review",
+    stage: "publication_check",
+    audio_ready: 1,
+    audio_total: 1,
+    issues: [reviewIssue]
+  };
+  it("任务请求保留修订和请求 ID，幂等重放可返回推进后的任务", async () => {
+    const { api, fetch } = client(queued);
+    const queuedRetry = { ...queued, base_revision: 8, stage: "audio" };
+    fetch
+      .mockResolvedValueOnce(Response.json({ task: null }))
+      .mockResolvedValueOnce(Response.json(queued))
+      .mockResolvedValueOnce(Response.json(review))
+      .mockResolvedValueOnce(Response.json(queuedRetry))
+      .mockResolvedValueOnce(Response.json(review));
+    const start = {
+      request_id: uuid(26),
+      base_revision: 7,
+      target_locale: "en-GB" as const,
+      medium_locale: "zh-Hans"
+    };
+    const retry = { request_id: uuid(27), base_revision: 8 };
+    await expect(api.getEntryTask(entry.id)).resolves.toEqual({ task: null });
+    await expect(api.startEntryTask(entry.id, start)).resolves.toEqual(queued);
+    await expect(api.startEntryTask(entry.id, start)).resolves.toEqual(review);
+    await expect(
+      api.retryEntryTask(entry.id, queued.task_id, retry)
+    ).resolves.toEqual(queuedRetry);
+    await expect(
+      api.retryEntryTask(entry.id, queued.task_id, retry)
+    ).resolves.toEqual(review);
+    expect(
+      fetch.mock.calls.map(([url, init]) => [
+        String(url),
+        new Request(url, init).method,
+        init.body == null ? undefined : JSON.parse(init.body)
+      ])
+    ).toEqual([
+      [`${root}/assistant-tasks/latest`, "GET", undefined],
+      [`${root}/assistant-tasks`, "POST", start],
+      [`${root}/assistant-tasks`, "POST", start],
+      [`${root}/assistant-tasks/${queued.task_id}/retry`, "POST", retry],
+      [`${root}/assistant-tasks/${queued.task_id}/retry`, "POST", retry]
+    ]);
+  });
+  it("启动和重试保留 409 幂等冲突", async () => {
+    const { api, fetch } = client(
+      {
+        title: "Idempotency conflict",
+        status: 409,
+        code: "idempotency_conflict"
+      },
+      409
+    );
+    const request = { request_id: uuid(26), base_revision: 8 };
+    const conflict = { status: 409, code: "idempotency_conflict" };
+    await expect(
+      api.startEntryTask(entry.id, {
+        ...request,
+        target_locale: "en-US",
+        medium_locale: "zh-Hans"
+      })
+    ).rejects.toMatchObject(conflict);
+    await expect(
+      api.retryEntryTask(entry.id, queued.task_id, request)
+    ).rejects.toMatchObject(conflict);
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+  it("接受服务端返回的小写 UUID 对应大写的路径参数", async () => {
+    const entryId = "67e55044-10b1-426f-9247-bb680e5fe0c8";
+    const taskId = "ba122d2f-ae1b-495c-9ddd-2405c9b3e80d";
+    const reviewItemId = "dd8e3e93-adfb-4012-85c9-7fb6bad0b4fa";
+    const task = { ...queued, entry_id: entryId, task_id: taskId };
+    const confirmed = {
+      review_item_id: reviewItemId,
+      content_version: contentVersion,
+      confirmed: true
+    };
+    const { api, fetch } = client(task);
+    fetch
+      .mockResolvedValueOnce(Response.json(task))
+      .mockResolvedValueOnce(Response.json({ task }))
+      .mockResolvedValueOnce(Response.json(task))
+      .mockResolvedValueOnce(Response.json(confirmed));
+    const request = { request_id: uuid(26), base_revision: 7 };
+    const requestedEntry = entryId.toUpperCase();
+    await expect(
+      api.startEntryTask(requestedEntry, {
+        ...request,
+        target_locale: "en-GB",
+        medium_locale: "zh-Hans"
+      })
+    ).resolves.toEqual(task);
+    await expect(api.getEntryTask(requestedEntry)).resolves.toEqual({ task });
+    await expect(
+      api.retryEntryTask(entryId, taskId.toUpperCase(), request)
+    ).resolves.toEqual(task);
+    await expect(
+      api.confirmReviewItem(entryId, reviewItemId.toUpperCase(), {
+        ...request,
+        content_version: contentVersion
+      })
+    ).resolves.toEqual(confirmed);
+  });
+  it("仅向能力目录和预检协商扩展字段，旧版响应仍可读", async () => {
+    const legacy = {
+      schema_version: 1,
+      language_rules_version: "lexicon-next-en-zh-1",
+      languages: [],
+      manual_drafts: true,
+      generation: false,
+      publishing: true
+    };
+    const upgraded = {
+      ...legacy,
+      entry_assistant_tasks: true,
+      sentence_review_items: true
+    };
+    const base = { base_revision: 7, base_lifecycle_revision: 1 };
+    const preview = {
+      entry_id: entry.id,
+      revision: 7,
+      lifecycle_revision: 1,
+      preview_token: contentVersion,
+      can_publish: false,
+      warnings: [],
+      issues: [reviewIssue]
+    };
+    const old = {
+      ...preview,
+      issues: [
+        {
+          node_id: reviewIssue.node_id,
+          field: reviewIssue.field,
+          message: reviewIssue.message
+        }
+      ]
+    };
+    const { api, fetch } = client(legacy);
+    for (const result of [legacy, upgraded, old, preview])
+      fetch.mockResolvedValueOnce(Response.json(result));
+    await expect(api.capabilities()).resolves.toEqual(legacy);
+    await expect(api.capabilities()).resolves.toEqual(upgraded);
+    await expect(api.publicationPreview(entry.id, base)).resolves.toEqual(old);
+    await expect(api.publicationPreview(entry.id, base)).resolves.toEqual(
+      preview
+    );
+    expect(
+      fetch.mock.calls.map(([, init]) =>
+        new Headers(init.headers).get("x-tsz-next-sentence-review-items")
+      )
+    ).toEqual(["v1", "v1", "v1", "v1"]);
+  });
+  it("确认只发送单项及其版本，过期 409 不会重试到其他路径", async () => {
+    const result = {
+      review_item_id: reviewIssue.review_item_id,
+      content_version: contentVersion,
+      confirmed: true
+    };
+    const { api, fetch } = client(result);
+    fetch.mockResolvedValueOnce(Response.json(result)).mockResolvedValueOnce(
+      Response.json(
+        {
+          type: "urn:tsz:problem:revision_conflict",
+          title: "Revision conflict",
+          status: 409,
+          detail: "内容已更新",
+          code: "revision_conflict"
+        },
+        { status: 409 }
+      )
+    );
+    const input = {
+      request_id: uuid(28),
+      base_revision: 7,
+      content_version: contentVersion
+    };
+    await expect(
+      api.confirmReviewItem(entry.id, result.review_item_id, input)
+    ).resolves.toEqual(result);
+    await expect(
+      api.confirmReviewItem(entry.id, result.review_item_id, input)
+    ).rejects.toMatchObject({ status: 409, code: "revision_conflict" });
+    expect(fetch.mock.calls).toHaveLength(2);
+    for (const [url, init] of fetch.mock.calls) {
+      expect(String(url)).toBe(
+        `${root}/review-items/${result.review_item_id}/confirm`
+      );
+      expect(init.method).toBe("POST");
+      expect(JSON.parse(init.body)).toEqual(input);
+    }
+  });
+  it("拒绝未知状态、其他词条的任务、非空阻断却标为可发布的任务", async () => {
+    const { api, fetch } = client({ task: review });
+    fetch.mockResolvedValueOnce(Response.json({ task: review }));
+    await expect(api.getEntryTask(entry.id)).resolves.toEqual({ task: review });
+    for (const result of [
+      { task: { ...queued, status: "future" } },
+      { task: { ...queued, entry_id: uuid(40) } },
+      { task: { ...review, status: "ready" } },
+      {
+        task: {
+          ...review,
+          issues: [{ ...reviewIssue, content_version: undefined }]
+        }
+      },
+      {}
+    ]) {
+      fetch.mockResolvedValueOnce(Response.json(result));
+      await expect(api.getEntryTask(entry.id)).rejects.toThrow(
+        /不符合接口契约/
+      );
+    }
+  });
+});
+
 describe("lexicon-next authoritative wire contract", () => {
   it("反查新版词条引用时校验分页响应及词条身份", async () => {
     const result = {

@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED from backend docs/openapi.json via `pnpm --filter @tsz/api-client sync:openapi`. 勿手改。",
-  "_source": "/Users/darwish/.codex/worktrees/remove-multiselect-contrasts/tsz-rust/docs/openapi.json",
-  "_generatedAt": "2026-12-08T06:40:36.977Z",
+  "_source": "/Users/darwish/Dev/tsz-core/.worktrees/backend/entry-assistant-publication/docs/openapi.json",
+  "_generatedAt": "2026-12-09T01:47:47.259Z",
   "paths": {
     "/admin/admins": ["get", "post"],
     "/admin/admins/create-code": ["post"],
@@ -38,6 +38,11 @@
     "/admin/lexicon-next/entries": ["get", "post"],
     "/admin/lexicon-next/entries/{id}": ["get", "put"],
     "/admin/lexicon-next/entries/{id}/assessment": ["get", "put"],
+    "/admin/lexicon-next/entries/{id}/assistant-tasks": ["post"],
+    "/admin/lexicon-next/entries/{id}/assistant-tasks/latest": ["get"],
+    "/admin/lexicon-next/entries/{id}/assistant-tasks/{task_id}/retry": [
+      "post"
+    ],
     "/admin/lexicon-next/entries/{id}/generation": ["post"],
     "/admin/lexicon-next/entries/{id}/generation/candidates": ["post"],
     "/admin/lexicon-next/entries/{id}/generation/dictionary-reference": [
@@ -47,6 +52,9 @@
     "/admin/lexicon-next/entries/{id}/publication": ["get"],
     "/admin/lexicon-next/entries/{id}/publication-preview": ["post"],
     "/admin/lexicon-next/entries/{id}/publications": ["post"],
+    "/admin/lexicon-next/entries/{id}/review-items/{review_item_id}/confirm": [
+      "post"
+    ],
     "/admin/lexicon-next/entries/{id}/view": ["get"],
     "/admin/lexicon-next/entry-matches": ["post"],
     "/admin/lexicon-next/equivalent-catalog": ["get"],
@@ -445,6 +453,12 @@
         "schema": { "type": ["string", "null"] }
       },
       {
+        "name": "x-tsz-next-sentence-review-items",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
         "name": "X-TSZ-Reading-Spelling-Speech",
         "in": "header",
         "required": false,
@@ -621,6 +635,30 @@
         "schema": { "type": ["string", "null"] }
       }
     ],
+    "post /admin/lexicon-next/entries/{id}/assistant-tasks": [
+      {
+        "name": "X-TSZ-Test-Run",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      }
+    ],
+    "get /admin/lexicon-next/entries/{id}/assistant-tasks/latest": [
+      {
+        "name": "X-TSZ-Test-Run",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      }
+    ],
+    "post /admin/lexicon-next/entries/{id}/assistant-tasks/{task_id}/retry": [
+      {
+        "name": "X-TSZ-Test-Run",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      }
+    ],
     "post /admin/lexicon-next/entries/{id}/generation": [
       {
         "name": "x-tsz-next-equivalent-suggestions",
@@ -706,6 +744,12 @@
       }
     ],
     "post /admin/lexicon-next/entries/{id}/publication-preview": [
+      {
+        "name": "x-tsz-next-sentence-review-items",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
       {
         "name": "X-TSZ-Test-Run",
         "in": "header",
@@ -4014,6 +4058,40 @@
         "422": { "$ref": "#/components/schemas/ProblemDetails" }
       }
     },
+    "post /admin/lexicon-next/entries/{id}/assistant-tasks": {
+      "request": { "$ref": "#/components/schemas/EntryAssistantStart" },
+      "responses": {
+        "200": { "$ref": "#/components/schemas/EntryAssistantTask" },
+        "401": { "$ref": "#/components/schemas/ProblemDetails" },
+        "403": { "$ref": "#/components/schemas/ProblemDetails" },
+        "404": { "$ref": "#/components/schemas/ProblemDetails" },
+        "409": { "$ref": "#/components/schemas/ProblemDetails" },
+        "422": { "$ref": "#/components/schemas/ProblemDetails" },
+        "503": { "$ref": "#/components/schemas/ProblemDetails" }
+      }
+    },
+    "get /admin/lexicon-next/entries/{id}/assistant-tasks/latest": {
+      "request": null,
+      "responses": {
+        "200": { "$ref": "#/components/schemas/EntryAssistantLatest" },
+        "401": { "$ref": "#/components/schemas/ProblemDetails" },
+        "403": { "$ref": "#/components/schemas/ProblemDetails" },
+        "404": { "$ref": "#/components/schemas/ProblemDetails" },
+        "503": { "$ref": "#/components/schemas/ProblemDetails" }
+      }
+    },
+    "post /admin/lexicon-next/entries/{id}/assistant-tasks/{task_id}/retry": {
+      "request": { "$ref": "#/components/schemas/EntryAssistantRetry" },
+      "responses": {
+        "200": { "$ref": "#/components/schemas/EntryAssistantTask" },
+        "401": { "$ref": "#/components/schemas/ProblemDetails" },
+        "403": { "$ref": "#/components/schemas/ProblemDetails" },
+        "404": { "$ref": "#/components/schemas/ProblemDetails" },
+        "409": { "$ref": "#/components/schemas/ProblemDetails" },
+        "422": { "$ref": "#/components/schemas/ProblemDetails" },
+        "503": { "$ref": "#/components/schemas/ProblemDetails" }
+      }
+    },
     "post /admin/lexicon-next/entries/{id}/generation": {
       "request": { "$ref": "#/components/schemas/NextAgentInput" },
       "responses": {
@@ -4081,7 +4159,8 @@
         "403": { "$ref": "#/components/schemas/ProblemDetails" },
         "404": { "$ref": "#/components/schemas/ProblemDetails" },
         "409": { "$ref": "#/components/schemas/ProblemDetails" },
-        "422": { "$ref": "#/components/schemas/ProblemDetails" }
+        "422": { "$ref": "#/components/schemas/ProblemDetails" },
+        "503": { "$ref": "#/components/schemas/ProblemDetails" }
       }
     },
     "post /admin/lexicon-next/entries/{id}/publications": {
@@ -4092,7 +4171,20 @@
         "403": { "$ref": "#/components/schemas/ProblemDetails" },
         "404": { "$ref": "#/components/schemas/ProblemDetails" },
         "409": { "$ref": "#/components/schemas/ProblemDetails" },
-        "422": { "$ref": "#/components/schemas/ProblemDetails" }
+        "422": { "$ref": "#/components/schemas/ProblemDetails" },
+        "503": { "$ref": "#/components/schemas/ProblemDetails" }
+      }
+    },
+    "post /admin/lexicon-next/entries/{id}/review-items/{review_item_id}/confirm": {
+      "request": { "$ref": "#/components/schemas/EntryAssistantConfirm" },
+      "responses": {
+        "200": { "$ref": "#/components/schemas/EntryAssistantConfirmed" },
+        "401": { "$ref": "#/components/schemas/ProblemDetails" },
+        "403": { "$ref": "#/components/schemas/ProblemDetails" },
+        "404": { "$ref": "#/components/schemas/ProblemDetails" },
+        "409": { "$ref": "#/components/schemas/ProblemDetails" },
+        "422": { "$ref": "#/components/schemas/ProblemDetails" },
+        "503": { "$ref": "#/components/schemas/ProblemDetails" }
       }
     },
     "get /admin/lexicon-next/entries/{id}/view": {
@@ -9317,6 +9409,42 @@
           "minimum": 1
         },
         "entry_id": { "type": "string", "format": "uuid" }
+      },
+      "additionalProperties": false
+    },
+    "EntryAssistantConfirm": {
+      "type": "object",
+      "required": ["request_id", "base_revision", "content_version"],
+      "properties": {
+        "base_revision": { "type": "integer", "format": "int64", "minimum": 1 },
+        "content_version": { "type": "string", "minLength": 1 },
+        "request_id": { "type": "string", "format": "uuid" }
+      },
+      "additionalProperties": false
+    },
+    "EntryAssistantLocale": { "type": "string", "enum": ["en-GB", "en-US"] },
+    "EntryAssistantRetry": {
+      "type": "object",
+      "required": ["request_id", "base_revision"],
+      "properties": {
+        "base_revision": { "type": "integer", "format": "int64", "minimum": 1 },
+        "request_id": { "type": "string", "format": "uuid" }
+      },
+      "additionalProperties": false
+    },
+    "EntryAssistantStart": {
+      "type": "object",
+      "required": [
+        "request_id",
+        "base_revision",
+        "target_locale",
+        "medium_locale"
+      ],
+      "properties": {
+        "base_revision": { "type": "integer", "format": "int64", "minimum": 1 },
+        "medium_locale": { "type": "string", "minLength": 1 },
+        "request_id": { "type": "string", "format": "uuid" },
+        "target_locale": { "$ref": "#/components/schemas/EntryAssistantLocale" }
       },
       "additionalProperties": false
     },
