@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED from backend docs/openapi.json via `pnpm --filter @tsz/api-client sync:openapi`. 勿手改。",
-  "_source": "/Users/darwish/Dev/tsz-core/.worktrees/backend/entry-assistant-publication/docs/openapi.json",
-  "_generatedAt": "2026-12-09T01:47:47.259Z",
+  "_source": "/Users/darwish/Dev/tsz-core/.worktrees/backend/definition-suggestions-rust/docs/openapi.json",
+  "_generatedAt": "2026-12-10T04:29:07.281Z",
   "paths": {
     "/admin/admins": ["get", "post"],
     "/admin/admins/create-code": ["post"],
@@ -13,6 +13,7 @@
     "/admin/ai-ledger": ["get"],
     "/admin/ai-ledger/cost-overview": ["get"],
     "/admin/ai-ledger/costs": ["get"],
+    "/admin/ai-ledger/deepseek-balance": ["get"],
     "/admin/auth/activity": ["post"],
     "/admin/auth/change-password": ["post"],
     "/admin/auth/login": ["post"],
@@ -661,6 +662,12 @@
     ],
     "post /admin/lexicon-next/entries/{id}/generation": [
       {
+        "name": "x-tsz-next-definition-suggestions",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
         "name": "x-tsz-next-equivalent-suggestions",
         "in": "header",
         "required": false,
@@ -686,6 +693,12 @@
       }
     ],
     "post /admin/lexicon-next/entries/{id}/generation/candidates": [
+      {
+        "name": "x-tsz-next-definition-suggestions",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
       {
         "name": "x-tsz-next-equivalent-suggestions",
         "in": "header",

@@ -1,4 +1,5 @@
 import type { AssistantCandidatePos } from "./lexicon-assistant";
+import type { NextDefinition } from "./lexicon-next";
 
 export type NextAgentSection =
   | "forms"
@@ -53,6 +54,8 @@ export interface NextAgentDefinition {
   sense: number;
   english: string;
   explanation: string;
+  english_level?: NextDefinition["level"];
+  english_style?: NextDefinition["style"];
 }
 
 export interface NextAgentEquivalentOption {

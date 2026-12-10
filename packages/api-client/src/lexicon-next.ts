@@ -175,6 +175,7 @@ export function createLexiconNextEndpoints(http: HttpClient) {
       "x-tsz-next-grammar-sub-pos": "v1",
       "x-tsz-next-relation-targets": "v1",
       "x-tsz-next-equivalent-suggestions": "v1",
+      "x-tsz-next-definition-suggestions": "v1",
       "x-tsz-next-section-candidates": "v1"
     }
   };
