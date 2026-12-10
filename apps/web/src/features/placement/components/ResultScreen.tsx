@@ -8,15 +8,8 @@ import { primaryButtonClass } from "@/features/shell/Page";
 
 import { MAX_TESTS, type QuotaState } from "../lib/quota";
 import { BANDS, type Band } from "../lib/types";
+import { vocabularyRangeMessages } from "../lib/vocabularyRangeMessages";
 
-const vocabularyRangeMessages = {
-  A1: localText(webPlacement, "webPlacement:about_500_1_000_words"),
-  A2: localText(webPlacement, "webPlacement:about_1_000_2_000_words"),
-  B1: localText(webPlacement, "webPlacement:about_2_000_3_000_words"),
-  B2: localText(webPlacement, "webPlacement:about_3_000_4_500_words"),
-  C1: localText(webPlacement, "webPlacement:about_4_500_8_000_words"),
-  C2: localText(webPlacement, "webPlacement:8_000_words")
-};
 const bandDescriptionMessages = {
   A1: localText(
     webPlacement,

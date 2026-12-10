@@ -7,15 +7,7 @@ import { cn } from "@tsz/ui/lib/cn";
 import { primaryButtonClass } from "@/features/shell/Page";
 
 import { MAX_TESTS, type QuotaState } from "../lib/quota";
-
-const vocabularyRangeMessages = {
-  A1: localText(webPlacement, "webPlacement:about_500_1_000_words"),
-  A2: localText(webPlacement, "webPlacement:about_1_000_2_000_words"),
-  B1: localText(webPlacement, "webPlacement:about_2_000_3_000_words"),
-  B2: localText(webPlacement, "webPlacement:about_3_000_4_500_words"),
-  C1: localText(webPlacement, "webPlacement:about_4_500_8_000_words"),
-  C2: localText(webPlacement, "webPlacement:8_000_words")
-};
+import { vocabularyRangeMessages } from "../lib/vocabularyRangeMessages";
 
 // 引导屏两态:新用户看卖点;已有结果的用户看词汇档案 + 重测入口。
 
