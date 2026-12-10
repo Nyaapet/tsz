@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
-  "_source": "/Users/darwish/Dev/tsz-core/.worktrees/backend/entry-assistant-publication/docs/openapi.json",
-  "_source_sha256": "44835aa4108ff50c6307c8f019ece0d6b45466e630288e1336da669c302548f0",
+  "_source": "/Users/darwish/Dev/tsz-core/.worktrees/backend/definition-suggestions-rust/docs/openapi.json",
+  "_source_sha256": "dd385d294dd7d0687ccc09169a8c22a479a04c1f90b4032c858c7d361d598630",
   "roots": [
     "LexiconTaxonomy",
     "LexiconTaxonomyKind",
@@ -1022,6 +1022,10 @@
           "additionalProperties": false
         }
       ]
+    },
+    "CefrLevel": {
+      "type": "string",
+      "enum": ["A1", "A2", "B1", "B2", "C1", "C2"]
     },
     "ChatGPTAccount": {
       "type": "object",
@@ -4017,6 +4021,8 @@
       "required": ["sense", "english", "explanation"],
       "properties": {
         "english": { "type": "string" },
+        "english_level": { "$ref": "#/$defs/CefrLevel" },
+        "english_style": { "$ref": "#/$defs/NextDefinitionStyle" },
         "explanation": { "type": "string" },
         "sense": { "type": "integer", "minimum": 0 }
       },
