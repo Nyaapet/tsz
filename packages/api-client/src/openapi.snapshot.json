@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED from backend docs/openapi.json via `pnpm --filter @tsz/api-client sync:openapi`. 勿手改。",
   "_source": "/Users/darwish/.codex/worktrees/zentao-293-dedicated-forms/tsz-rust/docs/openapi.json",
-  "_generatedAt": "2026-12-11T06:54:35.898Z",
+  "_generatedAt": "2026-12-11T07:22:14.403Z",
   "paths": {
     "/admin/admins": ["get", "post"],
     "/admin/admins/create-code": ["post"],
@@ -448,6 +448,12 @@
         "schema": { "type": ["string", "null"] }
       },
       {
+        "name": "x-tsz-next-sense-group-subtitles",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
         "name": "x-tsz-next-sentence-associations",
         "in": "header",
         "required": false,
@@ -580,6 +586,12 @@
         "schema": { "type": ["string", "null"] }
       },
       {
+        "name": "x-tsz-next-sense-group-subtitles",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
         "name": "x-tsz-next-sentence-drafts",
         "in": "header",
         "required": false,
@@ -631,6 +643,12 @@
       },
       {
         "name": "x-tsz-next-relations",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
+        "name": "x-tsz-next-sense-group-subtitles",
         "in": "header",
         "required": false,
         "schema": { "type": ["string", "null"] }
@@ -774,6 +792,12 @@
         "schema": { "type": ["string", "null"] }
       },
       {
+        "name": "x-tsz-next-sense-group-subtitles",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
         "name": "X-TSZ-Reading-Spelling-Speech",
         "in": "header",
         "required": false,
@@ -815,6 +839,12 @@
       },
       {
         "name": "x-tsz-next-published-sentence-texts",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
+        "name": "x-tsz-next-sense-group-subtitles",
         "in": "header",
         "required": false,
         "schema": { "type": ["string", "null"] }
@@ -883,6 +913,12 @@
       },
       {
         "name": "x-tsz-next-relations",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
+        "name": "x-tsz-next-sense-group-subtitles",
         "in": "header",
         "required": false,
         "schema": { "type": ["string", "null"] }
@@ -10617,7 +10653,9 @@
       "properties": {
         "id": { "type": "string", "format": "uuid" },
         "name_en": { "type": "string", "maxLength": 200 },
-        "name_zh": { "type": "string", "maxLength": 200 }
+        "name_zh": { "type": "string", "maxLength": 200 },
+        "subtitle_en": { "type": "string", "maxLength": 200 },
+        "subtitle_zh": { "type": "string", "maxLength": 200 }
       },
       "additionalProperties": false
     },
