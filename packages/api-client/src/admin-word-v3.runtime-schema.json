@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
   "_source": "/Users/darwish/.codex/worktrees/zentao-293-dedicated-forms/tsz-rust/docs/openapi.json",
-  "_source_sha256": "5a5ab9b56a10ee43014456518caae17814feb5e7cdf4d079a584771b51fd0ed7",
+  "_source_sha256": "4fd9b284fb57435c85e261252d978343ddced60f471540430fb92093623ed4dc",
   "roots": [
     "LexiconTaxonomy",
     "LexiconTaxonomyKind",
@@ -4391,6 +4391,7 @@
         "schema_version": { "type": "integer", "maximum": 1, "minimum": 1 },
         "section_generation_candidates": { "type": "boolean" },
         "sense_component_usages": { "type": "boolean" },
+        "sense_group_subtitles": { "type": "boolean" },
         "sense_groups": { "type": "boolean" },
         "sense_metadata": { "type": "boolean" },
         "sentence_associations": { "type": "boolean" },
@@ -5312,7 +5313,9 @@
       "properties": {
         "id": { "type": "string", "format": "uuid" },
         "name_en": { "type": "string", "maxLength": 200 },
-        "name_zh": { "type": "string", "maxLength": 200 }
+        "name_zh": { "type": "string", "maxLength": 200 },
+        "subtitle_en": { "type": "string", "maxLength": 200 },
+        "subtitle_zh": { "type": "string", "maxLength": 200 }
       },
       "additionalProperties": false
     },

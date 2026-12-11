@@ -1077,7 +1077,11 @@ describe("lexicon-next authoritative wire contract", () => {
     for (const { name } of snapshot.operationHeaders[
       "get /admin/lexicon-next/entries/{id}/view"
     ]) {
-      expect(headers.get(name), name).toBe("v1");
+      // The deployment contract includes the optional subtitle header. This client
+      // leaves it absent so legacy draft saves continue to preserve hidden subtitles.
+      expect(headers.get(name), name).toBe(
+        name === "x-tsz-next-sense-group-subtitles" ? null : "v1"
+      );
     }
     expect(snapshot.paths["/admin/lexicon-next/entries/{id}/view"]).toContain(
       "get"

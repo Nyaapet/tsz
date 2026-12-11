@@ -55,6 +55,8 @@ export interface NextSenseGroup {
   id: string;
   name_zh: string;
   name_en: string;
+  subtitle_zh?: string;
+  subtitle_en?: string;
 }
 export interface NextPhraseComponentUsage {
   /** 新建关联使用 lexicon_next，草稿可保留已有 v3 关联。 */
@@ -241,6 +243,7 @@ export interface NextLanguageCapability {
 }
 export interface NextCapabilities {
   dedicated_forms?: boolean;
+  sense_group_subtitles?: boolean;
   create_idempotency?: boolean;
   sense_component_usages?: boolean;
   creation_snapshot?: boolean;
