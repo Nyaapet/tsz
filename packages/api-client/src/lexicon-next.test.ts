@@ -1077,11 +1077,7 @@ describe("lexicon-next authoritative wire contract", () => {
     for (const { name } of snapshot.operationHeaders[
       "get /admin/lexicon-next/entries/{id}/view"
     ]) {
-      // The deployment contract includes the optional subtitle header. This client
-      // leaves it absent so legacy draft saves continue to preserve hidden subtitles.
-      expect(headers.get(name), name).toBe(
-        name === "x-tsz-next-sense-group-subtitles" ? null : "v1"
-      );
+      expect(headers.get(name), name).toBe("v1");
     }
     expect(snapshot.paths["/admin/lexicon-next/entries/{id}/view"]).toContain(
       "get"
@@ -1402,6 +1398,59 @@ it("协商语义区间并严格回读名称、身份与归属，兼容不含区�
       "x-tsz-next-sense-groups"
     )
   ).toBe("v1");
+});
+
+it("协商语义区间副标题后回读，旧服务缺少能力时保留草稿且不发送新字段", async () => {
+  const draftWithSubtitle = {
+    ...draft,
+    sense_groups: [
+      {
+        id: uuid(50),
+        name_zh: "位置",
+        name_en: "position",
+        subtitle_en: "Spatial use"
+      }
+    ]
+  };
+  const next = { ...entry, draft: draftWithSubtitle };
+  expect(decodeNextEntry(next)).toEqual(next);
+  const invalid = structuredClone(next);
+  Object.assign(invalid.draft.sense_groups[0]!, { subtitle_zh: null });
+  expect(() => decodeNextEntry(invalid)).toThrow();
+  const { api, fetch } = client(next);
+  expect(await api.get(entry.id)).toEqual(next);
+  expect(
+    new Headers(fetch.mock.calls[0]![1].headers).get(
+      "x-tsz-next-sense-group-subtitles"
+    )
+  ).toBe("v1");
+  await expect(
+    api.save(entry.id, { expected_revision: 1, draft: draftWithSubtitle })
+  ).rejects.toThrow(/副标题/);
+  expect(fetch).toHaveBeenCalledTimes(1);
+
+  fetch.mockResolvedValueOnce(
+    new Response(
+      JSON.stringify({
+        schema_version: 1,
+        language_rules_version: "lexicon-next-en-zh-1",
+        languages: [],
+        manual_drafts: true,
+        generation: false,
+        publishing: true,
+        sense_groups: true,
+        sense_group_subtitles: true
+      }),
+      { headers: { "content-type": "application/json" } }
+    )
+  );
+  expect((await api.capabilities()).sense_group_subtitles).toBe(true);
+  expect(
+    await api.save(entry.id, { expected_revision: 1, draft: draftWithSubtitle })
+  ).toEqual(next);
+  expect(JSON.parse(fetch.mock.calls[2]![1].body).draft.sense_groups).toEqual(
+    draftWithSubtitle.sense_groups
+  );
 });
 
 it("语法扩展读取保持闭合契约、存量可省略且拒绝 null", () => {

@@ -105,6 +105,7 @@ function checkEntryAssistantTask(
 }
 
 const dedicatedFormsHeader = { "x-tsz-next-dedicated-forms": "v1" };
+const senseGroupSubtitlesHeader = { "x-tsz-next-sense-group-subtitles": "v1" };
 const sentenceReviewItemsHeader = { "x-tsz-next-sentence-review-items": "v1" };
 
 /** Uses the admin HttpClient (baseUrl=/api/v1/admin). Capability failure (including 404 on an old backend) must not fall back to V3. */
@@ -121,6 +122,7 @@ export function createLexiconNextEndpoints(http: HttpClient) {
   let sentenceAssociations = false;
   let formQuestions = false;
   let creationSnapshot = false;
+  let senseGroupSubtitles = false;
   const editorOptions = {
     headers: {
       "x-tsz-next-creation-snapshot": "v1",
@@ -148,6 +150,7 @@ export function createLexiconNextEndpoints(http: HttpClient) {
       "x-tsz-next-grammar-form-links": "v1",
       "x-tsz-next-sentence-associations": "v1",
       "x-tsz-next-sense-groups": "v1",
+      ...senseGroupSubtitlesHeader,
       "x-tsz-next-medium-ownership": "v1"
     }
   };
@@ -267,7 +270,8 @@ export function createLexiconNextEndpoints(http: HttpClient) {
             "x-tsz-next-form-questions": "v1",
             "x-tsz-next-published-sentence-texts": "v1",
             ...componentUsagesHeader,
-            ...dedicatedFormsHeader
+            ...dedicatedFormsHeader,
+            ...senseGroupSubtitlesHeader
           }
         })
         .then((value) =>
@@ -345,7 +349,8 @@ export function createLexiconNextEndpoints(http: HttpClient) {
             "x-tsz-next-form-questions": "v1",
             "x-tsz-next-published-sentence-texts": "v1",
             ...componentUsagesHeader,
-            ...dedicatedFormsHeader
+            ...dedicatedFormsHeader,
+            ...senseGroupSubtitlesHeader
           }
         })
         .then((value) => decode<NextPublication>("NextPublication", value)),
@@ -481,6 +486,7 @@ export function createLexiconNextEndpoints(http: HttpClient) {
           const capabilities = decodeNextCapabilities(value);
           formQuestions = capabilities.form_question_eligibility === true;
           creationSnapshot = capabilities.creation_snapshot === true;
+          senseGroupSubtitles = capabilities.sense_group_subtitles === true;
           definitionDetails = capabilities.definition_details === true;
           dedicatedForms = capabilities.dedicated_forms === true;
           sentenceDrafts = capabilities.sentence_drafts === true;
@@ -552,6 +558,17 @@ export function createLexiconNextEndpoints(http: HttpClient) {
       ) {
         return Promise.reject(
           new ClientResponseError("专用词形能力尚未确认，请重新打开词条")
+        );
+      }
+      if (
+        !senseGroupSubtitles &&
+        input.draft.sense_groups?.some(
+          (group) =>
+            group.subtitle_zh !== undefined || group.subtitle_en !== undefined
+        )
+      ) {
+        return Promise.reject(
+          new ClientResponseError("语义区间副标题能力尚未确认，请重新打开词条")
         );
       }
       if (
