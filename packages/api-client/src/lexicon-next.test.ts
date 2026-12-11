@@ -2016,3 +2016,33 @@ it("按能力协商短语成分用词，并接受后端保存回执", async () =
   expect(headers.get("x-tsz-next-component-match")).toBe("v1");
   expect(headers.get("x-tsz-next-annotation-rule")).toBeNull();
 });
+
+it("协商专用词形后保存并解码词义绑定", async () => {
+  const extended = structuredClone(entry);
+  Object.assign(extended.draft.senses[0]!, { form_group_ids: [uuid(30)] });
+  const request = { expected_revision: 2, draft: extended.draft };
+  const next = client({
+    schema_version: 1,
+    language_rules_version: "lexicon-next-en-zh-1",
+    languages: [],
+    manual_drafts: true,
+    generation: false,
+    publishing: true,
+    dedicated_forms: true
+  });
+  await expect(next.api.save(entry.id, request)).rejects.toThrow(/专用词形/);
+  expect(next.fetch).not.toHaveBeenCalled();
+  await next.api.capabilities();
+  expect(
+    new Headers(next.fetch.mock.calls[0]![1]?.headers).get(
+      "x-tsz-next-dedicated-forms"
+    )
+  ).toBe("v1");
+  next.fetch.mockImplementation(
+    async () => new Response(JSON.stringify(extended), { status: 200 })
+  );
+  await expect(next.api.save(entry.id, request)).resolves.toEqual(extended);
+  expect(JSON.parse(next.fetch.mock.calls[1]![1]!.body as string)).toEqual(
+    request
+  );
+});

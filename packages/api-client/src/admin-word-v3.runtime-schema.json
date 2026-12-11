@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
-  "_source": "/Users/darwish/Dev/tsz-core/.worktrees/backend/definition-suggestions-rust/docs/openapi.json",
-  "_source_sha256": "dd385d294dd7d0687ccc09169a8c22a479a04c1f90b4032c858c7d361d598630",
+  "_source": "/Users/darwish/.codex/worktrees/zentao-293-dedicated-forms/tsz-rust/docs/openapi.json",
+  "_source_sha256": "5a5ab9b56a10ee43014456518caae17814feb5e7cdf4d079a584771b51fd0ed7",
   "roots": [
     "LexiconTaxonomy",
     "LexiconTaxonomyKind",
@@ -4364,6 +4364,7 @@
       "properties": {
         "create_idempotency": { "type": "boolean" },
         "creation_snapshot": { "type": "boolean" },
+        "dedicated_forms": { "type": "boolean" },
         "definition_details": { "type": "boolean" },
         "dialect_pairs": { "type": ["boolean", "null"] },
         "dictionary_refresh": { "type": "boolean" },
@@ -5281,6 +5282,11 @@
         "equivalents": {
           "type": "array",
           "items": { "$ref": "#/$defs/NextEquivalent" }
+        },
+        "form_group_ids": {
+          "type": "array",
+          "items": { "type": "string", "format": "uuid" },
+          "maxItems": 2000
         },
         "frequency": { "type": "string" },
         "id": { "type": "string", "format": "uuid" },

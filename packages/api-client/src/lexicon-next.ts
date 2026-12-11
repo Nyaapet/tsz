@@ -104,12 +104,14 @@ function checkEntryAssistantTask(
   return task;
 }
 
+const dedicatedFormsHeader = { "x-tsz-next-dedicated-forms": "v1" };
 const sentenceReviewItemsHeader = { "x-tsz-next-sentence-review-items": "v1" };
 
 /** Uses the admin HttpClient (baseUrl=/api/v1/admin). Capability failure (including 404 on an old backend) must not fall back to V3. */
 export function createLexiconNextEndpoints(http: HttpClient) {
   const root = "/lexicon-next";
   let definitionDetails = false;
+  let dedicatedForms = false;
   let sentenceDrafts = false;
   let relations = false;
   let senseComponentUsages = false;
@@ -126,6 +128,7 @@ export function createLexiconNextEndpoints(http: HttpClient) {
       "x-tsz-next-dialect-pairs": "v1",
       "x-tsz-next-relations": "v1",
       ...componentUsagesHeader,
+      ...dedicatedFormsHeader,
       "x-tsz-next-definitions": "v1",
       "x-tsz-next-forms": "v1",
       "X-TSZ-Reading-Spelling-Speech": "v1",
@@ -263,7 +266,8 @@ export function createLexiconNextEndpoints(http: HttpClient) {
             "x-tsz-next-dialect-pairs": "v1",
             "x-tsz-next-form-questions": "v1",
             "x-tsz-next-published-sentence-texts": "v1",
-            ...componentUsagesHeader
+            ...componentUsagesHeader,
+            ...dedicatedFormsHeader
           }
         })
         .then((value) =>
@@ -340,7 +344,8 @@ export function createLexiconNextEndpoints(http: HttpClient) {
             "X-TSZ-Reading-Spelling-Speech": "v1",
             "x-tsz-next-form-questions": "v1",
             "x-tsz-next-published-sentence-texts": "v1",
-            ...componentUsagesHeader
+            ...componentUsagesHeader,
+            ...dedicatedFormsHeader
           }
         })
         .then((value) => decode<NextPublication>("NextPublication", value)),
@@ -477,6 +482,7 @@ export function createLexiconNextEndpoints(http: HttpClient) {
           formQuestions = capabilities.form_question_eligibility === true;
           creationSnapshot = capabilities.creation_snapshot === true;
           definitionDetails = capabilities.definition_details === true;
+          dedicatedForms = capabilities.dedicated_forms === true;
           sentenceDrafts = capabilities.sentence_drafts === true;
           dialectPairs = capabilities.dialect_pairs === true;
           relations = capabilities.relations === true;
@@ -540,6 +546,14 @@ export function createLexiconNextEndpoints(http: HttpClient) {
     get: (id: string) =>
       http.get<unknown>(entry(id), editorOptions).then(decodeNextEntry),
     save: (id: string, input: SaveNextDraft) => {
+      if (
+        !dedicatedForms &&
+        input.draft.senses.some((sense) => sense.form_group_ids !== undefined)
+      ) {
+        return Promise.reject(
+          new ClientResponseError("专用词形能力尚未确认，请重新打开词条")
+        );
+      }
       if (
         !senseComponentUsages &&
         input.draft.senses.some((sense) => sense.component_usages !== undefined)

@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED from backend docs/openapi.json via `pnpm --filter @tsz/api-client sync:openapi`. 勿手改。",
-  "_source": "/Users/darwish/Dev/tsz-core/.worktrees/backend/definition-suggestions-rust/docs/openapi.json",
-  "_generatedAt": "2026-12-10T04:29:07.281Z",
+  "_source": "/Users/darwish/.codex/worktrees/zentao-293-dedicated-forms/tsz-rust/docs/openapi.json",
+  "_generatedAt": "2026-12-11T06:54:35.898Z",
   "paths": {
     "/admin/admins": ["get", "post"],
     "/admin/admins/create-code": ["post"],
@@ -382,6 +382,12 @@
         "schema": { "type": ["string", "null"] }
       },
       {
+        "name": "x-tsz-next-dedicated-forms",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
         "name": "x-tsz-next-definitions",
         "in": "header",
         "required": false,
@@ -544,6 +550,12 @@
         "schema": { "type": ["string", "null"] }
       },
       {
+        "name": "x-tsz-next-dedicated-forms",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
         "name": "x-tsz-next-definitions",
         "in": "header",
         "required": false,
@@ -589,6 +601,12 @@
       },
       {
         "name": "x-tsz-next-creation-snapshot",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
+        "name": "x-tsz-next-dedicated-forms",
         "in": "header",
         "required": false,
         "schema": { "type": ["string", "null"] }
@@ -732,6 +750,12 @@
         "schema": { "type": ["string", "null"] }
       },
       {
+        "name": "x-tsz-next-dedicated-forms",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
         "name": "x-tsz-next-dialect-pairs",
         "in": "header",
         "required": false,
@@ -773,6 +797,12 @@
     "post /admin/lexicon-next/entries/{id}/publications": [
       {
         "name": "x-tsz-next-component-usages",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
+        "name": "x-tsz-next-dedicated-forms",
         "in": "header",
         "required": false,
         "schema": { "type": ["string", "null"] }
@@ -10549,6 +10579,12 @@
         "equivalents": {
           "type": "array",
           "items": { "$ref": "#/components/schemas/NextEquivalent" }
+        },
+        "form_group_ids": {
+          "type": "array",
+          "items": { "type": "string", "format": "uuid" },
+          "description": "Dedicated groups of the same part of speech. Omission preserves surviving links; [] clears them.",
+          "maxItems": 2000
         },
         "frequency": { "type": "string" },
         "id": { "type": "string", "format": "uuid" },
