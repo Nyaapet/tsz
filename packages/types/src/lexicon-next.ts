@@ -243,6 +243,7 @@ export interface NextLanguageCapability {
 }
 export interface NextCapabilities {
   dedicated_forms?: boolean;
+  sense_group_subtitles?: boolean;
   create_idempotency?: boolean;
   sense_component_usages?: boolean;
   creation_snapshot?: boolean;
@@ -275,7 +276,6 @@ export interface NextCapabilities {
   reading_spelling_speech?: boolean;
   form_question_eligibility?: boolean;
   sense_groups?: boolean;
-  sense_group_subtitles?: boolean;
 }
 export interface NextDraftSchemaCompatibility {
   draft_schema_version: number;

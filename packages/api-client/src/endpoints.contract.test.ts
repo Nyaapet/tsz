@@ -867,7 +867,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
     // canary：把生成输入（后端 docs/openapi.json 的 sha256）钉成常量，后端 spec 变了就必须重新
     // sync 并显式改这里。每次契约同步后记得同步该值。
     expect(runtimeSchemaBundle._source_sha256).toBe(
-      "3a48bf73d079d988336ca9a54dbe3fd9d560d0bbf4094d942a17344402e23b5c"
+      "4fd9b284fb57435c85e261252d978343ddced60f471540430fb92093623ed4dc"
     );
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3");
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3Envelope");
@@ -1186,13 +1186,13 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
       ...dialectPairsHeader,
       name: "x-tsz-next-dedicated-forms"
     };
-    const formQuestionsHeader = {
-      ...dialectPairsHeader,
-      name: "x-tsz-next-form-questions"
-    };
     const senseGroupSubtitlesHeader = {
       ...dialectPairsHeader,
       name: "x-tsz-next-sense-group-subtitles"
+    };
+    const formQuestionsHeader = {
+      ...dialectPairsHeader,
+      name: "x-tsz-next-form-questions"
     };
     const publishedSentenceTextsHeader = {
       ...formQuestionsHeader,
