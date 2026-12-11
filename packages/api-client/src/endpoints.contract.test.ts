@@ -867,7 +867,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
     // canary：把生成输入（后端 docs/openapi.json 的 sha256）钉成常量，后端 spec 变了就必须重新
     // sync 并显式改这里。每次契约同步后记得同步该值。
     expect(runtimeSchemaBundle._source_sha256).toBe(
-      "dd385d294dd7d0687ccc09169a8c22a479a04c1f90b4032c858c7d361d598630"
+      "0ae4f3c426904c5d0104f66925c2160e72bb7252e7b5799ffa0239dadd85d2c2"
     );
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3");
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3Envelope");
@@ -1186,6 +1186,10 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
       ...dialectPairsHeader,
       name: "x-tsz-next-form-questions"
     };
+    const senseGroupSubtitlesHeader = {
+      ...dialectPairsHeader,
+      name: "x-tsz-next-sense-group-subtitles"
+    };
     const publishedSentenceTextsHeader = {
       ...formQuestionsHeader,
       name: "x-tsz-next-published-sentence-texts"
@@ -1286,6 +1290,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
         dialectPairsHeader,
         formQuestionsHeader,
         publishedSentenceTextsHeader,
+        senseGroupSubtitlesHeader,
         readingSpellingSpeechHeader
       ],
       "post /admin/lexicon-next/entries/{id}/assistant-tasks": [testRunHeader],
@@ -1303,6 +1308,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
         componentUsagesHeader,
         formQuestionsHeader,
         publishedSentenceTextsHeader,
+        senseGroupSubtitlesHeader,
         readingSpellingSpeechHeader,
         testRunHeader
       ],
@@ -1438,6 +1444,9 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
               required: false,
               schema: { type: ["string", "null"] }
             },
+            ...(operation === "post /admin/lexicon-next/entries"
+              ? []
+              : [senseGroupSubtitlesHeader]),
             {
               name: "x-tsz-next-sentence-drafts",
               in: "header",
@@ -1459,6 +1468,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
         "grammar-form-links",
         "medium-ownership",
         "relations",
+        "sense-group-subtitles",
         "sense-groups",
         "sense-metadata",
         "sentence-associations",
@@ -1513,6 +1523,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
           schema: { type: ["string", "null"] }
         },
         sectionCandidatesHeader,
+        senseGroupSubtitlesHeader,
         {
           name: "x-tsz-next-sentence-associations",
           in: "header",

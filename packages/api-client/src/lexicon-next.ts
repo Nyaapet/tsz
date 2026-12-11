@@ -104,6 +104,7 @@ function checkEntryAssistantTask(
   return task;
 }
 
+const senseGroupSubtitlesHeader = { "x-tsz-next-sense-group-subtitles": "v1" };
 const sentenceReviewItemsHeader = { "x-tsz-next-sentence-review-items": "v1" };
 
 /** Uses the admin HttpClient (baseUrl=/api/v1/admin). Capability failure (including 404 on an old backend) must not fall back to V3. */
@@ -119,6 +120,7 @@ export function createLexiconNextEndpoints(http: HttpClient) {
   let sentenceAssociations = false;
   let formQuestions = false;
   let creationSnapshot = false;
+  let senseGroupSubtitles = false;
   const editorOptions = {
     headers: {
       "x-tsz-next-creation-snapshot": "v1",
@@ -145,6 +147,7 @@ export function createLexiconNextEndpoints(http: HttpClient) {
       "x-tsz-next-grammar-form-links": "v1",
       "x-tsz-next-sentence-associations": "v1",
       "x-tsz-next-sense-groups": "v1",
+      ...senseGroupSubtitlesHeader,
       "x-tsz-next-medium-ownership": "v1"
     }
   };
@@ -263,6 +266,7 @@ export function createLexiconNextEndpoints(http: HttpClient) {
             "x-tsz-next-dialect-pairs": "v1",
             "x-tsz-next-form-questions": "v1",
             "x-tsz-next-published-sentence-texts": "v1",
+            ...senseGroupSubtitlesHeader,
             ...componentUsagesHeader
           }
         })
@@ -340,6 +344,7 @@ export function createLexiconNextEndpoints(http: HttpClient) {
             "X-TSZ-Reading-Spelling-Speech": "v1",
             "x-tsz-next-form-questions": "v1",
             "x-tsz-next-published-sentence-texts": "v1",
+            ...senseGroupSubtitlesHeader,
             ...componentUsagesHeader
           }
         })
@@ -476,6 +481,7 @@ export function createLexiconNextEndpoints(http: HttpClient) {
           const capabilities = decodeNextCapabilities(value);
           formQuestions = capabilities.form_question_eligibility === true;
           creationSnapshot = capabilities.creation_snapshot === true;
+          senseGroupSubtitles = capabilities.sense_group_subtitles === true;
           definitionDetails = capabilities.definition_details === true;
           sentenceDrafts = capabilities.sentence_drafts === true;
           dialectPairs = capabilities.dialect_pairs === true;
@@ -540,6 +546,17 @@ export function createLexiconNextEndpoints(http: HttpClient) {
     get: (id: string) =>
       http.get<unknown>(entry(id), editorOptions).then(decodeNextEntry),
     save: (id: string, input: SaveNextDraft) => {
+      if (
+        !senseGroupSubtitles &&
+        input.draft.sense_groups?.some(
+          (group) =>
+            group.subtitle_zh !== undefined || group.subtitle_en !== undefined
+        )
+      ) {
+        return Promise.reject(
+          new ClientResponseError("语义区间副标题能力尚未确认，请重新打开词条")
+        );
+      }
       if (
         !senseComponentUsages &&
         input.draft.senses.some((sense) => sense.component_usages !== undefined)
