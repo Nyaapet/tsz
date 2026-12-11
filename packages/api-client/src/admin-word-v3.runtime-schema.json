@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
-  "_source": "/Users/darwish/.codex/worktrees/sense-group-subtitles/tsz-rust/docs/openapi.json",
-  "_source_sha256": "0ae4f3c426904c5d0104f66925c2160e72bb7252e7b5799ffa0239dadd85d2c2",
+  "_source": "/tmp/tsz291-accept-7PgypYGS/combined-rust/docs/openapi.json",
+  "_source_sha256": "3a48bf73d079d988336ca9a54dbe3fd9d560d0bbf4094d942a17344402e23b5c",
   "roots": [
     "LexiconTaxonomy",
     "LexiconTaxonomyKind",
@@ -4364,6 +4364,7 @@
       "properties": {
         "create_idempotency": { "type": "boolean" },
         "creation_snapshot": { "type": "boolean" },
+        "dedicated_forms": { "type": "boolean" },
         "definition_details": { "type": "boolean" },
         "dialect_pairs": { "type": ["boolean", "null"] },
         "dictionary_refresh": { "type": "boolean" },
@@ -5282,6 +5283,11 @@
         "equivalents": {
           "type": "array",
           "items": { "$ref": "#/$defs/NextEquivalent" }
+        },
+        "form_group_ids": {
+          "type": "array",
+          "items": { "type": "string", "format": "uuid" },
+          "maxItems": 2000
         },
         "frequency": { "type": "string" },
         "id": { "type": "string", "format": "uuid" },

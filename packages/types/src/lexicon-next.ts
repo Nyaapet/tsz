@@ -64,6 +64,8 @@ export interface NextPhraseComponentUsage {
   usage: PhraseComponentUsageV3;
 }
 export interface NextSense {
+  /** 专用词形组，仅引用同词性的 dedicated 组。缺省保留有效绑定，空数组清除。 */
+  form_group_ids?: string[];
   /** 缺省保留原关联，空数组清除。 */
   component_usages?: NextPhraseComponentUsage[];
   relations?: WordRelationWritableV3[];
@@ -240,6 +242,7 @@ export interface NextLanguageCapability {
   part_of_speech_codes: string[];
 }
 export interface NextCapabilities {
+  dedicated_forms?: boolean;
   create_idempotency?: boolean;
   sense_component_usages?: boolean;
   creation_snapshot?: boolean;

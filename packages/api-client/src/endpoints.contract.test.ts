@@ -867,7 +867,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
     // canary：把生成输入（后端 docs/openapi.json 的 sha256）钉成常量，后端 spec 变了就必须重新
     // sync 并显式改这里。每次契约同步后记得同步该值。
     expect(runtimeSchemaBundle._source_sha256).toBe(
-      "0ae4f3c426904c5d0104f66925c2160e72bb7252e7b5799ffa0239dadd85d2c2"
+      "3a48bf73d079d988336ca9a54dbe3fd9d560d0bbf4094d942a17344402e23b5c"
     );
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3");
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3Envelope");
@@ -1182,6 +1182,10 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
       required: false,
       schema: { type: ["string", "null"] }
     };
+    const dedicatedFormsHeader = {
+      ...dialectPairsHeader,
+      name: "x-tsz-next-dedicated-forms"
+    };
     const formQuestionsHeader = {
       ...dialectPairsHeader,
       name: "x-tsz-next-form-questions"
@@ -1287,6 +1291,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
       ],
       "get /admin/lexicon-next/entries/{id}/publication": [
         componentUsagesHeader,
+        dedicatedFormsHeader,
         dialectPairsHeader,
         formQuestionsHeader,
         publishedSentenceTextsHeader,
@@ -1306,6 +1311,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
       ],
       "post /admin/lexicon-next/entries/{id}/publications": [
         componentUsagesHeader,
+        dedicatedFormsHeader,
         formQuestionsHeader,
         publishedSentenceTextsHeader,
         senseGroupSubtitlesHeader,
@@ -1430,6 +1436,9 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
                 ]
               : [componentUsagesHeader]),
             creationSnapshotHeader,
+            ...(operation === "post /admin/lexicon-next/entries"
+              ? []
+              : [dedicatedFormsHeader]),
             {
               name: "x-tsz-next-definitions",
               in: "header",
@@ -1483,6 +1492,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
         componentUsagesHeader,
         { ...creationSnapshotHeader, name: "x-tsz-next-create-idempotency" },
         creationSnapshotHeader,
+        dedicatedFormsHeader,
         {
           name: "x-tsz-next-definitions",
           in: "header",
