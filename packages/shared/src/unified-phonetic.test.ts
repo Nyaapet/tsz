@@ -25,7 +25,7 @@ describe("语雀统一音标规则", () => {
       notices: [expect.any(String)]
     });
   });
-  it("音节及重音标记不把后接元音的 r 变成卷舌韵尾", () => {
+  it("英式保留后接元音的 r 及音节、重音标记", () => {
     for (const [input, expected] of [
       ["ˈvɛr.i", "ˈvɛr.ɪ"],
       ["vɛrˈi", "vɛrˈɪ"],
@@ -37,16 +37,33 @@ describe("语雀统一音标规则", () => {
         value: expected
       });
   });
-  it("e 与 ɛ 的等价字典记法经过相同的卷舌和读法转换", () => {
-    for (const [word, first, second, expected] of [
-      ["careful", "ˈkerfʊl", "ˈkɛrfʊl", "ˈkɛərfəl"],
-      ["hair", "her", "hɛr", "hɛər"],
-      ["very", "ˈver.i", "ˈvɛr.i", "ˈvɛr.ɪ"]
-    ]) {
-      const result = convertDictionaryToUnified(first!, word!, "us");
+  it.each([
+    ["careful", "ˈkerfʊl", "ˈkɛrfʊl", "ˈkɛərfəl"],
+    ["hair", "her", "hɛr", "hɛər"],
+    ["area", "ˈer.i.ə", "ˈɛr.i.ə", "ˈɛər.ɪʲ.ə"],
+    ["very", "ˈver.i", "ˈvɛr.i", "ˈvɛər.ɪ"]
+  ] as const)(
+    "%s 的美式实际发音等价处理 er 和 ɛr",
+    (word, first, second, expected) => {
+      const result = convertDictionaryToUnified(first, word, "us");
       expect(result).toMatchObject({ ok: true, value: expected });
-      expect(result).toEqual(convertDictionaryToUnified(second!, word!, "us"));
+      expect(result).toEqual(convertDictionaryToUnified(second, word, "us"));
     }
+  );
+  it.each(["uk", "common"] as const)(
+    "%s 的实际发音不套用美式 er 展开",
+    (dialect) => {
+      expect(convertDictionaryToUnified("her", "hair", dialect)).toMatchObject({
+        ok: true,
+        value: "hɛr"
+      });
+    }
+  );
+  it("美式保留被音节点分开的 e 和 r", () => {
+    expect(convertDictionaryToUnified("ˈe.ri.ə", "area", "us")).toMatchObject({
+      ok: true,
+      value: "ˈɛ.rɪʲ.ə"
+    });
   });
   it("与对象原型同名的词形按普通词处理，不命中例词规则", () => {
     expect(
@@ -70,7 +87,7 @@ describe("语雀统一音标规则", () => {
     ["near", "nɪr", "nɪʲər"],
     ["near", "nɪə", "nɪʲə"],
     ["cure", "kjʊr", "kjʊʷər"],
-    ["hair", "hɛr", "hɛər"],
+    ["hair", "heə", "hɛə"],
     ["fire", "faɪr", "faɪʲər"],
     ["hour", "aʊə", "aʊʷə"],
     ["hour", "aʊʸr", "aʊʷər"],
@@ -201,7 +218,9 @@ describe("语雀统一音标规则", () => {
   it.each([
     ["workspace", "ˈwɜːkspeɪs", "uk", "en-GB", "ˈwɜːksbeɪs", "ˈwɜːkspeɪs"],
     ["workspace", "ˈwɜːrkspeɪs", "us", "en-US", "ˈwərksbeɪs", "ˈwɝkspeɪs"],
-    ["chairing", "ˈtʃerɪŋ", "us", "en-US", "ˈtʃɛərɪŋ", "ˈtʃɛɹɪŋ"]
+    ["area", "ˈeriə", "us", "en-US", "ˈɛərɪʲə", "ˈɛɹiə"],
+    ["chairing", "ˈtʃerɪŋ", "us", "en-US", "ˈtʃɛərɪŋ", "ˈtʃɛɹɪŋ"],
+    ["chairing", "ˈtʃe.rɪŋ", "us", "en-US", "ˈtʃɛə.rɪŋ", "ˈtʃɛ.ɹɪŋ"]
   ] as const)(
     "%s %s 将教学记法与 Azure 音标分开转换",
     (word, input, dialect, locale, actual, ipa) => {
