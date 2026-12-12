@@ -159,7 +159,7 @@ function dictionaryWord(
         ʊr: "ʊʷər",
         ʊʷr: "ʊʷər",
         ʊʸr: "ʊʷər",
-        ɛr: "ɛər",
+        ɛr: target === "azure-ipa" ? "ɛər" : "ɛr",
         ɪə: "ɪʲə",
         ʊə: "ʊʷə",
         oʊ: "əʊ",
@@ -179,7 +179,9 @@ function dictionaryWord(
       return /[ɑæʌɔəɛɪɒʊuiɜ]/u.test(prefix) && !stressedOnset ? "ɪ" : phone;
     });
     if (dialect === "us") {
+      // The teaching notation also expands er before a vowel or syllable mark.
       value = value
+        .replaceAll("ɛr", "ɛər")
         .replace(/ɑːr(?![.ˈˌ]*[aɑæʌɔəɛɪɒʊuiɜɚɝ])/gu, "ɑr")
         .replace(/ɔːr(?![.ˈˌ]*[aɑæʌɔəɛɪɒʊuiɜɚɝ])/gu, "ɔr");
     }
@@ -282,9 +284,9 @@ function convertDictionary(
       if (word === "of" && words[index + 1] === "course" && value === "əv")
         value = "əf";
       if (dialect === "us") {
-        // Preserve the teaching vowel of chair before the inflectional suffix.
+        // Preserve the teaching vowel of chair even with an explicit break before r.
         if (word === "chairing")
-          value = value.replace(/^([ˈˌ]?tʃɛ)(\.?r\.?ɪŋ)$/u, "$1ə$2");
+          value = value.replace(/^([ˈˌ]?tʃɛ)(\.r\.?ɪŋ)$/u, "$1ə$2");
         if (word === "butter" && value === "ˈbʌtər") value = "ˈbʌdər";
         if (word === "city" && value === "ˈsɪtɪ") value = "ˈsɪdɪ";
         if (
