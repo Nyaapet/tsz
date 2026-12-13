@@ -1,6 +1,6 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
-  "_source": "/Users/darwish/.codex/worktrees/wordlist-learning/combined/tsz-rust/docs/openapi.json",
+  "_source": "/Users/darwish/.codex/worktrees/wordlist-learning/tsz-rust/docs/openapi.json",
   "_source_sha256": "92528600311d8416b7937759d165830200836562c042fb6908f0988ede721665",
   "roots": [
     "LexiconTaxonomy",

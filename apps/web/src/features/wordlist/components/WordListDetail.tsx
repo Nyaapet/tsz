@@ -261,8 +261,19 @@ function Detail({
     },
     select: summarizeList
   });
+  const firstPage = items.data?.pages[0];
+  const availabilityVersionChanged =
+    !!availability.data && availability.data.revision !== meta.data?.revision;
+  const progressVersionChanged =
+    (!!firstPage && firstPage.revision !== meta.data?.revision) ||
+    progress.error instanceof WordlistContentChangedError;
   const summary =
-    canSeeProgress && progress.isSuccess ? progress.data : undefined;
+    canSeeProgress &&
+    progress.isSuccess &&
+    !progressVersionChanged &&
+    !availabilityVersionChanged
+      ? progress.data
+      : undefined;
   const inProgressView = showProgress && !!summary;
   const reviews = useQuery({
     queryKey: [...keys, "reviews", id],
@@ -298,8 +309,6 @@ function Detail({
   const unavailableItems = loadedItems.filter(
     (item) => !item.entry && !item.custom_word
   );
-  const availabilityVersionChanged =
-    !!availability.data && availability.data.revision !== meta.data?.revision;
   const availabilityCountsChanged =
     !!availability.data &&
     (availability.data.unavailable_count < unavailableItems.length ||
@@ -715,26 +724,32 @@ function Detail({
       </section>
       {summary && <ProgressSummary summary={summary} />}
       {canSeeProgress &&
-        progress.isError &&
-        !(
-          progress.error instanceof HttpError &&
-          [403, 404].includes(progress.error.status)
-        ) && (
+        !availabilityVersionChanged &&
+        (progressVersionChanged ||
+          (progress.isError &&
+            !(
+              progress.error instanceof HttpError &&
+              [403, 404].includes(progress.error.status)
+            ))) && (
           <div
             role="status"
             className="mt-4 flex items-center gap-2 text-sm text-foreground-muted"
           >
-            {progressText("webWordProgress:failed")}
+            {progressVersionChanged
+              ? uiText("webWordlistDetail:the_word_list_changed_reload_it")
+              : progressText("webWordProgress:failed")}
             <Button
               variant="ghost"
               size="sm"
               onClick={() =>
-                void (progress.error instanceof WordlistContentChangedError
-                  ? meta.refetch()
+                void (progressVersionChanged
+                  ? reloadWordlist()
                   : progress.refetch())
               }
             >
-              {progressText("webWordProgress:retry")}
+              {progressVersionChanged
+                ? uiText("webWordlistDetail:reload_word_list")
+                : progressText("webWordProgress:retry")}
             </Button>
           </div>
         )}
