@@ -16,7 +16,6 @@ export const webShell = /* @__PURE__ */ defineWebMessages(
     clear_search: ["清除搜索", "清除搜尋", "Clear search"],
     my_word_lists: ["我的词表", "我的詞表", "My word lists"],
     my_tasks: ["我的任务", "我的任務", "My tasks"],
-    review_today: ["今日复习", "今日複習", "Review today"],
     dictionary: ["词典", "詞典", "Dictionary"],
     word_list_library: ["词库广场", "詞庫廣場", "Word list library"],
     learning_home: ["学习首页", "學習首頁", "Learning home"],

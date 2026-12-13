@@ -11,7 +11,6 @@ export interface WebNamespaces {
   webInvitations: typeof import("./messages/invitations").webInvitations;
   webPlacement: typeof import("./messages/placement").webPlacement;
   webPreferences: typeof import("./messages/preferences").webPreferences;
-  webReview: typeof import("./messages/review").webReview;
   webShell: typeof import("./messages/shell").webShell;
   webStats: typeof import("./messages/stats").webStats;
   webTask: typeof import("./messages/task").webTask;

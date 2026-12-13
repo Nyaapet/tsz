@@ -942,8 +942,7 @@ it("uses graded answers for a translation-only batch from a mixed plan", async (
   });
 
   renderWithProviders(<LearningPractice id="run" />);
-  await screen.findByRole("link", { name: "查看待巩固内容与复习安排" });
-  expect(screen.getByText("正确率 100%")).toBeInTheDocument();
+  expect(await screen.findByText("正确率 100%")).toBeInTheDocument();
   const filters = screen.getByRole("group", { name: "筛选本页记录" });
   expect(
     within(filters).getByRole("button", { name: "回答有误 (0)" })
@@ -1411,7 +1410,7 @@ it("keeps the keyboard answer when handwriting becomes available after typing st
   ).not.toBeInTheDocument();
 });
 
-it("a completed mixed batch keeps the spelling review entry available", async () => {
+it("a completed mixed batch shows results without linking to daily review", async () => {
   mocks.run.mockResolvedValue({
     ...run,
     question_type: "choice_zh_to_en",
@@ -1458,8 +1457,11 @@ it("a completed mixed batch keeps the spelling review entry available", async ()
   });
   renderWithProviders(<LearningPractice id="run" />);
   expect(
-    await screen.findByRole("link", { name: "查看待巩固内容与复习安排" })
-  ).toHaveAttribute("href", "/student/review");
+    await screen.findByRole("heading", { name: "本批次已完成" })
+  ).toBeInTheDocument();
+  expect(
+    screen.getAllByRole("link").map((link) => link.getAttribute("href"))
+  ).not.toContain("/student/review");
 });
 it("choice selection waits for explicit submission and renders only server-owned feedback", async () => {
   const options = [
@@ -1538,9 +1540,6 @@ it("choice selection waits for explicit submission and renders only server-owned
   await screen.findByText("apple 表示苹果，banana 表示香蕉。");
   expect(screen.getByText(/你的答案：/)).toHaveTextContent("banana");
   expect(screen.getByText(/正确答案：/)).toHaveTextContent("apple");
-  expect(
-    screen.queryByRole("link", { name: "查看待巩固内容与复习安排" })
-  ).not.toBeInTheDocument();
 });
 
 it("renders meaning choices and submits the selected option ID", async () => {

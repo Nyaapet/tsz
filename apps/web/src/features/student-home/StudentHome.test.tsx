@@ -127,6 +127,9 @@ it("展示真实轮次进度并链接既有练习，不创建新轮次", async (
     "href",
     "/student/practice/run-a"
   );
+  expect(
+    screen.getAllByRole("link").map((link) => link.getAttribute("href"))
+  ).not.toContain("/student/review");
 });
 
 it("读取失败可重试，成功后的空态才提供创建任务入口", async () => {

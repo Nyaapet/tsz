@@ -1394,20 +1394,6 @@ function Practice({ userId, id }: { userId: string; id: string }) {
         ? "webTask:correct_share"
         : "webTask:accuracy"
   );
-  const includesSpelling =
-    (!choiceTask && !includesFollowAlong && !translationSummary) ||
-    plan.data?.question_types?.some(isSpellingQuestionType) === true ||
-    qs.data.items.some(
-      (q) =>
-        q.answered &&
-        q.content_available &&
-        !q.follow_along &&
-        !q.translation &&
-        !q.feedback?.follow_along_outcome &&
-        !q.options &&
-        !q.meaning_choice &&
-        !q.multi_select
-    );
   const records = qs.data.items.filter(
     (q) => q.answered || !q.content_available
   );
@@ -1555,11 +1541,6 @@ function Practice({ userId, id }: { userId: string; id: string }) {
               v3: translationSummary.skipped_count
             })}
           </p>
-        )}
-        {completed && !revealed && includesSpelling && (
-          <Link className={buttonClass} href="/student/review">
-            {uiText("webTask:view_consolidation_and_review_schedule")}
-          </Link>
         )}
         {current?.follow_along ? (
           <>

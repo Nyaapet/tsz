@@ -646,11 +646,6 @@ export const webTask = /* @__PURE__ */ defineWebMessages(
       "No suitable multiple-choice options for this question. It has switched to spelling practice."
     ],
     deadline: ["截止：", "截止：", "Deadline: "],
-    view_consolidation_and_review_schedule: [
-      "查看待巩固内容与复习安排",
-      "檢視待鞏固內容與複習安排",
-      "View consolidation and review schedule"
-    ],
     current_task_cycle: ["任务当前第", "任務當前第", "Current task cycle"],
     covered_2: ["轮已覆盖", "輪已覆蓋", "covered"],
     questions_unavailable: [

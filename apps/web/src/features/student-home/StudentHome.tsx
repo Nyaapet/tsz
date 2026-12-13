@@ -231,11 +231,6 @@ function HomeWorkspace({ userId }: { userId: string }) {
                 </Link>
               </Button>
               <Button asChild variant="link" size="sm">
-                <Link href="/student/review">
-                  {uiText("webStudentHomeDashboard:review_today")}
-                </Link>
-              </Button>
-              <Button asChild variant="link" size="sm">
                 <Link href="/wordlists">
                   {uiText("webStudentHomeDashboard:browse_word_list_library")}
                 </Link>
