@@ -30,6 +30,7 @@ export type RichTextEmphasisLevel = "strong" | "function" | "core" | "grammar";
 /** 百分比均相对当前字形的可用范围；空对象保留碗形推荐态。 */
 export interface LiaisonBowl {
   curve_pct?: number;
+  apex_pct?: number;
   left_tip_pct?: number;
   right_tip_pct?: number;
 }

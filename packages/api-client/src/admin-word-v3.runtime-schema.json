@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
-  "_source": "/Users/darwish/.codex/worktrees/zentao-293-dedicated-forms/tsz-rust/docs/openapi.json",
-  "_source_sha256": "4fd9b284fb57435c85e261252d978343ddced60f471540430fb92093623ed4dc",
+  "_source": "/Users/darwish/.codex/worktrees/liaison-apex/tsz-rust/docs/openapi.json",
+  "_source_sha256": "6fe583de4ff254558f0064f6e5216b53cd7fa63afe61ec2d5bb8950c664874c8",
   "roots": [
     "LexiconTaxonomy",
     "LexiconTaxonomyKind",
@@ -3681,6 +3681,7 @@
     "LiaisonBowl": {
       "type": "object",
       "properties": {
+        "apex_pct": { "type": "integer", "maximum": 100, "minimum": -100 },
         "curve_pct": { "type": "integer", "maximum": 100, "minimum": -100 },
         "left_tip_pct": { "type": "integer", "maximum": 100, "minimum": -100 },
         "right_tip_pct": { "type": "integer", "maximum": 100, "minimum": -100 }
