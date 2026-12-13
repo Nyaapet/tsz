@@ -52,11 +52,6 @@ const STUDENT_NAV: NavItem[][] = [
       icon: ClipboardList
     },
     {
-      href: "/student/review",
-      label: localText(webShell, "webShell:review_today"),
-      icon: BookOpen
-    },
-    {
       href: "/dictionary",
       label: localText(webShell, "webShell:dictionary"),
       icon: BookSearch

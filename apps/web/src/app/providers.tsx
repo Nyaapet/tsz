@@ -18,7 +18,6 @@ import { useUserStore } from "@/stores/user";
 import { PhoneBindingGuard } from "@/features/auth/components/PhoneBindingGuard";
 import { NotificationTabBadge } from "@/features/teacher-certification/NotificationTabBadge";
 import { TeacherIdentityProvider } from "@/features/teacher-certification/TeacherIdentityProvider";
-import { clearUserPending } from "@/features/review/pending";
 
 // 服务端无 layout effect;客户端用 layoutEffect 在 paint 前补主题 class。
 const useIsoLayoutEffect =
@@ -104,6 +103,16 @@ export function Providers({
   // getQueryClient 在浏览器端返回单例,不放进 useState 也安全。
   const queryClient = getQueryClient();
   useEffect(() => {
+    // 清理已下线复习功能留下的待提交请求。
+    try {
+      for (const key of Object.keys(localStorage)) {
+        if (key.startsWith("tsz:review-pending:")) localStorage.removeItem(key);
+      }
+    } catch {
+      // 浏览器存储不可用时，页面仍可继续加载。
+    }
+  }, []);
+  useEffect(() => {
     const recovered = () => {
       if (useUserStore.getState().user)
         void queryClient.refetchQueries({
@@ -124,11 +133,6 @@ export function Providers({
           queryClient.removeQueries({ queryKey: ["coins"] });
           void queryClient.cancelQueries({ queryKey: ["login-reward"] });
           queryClient.removeQueries({ queryKey: ["login-reward"] });
-          void queryClient.cancelQueries({ queryKey: ["memory"] });
-          queryClient.removeQueries({ queryKey: ["memory"] });
-          void queryClient.cancelQueries({ queryKey: ["review"] });
-          queryClient.removeQueries({ queryKey: ["review"] });
-          if (previous.user) clearUserPending(previous.user.id);
         }
       }),
     [queryClient]

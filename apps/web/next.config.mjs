@@ -66,6 +66,11 @@ const nextConfig = {
         source: "/student/coins",
         destination: "/account/coins",
         permanent: true
+      },
+      {
+        source: "/student/review/:path*",
+        destination: "/student/home",
+        permanent: true
       }
     ];
   },

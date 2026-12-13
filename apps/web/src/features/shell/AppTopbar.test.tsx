@@ -152,6 +152,7 @@ it("已认证教师选择学生工作台时显示学习菜单与偏好设置", a
   renderWithProviders(<AppTopbar />);
   await actions.click(screen.getByRole("button", { name: "学习菜单" }));
   expect(menuLinks("学习菜单")).toContain("/student/practice");
+  expect(menuLinks("学习菜单")).not.toContain("/student/review");
   expect(menuLinks("学习菜单")).not.toContain("/teacher/classes");
   expect(screen.getByRole("link", { name: "站内通知" })).toHaveAttribute(
     "href",

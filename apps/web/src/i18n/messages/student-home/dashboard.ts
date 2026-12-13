@@ -63,7 +63,6 @@ export const webStudentHomeDashboard = /* @__PURE__ */ defineWebMessages(
       "Create learning task"
     ],
     view_all_tasks: ["查看全部任务", "檢視全部任務", "View all tasks"],
-    review_today: ["今日复习", "今日複習", "Review today"],
     browse_word_list_library: [
       "浏览词库广场",
       "瀏覽詞庫廣場",
