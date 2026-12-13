@@ -126,11 +126,28 @@ export function prepareBowl(
         }
       return floor;
     }
+    // 用居中布局确定整弧高度，横移只改变可用行程和两侧的弯曲程度。
+    const original = tips.map((t) => t.delta);
+    const floor = requiredRise(centered, original);
+    const flat = Math.min(cap, floor),
+      high = Math.min(cap, Math.max(flat + em * 0.34, em * 0.24 + span * 0.62)),
+      room = high - flat;
+    const recommended = clamp(
+        em * 0.13 + span * 0.24,
+        flat + room * 0.24,
+        flat + room * 0.74
+      ),
+      amount = (bowl.curve_pct ?? 0) / 100;
+    const peak =
+      recommended +
+      amount * (amount < 0 ? recommended - flat : high - recommended);
+    const centerFits = requiredRise(pointsAt(midpoint), shifts) <= peak + 0.001;
     // 分别求左右可用行程。百分比始终覆盖可用范围，碰到字形后反向拖动无需空走。
     function available(direction: number) {
       const fits = (distance: number) =>
         requiredRise(pointsAt(midpoint + direction * distance), shifts) <=
-        cap + 0.01;
+        peak + 0.001;
+      if (!centerFits) return 0;
       if (fits(travel)) return travel;
       let lo = 0,
         hi = travel;
@@ -147,32 +164,22 @@ export function prepareBowl(
     const center = midpoint + (pct / 100) * (pct < 0 ? leftRoom : rightRoom);
     const moved = center !== midpoint;
     const points = moved ? pointsAt(center) : centered;
-    const deltas = moved ? shifts : tips.map((t) => t.delta);
-    const floor = requiredRise(points, deltas);
-    const flat = Math.min(cap, floor),
-      high = Math.min(cap, Math.max(flat + em * 0.34, em * 0.24 + span * 0.62)),
-      room = high - flat;
-    const recommended = clamp(
-        em * 0.13 + span * 0.24,
-        flat + room * 0.24,
-        flat + room * 0.74
-      ),
-      amount = (bowl.curve_pct ?? 0) / 100;
-    const peak =
-      recommended +
-      amount * (amount < 0 ? recommended - flat : high - recommended);
+    const deltas = moved ? shifts : original;
+    const shoulderBase = moved
+      ? Math.min(peak, requiredRise(points, deltas))
+      : flat;
     const shoulders = deltas.map((delta, i) => {
-      let height = SIDE * (flat - delta);
+      let height = SIDE * (shoulderBase - delta);
       for (const o of points[i]!)
         if (o.s > 0)
           height = Math.max(
             height,
-            (o.rise - delta * (1 - o.p) - flat * o.p) / o.s
+            (o.rise - delta * (1 - o.p) - shoulderBase * o.p) / o.s
           );
       return (
         delta +
-        Math.min(height, MAX_SIDE * (flat - delta)) +
-        SIDE * (peak - flat)
+        Math.min(height, MAX_SIDE * (shoulderBase - delta)) +
+        SIDE * (peak - shoulderBase)
       );
     });
     const round = (n: number) => Math.round(n * 100) / 100;

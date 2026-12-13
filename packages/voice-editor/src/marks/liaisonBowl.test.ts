@@ -40,4 +40,15 @@ it("高字形限制一侧行程时，末端反向拖动仍能立即移动", () =
   expect(at(95).x).toBeLessThan(at(100).x);
   expect(at(50).x).toBeCloseTo((at(0).x + at(100).x) / 2);
   expect(at(-100).x).toBe(20);
+  const flat = (apex_pct: number) =>
+    pose({ left_tip_pct: -100, right_tip_pct: -100, curve_pct: -70, apex_pct })
+      .view;
+  const initial = flat(0);
+  expect(initial.blocked).toBe(false);
+  for (const pct of [-100, 100]) {
+    const shifted = flat(pct);
+    expect(shifted.apex.x).not.toBe(initial.apex.x);
+    expect(shifted.apex.y).toBe(initial.apex.y);
+    expect(shifted.blocked).toBe(false);
+  }
 });
