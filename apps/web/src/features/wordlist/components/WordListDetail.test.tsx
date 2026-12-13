@@ -19,6 +19,7 @@ vi.mock("./WordlistInteractions", () => ({ DetailInteractions: () => null }));
 vi.mock("@/lib/request", () => ({
   api: {
     wordList: {
+      learningProgress: vi.fn(),
       get: vi.fn(),
       myDetail: vi.fn(),
       availability: vi.fn(),
@@ -164,6 +165,10 @@ beforeEach(() => {
   vi.stubGlobal("IntersectionObserver", TestObserver);
   identity.identity = "student";
   useUserStore.setState({ hydrated: true, user: user("owner") });
+  vi.mocked(api.wordList.learningProgress).mockResolvedValue({
+    revision: 1,
+    items: []
+  });
   vi.mocked(api.wordList.get).mockResolvedValue(list);
   vi.mocked(api.wordList.myDetail).mockResolvedValue(list);
   vi.mocked(api.wordList.availability).mockResolvedValue({
@@ -1408,5 +1413,157 @@ it("自定义词在阅读页展示原释义，不误判为不可用并说明可�
   expect(screen.getByText("注：自定义词的注").closest("td")).toHaveAttribute(
     "colspan",
     "3"
+  );
+});
+
+it("keeps whole-list coverage separate from the visible page and shows sense results", async () => {
+  vi.mocked(api.wordList.learningProgress).mockResolvedValue({
+    revision: 1,
+    items: [
+      {
+        item_id: "entry",
+        units: [
+          {
+            definition: "苹果",
+            results: [
+              { question_type: "spelling", answered: 3, graded: 3, correct: 2 }
+            ]
+          },
+          { definition: "苹果树", results: [] }
+        ]
+      },
+      { item_id: "second-entry", units: [{ definition: "香蕉", results: [] }] }
+    ]
+  });
+  open();
+  expect(await screen.findByText("33%")).toBeVisible();
+  expect(screen.getByText("50%")).toBeVisible();
+  expect(screen.getByText("67%")).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "单词进度" }));
+  fireEvent.click(screen.getByText("apple"));
+  expect(screen.getByText("苹果树")).toBeVisible();
+  expect(screen.getByText("拼写")).toBeVisible();
+  expect(screen.getByText("未练习")).toBeVisible();
+  act(() => useUserStore.setState({ user: null }));
+  await waitFor(() =>
+    expect(screen.queryByText("33%")).not.toBeInTheDocument()
+  );
+  expect(api.wordList.learningProgress).toHaveBeenCalledTimes(1);
+});
+
+it("weights accuracy by graded attempts and separates word-only practice from meanings", async () => {
+  vi.mocked(api.wordList.learningProgress).mockResolvedValue({
+    revision: 1,
+    items: [
+      {
+        item_id: "entry",
+        units: [{ definition: "苹果", results: [] }],
+        read_aloud: {
+          question_type: "follow_along",
+          answered: 2,
+          graded: 1,
+          correct: 1
+        }
+      },
+      {
+        item_id: "second-entry",
+        units: [
+          {
+            definition: "香蕉",
+            results: [
+              { question_type: "spelling", answered: 4, graded: 4, correct: 1 },
+              {
+                question_type: "translation",
+                answered: 1,
+                graded: 0,
+                correct: 0
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  });
+  open(true);
+  expect(await screen.findByText("40%")).toBeVisible();
+  expect(screen.getByText("100%")).toBeVisible();
+  expect(screen.getByText("50%")).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "单词进度" }));
+  fireEvent.click(screen.getByText("apple"));
+  expect(screen.getByText("跟读")).toBeVisible();
+  expect(screen.getByText("未练习")).toBeVisible();
+});
+it("keeps reading available when the progress endpoint is missing", async () => {
+  vi.mocked(api.wordList.learningProgress).mockRejectedValue(
+    new HttpError(404, "Not Found")
+  );
+  open();
+  expect(await screen.findByText("apple")).toBeVisible();
+  await waitFor(() =>
+    expect(api.wordList.learningProgress).toHaveBeenCalledOnce()
+  );
+  expect(
+    screen.queryByRole("button", { name: "单词进度" })
+  ).not.toBeInTheDocument();
+  expect(screen.queryByText("0%")).not.toBeInTheDocument();
+});
+
+it("hides stale progress when a search returns a newer wordlist revision and reloads it", async () => {
+  vi.mocked(api.wordList.learningProgress)
+    .mockResolvedValueOnce({
+      revision: 1,
+      items: [
+        {
+          item_id: "entry",
+          units: [
+            {
+              definition: "苹果",
+              results: [
+                {
+                  question_type: "spelling",
+                  answered: 2,
+                  graded: 2,
+                  correct: 1
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    })
+    .mockResolvedValue({
+      revision: 2,
+      items: [
+        {
+          item_id: "second-entry",
+          units: [{ definition: "香蕉", results: [] }]
+        }
+      ]
+    });
+  open(true);
+  expect(await screen.findByText("答对 1 / 2 题")).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "单词进度" }));
+  vi.mocked(api.wordList.myItems).mockResolvedValue({
+    ...myPageResult(2),
+    revision: 2
+  });
+  vi.mocked(api.wordList.myDetail).mockResolvedValue({ ...list, revision: 2 });
+  vi.mocked(api.wordList.myAvailability).mockResolvedValue({
+    revision: 2,
+    available_count: 51,
+    unavailable_count: 0
+  });
+  fireEvent.change(screen.getByLabelText("搜索词条"), {
+    target: { value: "banana" }
+  });
+  await screen.findByText("banana");
+  expect(screen.queryByText("答对 1 / 2 题")).not.toBeInTheDocument();
+  expect(screen.queryByText("暂无可练内容")).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "重新加载词表" }));
+  expect(await screen.findByText("暂无判定结果")).toBeVisible();
+  expect(await screen.findByText("banana")).toBeVisible();
+  expect(screen.getByRole("button", { name: "单词进度" })).toHaveAttribute(
+    "aria-pressed",
+    "true"
   );
 });

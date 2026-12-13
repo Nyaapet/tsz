@@ -147,6 +147,21 @@ export interface MyWordlistItem extends WordlistItem {
   private_note: string;
   note_revision: number;
 }
+export interface WordlistPracticeResult {
+  question_type: import("./learning-plans").PracticeTypeReadiness["question_type"];
+  answered: number;
+  graded: number;
+  correct: number;
+}
+export interface WordlistProgressItem {
+  item_id: string;
+  units: { definition: string; results: WordlistPracticeResult[] }[];
+  read_aloud?: WordlistPracticeResult;
+}
+export interface WordlistLearningProgress {
+  revision: number;
+  items: WordlistProgressItem[];
+}
 export interface WordlistAvailability {
   revision: number;
   custom_count?: number;

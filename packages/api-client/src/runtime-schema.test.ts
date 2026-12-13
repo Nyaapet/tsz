@@ -163,6 +163,7 @@ const ROOTS = [
   "WordlistPage",
   "WordlistItems",
   "WordlistAvailability",
+  "WordlistLearningProgress",
   "EntryArchiveImpact",
   "MyWordlistItems",
   "WordlistCatalog",

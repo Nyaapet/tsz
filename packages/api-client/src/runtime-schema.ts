@@ -138,6 +138,7 @@ export const RUNTIME_SCHEMA_ROOTS = [
   "WordlistPage",
   "WordlistItems",
   "WordlistAvailability",
+  "WordlistLearningProgress",
   "EntryArchiveImpact",
   "MyWordlistItems",
   "WordlistCatalog",

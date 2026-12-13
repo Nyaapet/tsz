@@ -28,6 +28,7 @@ import type {
   UpdateWordlist,
   WordlistEditSnapshot,
   WordlistAvailability,
+  WordlistLearningProgress,
   WordlistItems,
   MyWordlistItems,
   WordlistCatalog,
@@ -233,6 +234,15 @@ export function createWordlistEndpoints(http: HttpClient) {
       http
         .get<unknown>(`/me/wordlists/${id}`, o)
         .then((v) => decodeWordlistResponse<Wordlist>("Wordlist", v)),
+    learningProgress: (id: string, o?: Options) =>
+      http
+        .get<unknown>(`/me/wordlists/${id}/learning-progress`, o)
+        .then((v) =>
+          decodeWordlistResponse<WordlistLearningProgress>(
+            "WordlistLearningProgress",
+            v
+          )
+        ),
     myAvailability: (id: string, o?: Options) =>
       http
         .get<unknown>(`/me/wordlists/${id}/availability`, {

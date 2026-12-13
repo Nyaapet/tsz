@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
-  "_source": "/Users/darwish/.codex/worktrees/form-candidate-chat/tsz-rust/docs/openapi.json",
-  "_source_sha256": "e9fe1efbd4125370145ac53dcc75cd2870826c5377a9046881f9c5e2d529753c",
+  "_source": "/Users/darwish/.codex/worktrees/wordlist-learning/tsz-rust/docs/openapi.json",
+  "_source_sha256": "92528600311d8416b7937759d165830200836562c042fb6908f0988ede721665",
   "roots": [
     "LexiconTaxonomy",
     "LexiconTaxonomyKind",
@@ -128,6 +128,7 @@
     "WordlistPage",
     "WordlistItems",
     "WordlistAvailability",
+    "WordlistLearningProgress",
     "EntryArchiveImpact",
     "MyWordlistItems",
     "WordlistCatalog",
@@ -8601,6 +8602,18 @@
       },
       "additionalProperties": false
     },
+    "WordlistLearningProgress": {
+      "type": "object",
+      "required": ["revision", "items"],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/WordlistProgressItem" }
+        },
+        "revision": { "type": "integer" }
+      },
+      "additionalProperties": false
+    },
     "WordlistPage": {
       "type": "object",
       "required": ["items", "pagination"],
@@ -8628,6 +8641,42 @@
         "senses": {
           "type": "array",
           "items": { "$ref": "#/$defs/WordlistSense" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "WordlistPracticeResult": {
+      "type": "object",
+      "required": ["question_type", "answered", "graded", "correct"],
+      "properties": {
+        "answered": { "type": "integer", "minimum": 1 },
+        "correct": { "type": "integer", "minimum": 0 },
+        "graded": { "type": "integer", "minimum": 0 },
+        "question_type": { "$ref": "#/$defs/PracticeQuestionType" }
+      },
+      "additionalProperties": false
+    },
+    "WordlistProgressItem": {
+      "type": "object",
+      "required": ["item_id", "units"],
+      "properties": {
+        "item_id": { "type": "string", "format": "uuid" },
+        "read_aloud": { "$ref": "#/$defs/WordlistPracticeResult" },
+        "units": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/WordlistProgressUnit" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "WordlistProgressUnit": {
+      "type": "object",
+      "required": ["definition", "results"],
+      "properties": {
+        "definition": { "type": "string" },
+        "results": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/WordlistPracticeResult" }
         }
       },
       "additionalProperties": false
