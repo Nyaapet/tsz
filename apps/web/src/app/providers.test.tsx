@@ -17,6 +17,29 @@ afterEach(() => {
   document.documentElement.classList.remove("dark");
 });
 
+it("清理旧复习的待提交请求，保留其他站点设置", () => {
+  const pendingKeys = [
+    "tsz:review-pending:student-a:start",
+    "tsz:review-pending:student-b:answer:session"
+  ];
+  const otherKey = "tsz:review-pending-unrelated";
+  for (const key of pendingKeys) localStorage.setItem(key, "pending");
+  localStorage.setItem(otherKey, "keep");
+
+  try {
+    render(
+      <Providers initialLocale="zh-Hans">
+        <main>学习首页</main>
+      </Providers>
+    );
+
+    for (const key of pendingKeys) expect(localStorage.getItem(key)).toBeNull();
+    expect(localStorage.getItem(otherKey)).toBe("keep");
+  } finally {
+    for (const key of [...pendingKeys, otherKey]) localStorage.removeItem(key);
+  }
+});
+
 it("不开偏好设置时也跟随系统从深色切换到浅色", () => {
   vi.stubGlobal("localStorage", { getItem: () => null });
   const systemTheme = Object.assign(new EventTarget(), { matches: true });

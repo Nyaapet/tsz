@@ -103,6 +103,16 @@ export function Providers({
   // getQueryClient 在浏览器端返回单例,不放进 useState 也安全。
   const queryClient = getQueryClient();
   useEffect(() => {
+    // 清理已下线复习功能留下的待提交请求。
+    try {
+      for (const key of Object.keys(localStorage)) {
+        if (key.startsWith("tsz:review-pending:")) localStorage.removeItem(key);
+      }
+    } catch {
+      // 浏览器存储不可用时，页面仍可继续加载。
+    }
+  }, []);
+  useEffect(() => {
     const recovered = () => {
       if (useUserStore.getState().user)
         void queryClient.refetchQueries({
