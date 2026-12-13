@@ -727,3 +727,25 @@ it("自定义项保持独立标识及释义，公共契约拒绝私密备注和�
     headers: WORDLIST_READING_HEADERS
   });
 });
+
+it("loads personal wordlist progress and rejects extra answer fields", async () => {
+  const result = {
+    question_type: "spelling",
+    answered: 1,
+    graded: 1,
+    correct: 0
+  };
+  const data = {
+    revision: 1,
+    items: [{ item_id: id, units: [{ definition: "苹果", results: [result] }] }]
+  };
+  const get = vi.fn().mockResolvedValue(data);
+  const api = createWordlistEndpoints({ get } as unknown as HttpClient);
+  const signal = new AbortController().signal;
+  expect(await api.learningProgress(id, { signal })).toEqual(data);
+  expect(get).toHaveBeenCalledWith(`/me/wordlists/${id}/learning-progress`, {
+    signal
+  });
+  Object.assign(result, { submitted_answer: "private" });
+  await expect(api.learningProgress(id)).rejects.toThrow();
+});

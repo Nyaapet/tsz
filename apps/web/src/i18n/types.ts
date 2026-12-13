@@ -31,6 +31,7 @@ export interface WebNamespaces {
   webTeacherCertificationIdentity: typeof import("./messages/teacher-certification/identity").webTeacherCertificationIdentity;
   webTeacherCertificationNotifications: typeof import("./messages/teacher-certification/notifications").webTeacherCertificationNotifications;
   webWordlistBrowser: typeof import("./messages/wordlist/browser").webWordlistBrowser;
+  webWordProgress: typeof import("./messages/wordlist/progress").webWordProgress;
   webWordlistDetail: typeof import("./messages/wordlist/detail").webWordlistDetail;
   webWordlistEditor: typeof import("./messages/wordlist/editor").webWordlistEditor;
   webWordlistExcel: typeof import("./messages/wordlist/excel").webWordlistExcel;

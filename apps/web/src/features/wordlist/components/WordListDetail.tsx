@@ -6,6 +6,8 @@ import { useWebText } from "@/i18n/client";
 import { webFollowAlong } from "@/i18n/messages/wordlist/follow-along";
 import { webWordlistDetail as webWordlist } from "@/i18n/messages/wordlist/detail";
 
+import { webWordProgress } from "@/i18n/messages/wordlist/progress";
+import { ProgressSummary, WordProgress, summarizeList } from "./WordProgress";
 import { DetailInteractions } from "./WordlistInteractions";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -122,6 +124,8 @@ function Detail({
   editHref?: string;
 }) {
   const uiText = useWebText(webWordlist);
+  const progressText = useWebText(webWordProgress);
+  const [showProgress, setShowProgress] = useState(false);
   const followAlongText = useWebText(webFollowAlong);
   const client = useQueryClient();
   const identity = useTeacherIdentity();
@@ -229,6 +233,37 @@ function Detail({
     refetchOnMount: "always",
     queryFn: ({ signal }) => api.auth.me({ signal })
   });
+  const canSeeProgress =
+    hydrated &&
+    canPractice &&
+    !!userId &&
+    meta.isSuccess &&
+    profile.isSuccess &&
+    !!profile.data.learning_settings &&
+    identity.ready &&
+    identity.identity === "student";
+  const progress = useQuery({
+    queryKey: [
+      ...wordListKeys.mine(userId),
+      "progress",
+      id,
+      meta.data?.revision,
+      profile.data?.learning_settings
+    ],
+    enabled: canSeeProgress,
+    refetchOnMount: "always",
+    retry: false,
+    queryFn: async ({ signal }) => {
+      const data = await api.wordList.learningProgress(id, { signal });
+      if (data.revision !== meta.data?.revision)
+        throw new WordlistContentChangedError();
+      return data;
+    },
+    select: summarizeList
+  });
+  const summary =
+    canSeeProgress && progress.isSuccess ? progress.data : undefined;
+  const inProgressView = showProgress && !!summary;
   const reviews = useQuery({
     queryKey: [...keys, "reviews", id],
     enabled: mine && !!userId,
@@ -251,7 +286,7 @@ function Detail({
     customIds,
     mine,
     userId,
-    customIds.length > 0 && !updatingSearch
+    !inProgressView && customIds.length > 0 && !updatingSearch
   );
   const audioByItem = new Map(
     audio.data?.items.map((item) => [item.item_id, item])
@@ -678,7 +713,43 @@ function Detail({
           )}
         </div>
       </section>
+      {summary && <ProgressSummary summary={summary} />}
+      {canSeeProgress &&
+        progress.isError &&
+        !(
+          progress.error instanceof HttpError &&
+          [403, 404].includes(progress.error.status)
+        ) && (
+          <div
+            role="status"
+            className="mt-4 flex items-center gap-2 text-sm text-foreground-muted"
+          >
+            {progressText("webWordProgress:failed")}
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() =>
+                void (progress.error instanceof WordlistContentChangedError
+                  ? meta.refetch()
+                  : progress.refetch())
+              }
+            >
+              {progressText("webWordProgress:retry")}
+            </Button>
+          </div>
+        )}
       <div className="mb-5 mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+        {summary && (
+          <Segmented
+            label={progressText("webWordProgress:overview")}
+            value={showProgress}
+            options={[
+              { value: false, label: progressText("webWordProgress:reading") },
+              { value: true, label: progressText("webWordProgress:details") }
+            ]}
+            onChange={setShowProgress}
+          />
+        )}
         <SearchField
           className="min-w-40 flex-1 sm:max-w-sm"
           aria-label={uiText("webWordlistDetail:search_entries")}
@@ -692,19 +763,21 @@ function Detail({
           onValueChange={setQuery}
         />
         <div className="flex flex-wrap items-center gap-3">
-          <Segmented
-            label={uiText("webWordlistDetail:reading_mode")}
-            value={view}
-            options={[
-              { value: "simple", label: uiText("webWordlistDetail:compact") },
-              {
-                value: "standard",
-                label: uiText("webWordlistDetail:standard")
-              },
-              { value: "full", label: uiText("webWordlistDetail:full") }
-            ]}
-            onChange={setView}
-          />
+          {!inProgressView && (
+            <Segmented
+              label={uiText("webWordlistDetail:reading_mode")}
+              value={view}
+              options={[
+                { value: "simple", label: uiText("webWordlistDetail:compact") },
+                {
+                  value: "standard",
+                  label: uiText("webWordlistDetail:standard")
+                },
+                { value: "full", label: uiText("webWordlistDetail:full") }
+              ]}
+              onChange={setView}
+            />
+          )}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button type="button" className={buttonClass}>
@@ -728,7 +801,7 @@ function Detail({
               ))}
             </DropdownMenuContent>
           </DropdownMenu>
-          {ready && (
+          {ready && !inProgressView && (
             <span className="rounded-full bg-muted px-3 py-1.5 text-xs font-medium tracking-wide text-foreground-muted">
               {uiText("webWordlistDetail:definition_level_v0_v1", {
                 v0: level,
@@ -910,7 +983,7 @@ function Detail({
               )}
             </details>
           )}
-          {audio.isError && customIds.length > 0 && (
+          {!inProgressView && audio.isError && customIds.length > 0 && (
             <p role="status" className="mb-4 text-sm text-foreground-muted">
               {uiText(
                 "webWordlistDetail:audio_is_unavailable_the_list_content_can_still_be_read"
@@ -926,132 +999,136 @@ function Detail({
             </p>
           )}
           <div aria-busy={updatingSearch}>
-            <ReadingTable full={view === "full"} simple={view === "simple"}>
-              {loadedItems.map((item) =>
-                item.entry || item.custom_word ? (
-                  <tbody
-                    key={item.item_id ?? item.entry_id}
-                    className="break-words border-b border-border/60 last:border-b-0"
-                  >
-                    {item.custom_word ? (
-                      <tr>
-                        <td className="sticky left-0 z-10 border-r border-border/60 bg-surface">
-                          <h2 className="tsz-words break-words text-xl font-bold tracking-tight">
-                            {item.custom_word.word}
-                          </h2>
-                          {audioByItem.get(item.item_id!)?.word ===
-                            wordlistAudioWord(item.custom_word.word) &&
-                            (audioByItem.get(item.item_id!)?.status ===
-                            "ready" ? (
-                              <div className="flex flex-wrap items-center gap-3">
-                                {locales.map((locale) => (
-                                  <span
-                                    key={locale}
-                                    className="inline-flex items-center text-xs text-foreground-muted"
-                                  >
-                                    {locale === "en-GB"
-                                      ? uiText("webWordlistDetail:british")
-                                      : uiText("webWordlistDetail:american")}
-                                    <AudioButton
-                                      label={uiText(
-                                        "webWordlistDetail:play_v0_v1_audio",
-                                        {
-                                          v0: item.custom_word!.word,
-                                          v1: uiText(
-                                            locale === "en-GB"
-                                              ? "webWordlistDetail:british"
-                                              : "webWordlistDetail:american"
-                                          )
+            {inProgressView ? (
+              <WordProgress items={loadedItems} summary={summary} />
+            ) : (
+              <ReadingTable full={view === "full"} simple={view === "simple"}>
+                {loadedItems.map((item) =>
+                  item.entry || item.custom_word ? (
+                    <tbody
+                      key={item.item_id ?? item.entry_id}
+                      className="break-words border-b border-border/60 last:border-b-0"
+                    >
+                      {item.custom_word ? (
+                        <tr>
+                          <td className="sticky left-0 z-10 border-r border-border/60 bg-surface">
+                            <h2 className="tsz-words break-words text-xl font-bold tracking-tight">
+                              {item.custom_word.word}
+                            </h2>
+                            {audioByItem.get(item.item_id!)?.word ===
+                              wordlistAudioWord(item.custom_word.word) &&
+                              (audioByItem.get(item.item_id!)?.status ===
+                              "ready" ? (
+                                <div className="flex flex-wrap items-center gap-3">
+                                  {locales.map((locale) => (
+                                    <span
+                                      key={locale}
+                                      className="inline-flex items-center text-xs text-foreground-muted"
+                                    >
+                                      {locale === "en-GB"
+                                        ? uiText("webWordlistDetail:british")
+                                        : uiText("webWordlistDetail:american")}
+                                      <AudioButton
+                                        label={uiText(
+                                          "webWordlistDetail:play_v0_v1_audio",
+                                          {
+                                            v0: item.custom_word!.word,
+                                            v1: uiText(
+                                              locale === "en-GB"
+                                                ? "webWordlistDetail:british"
+                                                : "webWordlistDetail:american"
+                                            )
+                                          }
+                                        )}
+                                        sign={(signal) =>
+                                          mine
+                                            ? api.wordList.myCustomAudioUrl(
+                                                id,
+                                                item.item_id!,
+                                                locale,
+                                                { signal }
+                                              )
+                                            : api.wordList.customAudioUrl(
+                                                id,
+                                                item.item_id!,
+                                                locale,
+                                                { signal }
+                                              )
                                         }
-                                      )}
-                                      sign={(signal) =>
-                                        mine
-                                          ? api.wordList.myCustomAudioUrl(
-                                              id,
-                                              item.item_id!,
-                                              locale,
-                                              { signal }
-                                            )
-                                          : api.wordList.customAudioUrl(
-                                              id,
-                                              item.item_id!,
-                                              locale,
-                                              { signal }
-                                            )
-                                      }
-                                    />
-                                  </span>
-                                ))}
-                              </div>
-                            ) : (
-                              <p className="mt-2 text-xs text-foreground-muted">
-                                {uiText(
-                                  audioStatusMessages[
-                                    audioByItem.get(item.item_id!)!.status
-                                  ]
-                                )}
-                              </p>
-                            ))}
-                          <p className="mt-2 text-xs text-foreground-muted">
-                            {uiText("webWordlistDetail:custom_entry")}
-                          </p>
-                        </td>
-                        <td />
-                        {view === "full" && (
-                          <>
-                            <td />
-                            <td />
-                          </>
-                        )}
-                        <td className="whitespace-pre-wrap">
-                          {item.custom_word.definition}
-                        </td>
-                        {view !== "simple" && <td />}
-                      </tr>
-                    ) : (
-                      item.entry && (
-                        <ReadingEntry
-                          full={view === "full"}
-                          simple={view === "simple"}
-                          entry={item.entry}
-                          level={level}
-                          variant={variant}
-                        />
-                      )
-                    )}
-                    {!!(
-                      item.author_note ||
-                      (mine && "private_note" in item && item.private_note)
-                    ) && (
-                      <tr>
-                        <td
-                          colSpan={
-                            view === "full" ? 6 : view === "simple" ? 3 : 4
-                          }
-                        >
-                          {item.author_note && (
-                            <p className="whitespace-pre-wrap rounded-2xl bg-muted/70 px-4 py-3">
-                              {uiText("webWordlistDetail:note_v0", {
-                                v0: item.author_note
-                              })}
+                                      />
+                                    </span>
+                                  ))}
+                                </div>
+                              ) : (
+                                <p className="mt-2 text-xs text-foreground-muted">
+                                  {uiText(
+                                    audioStatusMessages[
+                                      audioByItem.get(item.item_id!)!.status
+                                    ]
+                                  )}
+                                </p>
+                              ))}
+                            <p className="mt-2 text-xs text-foreground-muted">
+                              {uiText("webWordlistDetail:custom_entry")}
                             </p>
+                          </td>
+                          <td />
+                          {view === "full" && (
+                            <>
+                              <td />
+                              <td />
+                            </>
                           )}
-                          {mine &&
-                            "private_note" in item &&
-                            (item as MyWordlistItem).private_note && (
-                              <p className="mt-3 whitespace-pre-wrap rounded-2xl border border-dashed border-border px-4 py-3 text-foreground-muted">
-                                {uiText("webWordlistDetail:private_note_v0", {
-                                  v0: (item as MyWordlistItem).private_note
+                          <td className="whitespace-pre-wrap">
+                            {item.custom_word.definition}
+                          </td>
+                          {view !== "simple" && <td />}
+                        </tr>
+                      ) : (
+                        item.entry && (
+                          <ReadingEntry
+                            full={view === "full"}
+                            simple={view === "simple"}
+                            entry={item.entry}
+                            level={level}
+                            variant={variant}
+                          />
+                        )
+                      )}
+                      {!!(
+                        item.author_note ||
+                        (mine && "private_note" in item && item.private_note)
+                      ) && (
+                        <tr>
+                          <td
+                            colSpan={
+                              view === "full" ? 6 : view === "simple" ? 3 : 4
+                            }
+                          >
+                            {item.author_note && (
+                              <p className="whitespace-pre-wrap rounded-2xl bg-muted/70 px-4 py-3">
+                                {uiText("webWordlistDetail:note_v0", {
+                                  v0: item.author_note
                                 })}
                               </p>
                             )}
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                ) : null
-              )}
-            </ReadingTable>
+                            {mine &&
+                              "private_note" in item &&
+                              (item as MyWordlistItem).private_note && (
+                                <p className="mt-3 whitespace-pre-wrap rounded-2xl border border-dashed border-border px-4 py-3 text-foreground-muted">
+                                  {uiText("webWordlistDetail:private_note_v0", {
+                                    v0: (item as MyWordlistItem).private_note
+                                  })}
+                                </p>
+                              )}
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  ) : null
+                )}
+              </ReadingTable>
+            )}
           </div>
           {!updatingSearch &&
             loadedItems.length > 0 &&

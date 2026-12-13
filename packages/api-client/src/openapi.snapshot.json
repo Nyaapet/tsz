@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED from backend docs/openapi.json via `pnpm --filter @tsz/api-client sync:openapi`. 勿手改。",
-  "_source": "/Users/darwish/.codex/worktrees/form-candidate-chat/tsz-rust/docs/openapi.json",
-  "_generatedAt": "2026-12-13T14:55:14.015Z",
+  "_source": "/Users/darwish/.codex/worktrees/wordlist-learning/combined/tsz-rust/docs/openapi.json",
+  "_generatedAt": "2026-12-13T15:16:19.727Z",
   "paths": {
     "/admin/admins": ["get", "post"],
     "/admin/admins/create-code": ["post"],
@@ -330,6 +330,7 @@
     "/me/wordlists/{id}/edit": ["get"],
     "/me/wordlists/{id}/interactions": ["put"],
     "/me/wordlists/{id}/items": ["get"],
+    "/me/wordlists/{id}/learning-progress": ["get"],
     "/me/wordlists/{id}/publish": ["post"],
     "/me/wordlists/{id}/review-requests": ["get", "post"],
     "/me/wordlists/{id}/withdraw": ["post"],
@@ -8462,6 +8463,18 @@
           "format": "int64",
           "minimum": 0
         }
+      },
+      "additionalProperties": false
+    },
+    "WordlistLearningProgress": {
+      "type": "object",
+      "required": ["revision", "items"],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": { "$ref": "#/components/schemas/WordlistProgressItem" }
+        },
+        "revision": { "type": "integer", "format": "int64" }
       },
       "additionalProperties": false
     },
