@@ -19,3 +19,5 @@
 Web 词表和国际化测试、API 客户端契约测试、Rust 学习任务接口测试通过。额外覆盖公开词表的个人数据隔离、独立跟读、未判定和超过单次出题限制的词表。配套交付时先更新 API，再更新 Web。
 
 前端基线更新至 `763f3cc2` 后，契约快照使用本次 Rust 变更与 [tsz-rust #575](https://github.com/Nyaapet/tsz-rust/pull/575) 的 `d52254d9` 组合导出，保留前端主线已经登记的后台接口。
+
+Rust #575 合并后，后端以 `ccb3dad1` 为基线。Web 的 `deploy/api-target.json` 固定到配套提交 [d15b134](https://github.com/Nyaapet/tsz-rust/commit/d15b134d58fce9d6f40aa9a7c6c01298746883ba)。旧目标缺少个人进度端点。新目标的 OpenAPI 与本次 Web 契约一致，学习任务和练习轮次共 80 项接口测试通过，覆盖自定义词改写、翻译专属词义和重复作答。
