@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED from backend docs/openapi.json via `pnpm --filter @tsz/api-client sync:openapi`. 勿手改。",
-  "_source": "/Users/darwish/.codex/worktrees/zentao-293-dedicated-forms/tsz-rust/docs/openapi.json",
-  "_generatedAt": "2026-12-11T07:22:14.403Z",
+  "_source": "/Users/darwish/.codex/worktrees/liaison-apex/tsz-rust/docs/openapi.json",
+  "_generatedAt": "2026-12-13T14:15:38.591Z",
   "paths": {
     "/admin/admins": ["get", "post"],
     "/admin/admins/create-code": ["post"],
@@ -71,6 +71,7 @@
     "/admin/lexicon-next/workspace/entries": ["get"],
     "/admin/lexicon-next/workspace/entries/{id}": ["get"],
     "/admin/lexicon-next/workspace/entries/{id}/annotation": ["patch"],
+    "/admin/lexicon-next/workspace/entry-states": ["get"],
     "/admin/lexicon-next/workspace/stats": ["get"],
     "/admin/lexicon-next/workspace/updaters": ["get"],
     "/admin/lexicon/assistant": ["post"],
@@ -4434,6 +4435,15 @@
         "404": { "$ref": "#/components/schemas/ProblemDetails" },
         "409": { "$ref": "#/components/schemas/ProblemDetails" },
         "422": { "$ref": "#/components/schemas/ProblemDetails" }
+      }
+    },
+    "get /admin/lexicon-next/workspace/entry-states": {
+      "request": null,
+      "responses": {
+        "200": { "$ref": "#/components/schemas/NextEntryStates" },
+        "400": { "$ref": "#/components/schemas/ProblemDetails" },
+        "401": { "$ref": "#/components/schemas/ProblemDetails" },
+        "403": { "$ref": "#/components/schemas/ProblemDetails" }
       }
     },
     "get /admin/lexicon-next/workspace/stats": {
@@ -10005,6 +10015,14 @@
       "type": "object",
       "description": "显式碗形布局。空对象表示推荐；缺少 bowl 的旧弧继续按原算法绘制。",
       "properties": {
+        "apex_pct": {
+          "type": "integer",
+          "format": "int32",
+          "description": "弧顶在可移动范围内的水平偏移，负值向左，正值向右。",
+          "default": 0,
+          "maximum": 100,
+          "minimum": -100
+        },
         "curve_pct": {
           "type": "integer",
           "format": "int32",

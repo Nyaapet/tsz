@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { liaisonAnchorSpans } from "./liaison";
+import { liaisonAdjustment, liaisonAnchorSpans } from "./liaison";
 
 describe("liaisonAnchorSpans", () => {
   it("defaults both anchors to one code point", () => {
@@ -24,4 +24,10 @@ describe("liaisonAnchorSpans", () => {
       liaisonAnchorSpans({ start: 2, end: 6, start_len: 3, end_len: 3 })
     ).toEqual({ start: { start: 2, end: 3 }, end: { start: 5, end: 6 } });
   });
+});
+
+it("保留弧顶的水平偏移，居中时省略零值", () => {
+  const bowl = { curve_pct: 20, apex_pct: -60 };
+  expect(liaisonAdjustment({ bowl })).toEqual({ bowl });
+  expect(liaisonAdjustment({ bowl: { apex_pct: 0 } })).toEqual({ bowl: {} });
 });

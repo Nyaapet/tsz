@@ -553,7 +553,7 @@
     "#/components/schemas/LexiconFormCandidatesResponse": "05ab21f9df8ae26e0b6f3c2c7b6fba3f6a0a21dca625e3726408a1a1d9dba820",
     "#/components/schemas/LexiconTaxonomy": "a0b29af44de75dfbfe04cf11c97355ae863cecd5d2425e169b8f179ae68c0518",
     "#/components/schemas/LexiconTaxonomyKind": "86305bcb01a413747f84655d59609f34031f492b22f463c3fad0f9952022ce4d",
-    "#/components/schemas/LiaisonBowl": "0f3aec8fea9a50559d3c933fbe4ea868bf14751a5a90755f6cee817bf447af19",
+    "#/components/schemas/LiaisonBowl": "ad1560b54822400fff8da6ad648a147fc649e3ad5b63560f85c0a6c33e2da0f7",
     "#/components/schemas/LocalVoiceRecommendationV3": "a33ea7ad347cbb59517a4fdde571b59b270f3df24f0e7c2e1a5c638ada9369a5",
     "#/components/schemas/ManualCoinOperation": "a55dcc064e55ff0600d3080b7f511b3ef00855d93bce7210963f374471a90bb7",
     "#/components/schemas/ManualCoinOperationPage": "210118707fdf4c449e9aa199f00ac3a99ab60089ccd61a6aa33bf06b40ca18de",

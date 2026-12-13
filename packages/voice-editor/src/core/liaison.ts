@@ -21,6 +21,7 @@ export type LiaisonAdjustment = Pick<
 
 export const BOWL_FIELDS = [
   "curve_pct",
+  "apex_pct",
   "left_tip_pct",
   "right_tip_pct"
 ] as const satisfies readonly (keyof LiaisonBowl)[];

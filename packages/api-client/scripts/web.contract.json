@@ -315,7 +315,7 @@
     "#/components/schemas/LearningTranslationQuestion": "9ce20a565e4998ceedf339d8ee8f5ae6feda99e46d6260e96bd74669ce93a56c",
     "#/components/schemas/LearningTranslationReceipt": "d7603e96fc39bad1c8ef936e8b499a5e7a7c04cb22feec1b4feda9612af90a93",
     "#/components/schemas/LearningTranslationSummary": "57caf6fded52567b63b27e2d9509a7cffc3a036a2e70f351e195f5bb91dfc580",
-    "#/components/schemas/LiaisonBowl": "0f3aec8fea9a50559d3c933fbe4ea868bf14751a5a90755f6cee817bf447af19",
+    "#/components/schemas/LiaisonBowl": "ad1560b54822400fff8da6ad648a147fc649e3ad5b63560f85c0a6c33e2da0f7",
     "#/components/schemas/LibraryAction": "a7c50ffc73313b8dd56e419e4d5680226e8ff649ad4d3c85e9b6ee7edb906ad8",
     "#/components/schemas/LibraryCrumb": "b9419fdc9ec8fb91ea3c23602445de54ceeada57bcc20f75ed545342997ad703",
     "#/components/schemas/LibraryFolderInput": "0fa8b4a4ba561b9fd53ac79772767dfea66ee44a52eabbd260720e155c3190b3",
