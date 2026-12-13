@@ -276,6 +276,7 @@
     "post /api/v1/admin/lexicon-next/entries/{id}/assistant-tasks",
     "post /api/v1/admin/lexicon-next/entries/{id}/assistant-tasks/{task_id}/retry",
     "post /api/v1/admin/lexicon-next/entries/{id}/generation",
+    "post /api/v1/admin/lexicon-next/entries/{id}/generation/assistant",
     "post /api/v1/admin/lexicon-next/entries/{id}/generation/candidates",
     "post /api/v1/admin/lexicon-next/entries/{id}/generation/dictionary-reference",
     "post /api/v1/admin/lexicon-next/entries/{id}/publication-preview",

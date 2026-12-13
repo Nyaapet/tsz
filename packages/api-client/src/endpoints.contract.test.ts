@@ -867,7 +867,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
     // canary：把生成输入（后端 docs/openapi.json 的 sha256）钉成常量，后端 spec 变了就必须重新
     // sync 并显式改这里。每次契约同步后记得同步该值。
     expect(runtimeSchemaBundle._source_sha256).toBe(
-      "6fe583de4ff254558f0064f6e5216b53cd7fa63afe61ec2d5bb8950c664874c8"
+      "e9fe1efbd4125370145ac53dcc75cd2870826c5377a9046881f9c5e2d529753c"
     );
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3");
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3Envelope");
@@ -2386,6 +2386,7 @@ describe("consumer release inventories", () => {
         "get /api/v1/admin/lexicon-next/sentence-referencing-entries",
         "get /api/v1/admin/lexicon-next/sentences/by-referencing-entry",
         "get /api/v1/admin/lexicon-next/sentences/by-referencing-entry/{entry_id}",
+        "post /api/v1/admin/lexicon-next/entries/{id}/generation/assistant",
         "get /api/v1/i18n/capabilities"
       ])
     );
@@ -2393,6 +2394,13 @@ describe("consumer release inventories", () => {
     expect(Object.keys(adminContract.operations)).toEqual(inventories.admin);
     expect(webContract.errorCodes).toEqual(consumerErrorCodes.web);
     expect(adminContract.errorCodes).toEqual(consumerErrorCodes.admin);
+  });
+
+  it("checks Admin operations including direct calls against the OpenAPI snapshot", () => {
+    for (const operation of inventories.admin) {
+      const [method, path = ""] = operation.split(" /api/v1");
+      expect(specPaths[path] ?? [], operation).toContain(method);
+    }
   });
 
   it("retains coverage for every schema used by the strict runtime decoders", () => {
