@@ -1,5 +1,6 @@
 "use client";
-import { CandidateSourceLabel } from "./CandidateSourceLabel";
+import { CandidateText } from "./CandidateSourceLabel";
+import { useWordlistKeyboard } from "./useWordlistKeyboard";
 import { EmptyState } from "@tsz/ui/components/empty-state";
 import {
   LocalWebError,
@@ -65,6 +66,7 @@ export function ExcelImport({
   onCancel: () => void;
 }) {
   const uiText = useWebText(webWordlist);
+  const keyboard = useWordlistKeyboard("editor");
   const [fileName, setFileName] = useState("");
   const [rows, setRows] = useState<PreviewRow[]>([]);
   const [error, setError] = useState<WebNotice>("");
@@ -441,7 +443,10 @@ export function ExcelImport({
                   {uiText("webWordlistExcel:show_only_rows_needing_attention")}
                 </label>
               </div>
-              <div className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-2 border-t border-border/80 bg-surface/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2.5 shadow-float backdrop-blur-md sm:static sm:inset-auto sm:ml-auto sm:shrink-0 sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none sm:backdrop-blur-none">
+              <div
+                hidden={!!keyboard}
+                className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-2 border-t border-border/80 bg-surface/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2.5 shadow-float backdrop-blur-md sm:static sm:inset-auto sm:ml-auto sm:shrink-0 sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none sm:backdrop-blur-none"
+              >
                 <Button
                   type="button"
                   variant={unmatched.length > 0 ? "default" : "outline"}
@@ -575,7 +580,7 @@ export function ExcelImport({
                               v0: row.rowNumber,
                               v1: uiText(importFieldMessages[field])
                             })}
-                            className="mt-1.5 font-normal"
+                            className="mt-1.5 text-base font-normal sm:text-sm"
                             value={row[field]}
                             onChange={(event) =>
                               edit(row.rowNumber, field, event.target.value)
@@ -594,7 +599,7 @@ export function ExcelImport({
                           }
                         )}
                         value={row.note}
-                        className="mt-1.5 min-h-16 w-full rounded-2xl border border-border/80 bg-muted/30 px-3.5 py-2 text-sm font-normal leading-6 text-foreground outline-hidden transition-[border-color,background-color,box-shadow] focus:border-primary/50 focus:bg-surface focus:ring-4 focus:ring-primary/15"
+                        className="mt-1.5 min-h-16 w-full rounded-2xl border border-border/80 bg-muted/30 px-3.5 py-2 text-base sm:text-sm font-normal leading-6 text-foreground outline-hidden transition-[border-color,background-color,box-shadow] focus:border-primary/50 focus:bg-surface focus:ring-4 focus:ring-primary/15"
                         onChange={(event) =>
                           edit(row.rowNumber, "note", event.target.value)
                         }
@@ -645,7 +650,7 @@ export function ExcelImport({
                                 type="button"
                                 variant="outline"
                                 size="sm"
-                                className="h-auto min-h-10 whitespace-normal rounded-xl px-3 py-2 text-left"
+                                className="h-auto min-h-11 w-full flex-col items-start gap-1 whitespace-normal rounded-xl px-3 py-2 text-left sm:min-h-10 sm:w-auto sm:flex-row sm:items-center sm:gap-2"
                                 onClick={() =>
                                   setRows((current) =>
                                     current.map((item) =>
@@ -656,12 +661,11 @@ export function ExcelImport({
                                   )
                                 }
                               >
-                                {candidate.label}
-                                <CandidateSourceLabel
+                                <CandidateText
                                   candidate={candidate}
                                   candidates={row.match?.candidates ?? []}
-                                />{" "}
-                                · {candidate.glosses.join("；")}
+                                  imported
+                                />
                               </Button>
                             ))}
                           </div>

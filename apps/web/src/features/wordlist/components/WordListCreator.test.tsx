@@ -84,6 +84,60 @@ it("局域网 HTTP 下可以在文件夹中创建并保存自定义词表", asyn
   }
 });
 
+it("手机键盘弹出后让出操作栏并露出词条和两条候选，收键盘后恢复操作栏", async () => {
+  const viewport = Object.assign(new EventTarget(), {
+    height: 780,
+    offsetTop: 0,
+    scale: 1
+  });
+  vi.stubGlobal("visualViewport", viewport);
+  vi.stubGlobal("innerWidth", 390);
+  vi.stubGlobal("innerHeight", 780);
+  const scroll = vi.fn();
+  vi.stubGlobal("scrollBy", scroll);
+  const view = renderWithProviders(<WordListCreator />);
+  try {
+    const input = screen.getByPlaceholderText("输入单词或短语");
+    const save = screen.getByRole("button", { name: "保存" });
+    vi.spyOn(input, "getBoundingClientRect").mockReturnValue(
+      new DOMRect(30, 320, 280, 44)
+    );
+    input.focus();
+    async function resize() {
+      await act(async () => {
+        viewport.dispatchEvent(new Event("resize"));
+        await new Promise<void>((resolve) =>
+          requestAnimationFrame(() => resolve())
+        );
+      });
+    }
+    viewport.height = 710;
+    await resize();
+    expect(save).toBeVisible();
+    viewport.height = 380;
+    viewport.offsetTop = 40;
+    viewport.scale = 2;
+    await resize();
+    expect(save).toBeVisible();
+    expect(scroll).not.toHaveBeenCalled();
+    viewport.scale = 1;
+    await resize();
+    expect(save).not.toBeVisible();
+    const delta = scroll.mock.lastCall![0].top;
+    // The 44px input and two 96px options fit between the header and keyboard.
+    expect(320 + 44 + 2 * 96 - delta).toBeLessThanOrEqual(420);
+    expect(320 - delta).toBeGreaterThanOrEqual(76);
+    viewport.height = 780;
+    viewport.offsetTop = 0;
+    await resize();
+    expect(save).toBeVisible();
+    expect(input).toHaveFocus();
+  } finally {
+    view.unmount();
+    vi.unstubAllGlobals();
+  }
+});
+
 it("选定候选后焦点保留在词条输入框", async () => {
   renderWithProviders(<WordListCreator />);
   const input = screen.getByPlaceholderText("输入单词或短语");
