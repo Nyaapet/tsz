@@ -340,7 +340,10 @@ function Detail({
     setQ("");
     setShowProgress(false);
     setSort(playback.session.source.sort);
-    if (!activeVisible && requestView !== playback.session.source.requestView)
+    if (
+      (filtered || !activeVisible) &&
+      requestView !== playback.session.source.requestView
+    )
       setView(playback.session.source.requestView);
     playback.setFollow(true);
   };

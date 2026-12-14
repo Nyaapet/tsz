@@ -1834,6 +1834,35 @@ it("搜索时播放仍从整表首词开始，账号切换后清空私有播放�
   expect(voice.cancel).toHaveBeenCalled();
   expect(screen.queryByRole("button", { name: "下一词" })).toBeNull();
 });
+it("切换阅读模式并筛选后仍可定位到整表后续页的当前词", async () => {
+  speech();
+  vi.mocked(api.wordList.items).mockImplementation(async (_, q) =>
+    pageResult(q?.q ? 2 : (q?.page ?? 1))
+  );
+  open();
+  await screen.findByRole("heading", { name: "apple" });
+  fireEvent.click(screen.getByRole("button", { name: "完整模式" }));
+  await screen.findByRole("table", { name: "完整模式词条列表" });
+  fireEvent.click(screen.getByRole("button", { name: "全文播放" }));
+  await screen.findByRole("button", { name: "定位到 apple" });
+  fireEvent.click(screen.getByRole("button", { name: "下一词" }));
+  await screen.findByRole("button", { name: "定位到 banana" });
+  const player = within(screen.getByRole("region", { name: "全文播放" }));
+  fireEvent.click(player.getByRole("button", { name: "暂停播放" }));
+
+  fireEvent.click(screen.getByRole("button", { name: "标准模式" }));
+  await screen.findByRole("table", { name: "标准模式词条列表" });
+  expect(screen.queryByRole("heading", { name: "banana" })).toBeNull();
+  const search = screen.getByRole("searchbox", { name: "搜索词条" });
+  fireEvent.change(search, { target: { value: "banana" } });
+  await screen.findByRole("heading", { name: "banana" });
+
+  fireEvent.click(player.getByRole("button", { name: "定位到 banana" }));
+  expect(search).toHaveValue("");
+  await screen.findByRole("heading", { name: "apple" });
+  expect(screen.getByRole("heading", { name: "banana" })).toBeVisible();
+});
+
 it("没有本地语音时不把私密词表交给远程语音", async () => {
   const voice = speech();
   vi.spyOn(window.speechSynthesis, "getVoices").mockReturnValue([
