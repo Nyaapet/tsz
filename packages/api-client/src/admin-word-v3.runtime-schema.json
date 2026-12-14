@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
   "_source": "/Users/darwish/.codex/worktrees/private-lexicon-practice/tsz-rust/docs/openapi.json",
-  "_source_sha256": "69ec6209dfdb99dbf86a92851e6a9998e3a627dcf803113a3797d8d584a62ad9",
+  "_source_sha256": "d6071301f76e7e0a0960b50615fe671bad716372246303aa0cd1b784d4117ff9",
   "roots": [
     "LexiconTaxonomy",
     "LexiconTaxonomyKind",
@@ -125,6 +125,7 @@
     "AdminWordlistPage",
     "WordlistDeleteImpact",
     "Wordlist",
+    "MyWordlistDetail",
     "WordlistPage",
     "WordlistItems",
     "WordlistAvailability",
@@ -4392,6 +4393,33 @@
         "items": { "type": "array", "items": { "$ref": "#/$defs/MemoryItem" } },
         "next_cursor": { "type": ["string", "null"], "format": "uuid" },
         "server_time": { "type": "string", "format": "date-time" }
+      },
+      "additionalProperties": false
+    },
+    "MyWordlistDetail": {
+      "type": "object",
+      "required": [
+        "id",
+        "owner_user_id",
+        "owner_name",
+        "name",
+        "state",
+        "revision",
+        "item_count",
+        "created_at",
+        "updated_at"
+      ],
+      "properties": {
+        "created_at": { "type": "string", "format": "date-time" },
+        "id": { "type": "string", "format": "uuid" },
+        "item_count": { "type": "integer" },
+        "name": { "type": "string" },
+        "owner_name": { "type": "string" },
+        "owner_user_id": { "type": ["string", "null"], "format": "uuid" },
+        "practice_expires_at": { "type": "string", "format": "date-time" },
+        "revision": { "type": "integer" },
+        "state": { "$ref": "#/$defs/WordlistState" },
+        "updated_at": { "type": "string", "format": "date-time" }
       },
       "additionalProperties": false
     },
@@ -8864,7 +8892,6 @@
         "name": { "type": "string" },
         "owner_name": { "type": "string" },
         "owner_user_id": { "type": ["string", "null"], "format": "uuid" },
-        "practice_expires_at": { "type": "string", "format": "date-time" },
         "revision": { "type": "integer" },
         "state": { "$ref": "#/$defs/WordlistState" },
         "updated_at": { "type": "string", "format": "date-time" }

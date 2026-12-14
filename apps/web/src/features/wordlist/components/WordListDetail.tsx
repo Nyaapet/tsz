@@ -38,6 +38,7 @@ import type {
   WordlistView,
   WordlistSort,
   MyWordlistItem,
+  MyWordlistDetail,
   SubmitWordlist
 } from "@tsz/types";
 import { api } from "@/lib/request";
@@ -152,7 +153,7 @@ function Detail({
   const [error, setError] = useState<WebNotice>("");
   const [submit, setSubmit] = useState<SubmitWordlist | null>(null);
   const keys = mine ? wordListKeys.mine(userId) : wordListKeys.public;
-  const meta = useQuery({
+  const meta = useQuery<MyWordlistDetail>({
     queryKey: [...keys, "detail", id],
     enabled: !mine || !!userId,
     refetchOnMount: "always",
