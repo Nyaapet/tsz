@@ -6,7 +6,7 @@ import { cn } from "@tsz/ui/lib/cn";
 import { EmptyState } from "@tsz/ui/components/empty-state";
 import { ChevronRight, MapPin, Plus } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   PageHeader,
   PageNotice,
@@ -20,7 +20,8 @@ import { webClass } from "@/i18n/messages/class";
 import { api } from "@/lib/request";
 import { useUserStore } from "@/stores/user";
 import { SearchField } from "@/features/shell/SearchField";
-import { ClassCode, useSearch } from "./shared";
+import { ClassCode } from "./shared";
+import { useFilters } from "./classroom-ui";
 import { CreateClassDialog } from "./CreateClassDialog";
 
 export function ClassManager() {
@@ -32,7 +33,8 @@ const PAGE_SIZE = 12;
 function ClassList({ userId }: { userId: string }) {
   const t = useWebText(webClass);
   const [open, setOpen] = useState(false);
-  const { input, change, q, page, setPage, waiting } = useSearch();
+  const { input, change, q, page, setPage, waiting, remember, restore, reset } =
+    useFilters(userId, "classes");
   const { data, isError, refetch } = useQuery({
     queryKey: ["teacher-classes", userId, "list", q, page],
     queryFn: ({ signal }) =>
@@ -43,6 +45,9 @@ function ClassList({ userId }: { userId: string }) {
     gcTime: 0,
     retry: false
   });
+  useEffect(() => {
+    if (data) restore();
+  }, [data, restore]);
   return (
     <PageShell size="lg">
       <PageHeader
@@ -56,7 +61,7 @@ function ClassList({ userId }: { userId: string }) {
         }
       />
       <SearchField
-        className="mb-6"
+        className="mb-6 [&_input]:text-base"
         value={input}
         onValueChange={change}
         maxLength={100}
@@ -91,6 +96,7 @@ function ClassList({ userId }: { userId: string }) {
                       <Link
                         className="flex items-center justify-between gap-3 break-words after:absolute after:inset-0 after:rounded-3xl hover:text-primary"
                         href={`/teacher/classes/${item.id}`}
+                        onClick={remember}
                       >
                         <span className="min-w-0">{item.name}</span>
                         <ChevronRight
@@ -115,6 +121,7 @@ function ClassList({ userId }: { userId: string }) {
                     <Link
                       className="relative w-fit rounded-full bg-primary-muted px-3 py-1.5 text-sm font-medium text-primary hover:underline"
                       href={`/teacher/classes/${item.id}?applications=1`}
+                      onClick={remember}
                     >
                       {t("webClass:pending_count", { n: item.pending_count })}
                     </Link>
@@ -136,7 +143,11 @@ function ClassList({ userId }: { userId: string }) {
         </>
       )}
       {open && (
-        <CreateClassDialog userId={userId} onClose={() => setOpen(false)} />
+        <CreateClassDialog
+          userId={userId}
+          onCreated={reset}
+          onClose={() => setOpen(false)}
+        />
       )}
     </PageShell>
   );

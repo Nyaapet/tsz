@@ -2,11 +2,49 @@
 import { useWebText } from "@/i18n/client";
 import { webWordlistLibrary as webWordlist } from "@/i18n/messages/wordlist/library";
 
-import { useEffect, useRef, type ReactNode, type RefObject } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  type ReactNode,
+  type RefObject
+} from "react";
 import { useWordlistKeyboard } from "./useWordlistKeyboard";
 import { X } from "lucide-react";
 import { Button } from "@tsz/ui/components";
 import { modalInDocument, showModal } from "@/lib/show-modal";
+
+// 只滚动弹窗内容，给聚焦的搜索框下方留出候选位置，不移动背景页。
+function revealField(dialog: HTMLDialogElement | null) {
+  const body = dialog?.querySelector<HTMLElement>("[data-dialog-scroll]");
+  const input = body?.querySelector("input:focus:not([type=checkbox])");
+  if (!body || !input) return;
+  const bounds = body.getBoundingClientRect();
+  const field = input.getBoundingClientRect();
+  const delta = Math.min(
+    field.top - bounds.top - 4,
+    Math.max(0, field.bottom + 96 - bounds.bottom)
+  );
+  if (Math.abs(delta) >= 1) body.scrollTop += delta;
+}
+
+export function DialogScrollBody({
+  label,
+  children
+}: {
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <section
+      data-dialog-scroll
+      aria-label={label}
+      className="-mx-1 min-h-24 space-y-4 overflow-y-auto break-words p-1"
+    >
+      {children}
+    </section>
+  );
+}
 
 export function LibraryDialog({
   title,
@@ -26,12 +64,22 @@ export function LibraryDialog({
   const uiText = useWebText(webWordlist);
   const keyboard = useWordlistKeyboard(fitKeyboard && "dialog");
   const ref = useRef<HTMLDialogElement>(null);
+  const height = keyboard?.height;
+  useLayoutEffect(() => {
+    if (height) revealField(ref.current);
+  }, [height]);
   useEffect(() => {
     const dialog = ref.current;
     const opener = returnFocusRef?.current ?? document.activeElement;
     const focus = () => {
-      if (dialog?.isConnected)
+      if (!dialog?.isConnected) return;
+      const touch =
+        fitKeyboard && window.matchMedia?.("(any-pointer: coarse)").matches;
+      if (touch) {
+        dialog.querySelector("button")?.focus({ preventScroll: true });
+      } else {
         dialog.querySelector<HTMLInputElement>("input:not(:disabled)")?.focus();
+      }
     };
     const opening = dialog && showModal(dialog);
     if (opening) void opening.then(focus);
@@ -40,7 +88,7 @@ export function LibraryDialog({
       if (dialog?.open) dialog.close();
       if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
     };
-  }, [returnFocusRef]);
+  }, [fitKeyboard, returnFocusRef]);
   return modalInDocument(
     <dialog
       ref={ref}
@@ -61,6 +109,9 @@ export function LibraryDialog({
           : undefined
       }
       aria-label={title}
+      onFocus={
+        keyboard ? (event) => revealField(event.currentTarget) : undefined
+      }
       onCancel={(event) => {
         event.preventDefault();
         if (!busy) onClose();
@@ -76,10 +127,10 @@ export function LibraryDialog({
         )
           onClose();
       }}
-      className={`m-auto max-h-[85vh] supports-[height:1dvh]:max-h-[85dvh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-3xl border border-border bg-surface p-6 text-foreground shadow-float backdrop:bg-foreground/30 backdrop:backdrop-blur-sm ${fitKeyboard ? "max-sm:p-4" : ""}`}
+      className={`m-auto max-h-[85vh] supports-[height:1dvh]:max-h-[85dvh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-3xl border border-border bg-surface text-foreground shadow-float backdrop:bg-foreground/30 backdrop:backdrop-blur-sm ${fitKeyboard ? "open:flex flex-col overscroll-contain" : ""} ${keyboard ? "p-3" : fitKeyboard ? "p-4 sm:p-6" : "p-6"}`}
     >
       <div
-        className={`mb-5 flex items-center justify-between gap-4 ${fitKeyboard ? "max-sm:mb-3" : ""}`}
+        className={`flex shrink-0 items-center justify-between gap-4 ${keyboard ? "mb-2" : fitKeyboard ? "mb-3 sm:mb-5" : "mb-5"}`}
       >
         <h2 className="text-xl font-bold tracking-tight">{title}</h2>
         <Button

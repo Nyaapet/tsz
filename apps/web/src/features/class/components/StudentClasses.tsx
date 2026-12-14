@@ -82,7 +82,10 @@ function Join({ close, refresh }: { close: () => void; refresh: () => void }) {
             id="join-code"
             autoComplete="off"
             value={code}
-            className="tracking-widest"
+            className="text-base tracking-widest"
+            aria-describedby="join-code-help"
+            autoCapitalize="characters"
+            spellCheck={false}
             disabled={busy}
             maxLength={6}
             onChange={(e) => {
@@ -91,6 +94,9 @@ function Join({ close, refresh }: { close: () => void; refresh: () => void }) {
               apply.reset();
             }}
           />
+          <p id="join-code-help" className={hint}>
+            {t("webClass:code_help")}
+          </p>
         </div>
         {info && (
           <div

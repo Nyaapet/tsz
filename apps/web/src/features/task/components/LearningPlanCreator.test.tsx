@@ -1836,3 +1836,46 @@ it("restores legacy handwriting as spelling and creates a mixed practice without
     expect(mocks.push).toHaveBeenCalledWith("/student/practice/run")
   );
 });
+
+it("平板选词表时弹窗跟随键盘与旋转，收起后保留待确认的勾选", async () => {
+  const viewport = Object.assign(new EventTarget(), {
+    height: 950,
+    offsetTop: 0,
+    scale: 1
+  });
+  vi.stubGlobal("innerWidth", 1366);
+  vi.stubGlobal("innerHeight", 950);
+  vi.stubGlobal("visualViewport", viewport);
+  const view = renderWithProviders(<LearningPlanCreator userId="learner" />);
+  try {
+    fireEvent.click(screen.getByRole("button", { name: /选择词表/ }));
+    const dialog = await screen.findByRole("dialog");
+    const modal = within(dialog);
+    const input = modal.getByLabelText("搜索词表或文件夹");
+    input.focus();
+    viewport.height = 380;
+    viewport.offsetTop = 60;
+    viewport.dispatchEvent(new Event("resize"));
+    await waitFor(() => expect(dialog.style.top).toBe("250px"));
+    expect(parseFloat(dialog.style.maxHeight)).toBeLessThan(380);
+    fireEvent.click(await modal.findByRole("checkbox"));
+    viewport.offsetTop = 100;
+    viewport.dispatchEvent(new Event("scroll"));
+    await waitFor(() => expect(dialog.style.top).toBe("290px"));
+    vi.stubGlobal("innerWidth", 1024);
+    vi.stubGlobal("innerHeight", 1300);
+    viewport.height = 770;
+    viewport.offsetTop = 0;
+    window.dispatchEvent(new Event("resize"));
+    await waitFor(() => expect(dialog.style.top).toBe("385px"));
+    viewport.height = 1300;
+    viewport.dispatchEvent(new Event("resize"));
+    await waitFor(() => expect(dialog.style.top).toBe(""));
+    expect(modal.getByRole("checkbox")).toBeChecked();
+    fireEvent.click(modal.getByRole("button", { name: "确认选择" }));
+    await screen.findByText("可练习 35 项内容");
+  } finally {
+    view.unmount();
+    vi.unstubAllGlobals();
+  }
+});

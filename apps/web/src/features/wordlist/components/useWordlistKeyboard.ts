@@ -47,11 +47,16 @@ export function useWordlistKeyboard(mode: "editor" | "dialog" | false) {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
         const input = document.activeElement;
-        if (
-          !keyboardVisible(viewport) ||
-          (mode === "editor" &&
-            (!input?.matches("input, textarea") || input.closest("dialog")))
-        ) {
+        // 弹窗也会在横屏平板上被键盘遮挡。忽略手动缩放与像素取整误差。
+        const constrained =
+          mode === "dialog"
+            ? viewport.scale === 1 &&
+              (window.innerHeight - viewport.height >= 1 ||
+                viewport.offsetTop > 0)
+            : keyboardVisible(viewport) &&
+              input?.matches("input, textarea") &&
+              !input.closest("dialog");
+        if (!constrained) {
           setArea(null);
           return;
         }
@@ -66,8 +71,10 @@ export function useWordlistKeyboard(mode: "editor" | "dialog" | false) {
     };
     update();
     viewport.addEventListener("resize", update);
-    if (mode === "dialog") viewport.addEventListener("scroll", update);
-    else {
+    if (mode === "dialog") {
+      viewport.addEventListener("scroll", update);
+      window.addEventListener("resize", update);
+    } else {
       document.addEventListener("focusin", update);
       document.addEventListener("focusout", update);
     }
@@ -75,6 +82,7 @@ export function useWordlistKeyboard(mode: "editor" | "dialog" | false) {
       cancelAnimationFrame(frame);
       viewport.removeEventListener("resize", update);
       viewport.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
       document.removeEventListener("focusin", update);
       document.removeEventListener("focusout", update);
     };

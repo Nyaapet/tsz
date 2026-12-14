@@ -18,7 +18,10 @@ import type { LibrarySpace, Wordlist } from "@tsz/types";
 import { Button, Input } from "@tsz/ui/components";
 import { api } from "@/lib/request";
 import { useUserStore } from "@/stores/user";
-import { LibraryDialog } from "@/features/wordlist/components/LibraryDialog";
+import {
+  DialogScrollBody,
+  LibraryDialog
+} from "@/features/wordlist/components/LibraryDialog";
 import { PageNotice, Pager, Segmented } from "@/features/shell/Page";
 export interface SelectedSource {
   wordlist: Wordlist;
@@ -141,11 +144,12 @@ export function PlanSourcePicker({
   }
   return (
     <LibraryDialog
+      fitKeyboard
       title={uiText("webTask:choose_word_lists")}
       busy={busy}
       onClose={onClose}
     >
-      <div className="space-y-5">
+      <DialogScrollBody label={uiText("webTask:choose_word_lists")}>
         <Segmented
           label={uiText("webTask:word_list_sources")}
           value={space}
@@ -163,6 +167,7 @@ export function PlanSourcePicker({
         />
         {teaching ? (
           <SearchField
+            className="[&_input]:text-base"
             aria-label={uiText("webTask:search_word_lists_or_folders")}
             value={search}
             disabled={busy}
@@ -174,6 +179,7 @@ export function PlanSourcePicker({
           />
         ) : (
           <Input
+            className="text-base"
             aria-label={uiText("webTask:search_word_lists_or_folders")}
             value={search}
             disabled={busy}
@@ -409,22 +415,22 @@ export function PlanSourcePicker({
             {uiText(error)}
           </p>
         )}
-        <div className="sticky bottom-0 flex justify-end gap-3 bg-surface py-3">
-          <Button variant="outline" disabled={busy} onClick={onClose}>
-            {uiText("webTask:cancel")}
-          </Button>
-          <Button
-            disabled={
-              busy ||
-              (!!teaching && (!draft.length || draft.length > teaching.limit))
-            }
-            onClick={() => void confirm()}
-          >
-            {busy
-              ? uiText("webTask:expanding")
-              : uiText("webTask:confirm_selection")}
-          </Button>
-        </div>
+      </DialogScrollBody>
+      <div className="flex shrink-0 flex-wrap justify-end gap-3 pt-3">
+        <Button variant="outline" disabled={busy} onClick={onClose}>
+          {uiText("webTask:cancel")}
+        </Button>
+        <Button
+          disabled={
+            busy ||
+            (!!teaching && (!draft.length || draft.length > teaching.limit))
+          }
+          onClick={() => void confirm()}
+        >
+          {busy
+            ? uiText("webTask:expanding")
+            : uiText("webTask:confirm_selection")}
+        </Button>
       </div>
     </LibraryDialog>
   );

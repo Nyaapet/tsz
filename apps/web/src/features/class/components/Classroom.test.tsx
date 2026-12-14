@@ -55,7 +55,10 @@ it("核对后才申请，改码使旧核对结果失效", async () => {
   await actor.click(screen.getByRole("button", { name: "加入班级" }));
   const modal = within(await screen.findByRole("dialog"));
   const code = modal.getByLabelText("班级码");
-  await actor.type(code, "abc123");
+  await actor.type(code, "abc");
+  expect(modal.getByRole("button", { name: "核对班级" })).toBeDisabled();
+  expect(code).toHaveAccessibleDescription(/6.*字母.*数字/);
+  await actor.type(code, "123");
   await actor.click(modal.getByRole("button", { name: "核对班级" }));
   await modal.findByText("一班");
   expect(c.apply).not.toHaveBeenCalled();
