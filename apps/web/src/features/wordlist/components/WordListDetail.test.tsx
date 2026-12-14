@@ -194,6 +194,87 @@ beforeEach(() => {
   vi.mocked(api.auth.me).mockResolvedValue(profile(settings));
 });
 afterEach(() => vi.unstubAllGlobals());
+function openMobileMenu(button: HTMLElement) {
+  fireEvent.pointerDown(button, { button: 0, ctrlKey: false });
+}
+function mobileViewport() {
+  vi.stubGlobal("matchMedia", () => ({
+    matches: true,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn()
+  }));
+}
+
+it("手机上合并重复可用数，展开管理菜单后才能编辑和提交公开", async () => {
+  mobileViewport();
+  vi.mocked(api.wordList.myDetail).mockResolvedValue({
+    ...list,
+    state: "draft"
+  });
+  vi.mocked(api.followAlong.entry).mockResolvedValue({ available: true });
+  open(true);
+  await screen.findByRole("link", { name: "跟读练习" });
+  expect(screen.getByText(/作者 · 私密草稿 · 51 个词条/)).toBeVisible();
+  expect(screen.queryByRole("link", { name: "编辑词表" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "申请公开" })).toBeNull();
+  openMobileMenu(screen.getByRole("button", { name: "词表操作" }));
+  expect(
+    await screen.findByRole("menuitem", { name: "编辑词表" })
+  ).toHaveAttribute("href", "/account/wordlists/list/edit");
+  const submit = await screen.findByRole("menuitem", { name: "申请公开" });
+  await waitFor(() =>
+    expect(submit).not.toHaveAttribute("aria-disabled", "true")
+  );
+  expect(screen.queryByText(/整张词表：/)).toBeNull();
+  expect(screen.getByText(/公开后可被其他用户搜索和使用/)).toBeVisible();
+  expect(api.wordList.publish).not.toHaveBeenCalled();
+  fireEvent.click(submit);
+  await waitFor(() => expect(api.wordList.publish).toHaveBeenCalledOnce());
+});
+
+it("手机上不可用词条仍提示原因并禁止从菜单申请公开", async () => {
+  mobileViewport();
+  vi.mocked(api.wordList.myDetail).mockResolvedValue({
+    ...list,
+    state: "draft"
+  });
+  vi.mocked(api.wordList.myAvailability).mockResolvedValue({
+    revision: 1,
+    available_count: 50,
+    unavailable_count: 1
+  });
+  open(true);
+  await screen.findByText(/50 个可用词条，1 个暂不可用/);
+  openMobileMenu(screen.getByRole("button", { name: "词表操作" }));
+  const submit = await screen.findByRole("menuitem", { name: "申请公开" });
+  expect(submit).toHaveAttribute("aria-disabled", "true");
+  expect(submit).toHaveAccessibleDescription(/移除或替换/);
+});
+
+it("手机上访客可切换阅读模式和排序，没有词表管理入口", async () => {
+  mobileViewport();
+  useUserStore.setState({ user: user("reader") });
+  open();
+  await screen.findByRole("heading", { name: "apple" });
+  expect(screen.queryByRole("button", { name: "词表操作" })).toBeNull();
+  openMobileMenu(screen.getByRole("button", { name: "阅读与排序" }));
+  fireEvent.click(
+    await screen.findByRole("menuitemradio", { name: "完整模式" })
+  );
+  await screen.findByText("细分词性");
+  openMobileMenu(screen.getByRole("button", { name: "阅读与排序" }));
+  fireEvent.click(
+    await screen.findByRole("menuitemradio", { name: "词面 Z–A" })
+  );
+  await waitFor(() =>
+    expect(api.wordList.items).toHaveBeenLastCalledWith(
+      "list",
+      expect.objectContaining({ sort: "label_desc" }),
+      expect.anything()
+    )
+  );
+});
+
 it.each([false, true])(
   "links practice to the current wordlist with mine=%s without publishing",
   async (mine) => {

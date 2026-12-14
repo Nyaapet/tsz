@@ -33,6 +33,7 @@ import { wordListKeys } from "../hooks/useWordLists";
 import { LibraryTree, type LibraryTreeAction } from "./LibraryTree";
 import { WordListDetail } from "./WordListDetail";
 import { WordListCreator } from "./WordListCreator";
+import { compactWordlistQuery, useMedia } from "../hooks/useMedia";
 import { ResponsiveExplorer } from "./ResponsiveExplorer";
 import { LibraryDialog } from "./LibraryDialog";
 import { LibraryFolderPicker } from "./LibraryFolderPicker";
@@ -232,7 +233,20 @@ function Library({ userId }: { userId: string }) {
   const activeItem = locateId
     ? items.find((item) => item.wordlist_id === locateId)
     : undefined;
+  const compact = useMedia(compactWordlistQuery);
+  const compactDetail = compact && mode === "read" && !!locateId && !trash;
   const currentFolder = activeItem ? activeItem.parent_id : (parent ?? null);
+  const closeButton = (
+    <Button
+      data-leaves-page
+      variant="ghost"
+      size="sm"
+      className={compactDetail ? "min-h-11" : undefined}
+      onClick={() => go(currentFolder ?? undefined)}
+    >
+      {uiText("webWordlistLibrary:close_word_list")}
+    </Button>
+  );
   const workspaceHref = (
     id?: string,
     nextMode = "read",
@@ -270,10 +284,14 @@ function Library({ userId }: { userId: string }) {
   }
   return (
     <div
-      style={{ marginLeft: "calc(0px - min(50vw - 1.5rem, 780px))" }}
+      style={{
+        marginLeft: compactDetail
+          ? "-50vw"
+          : "calc(0px - min(50vw - 1.5rem, 780px))"
+      }}
       onPointerDownCapture={(event) => rememberOpener(event.target)}
       onFocusCapture={(event) => rememberOpener(event.target)}
-      className="relative left-1/2 w-[calc(100vw-3rem)] max-w-[1560px] py-6 sm:py-8"
+      className={`relative left-1/2 max-w-[1560px] ${compactDetail ? "w-screen pb-6" : "w-[calc(100vw-3rem)] py-6 sm:py-8"}`}
     >
       {!locateId && mode !== "new" && (
         <PageHeader
@@ -290,9 +308,24 @@ function Library({ userId }: { userId: string }) {
       )}
       <div
         style={{ "--explorer-width": `${sidebarWidth}px` } as CSSProperties}
-        className="grid min-h-[calc(var(--tsz-viewport-height)*0.7)] grid-rows-[auto_1fr] overflow-clip rounded-3xl border border-border/70 bg-surface/80 shadow-glass lg:grid-cols-[var(--explorer-width)_minmax(0,1fr)] lg:grid-rows-1"
+        className={`grid min-h-[calc(var(--tsz-viewport-height)*0.7)] grid-rows-[auto_1fr] overflow-clip bg-surface/80 lg:grid-cols-[var(--explorer-width)_minmax(0,1fr)] lg:grid-rows-1 ${compactDetail ? "" : "rounded-3xl border border-border/70 shadow-glass"}`}
       >
-        <ResponsiveExplorer overlayActive={!!modal}>
+        <ResponsiveExplorer
+          overlayActive={!!modal}
+          mobileAction={
+            compactDetail ? (
+              <>
+                {activeItem?.wordlist &&
+                  activeItem.name !== activeItem.wordlist.name && (
+                    <span className="min-w-0 truncate text-xs text-foreground-muted">
+                      {activeItem.name}
+                    </span>
+                  )}
+                {closeButton}
+              </>
+            ) : undefined
+          }
+        >
           {({ closeDrawer }) => (
             <>
               <div className="hidden h-9 shrink-0 items-center justify-between px-3 pt-1 lg:flex">
@@ -468,7 +501,9 @@ function Library({ userId }: { userId: string }) {
         </ResponsiveExplorer>
         <section
           aria-label={uiText("webWordlistLibrary:content_area")}
-          className="min-w-0 p-4 sm:p-6 lg:p-8"
+          className={
+            compactDetail ? "min-w-0 px-4 pt-2" : "min-w-0 p-4 sm:p-6 lg:p-8"
+          }
           aria-busy={busy || result.isFetching}
         >
           {error && !modal && (
@@ -498,33 +533,28 @@ function Library({ userId }: { userId: string }) {
 
           {locateId || mode === "new" ? (
             <>
-              <div className="mb-6 flex items-center justify-between gap-3 border-b border-border pb-3">
-                <span className="flex min-w-0 items-center gap-2 text-sm font-medium">
-                  <BookOpen
-                    className="size-4 shrink-0 text-primary"
-                    aria-hidden
-                  />
-                  <span className="truncate">
-                    {mode === "new"
-                      ? uiText("webWordlistLibrary:new_word_list")
-                      : (activeItem?.name ??
-                        uiText("webWordlistLibrary:word_list"))}
-                  </span>
-                  {mode === "edit" && (
-                    <span className="shrink-0 whitespace-nowrap text-xs text-foreground-muted">
-                      {uiText("webWordlistLibrary:edit")}
+              {!compactDetail && (
+                <div className="mb-6 flex items-center justify-between gap-3 border-b border-border pb-3">
+                  <span className="flex min-w-0 items-center gap-2 text-sm font-medium">
+                    <BookOpen
+                      className="size-4 shrink-0 text-primary"
+                      aria-hidden
+                    />
+                    <span className="truncate">
+                      {mode === "new"
+                        ? uiText("webWordlistLibrary:new_word_list")
+                        : (activeItem?.name ??
+                          uiText("webWordlistLibrary:word_list"))}
                     </span>
-                  )}
-                </span>
-                <Button
-                  data-leaves-page
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => go(currentFolder ?? undefined)}
-                >
-                  {uiText("webWordlistLibrary:close_word_list")}
-                </Button>
-              </div>
+                    {mode === "edit" && (
+                      <span className="shrink-0 whitespace-nowrap text-xs text-foreground-muted">
+                        {uiText("webWordlistLibrary:edit")}
+                      </span>
+                    )}
+                  </span>
+                  {closeButton}
+                </div>
+              )}
               {mode === "new" && space === "owned" && !trash ? (
                 <WordListCreator
                   embedded

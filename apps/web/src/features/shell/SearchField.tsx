@@ -14,6 +14,7 @@ type SearchFieldProps = Omit<
   value: string;
   onValueChange: (value: string) => void;
   onClear?: () => void;
+  compact?: boolean;
 };
 
 export const SearchField = forwardRef<HTMLInputElement, SearchFieldProps>(
@@ -22,6 +23,7 @@ export const SearchField = forwardRef<HTMLInputElement, SearchFieldProps>(
       value,
       onValueChange,
       onClear,
+      compact = false,
       className,
       disabled,
       readOnly,
@@ -43,7 +45,10 @@ export const SearchField = forwardRef<HTMLInputElement, SearchFieldProps>(
     return (
       <div className={cn("relative min-w-0", className)}>
         <Search
-          className="pointer-events-none absolute left-4 top-4 size-4 text-foreground-muted"
+          className={cn(
+            "pointer-events-none absolute top-1/2 size-4 -translate-y-1/2 text-foreground-muted",
+            compact ? "left-3" : "left-4"
+          )}
           strokeWidth={1.8}
           aria-hidden
         />
@@ -85,7 +90,10 @@ export const SearchField = forwardRef<HTMLInputElement, SearchFieldProps>(
               clear();
             }
           }}
-          className="min-h-12 pl-11 pr-12 [&::-webkit-search-cancel-button]:appearance-none"
+          className={cn(
+            "[&::-webkit-search-cancel-button]:appearance-none",
+            compact ? "min-h-10 pl-9 pr-10" : "min-h-12 pl-11 pr-12"
+          )}
         />
         {value && (
           <Button
@@ -95,7 +103,10 @@ export const SearchField = forwardRef<HTMLInputElement, SearchFieldProps>(
             disabled={disabled || readOnly}
             aria-label={uiText("webShell:clear_search")}
             onClick={clear}
-            className="absolute right-0.5 top-0.5 size-11"
+            className={cn(
+              "absolute right-0.5 top-1/2 -translate-y-1/2",
+              compact ? "size-9" : "size-11"
+            )}
           >
             <X className="size-4" aria-hidden />
           </Button>

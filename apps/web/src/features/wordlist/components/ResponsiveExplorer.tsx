@@ -7,29 +7,20 @@ import {
   useLayoutEffect,
   useRef,
   useState,
-  useSyncExternalStore,
   type ReactNode
 } from "react";
+import { useMedia } from "../hooks/useMedia";
 import { FolderTree, Pin, PinOff, X } from "lucide-react";
 
-function useMedia(query: string) {
-  return useSyncExternalStore(
-    (callback) => {
-      const media = window.matchMedia(query);
-      media.addEventListener("change", callback);
-      return () => media.removeEventListener("change", callback);
-    },
-    () => window.matchMedia(query).matches,
-    () => false
-  );
-}
 const focusable =
   'button:not(:disabled),a[href],input:not(:disabled),select:not(:disabled),textarea:not(:disabled),[tabindex="0"]';
 export function ResponsiveExplorer({
   children,
+  mobileAction,
   overlayActive = false
 }: {
   children: (controls: { closeDrawer: () => void }) => ReactNode;
+  mobileAction?: ReactNode;
   overlayActive?: boolean;
 }) {
   const uiText = useWebText(webWordlist);
@@ -217,7 +208,9 @@ export function ResponsiveExplorer({
   const visible = wide || open;
   return (
     <>
-      <div className="col-span-full flex items-center gap-3 border-b border-border/70 px-4 py-3 lg:hidden">
+      <div
+        className={`col-span-full flex items-center gap-3 border-b border-border/70 lg:hidden ${mobileAction ? "justify-between px-1" : "px-4 py-3"}`}
+      >
         <button
           ref={trigger}
           type="button"
@@ -247,13 +240,15 @@ export function ResponsiveExplorer({
           <FolderTree className="size-4" aria-hidden />
           {uiText("webWordlistLibrary:directory_2")}
         </button>
-        <span className="text-xs text-foreground-subtle">
-          {hover
-            ? uiText("webWordlistLibrary:hover_to_expand_click_to_keep_open")
-            : uiText(
-                "webWordlistLibrary:select_to_view_folders_and_word_lists"
-              )}
-        </span>
+        {mobileAction ?? (
+          <span className="text-xs text-foreground-subtle">
+            {hover
+              ? uiText("webWordlistLibrary:hover_to_expand_click_to_keep_open")
+              : uiText(
+                  "webWordlistLibrary:select_to_view_folders_and_word_lists"
+                )}
+          </span>
+        )}
       </div>
       {drawer && open && (
         <div

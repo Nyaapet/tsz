@@ -146,7 +146,7 @@
 - 基础 Input 和 Select 触发器最小高度为 40px。字段间距通常 20px，标签距控件 8px，提示距控件 8px。
 - 字段提示 id 为 `<控件 id>-message`，输入框通过 `aria-describedby` 关联；无效字段设置 `aria-invalid`，同时使用错误描边和文案。
 - 字段错误出现在字段下方，并替代普通帮助提示；错误文案、`aria-invalid` 与错误描边使用同一判据，输入修正后同步更新。接口或整张表单错误放在主要操作上方，使用 `role="alert"`。
-- 搜索使用 [SearchField](src/features/shell/SearchField.tsx)：48px 高、搜索图标、尾部清空入口；清空后焦点回输入框，Esc 清空但不打断输入法组合。页面保留原有即时筛选或提交查询规则，不由控件触发请求。
+- 搜索使用 [SearchField](src/features/shell/SearchField.tsx)，默认高度 48px，词表详情在小于 640px 的屏幕上用 `compact` 缩至 40px。保留搜索图标和尾部清空入口，清空后焦点回输入框，Esc 清空但不打断输入法组合。页面保留原有即时筛选或提交查询规则，不由控件触发请求。
 - 筛选用 Segmented，各段等宽、居中，最小高度 32px。外轨道拉满时子项共同填满。
 - 聚焦无效字段仍使用错误色；保留 `type`、`inputMode`、`autoComplete`、ref 和原生禁用属性。
 - 密码显隐操作使用共享 Button、明确的“显示密码/隐藏密码”名称和 20px 图标，不触发表单提交，密码状态仍由页面控制。组件迁移保持原有校验时机，登录不套用设置新密码时的长度规则。

@@ -11,6 +11,9 @@ import { ProgressSummary, WordProgress, summarizeList } from "./WordProgress";
 import { DetailInteractions } from "./WordlistInteractions";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { Ellipsis } from "lucide-react";
+import { ReadingControls } from "./ReadingControls";
+import { compactWordlistQuery, useMedia } from "../hooks/useMedia";
 import { HttpError } from "@tsz/api-client";
 import { randomUuid, wordlistAudioWord } from "@tsz/shared";
 import {
@@ -27,6 +30,7 @@ import {
   DropdownMenu,
   DropdownMenuTrigger,
   DropdownMenuContent,
+  DropdownMenuSeparator,
   DropdownMenuItem
 } from "@tsz/ui/components";
 import type {
@@ -77,11 +81,6 @@ const unavailableReasonMessages = {
     "webWordlistDetail:this_publication_version_is_not_supported_yet"
   )
 };
-const SORT_LABELS: Record<WordlistSort, WebNotice> = {
-  author: localText(webWordlist, "webWordlistDetail:author_order"),
-  label_asc: localText(webWordlist, "webWordlistDetail:spelling_a_z"),
-  label_desc: localText(webWordlist, "webWordlistDetail:spelling_z_a")
-};
 class WordlistContentChangedError extends Error {}
 const CONTENT_CHANGED = localText(
   webWordlist,
@@ -124,6 +123,7 @@ function Detail({
   editHref?: string;
 }) {
   const uiText = useWebText(webWordlist);
+  const compact = useMedia(compactWordlistQuery);
   const progressText = useWebText(webWordProgress);
   const [showProgress, setShowProgress] = useState(false);
   const followAlongText = useWebText(webFollowAlong);
@@ -503,117 +503,222 @@ function Detail({
       </PageShell>
     );
   const list = meta.data;
+  const description = uiText("webWordlistDetail:v0_v1_v2_entries", {
+    v0: list.owner_name,
+    v1: uiText(stateMessages[list.state]),
+    v2: list.item_count
+  });
+  const practiceButton = {
+    size: compact ? "compact" : "default",
+    // 视觉高度 36px，上下各扩展 4px 点击区。
+    className: compact
+      ? "relative flex-1 whitespace-normal px-2 text-center after:absolute after:-inset-y-1 after:inset-x-0"
+      : undefined
+  } as const;
+  const practiceActions = (
+    <>
+      <Button {...practiceButton} asChild>
+        <Link
+          href={`/student/practice/new?${new URLSearchParams({ wordlist: id, source: mine ? "owned" : "public" })}`}
+        >
+          {uiText("webWordlistDetail:start_practice")}
+        </Link>
+      </Button>
+      {hydrated &&
+        canPractice &&
+        !followAlong.isError &&
+        followAlong.data?.available && (
+          <Button {...practiceButton} asChild variant="outline">
+            <Link href={followAlongStartHref(id, mine)}>
+              {followAlongText("webFollowAlong:title")}
+            </Link>
+          </Button>
+        )}
+    </>
+  );
+  const canWithdraw = list.state === "pending" || list.state === "published";
+  const editLink = mine && (
+    <Link href={editHref ?? `/account/wordlists/${id}/edit`}>
+      {uiText(
+        canWithdraw
+          ? "webWordlistDetail:view_and_edit"
+          : "webWordlistDetail:edit_word_list"
+      )}
+    </Link>
+  );
+  const pageLink = mine
+    ? list.state === "published" && (
+        <Link href={`/wordlists/${id}`}>
+          {uiText("webWordlistDetail:view_public_page")}
+        </Link>
+      )
+    : list.owner_user_id === userId && (
+        <Link href={`/account/wordlists/${id}`}>
+          {uiText("webWordlistDetail:manage_my_word_lists")}
+        </Link>
+      );
+  const publicationLabel = canWithdraw
+    ? uiText(
+        busy
+          ? "webWordlistDetail:processing"
+          : "webWordlistDetail:withdraw_to_private"
+      )
+    : uiText(
+        busy
+          ? "webWordlistDetail:submitting"
+          : "webWordlistDetail:request_publication"
+      );
+  const publicationHint =
+    showPublicationCheck && canSubmit
+      ? uiText(
+          "webWordlistDetail:once_approved_other_users_can_find_and_use_this_list"
+        )
+      : null;
+  const publicationProps = {
+    disabled: busy || (!canWithdraw && !canSubmit),
+    "aria-describedby":
+      !canWithdraw && !canSubmit
+        ? "publication-availability-message"
+        : publicationHint
+          ? "publication-hint"
+          : undefined
+  };
+  const togglePublication = () =>
+    void action(canWithdraw ? "withdraw" : "submit");
+  const levelLabel =
+    ready &&
+    !inProgressView &&
+    uiText("webWordlistDetail:definition_level_v0_v1", {
+      v0: level,
+      v1:
+        !profile.data?.learning_settings && identity.identity !== "teacher"
+          ? uiText("webWordlistDetail:preview_suffix")
+          : ""
+    });
   return (
     <PageShell size="xl" embedded={embedded}>
-      <PageHeader
-        back={embedded ? undefined : back}
-        eyebrow={
-          embedded
-            ? undefined
-            : mine
-              ? uiText("webWordlistDetail:my_word_lists")
-              : uiText("webWordlistDetail:word_list_library")
-        }
-        title={list.name}
-        description={
-          <span className="break-words">
-            {uiText("webWordlistDetail:v0_v1_v2_entries", {
-              v0: list.owner_name,
-              v1: uiText(stateMessages[list.state]),
-              v2: list.item_count
-            })}
-          </span>
-        }
-        actions={
-          <>
-            <Button asChild>
-              <Link
-                href={`/student/practice/new?${new URLSearchParams({ wordlist: id, source: mine ? "owned" : "public" })}`}
-              >
-                {uiText("webWordlistDetail:start_practice")}
-              </Link>
-            </Button>
-            {hydrated &&
-              canPractice &&
-              !followAlong.isError &&
-              followAlong.data?.available && (
+      {compact ? (
+        <header>
+          {!embedded && (
+            <Link
+              className="inline-flex min-h-11 items-center text-sm text-primary"
+              href={back.href}
+            >
+              ← {back.label}
+            </Link>
+          )}
+          <div className="flex items-center gap-2">
+            <h1 className="min-w-0 flex-1 text-balance text-xl font-bold leading-7 tracking-tight [overflow-wrap:anywhere]">
+              {list.name}
+            </h1>
+            {(mine || pageLink) && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    className="-my-1 -mr-2 size-11"
+                    aria-label={uiText("webWordlistDetail:actions")}
+                  >
+                    <Ellipsis className="size-5" aria-hidden />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                  align="end"
+                  className="max-w-[min(18rem,calc(100vw-2rem))] [&_[role=menuitem]]:min-h-11"
+                >
+                  {editLink && (
+                    <DropdownMenuItem asChild>{editLink}</DropdownMenuItem>
+                  )}
+                  {pageLink && (
+                    <DropdownMenuItem asChild>{pageLink}</DropdownMenuItem>
+                  )}
+                  {mine && (
+                    <>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem
+                        {...publicationProps}
+                        onSelect={togglePublication}
+                      >
+                        {publicationLabel}
+                      </DropdownMenuItem>
+                      {publicationHint && (
+                        <p
+                          id="publication-hint"
+                          className="px-3 pb-2 text-xs leading-5 text-foreground-muted"
+                        >
+                          {publicationHint}
+                        </p>
+                      )}
+                    </>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+          </div>
+          <p className="break-words text-xs leading-5 text-foreground-muted">
+            {description}
+          </p>
+          <div className="mt-2 flex gap-2">{practiceActions}</div>
+        </header>
+      ) : (
+        <PageHeader
+          back={embedded ? undefined : back}
+          eyebrow={
+            embedded
+              ? undefined
+              : mine
+                ? uiText("webWordlistDetail:my_word_lists")
+                : uiText("webWordlistDetail:word_list_library")
+          }
+          title={list.name}
+          description={<span className="break-words">{description}</span>}
+          actions={
+            <>
+              {practiceActions}
+              {editLink && (
                 <Button asChild variant="outline">
-                  <Link href={followAlongStartHref(id, mine)}>
-                    {followAlongText("webFollowAlong:title")}
-                  </Link>
+                  {editLink}
                 </Button>
               )}
-            {mine && (
-              <Button asChild variant="outline">
-                <Link href={editHref ?? `/account/wordlists/${id}/edit`}>
-                  {list.state === "pending" || list.state === "published"
-                    ? uiText("webWordlistDetail:view_and_edit")
-                    : uiText("webWordlistDetail:edit_word_list")}
-                </Link>
-              </Button>
-            )}
-          </>
-        }
-      />
-      <section className="border-b border-border/70 pb-5">
+            </>
+          }
+        />
+      )}
+      <section className="sm:border-b sm:border-border/70 sm:pb-5">
         <div>
           <h2 className="sr-only">
             {uiText("webWordlistDetail:word_list_overview")}
           </h2>
-          <div className="flex flex-wrap gap-2 empty:hidden">
-            {mine ? (
-              <>
-                {list.state === "pending" || list.state === "published" ? (
-                  <button
-                    className={buttonClass}
-                    disabled={busy}
-                    onClick={() => void action("withdraw")}
-                  >
-                    {busy
-                      ? uiText("webWordlistDetail:processing")
-                      : uiText("webWordlistDetail:withdraw_to_private")}
-                  </button>
-                ) : (
-                  <button
-                    className={buttonClass}
-                    disabled={busy || !canSubmit}
-                    aria-describedby={
-                      !canSubmit
-                        ? "publication-availability-message"
-                        : undefined
-                    }
-                    onClick={() => void action("submit")}
-                  >
-                    {busy
-                      ? uiText("webWordlistDetail:submitting")
-                      : uiText("webWordlistDetail:request_publication")}
-                  </button>
-                )}
-                {list.state === "published" && (
-                  <Link className={buttonClass} href={`/wordlists/${id}`}>
-                    {uiText("webWordlistDetail:view_public_page")}
-                  </Link>
-                )}
-              </>
-            ) : (
-              list.owner_user_id === userId && (
-                <Link className={buttonClass} href={`/account/wordlists/${id}`}>
-                  {uiText("webWordlistDetail:manage_my_word_lists")}
-                </Link>
-              )
-            )}
-          </div>
+          {!compact && (
+            <div className="flex flex-wrap gap-2 empty:hidden">
+              {mine && (
+                <button
+                  className={buttonClass}
+                  {...publicationProps}
+                  onClick={togglePublication}
+                >
+                  {publicationLabel}
+                </button>
+              )}
+              {pageLink && (
+                <Button variant="outline" asChild>
+                  {pageLink}
+                </Button>
+              )}
+            </div>
+          )}
           {mine &&
-            list.state !== "published" &&
-            (list.state === "pending" || canSubmit) && (
-              <p className="mt-4 text-sm leading-6 text-foreground-muted">
+            (list.state === "pending" || (!compact && publicationHint)) && (
+              <p
+                id="publication-hint"
+                className="mt-4 text-sm leading-6 text-foreground-muted"
+              >
                 {list.state === "pending"
                   ? uiText(
                       "webWordlistDetail:publication_is_under_review_only_you_can_view_the_list_until_approved"
                     )
-                  : uiText(
-                      "webWordlistDetail:once_approved_other_users_can_find_and_use_this_list"
-                    )}
+                  : publicationHint}
               </p>
             )}
           {showPublicationCheck && !canSubmit && (
@@ -660,30 +765,34 @@ function Detail({
               {uiText("webWordlistDetail:could_not_load_review_history")}
             </p>
           )}
-          {availabilityData && (
-            <p className="mt-4 text-sm text-foreground-muted">
-              {uiText(
-                "webWordlistDetail:entire_word_list_v0_available_entries",
-                {
-                  v0: availabilityData.available_count
-                }
-              )}
-              {!!availabilityData.custom_count &&
-                uiText(
-                  "webWordlistDetail:including_v0_custom_entries_eligible_for_spelling_practice",
+          {availabilityData &&
+            (!compact ||
+              availabilityData.available_count !== list.item_count ||
+              !!availabilityData.custom_count ||
+              availabilityData.unavailable_count > 0) && (
+              <p className="mt-4 text-sm text-foreground-muted">
+                {uiText(
+                  "webWordlistDetail:entire_word_list_v0_available_entries",
                   {
-                    v0: availabilityData.custom_count
+                    v0: availabilityData.available_count
                   }
                 )}
-              {availabilityData.unavailable_count > 0 &&
-                uiText(
-                  "webWordlistDetail:v0_unavailable_and_excluded_from_questions",
-                  {
-                    v0: availabilityData.unavailable_count
-                  }
-                )}
-            </p>
-          )}
+                {!!availabilityData.custom_count &&
+                  uiText(
+                    "webWordlistDetail:including_v0_custom_entries_eligible_for_spelling_practice",
+                    {
+                      v0: availabilityData.custom_count
+                    }
+                  )}
+                {availabilityData.unavailable_count > 0 &&
+                  uiText(
+                    "webWordlistDetail:v0_unavailable_and_excluded_from_questions",
+                    {
+                      v0: availabilityData.unavailable_count
+                    }
+                  )}
+              </p>
+            )}
           {(availability.isError ||
             (availability.isSuccess && !availabilityData)) && (
             <p role="alert" className="mt-4 text-sm text-foreground-muted">
@@ -712,7 +821,7 @@ function Detail({
           )}
         </div>
       </section>
-      {summary && <ProgressSummary summary={summary} />}
+      {summary && <ProgressSummary summary={summary} compact={compact} />}
       {canSeeProgress &&
         !availabilityVersionChanged &&
         (progressVersionChanged ||
@@ -743,19 +852,25 @@ function Detail({
             </Button>
           </div>
         )}
-      <div className="mb-5 mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+      <div className="mb-2 mt-2 flex flex-wrap items-center gap-2 sm:mb-5 sm:mt-6 sm:gap-3">
         {summary && (
-          <Segmented
-            label={progressText("webWordProgress:overview")}
-            value={showProgress}
-            options={[
-              { value: false, label: progressText("webWordProgress:reading") },
-              { value: true, label: progressText("webWordProgress:details") }
-            ]}
-            onChange={setShowProgress}
-          />
+          <div className="grid w-full sm:contents">
+            <Segmented
+              label={progressText("webWordProgress:overview")}
+              value={showProgress}
+              options={[
+                {
+                  value: false,
+                  label: progressText("webWordProgress:reading")
+                },
+                { value: true, label: progressText("webWordProgress:details") }
+              ]}
+              onChange={setShowProgress}
+            />
+          </div>
         )}
         <SearchField
+          compact={compact}
           className="min-w-40 flex-1 sm:max-w-sm"
           aria-label={uiText("webWordlistDetail:search_entries")}
           placeholder={uiText("webWordlistDetail:search_spellings")}
@@ -767,58 +882,14 @@ function Detail({
           }}
           onValueChange={setQuery}
         />
-        <div className="flex flex-wrap items-center gap-3">
-          {!inProgressView && (
-            <Segmented
-              label={uiText("webWordlistDetail:reading_mode")}
-              value={view}
-              options={[
-                { value: "simple", label: uiText("webWordlistDetail:compact") },
-                {
-                  value: "standard",
-                  label: uiText("webWordlistDetail:standard")
-                },
-                { value: "full", label: uiText("webWordlistDetail:full") }
-              ]}
-              onChange={setView}
-            />
-          )}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button type="button" className={buttonClass}>
-                {uiText("webWordlistDetail:sort_v0", {
-                  v0: uiText(SORT_LABELS[sort])
-                })}
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              {Object.entries(SORT_LABELS).map(([value, label]) => (
-                <DropdownMenuItem
-                  key={value}
-                  role="menuitemradio"
-                  aria-checked={sort === value}
-                  onSelect={() => {
-                    setSort(value as WordlistSort);
-                  }}
-                >
-                  {uiText(label)}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-          {ready && !inProgressView && (
-            <span className="rounded-full bg-muted px-3 py-1.5 text-xs font-medium tracking-wide text-foreground-muted">
-              {uiText("webWordlistDetail:definition_level_v0_v1", {
-                v0: level,
-                v1:
-                  !profile.data?.learning_settings &&
-                  identity.identity !== "teacher"
-                    ? uiText("webWordlistDetail:preview_suffix")
-                    : ""
-              })}
-            </span>
-          )}
-        </div>
+        <ReadingControls
+          compact={compact}
+          view={inProgressView ? undefined : view}
+          onViewChange={setView}
+          sort={sort}
+          onSortChange={setSort}
+          levelLabel={levelLabel}
+        />
       </div>
       {updatingSearch && (
         <p role="status" className="mb-5 text-xs text-foreground-muted">
