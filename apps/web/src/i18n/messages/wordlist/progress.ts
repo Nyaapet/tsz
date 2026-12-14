@@ -3,6 +3,15 @@ import { defineWebMessages } from "../../catalog";
 export const webWordProgress = /* @__PURE__ */ defineWebMessages(
   "webWordProgress",
   {
+    data: ["学习数据", "學習資料", "Learning data"],
+    fold: ["收起数据", "收起資料", "Hide data"],
+    loading: [
+      "正在读取学习数据…",
+      "正在讀取學習資料…",
+      "Loading learning data…"
+    ],
+    next: ["下一页", "下一頁", "Next page"],
+    previous: ["上一页", "上一頁", "Previous page"],
     overview: ["我的练习", "我的練習", "My practice"],
     words: ["练习进度", "練習進度", "Words practised"],
     senses: ["学习进度", "學習進度", "Meanings studied"],

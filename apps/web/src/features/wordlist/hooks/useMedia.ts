@@ -1,6 +1,6 @@
 import { useCallback, useSyncExternalStore } from "react";
 
-export const compactWordlistQuery = "(max-width: 639px)";
+export const compactWordlistQuery = "(max-width: 1023px)";
 
 export function useMedia(query: string) {
   const subscribe = useCallback(

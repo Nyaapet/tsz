@@ -51,6 +51,7 @@ export function LibraryDialog({
   children,
   onClose,
   busy = false,
+  sheet = false,
   fitKeyboard = false,
   initialFocusRef,
   returnFocusRef
@@ -59,6 +60,7 @@ export function LibraryDialog({
   children: ReactNode;
   onClose: () => void;
   busy?: boolean;
+  sheet?: boolean;
   fitKeyboard?: boolean;
   initialFocusRef?: RefObject<HTMLElement | null>;
   returnFocusRef?: RefObject<HTMLElement | null>;
@@ -133,7 +135,7 @@ export function LibraryDialog({
         )
           onClose();
       }}
-      className={`m-auto max-h-[85vh] supports-[height:1dvh]:max-h-[85dvh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-3xl border border-border bg-surface text-foreground shadow-float backdrop:bg-foreground/30 backdrop:backdrop-blur-sm ${fitKeyboard ? "open:flex flex-col overscroll-contain" : ""} ${keyboard ? "p-3" : fitKeyboard ? "p-4 sm:p-6" : "p-6"}`}
+      className={`${sheet ? "mx-auto mt-auto mb-0 max-sm:w-full max-sm:max-w-none max-sm:rounded-b-none max-sm:px-4 max-sm:pb-[max(1rem,env(safe-area-inset-bottom))] sm:my-auto" : "m-auto"} max-h-[85vh] supports-[height:1dvh]:max-h-[85dvh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-3xl border border-border bg-surface text-foreground shadow-float backdrop:bg-foreground/30 backdrop:backdrop-blur-sm ${fitKeyboard ? "open:flex flex-col overscroll-contain" : ""} ${keyboard ? "p-3" : fitKeyboard ? "p-4 sm:p-6" : "p-6"}`}
     >
       <div
         className={`flex shrink-0 items-center justify-between gap-4 ${keyboard ? "mb-2" : fitKeyboard ? "mb-3 sm:mb-5" : "mb-5"}`}

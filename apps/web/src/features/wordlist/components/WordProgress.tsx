@@ -1,4 +1,6 @@
-import { ChevronDown } from "lucide-react";
+import { useState } from "react";
+import { Button } from "@tsz/ui/components";
+import { ChevronLeft, ChevronRight, ChevronDown } from "lucide-react";
 import type {
   WordlistItem,
   WordlistLearningProgress,
@@ -127,7 +129,7 @@ export function ProgressSummary({
   return (
     <section
       aria-label={t("webWordProgress:overview")}
-      className="mt-3 sm:glass sm:mt-5 sm:rounded-3xl sm:px-7 sm:py-5"
+      className="px-4 py-4 sm:px-7 sm:py-5"
     >
       <dl className="grid grid-cols-3 gap-3 tabular-nums sm:gap-10">
         {metrics.map((m) => (
@@ -198,7 +200,97 @@ function Unit({
 
 const columns =
   "grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.72fr)_1rem] items-center gap-2 px-4 sm:gap-8 sm:px-7";
-export function WordProgress({
+const pageSize = 4;
+export function ProgressPanel({
+  items,
+  summary,
+  compact,
+  loadMore,
+  onFold
+}: {
+  items: WordlistItem[];
+  summary: Summary;
+  compact: boolean;
+  loadMore?: () => Promise<boolean>;
+  onFold: () => void;
+}) {
+  const t = useWebText(webWordProgress);
+  const [page, setPage] = useState(0);
+  const [pending, setPending] = useState(false);
+  const pages = Math.ceil(items.length / pageSize);
+  const current = Math.min(page, Math.max(pages - 1, 0));
+  const next = async () => {
+    if (
+      current + 1 < pages &&
+      (!loadMore || (current + 2) * pageSize <= items.length)
+    ) {
+      setPage(current + 1);
+      return;
+    }
+    if (!loadMore) return;
+    setPending(true);
+    try {
+      if ((await loadMore()) || current + 1 < pages) setPage(current + 1);
+    } finally {
+      setPending(false);
+    }
+  };
+  return (
+    <div className="glass mb-4 mt-2 overflow-hidden rounded-3xl border border-border/60">
+      <ProgressSummary summary={summary} compact={compact} />
+      {!!pages && (
+        <>
+          <h2 className="px-4 pb-2 font-semibold sm:px-7">
+            {t("webWordProgress:details")}
+          </h2>
+          <WordProgress
+            items={items.slice(current * pageSize, (current + 1) * pageSize)}
+            summary={summary}
+          />
+        </>
+      )}
+      <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1">
+        {(pages > 1 || loadMore || pending) && (
+          <div className="flex items-center text-sm tabular-nums">
+            <Button
+              size="icon"
+              className="size-11"
+              variant="ghost"
+              disabled={pending || !current}
+              aria-label={t("webWordProgress:previous")}
+              onClick={() => setPage(current - 1)}
+            >
+              <ChevronLeft aria-hidden />
+            </Button>
+            <span aria-live="polite">
+              {current + 1}
+              {!loadMore && !pending && ` / ${pages}`}
+            </span>
+            <Button
+              size="icon"
+              className="size-11"
+              variant="ghost"
+              disabled={pending || (!loadMore && current + 1 >= pages)}
+              aria-label={t("webWordProgress:next")}
+              onClick={() => void next()}
+            >
+              <ChevronRight aria-hidden />
+            </Button>
+          </div>
+        )}
+        <Button
+          variant="ghost"
+          className="ml-auto min-h-11 text-primary"
+          onClick={onFold}
+        >
+          {t("webWordProgress:fold")}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function WordProgress({
   items,
   summary
 }: {
@@ -206,12 +298,11 @@ export function WordProgress({
   summary: Summary;
 }) {
   const t = useWebText(webWordProgress);
-  const visible = items.filter((item) => item.entry || item.custom_word);
-  if (!visible.length) return null;
+
   return (
     <section
       aria-label={t("webWordProgress:details")}
-      className="overflow-hidden rounded-3xl border border-border/70 bg-surface tabular-nums"
+      className="overflow-hidden bg-surface tabular-nums"
     >
       <div
         className={`${columns} bg-muted/60 py-2 text-xs font-medium text-foreground-muted sm:py-3 sm:text-sm`}
@@ -220,7 +311,7 @@ export function WordProgress({
         <span>{t("webWordProgress:senses")}</span>
         <span className="text-right">{t("webWordProgress:accuracy")}</span>
       </div>
-      {visible.map((item) => {
+      {items.map((item) => {
         const id = item.item_id ?? item.entry_id!;
         const word = summary.items.get(id);
         const label = (

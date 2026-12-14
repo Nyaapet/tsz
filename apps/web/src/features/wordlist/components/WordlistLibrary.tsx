@@ -235,6 +235,8 @@ function Library({ userId }: { userId: string }) {
     : undefined;
   const compact = useMedia(compactWordlistQuery);
   const compactDetail = compact && mode === "read" && !!locateId && !trash;
+  const showReadingHeader =
+    mode === "read" && !!activeItem?.wordlist && !trash && !result.isPending;
   const currentFolder = activeItem ? activeItem.parent_id : (parent ?? null);
   const closeButton = (
     <Button
@@ -502,7 +504,9 @@ function Library({ userId }: { userId: string }) {
         <section
           aria-label={uiText("webWordlistLibrary:content_area")}
           className={
-            compactDetail ? "min-w-0 px-4 pt-2" : "min-w-0 p-4 sm:p-6 lg:p-8"
+            compactDetail
+              ? "min-w-0 px-4 pt-2 sm:px-6 sm:pt-3"
+              : "min-w-0 p-4 sm:p-6 lg:p-8"
           }
           aria-busy={busy || result.isFetching}
         >
@@ -533,7 +537,7 @@ function Library({ userId }: { userId: string }) {
 
           {locateId || mode === "new" ? (
             <>
-              {!compactDetail && (
+              {!compactDetail && !showReadingHeader && (
                 <div className="mb-6 flex items-center justify-between gap-3 border-b border-border pb-3">
                   <span className="flex min-w-0 items-center gap-2 text-sm font-medium">
                     <BookOpen
@@ -608,6 +612,19 @@ function Library({ userId }: { userId: string }) {
                 <WordListDetail
                   embedded
                   id={locateId!}
+                  workspaceActions={
+                    !compactDetail &&
+                    showReadingHeader && (
+                      <>
+                        {activeItem.name !== activeItem.wordlist?.name && (
+                          <span className="min-w-0 max-w-44 truncate text-xs text-foreground-muted">
+                            {activeItem.name}
+                          </span>
+                        )}
+                        {closeButton}
+                      </>
+                    )
+                  }
                   mine={space === "owned"}
                   editHref={workspaceHref(locateId, "edit")}
                 />

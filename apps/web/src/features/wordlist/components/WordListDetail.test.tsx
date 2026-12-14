@@ -1,6 +1,12 @@
 import { HttpError } from "@tsz/api-client";
 import { InterfaceI18nProvider } from "@tsz/shared/i18n/react";
-import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within
+} from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render } from "@testing-library/react";
@@ -215,7 +221,7 @@ it.each([false, true])(
       practice_expires_at: "2026-12-24T08:00:00Z"
     });
     open(true);
-    expect(await screen.findByRole("link", { name: "开始练习" })).toBeVisible();
+    expect(await screen.findByRole("link", { name: "开始做题" })).toBeVisible();
     expect(screen.getByText(/仅限本人练习.*2026/)).toBeVisible();
     expect(screen.queryByRole("button", { name: "词表操作" })).toBeNull();
     expect(screen.queryByRole("button", { name: "申请公开" })).toBeNull();
@@ -229,9 +235,8 @@ it("手机上合并重复可用数，展开管理菜单后才能编辑和提交�
     ...list,
     state: "draft"
   });
-  vi.mocked(api.followAlong.entry).mockResolvedValue({ available: true });
   open(true);
-  await screen.findByRole("link", { name: "跟读练习" });
+  await screen.findByRole("button", { name: "全文播放" });
   expect(screen.getByText(/作者 · 私密草稿 · 51 个词条/)).toBeVisible();
   expect(screen.queryByRole("link", { name: "编辑词表" })).toBeNull();
   expect(screen.queryByRole("button", { name: "申请公开" })).toBeNull();
@@ -303,7 +308,7 @@ it.each([false, true])(
       });
     open(mine);
     expect(
-      await screen.findByRole("link", { name: "开始练习" })
+      await screen.findByRole("link", { name: "开始做题" })
     ).toHaveAttribute(
       "href",
       `/student/practice/new?wordlist=list&source=${mine ? "owned" : "public"}`
@@ -311,47 +316,67 @@ it.each([false, true])(
     expect(api.wordList.publish).not.toHaveBeenCalled();
   }
 );
-it("offers follow-along without requesting a question preview", async () => {
-  vi.mocked(api.followAlong.entry).mockResolvedValue({ available: true });
+it("offers reading and questions without opening an independent recording session", async () => {
   open();
-
-  expect(await screen.findByRole("link", { name: "跟读练习" })).toHaveAttribute(
-    "href",
-    "/student/follow-along/new?wordlist=list&source=public"
-  );
-  expect(api.followAlong.availability).not.toHaveBeenCalled();
-});
-
-it("removes a cached follow-along entry when the account loses its student role", async () => {
-  vi.mocked(api.followAlong.entry).mockResolvedValue({
-    available: true
-  });
-  open();
-  await screen.findByRole("link", { name: "跟读练习" });
-
+  await screen.findByRole("heading", { name: "apple" });
+  expect(screen.getByRole("button", { name: "全文播放" })).toBeVisible();
+  expect(screen.getByRole("link", { name: "开始做题" })).toBeVisible();
+  expect(screen.queryByRole("link", { name: "跟读练习" })).toBeNull();
+  expect(api.followAlong.entry).not.toHaveBeenCalled();
+  expect(api.wordList.learningProgress).not.toHaveBeenCalled();
+  expect(screen.queryByText("单词进度")).toBeNull();
   act(() =>
     useUserStore.setState({
       user: { ...user("owner"), roles: ["teacher"], active_role: "teacher" }
     })
   );
-
-  expect(
-    screen.queryByRole("link", { name: "跟读练习" })
-  ).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "学习数据" })).toBeNull();
+  expect(screen.getByRole("button", { name: "全文播放" })).toBeVisible();
 });
-it("keeps existing practice available when the backend predates follow-along", async () => {
-  vi.mocked(api.followAlong.entry).mockRejectedValue(
-    new HttpError(404, "Not Found")
-  );
+async function expandStats() {
+  fireEvent.click(await screen.findByRole("button", { name: "学习数据" }));
+}
+it("keeps the reader and its search when paging and folding the stats", async () => {
+  vi.mocked(api.wordList.items).mockImplementation(async (_, query) => {
+    const page = query?.page ?? 1;
+    const data = pageResult(page);
+    return {
+      ...data,
+      items:
+        page === 2 || query?.q
+          ? data.items
+          : Array.from({ length: 4 }, (_, i) => ({
+              ...data.items[0]!,
+              entry_id: "a" + i,
+              position: i
+            }))
+    };
+  });
   open();
-
-  expect(
-    await screen.findByRole("link", { name: "开始练习" })
-  ).toBeInTheDocument();
-  await waitFor(() => expect(api.followAlong.entry).toHaveBeenCalledOnce());
-  expect(
-    screen.queryByRole("link", { name: "跟读练习" })
-  ).not.toBeInTheDocument();
+  await expandStats();
+  fireEvent.click(await screen.findByRole("button", { name: "下一页" }));
+  await waitFor(() =>
+    expect(
+      within(screen.getByRole("region", { name: "单词进度" })).getByText(
+        "banana"
+      )
+    ).toBeVisible()
+  );
+  fireEvent.change(screen.getByLabelText("搜索词条"), {
+    target: { value: "apple" }
+  });
+  await waitFor(() =>
+    expect(
+      within(screen.getByRole("region", { name: "单词进度" })).getByText(
+        "apple"
+      )
+    ).toBeVisible()
+  );
+  fireEvent.click(screen.getByRole("button", { name: "收起数据" }));
+  expect(screen.getByLabelText("搜索词条")).toHaveValue("apple");
+  expect(screen.getByRole("heading", { name: "apple" })).toBeVisible();
+  expect(screen.queryByText("单词进度")).toBeNull();
+  expect(screen.queryByText("正确率")).toBeNull();
 });
 function open(
   mine = false,
@@ -1058,6 +1083,12 @@ it.each(["zh-Hans", "en-GB"] as const)(
     vi.mocked(api.wordList.items).mockImplementation(async (_id, query) =>
       pageResult(query?.page ?? 1, 2)
     );
+    vi.mocked(api.wordList.get).mockResolvedValue({ ...list, revision: 2 });
+    vi.mocked(api.wordList.availability).mockResolvedValue({
+      revision: 2,
+      available_count: 51,
+      unavailable_count: 0
+    });
     reachBottom();
     await screen.findByText(
       english
@@ -1073,8 +1104,20 @@ it.each(["zh-Hans", "en-GB"] as const)(
     await waitFor(() =>
       expect(screen.queryByRole("alert")).not.toBeInTheDocument()
     );
+    await screen.findByRole("heading", { name: "apple" });
+    await waitFor(() =>
+      expect(observers.some((o) => o.connected && o.target?.isConnected)).toBe(
+        true
+      )
+    );
     reachBottom();
     await screen.findByRole("heading", { name: "banana" });
+    expect(api.wordList.get).toHaveBeenCalledTimes(2);
+    expect(
+      screen.getByRole("button", {
+        name: english ? "Play full list" : "全文播放"
+      })
+    ).toBeEnabled();
     expect(
       screen.getByText(english ? "All 2 entries loaded" : "已加载全部 2 个词条")
     ).toBeVisible();
@@ -1465,6 +1508,23 @@ it.each([false, true])(
       )
     );
     await waitFor(() => expect(play).toHaveBeenCalledTimes(2));
+    const voice = speech();
+    fireEvent.click(screen.getByRole("button", { name: "全文播放" }));
+    await waitFor(() => expect(voice.speak).toHaveBeenCalledOnce());
+    expect(pause).toHaveBeenCalledTimes(2);
+    vi.mocked(sign).mockImplementationOnce(() => new Promise(() => {}));
+    fireEvent.click(
+      screen.getByRole("button", { name: "播放 custom phrase 英式语音" })
+    );
+    const controller = vi.mocked(sign).mock.calls.at(-1)?.[3]?.signal;
+    expect(controller?.aborted).toBe(false);
+    fireEvent.click(
+      within(screen.getByRole("region", { name: "全文播放" })).getByRole(
+        "button",
+        { name: "继续播放" }
+      )
+    );
+    expect(controller?.aborted).toBe(true);
     mounted.unmount();
     expect(pause).toHaveBeenCalledTimes(2);
   }
@@ -1535,11 +1595,17 @@ it("keeps whole-list coverage separate from the visible page and shows sense res
     ]
   });
   open();
+  await expandStats();
   expect(await screen.findByText("33%")).toBeVisible();
-  expect(screen.getByText("50%")).toBeVisible();
-  expect(screen.getByText("67%")).toBeVisible();
-  fireEvent.click(screen.getByRole("button", { name: "单词进度" }));
-  fireEvent.click(screen.getByText("apple"));
+  expect(
+    within(screen.getByRole("region", { name: "我的练习" })).getByText("50%")
+  ).toBeVisible();
+  expect(
+    within(screen.getByRole("region", { name: "我的练习" })).getByText("67%")
+  ).toBeVisible();
+  fireEvent.click(
+    within(screen.getByRole("region", { name: "单词进度" })).getByText("apple")
+  );
   expect(screen.getByText("苹果树")).toBeVisible();
   expect(screen.getByText("拼写")).toBeVisible();
   expect(screen.getByText("未练习")).toBeVisible();
@@ -1584,11 +1650,17 @@ it("weights accuracy by graded attempts and separates word-only practice from me
     ]
   });
   open(true);
+  await expandStats();
   expect(await screen.findByText("40%")).toBeVisible();
-  expect(screen.getByText("100%")).toBeVisible();
-  expect(screen.getByText("50%")).toBeVisible();
-  fireEvent.click(screen.getByRole("button", { name: "单词进度" }));
-  fireEvent.click(screen.getByText("apple"));
+  expect(
+    within(screen.getByRole("region", { name: "我的练习" })).getByText("100%")
+  ).toBeVisible();
+  expect(
+    within(screen.getByRole("region", { name: "我的练习" })).getByText("50%")
+  ).toBeVisible();
+  fireEvent.click(
+    within(screen.getByRole("region", { name: "单词进度" })).getByText("apple")
+  );
   expect(screen.getByText("跟读")).toBeVisible();
   expect(screen.getByText("未练习")).toBeVisible();
 });
@@ -1598,6 +1670,7 @@ it("keeps reading available when the progress endpoint is missing", async () => 
   );
   open();
   expect(await screen.findByText("apple")).toBeVisible();
+  await expandStats();
   await waitFor(() =>
     expect(api.wordList.learningProgress).toHaveBeenCalledOnce()
   );
@@ -1640,8 +1713,12 @@ it("hides stale progress when a search returns a newer wordlist revision and rel
       ]
     });
   open(true);
-  expect(await screen.findByText("答对 1 / 2 题")).toBeVisible();
-  fireEvent.click(screen.getByRole("button", { name: "单词进度" }));
+  await expandStats();
+  expect(
+    await within(
+      await screen.findByRole("region", { name: "我的练习" })
+    ).findByText("答对 1 / 2 题")
+  ).toBeVisible();
   vi.mocked(api.wordList.myItems).mockResolvedValue({
     ...myPageResult(2),
     revision: 2
@@ -1660,9 +1737,215 @@ it("hides stale progress when a search returns a newer wordlist revision and rel
   expect(screen.queryByText("暂无可练内容")).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "重新加载词表" }));
   expect(await screen.findByText("暂无判定结果")).toBeVisible();
-  expect(await screen.findByText("banana")).toBeVisible();
-  expect(screen.getByRole("button", { name: "单词进度" })).toHaveAttribute(
-    "aria-pressed",
+  expect(await screen.findByRole("heading", { name: "banana" })).toBeVisible();
+  expect(screen.getByRole("button", { name: "学习数据" })).toHaveAttribute(
+    "aria-expanded",
     "true"
   );
+});
+
+function speech() {
+  const speak = vi.fn<(part: SpeechSynthesisUtterance) => void>(),
+    cancel = vi.fn();
+  const synth = new EventTarget();
+  vi.stubGlobal(
+    "speechSynthesis",
+    Object.assign(synth, {
+      speak,
+      cancel,
+      getVoices: () => [
+        { lang: "en-US", localService: true },
+        { lang: "en-GB", localService: true },
+        { lang: "zh-CN", localService: true }
+      ]
+    })
+  );
+  vi.stubGlobal(
+    "SpeechSynthesisUtterance",
+    class {
+      constructor(readonly text: string) {}
+    }
+  );
+  return { speak, cancel, last: () => speak.mock.calls.at(-1)?.[0] };
+}
+it("朗读整表按偏好读取可见等级的中文释义，切词后旧回调不能推进", async () => {
+  const voice = speech();
+  const original = entry.pos[0]!.senses[0]!;
+  vi.mocked(api.wordList.items).mockImplementation(async (_, q) => {
+    const data = pageResult(q?.page ?? 1);
+    const word = data.items[0]!.entry;
+    word.pos = [
+      {
+        ...entry.pos[0]!,
+        senses: [
+          {
+            ...original,
+            definitions: [
+              ...original.definitions,
+              {
+                ...original.definitions[0]!,
+                id: "zh",
+                definition_mode: "zh_definition",
+                texts: [{ dialect: "common", content: rich("苹果") }]
+              }
+            ]
+          }
+        ]
+      }
+    ];
+    return data;
+  });
+  const view = open();
+  await screen.findByRole("heading", { name: "apple" });
+  fireEvent.click(screen.getByRole("button", { name: "全文播放" }));
+  await waitFor(() => expect(voice.last()?.text).toBe("apple"));
+  expect(voice.last()!.voice?.lang).toBe("en-GB");
+  const finished = voice.last()!;
+  act(() => finished.onend?.call(finished, {} as SpeechSynthesisEvent));
+  await waitFor(() => expect(voice.last()?.text).toBe("苹果"), {
+    timeout: 1800
+  });
+  const late = voice.last()!.onend!;
+  const active = voice.last()!;
+  fireEvent.click(screen.getByRole("button", { name: "下一词" }));
+  await waitFor(() => expect(voice.last()?.text).toBe("banana"));
+  act(() => late.call(active, {} as SpeechSynthesisEvent));
+  expect(voice.speak).toHaveBeenCalledTimes(3);
+  expect(api.wordList.learningProgress).not.toHaveBeenCalled();
+  expect(api.followAlong.entry).not.toHaveBeenCalled();
+  view.unmount();
+  expect(voice.cancel).toHaveBeenCalled();
+});
+it("搜索时播放仍从整表首词开始，账号切换后清空私有播放队列", async () => {
+  const voice = speech();
+  vi.mocked(api.wordList.myItems).mockImplementation(async (_, q) =>
+    myPageResult(q?.q ? 2 : 1)
+  );
+  open(true);
+  await screen.findByRole("heading", { name: "apple" });
+  fireEvent.change(screen.getByLabelText("搜索词条"), {
+    target: { value: "ban" }
+  });
+  await screen.findByRole("heading", { name: "banana" });
+  fireEvent.click(screen.getByRole("button", { name: "全文播放" }));
+  await waitFor(() => expect(voice.last()?.text).toBe("apple"));
+  expect(api.wordList.items).not.toHaveBeenCalled();
+  act(() => useUserStore.setState({ user: user("other") }));
+  expect(voice.cancel).toHaveBeenCalled();
+  expect(screen.queryByRole("button", { name: "下一词" })).toBeNull();
+});
+it("没有本地语音时不把私密词表交给远程语音", async () => {
+  const voice = speech();
+  vi.spyOn(window.speechSynthesis, "getVoices").mockReturnValue([
+    { lang: "en-GB", localService: false } as SpeechSynthesisVoice
+  ]);
+  open(true);
+  await screen.findByRole("heading", { name: "apple" });
+  fireEvent.click(screen.getByRole("button", { name: "全文播放" }));
+  expect(await screen.findByText(/本地英语语音/)).toBeVisible();
+  expect(voice.speak).not.toHaveBeenCalled();
+});
+
+it("转屏后只在搜索框被遮挡且仍聚焦时修正滚动", async () => {
+  const scroll = vi.fn();
+  vi.stubGlobal("scrollBy", scroll);
+  vi.stubGlobal("visualViewport", undefined);
+  open();
+  const input = await screen.findByLabelText("搜索词条");
+  input.focus();
+  vi.spyOn(input, "getBoundingClientRect").mockReturnValue({
+    top: window.innerHeight + 30,
+    bottom: window.innerHeight + 70,
+    height: 40
+  } as DOMRect);
+  fireEvent(window, new Event("resize"));
+  await waitFor(() =>
+    expect(scroll).toHaveBeenCalledWith(expect.objectContaining({ top: 78 }))
+  );
+  expect(input).toHaveFocus();
+  input.blur();
+  fireEvent(window, new Event("resize"));
+  await act(
+    () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+  );
+  expect(scroll).toHaveBeenCalledTimes(1);
+});
+it("进度明细跨过不整除四的接口页时不会漏词", async () => {
+  vi.mocked(api.wordList.items).mockImplementation(async (_, q) => {
+    const result = pageResult(q?.page ?? 1);
+    const start = q?.page === 2 ? 5 : 0;
+    return {
+      ...result,
+      items: Array.from({ length: 5 }, (_, j) => ({
+        ...result.items[0]!,
+        position: start + j,
+        entry_id: String(start + j),
+        entry: { ...entry, label: "word" + (start + j) }
+      }))
+    };
+  });
+  open();
+  await expandStats();
+  fireEvent.click(await screen.findByRole("button", { name: "下一页" }));
+  const panel = within(screen.getByRole("region", { name: "单词进度" }));
+  expect(await panel.findByText("word4")).toBeVisible();
+  expect(await panel.findByText("word5")).toBeVisible();
+  expect(panel.getByText("word7")).toBeVisible();
+});
+
+it("再次展开时读回最新作答，不沿用一分钟内的进度快照", async () => {
+  open(false, 60000);
+  await expandStats();
+  await screen.findByText("暂无判定结果");
+  fireEvent.click(screen.getByRole("button", { name: "收起数据" }));
+  vi.mocked(api.wordList.learningProgress).mockResolvedValue({
+    revision: 1,
+    items: [
+      {
+        item_id: "entry",
+        units: [
+          {
+            definition: "苹果",
+            results: [
+              { question_type: "spelling", answered: 1, graded: 1, correct: 1 }
+            ]
+          }
+        ]
+      }
+    ]
+  });
+  await expandStats();
+  expect(
+    await within(
+      await screen.findByRole("region", { name: "我的练习" })
+    ).findByText("答对 1 / 1 题")
+  ).toBeVisible();
+});
+it("完整模式播放时将屏外释义移至固定英文列旁，手动浏览后可点词恢复", async () => {
+  speech();
+  open();
+  fireEvent.click(await screen.findByRole("button", { name: "完整模式" }));
+  const region = await screen.findByRole("region", { name: "词条列表" });
+  const word = screen.getByRole("heading", { name: "apple" }).closest("td")!;
+  const definition = screen.getByText("A1-UK").closest("td")!;
+  const bounds = (left: number, width: number) =>
+    ({
+      left,
+      right: left + width,
+      width,
+      height: 45,
+      top: 140,
+      bottom: 185
+    }) as DOMRect;
+  vi.spyOn(region, "getBoundingClientRect").mockReturnValue(bounds(16, 343));
+  vi.spyOn(word, "getBoundingClientRect").mockReturnValue(bounds(16, 104));
+  vi.spyOn(definition, "getBoundingClientRect").mockReturnValue(
+    bounds(547, 239)
+  );
+  fireEvent.click(screen.getByRole("button", { name: "全文播放" }));
+  await waitFor(() => expect(region.scrollLeft).toBe(427));
+  fireEvent.touchMove(region);
+  region.scrollLeft = 0;
+  fireEvent.click(screen.getByRole("button", { name: "定位到 apple" }));
+  await waitFor(() => expect(region.scrollLeft).toBe(427));
 });
