@@ -318,6 +318,7 @@ export function LoginForm() {
                 id="login-account"
                 type={codeLogin ? "tel" : "text"}
                 autoComplete="username"
+                className="text-base"
                 placeholder={
                   codeLogin
                     ? uiText("webAuthAccess:enter_a_phone_number")
@@ -356,7 +357,7 @@ export function LoginForm() {
                       setCode(event.target.value);
                       setError("");
                     }}
-                    className="min-w-0 flex-1"
+                    className="min-w-0 flex-1 text-base"
                   />
                   <Button
                     type="button"
@@ -393,7 +394,7 @@ export function LoginForm() {
                       setPassword(e.target.value);
                       setError("");
                     }}
-                    className="pr-14"
+                    className="pr-14 text-base"
                   />
                   <Button
                     type="button"
