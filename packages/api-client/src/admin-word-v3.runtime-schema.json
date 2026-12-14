@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
   "_source": "/Users/darwish/.codex/worktrees/class-campus-field/tsz-rust/docs/openapi.json",
-  "_source_sha256": "b93a1643b987abfc82ff5246b5e42d1280e7032561aedc0eba31026c43cbf712",
+  "_source_sha256": "d5a8bd09a38ed13e292729a3a81a60450f348244e2c4e1e288845a3d0af66b2d",
   "roots": [
     "LexiconTaxonomy",
     "LexiconTaxonomyKind",
@@ -141,6 +141,7 @@
     "AdminWordlistReviews",
     "TeacherClass",
     "TeacherClassList",
+    "ClassNameSuggestions",
     "JoinInfo",
     "ClassStudy",
     "ClassStudyList",
@@ -1228,6 +1229,17 @@
         "total": { "type": "integer" }
       }
     },
+    "ClassNameSuggestions": {
+      "type": "object",
+      "required": ["items"],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": { "type": "string" },
+          "maxItems": 8
+        }
+      }
+    },
     "ClassProgress": {
       "type": "object",
       "required": ["covered", "total", "answered", "correct", "graded"],
@@ -2282,6 +2294,7 @@
         "otp_rate_limited",
         "otp_unavailable",
         "class_code_rate_limited",
+        "class_name_suggestions_rate_limited",
         "login_rate_limited",
         "login_unavailable",
         "coin_invalid_amount",

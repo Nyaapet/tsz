@@ -1,6 +1,6 @@
 "use client";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Button, Input, Label } from "@tsz/ui/components";
+import { Button, Label } from "@tsz/ui/components";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import {
@@ -12,6 +12,7 @@ import { webClass } from "@/i18n/messages/class";
 import { api } from "@/lib/request";
 import { useCurrentSession } from "./shared";
 import { CampusNameField, campusNameTooLong } from "./CampusNameField";
+import { ClassNameInput } from "./ClassNameInput";
 
 export function CreateClassDialog({
   userId,
@@ -67,24 +68,28 @@ export function CreateClassDialog({
         <DialogScrollBody label={t("webClass:create")}>
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <Label htmlFor="class-name">{t("webClass:name")}</Label>
+              <Label id="class-name-label" htmlFor="class-name">
+                {t("webClass:name")}
+              </Label>
               <span className="text-xs tabular-nums text-foreground-muted">
                 {Array.from(name).length}/50
               </span>
             </div>
-            <Input
+            <ClassNameInput
               id="class-name"
-              className="text-base"
-              autoComplete="off"
+              userId={userId}
+              kind="class"
+              schoolName={tooLong ? undefined : campusName.trim() || undefined}
               value={name}
               placeholder={t("webClass:example")}
               disabled={busy}
-              onChange={(e) =>
-                setName(Array.from(e.target.value).slice(0, 50).join(""))
+              onValueChange={(value) =>
+                setName(Array.from(value).slice(0, 50).join(""))
               }
             />
           </div>
           <CampusNameField
+            userId={userId}
             value={campusName}
             tooLong={tooLong}
             disabled={busy}

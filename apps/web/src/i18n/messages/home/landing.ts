@@ -134,9 +134,9 @@ export const webHomeLanding = /* @__PURE__ */ defineWebMessages(
     ],
     class_management: ["班级管理", "班級管理", "Class management"],
     classes_are_coming_later_teachers_can_organise_teaching_word_lists_now: [
-      "创建班级时可填写校区，按名称、班级码或校区查找。",
-      "建立班級時可填寫校區，依名稱、班級碼或校區查找。",
-      "Create a class and find it by name, code or campus."
+      "创建班级时可填写学校，按名称、班级码或学校查找。",
+      "建立班級時可填寫學校，依名稱、班級碼或學校查找。",
+      "Create a class and find it by name, code or school."
     ],
     rewards: ["天生币激励", "天生币激勵", "天生币 rewards"],
     earn_through_practice_and_check_ins: [
@@ -220,7 +220,7 @@ export const webHomeLanding = /* @__PURE__ */ defineWebMessages(
     create_daily_or_long_term_tasks_and_practise_according_to_your_plan:
       "Create daily or long-term tasks and practice according to your plan.",
     classes_are_coming_later_teachers_can_organise_teaching_word_lists_now:
-      "Create a class and find it by name, code or campus.",
+      "Create a class and find it by name, code or school.",
     from_choosing_words_to_practising_them:
       "From choosing words to practicing them.",
     practise: "Practice"

@@ -19,6 +19,8 @@ import type {
   ClassWork,
   ClassAnswer,
   ClassSearch,
+  ClassNameSuggestionQuery,
+  ClassNameSuggestions,
   CreateTeacherClass,
   TeacherClass,
   TeacherClassList
@@ -45,6 +47,7 @@ type Responses = {
   ClassWorks: ClassPage<ClassWork>;
   TeacherClass: TeacherClass;
   TeacherClassList: TeacherClassList;
+  ClassNameSuggestions: ClassNameSuggestions;
 };
 function decode<K extends keyof Responses>(
   schema: K,
@@ -63,6 +66,8 @@ function search(
     class_id?: string;
     sort?: ClassSort;
     code?: string;
+    kind?: ClassNameSuggestionQuery["kind"];
+    school_name?: string;
   }
 ) {
   const params = new URLSearchParams();
@@ -162,6 +167,10 @@ export function createTeacherClassEndpoints(http: HttpClient) {
       http
         .get<unknown>("/teacher/classes" + search(query), opts)
         .then((value) => decode("TeacherClassList", value)),
+    suggestNames: (query: ClassNameSuggestionQuery, opts?: Options) =>
+      http
+        .get<unknown>("/teacher/classes/name-suggestions" + search(query), opts)
+        .then((value) => decode("ClassNameSuggestions", value)),
     detail: (id: string, opts?: Options) =>
       http
         .get<unknown>(classPath(id), opts)

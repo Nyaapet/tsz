@@ -176,6 +176,7 @@ const ROOTS = [
   "AdminWordlistReviews",
   "TeacherClass",
   "TeacherClassList",
+  "ClassNameSuggestions",
   "JoinInfo",
   "ClassStudy",
   "ClassStudyList",

@@ -151,6 +151,7 @@ export const RUNTIME_SCHEMA_ROOTS = [
   "AdminWordlistReviews",
   "TeacherClass",
   "TeacherClassList",
+  "ClassNameSuggestions",
   "JoinInfo",
   "ClassStudy",
   "ClassStudyList",

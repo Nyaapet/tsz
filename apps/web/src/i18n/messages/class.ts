@@ -4,9 +4,9 @@ export const webClass = /* @__PURE__ */ defineWebMessages("webClass", {
   workspace: ["教学工作台", "教學工作臺", "Teaching workspace"],
   detail: ["班级详情", "班級詳情", "Class details"],
   search: [
-    "搜索班级名称、班级码或校区",
-    "搜尋班級名稱、班級碼或校區",
-    "Search by class, code or campus"
+    "搜索班级名称、班级码或学校",
+    "搜尋班級名稱、班級碼或學校",
+    "Search by class, code or school"
   ],
   create: ["创建班级", "建立班級", "Create class"],
   created: ["班级已创建", "班級已建立", "Class created"],
@@ -16,21 +16,21 @@ export const webClass = /* @__PURE__ */ defineWebMessages("webClass", {
   name: ["班级名称", "班級名稱", "Class name"],
   example: ["例如 四年级一班", "例如 四年級一班", "e.g. Year 4, Class A"],
   campus_optional: [
-    "校区名称（选填）",
-    "校區名稱（選填）",
-    "Campus name (optional)"
+    "学校名称（选填）",
+    "學校名稱（選填）",
+    "School name (optional)"
   ],
-  edit_campus: ["编辑校区", "編輯校區", "Edit campus"],
+  edit_campus: ["编辑学校名称", "編輯學校名稱", "Edit school name"],
   save_campus: ["保存", "儲存", "Save"],
   campus_length_error: [
-    "校区名称最多 50 个字符。",
-    "校區名稱最多 50 個字元。",
-    "Use up to 50 characters for the campus name."
+    "学校名称最多 50 个字符。",
+    "學校名稱最多 50 個字元。",
+    "Use up to 50 characters for the school name."
   ],
   campus_save_error: [
-    "校区保存失败，请重试。",
-    "校區儲存失敗，請重試。",
-    "Could not save the campus name. Try again."
+    "学校保存失败，请重试。",
+    "學校儲存失敗，請重試。",
+    "Could not save the school name. Try again."
   ],
   code: ["班级码", "班級碼", "Class code"],
   copy: ["复制班级码", "複製班級碼", "Copy class code"],
