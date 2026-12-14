@@ -19,9 +19,11 @@ import { useSearch, useCurrentSession } from "./shared";
 const PAGE_SIZE = 6;
 export function CreateClassDialog({
   userId,
+  onCreated,
   onClose
 }: {
   userId: string;
+  onCreated: () => void;
   onClose: () => void;
 }) {
   const t = useWebText(webClass);
@@ -49,6 +51,7 @@ export function CreateClassDialog({
         queryKey: ["teacher-classes", userId, "list"]
       });
       if (!current()) return;
+      onCreated();
       client.setQueryData(
         ["teacher-classes", userId, "created", item.id],
         Date.now()

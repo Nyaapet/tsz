@@ -33,7 +33,7 @@ const PAGE_SIZE = 12;
 function ClassList({ userId }: { userId: string }) {
   const t = useWebText(webClass);
   const [open, setOpen] = useState(false);
-  const { input, change, q, page, setPage, waiting, remember, restore } =
+  const { input, change, q, page, setPage, waiting, remember, restore, reset } =
     useFilters(userId, "classes");
   const { data, isError, refetch } = useQuery({
     queryKey: ["teacher-classes", userId, "list", q, page],
@@ -143,7 +143,11 @@ function ClassList({ userId }: { userId: string }) {
         </>
       )}
       {open && (
-        <CreateClassDialog userId={userId} onClose={() => setOpen(false)} />
+        <CreateClassDialog
+          userId={userId}
+          onCreated={reset}
+          onClose={() => setOpen(false)}
+        />
       )}
     </PageShell>
   );

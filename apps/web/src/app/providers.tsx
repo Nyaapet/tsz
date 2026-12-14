@@ -127,6 +127,10 @@ export function Providers({
     () =>
       useUserStore.subscribe((state, previous) => {
         if (state.user?.id !== previous.user?.id) {
+          if (previous.user)
+            queryClient.removeQueries({
+              queryKey: ["class-view", previous.user.id]
+            });
           void queryClient.cancelQueries({ queryKey: ["wordlists", "user"] });
           queryClient.removeQueries({ queryKey: ["wordlists", "user"] });
           void queryClient.cancelQueries({ queryKey: ["coins"] });
