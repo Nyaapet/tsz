@@ -107,11 +107,13 @@ export function useDrilldownAccess(
 export function Load({
   classScope = false,
   query,
-  waiting = false
+  waiting = false,
+  label
 }: {
   classScope?: boolean;
   query: { error: unknown; refetch: () => Promise<unknown> };
   waiting?: boolean;
+  label?: string;
 }) {
   const t = useWebText(webClass);
   const deny = useContext(ClassAccess);
@@ -134,7 +136,7 @@ export function Load({
     );
   return (
     <PageNotice>
-      <span role="status">{t("webClass:loading")}</span>
+      <span role="status">{label ?? t("webClass:loading")}</span>
       <span
         aria-hidden
         className="mx-auto mt-3 block h-2 w-1/3 rounded-full bg-border motion-safe:animate-pulse"

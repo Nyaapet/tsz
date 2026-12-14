@@ -36,7 +36,13 @@ export function useSearch(saved?: { input: string; page: number }) {
   return { input, q, page, setPage, change, waiting: q !== input.trim() };
 }
 
-export function ClassCode({ code }: { code: string }) {
+export function ClassCode({
+  code,
+  compactOnMobile = false
+}: {
+  code: string;
+  compactOnMobile?: boolean;
+}) {
   const t = useWebText(webClass);
   const [status, setStatus] = useState<"copied" | "manual">();
   useEffect(() => {
@@ -54,7 +60,9 @@ export function ClassCode({ code }: { code: string }) {
   }
   return (
     <div className="relative">
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 sm:gap-x-3 rounded-2xl bg-muted/70 py-1.5 pl-4 pr-2">
+      <div
+        className={`flex w-fit flex-wrap items-center gap-x-2 gap-y-1 rounded-2xl bg-muted/70 py-1.5 pl-4 pr-2 sm:gap-x-3 ${compactOnMobile ? "max-sm:bg-transparent max-sm:p-0" : ""}`}
+      >
         <span className="text-sm text-foreground-muted">
           {t("webClass:code")}
         </span>
@@ -64,19 +72,23 @@ export function ClassCode({ code }: { code: string }) {
         <Button
           variant="ghost"
           size="sm"
-          className="ml-auto min-w-10 min-h-10 gap-1.5 px-2 text-primary sm:min-h-8 sm:px-3"
+          className={`ml-auto min-w-10 min-h-10 gap-1.5 px-2 text-primary sm:min-h-8 sm:px-3 ${compactOnMobile ? "max-sm:min-h-11 max-sm:min-w-11 max-sm:font-medium" : ""}`}
           onClick={() => void copy()}
           aria-live="polite"
         >
           {status === "copied" ? (
             <>
               <Check className="size-4" aria-hidden />
-              <span className="max-sm:sr-only">{t("webClass:copied")}</span>
+              <span className={compactOnMobile ? undefined : "max-sm:sr-only"}>
+                {t("webClass:copied")}
+              </span>
             </>
           ) : (
             <>
               <Copy className="size-4" aria-hidden />
-              <span className="max-sm:sr-only">{t("webClass:copy")}</span>
+              <span className={compactOnMobile ? undefined : "max-sm:sr-only"}>
+                {t("webClass:copy")}
+              </span>
             </>
           )}
         </Button>

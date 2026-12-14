@@ -126,6 +126,8 @@ export const webClass = /* @__PURE__ */ defineWebMessages("webClass", {
   no_sources: ["未添加班级词表", "未新增班級詞表", "No class word lists yet"],
   no_tasks: ["还没有任务", "還沒有任務", "No tasks yet"],
   sort: ["成员排序", "成員排序", "Sort members"],
+  member_ranking: ["成员排名", "成員排名", "Member rankings"],
+  sorting_members: ["正在更新排名…", "正在更新排名…", "Updating rankings…"],
   by_progress: ["学习进度从高到低", "學習進度從高到低", "Highest progress"],
   by_accuracy: ["正确率从高到低", "正確率從高到低", "Highest accuracy"],
   by_answered: ["答题数从多到少", "答題數從多到少", "Most answers"],

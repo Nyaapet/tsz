@@ -42,24 +42,34 @@ export function PageHeader({
   eyebrow,
   title,
   description,
-  actions
+  actions,
+  mobileActions
 }: {
   back?: { href: string; label: string };
   eyebrow?: string;
   title: ReactNode;
   description?: ReactNode;
   actions?: ReactNode;
+  mobileActions?: ReactNode;
 }) {
+  const backLink = back && (
+    <Link
+      href={back.href}
+      className={`-ml-3 inline-flex min-h-10 min-w-0 items-center gap-1.5 break-words rounded-full px-3 text-sm text-foreground-muted transition-colors hover:bg-surface/80 hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary ${mobileActions ? "" : "mb-5"}`}
+    >
+      <ArrowLeft className="size-4 shrink-0" strokeWidth={1.8} aria-hidden />
+      <span>{back.label}</span>
+    </Link>
+  );
   return (
-    <header className="mb-8">
-      {back && (
-        <Link
-          href={back.href}
-          className="-ml-3 mb-5 inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 text-sm text-foreground-muted transition-colors hover:bg-surface/80 hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary"
-        >
-          <ArrowLeft className="size-4" strokeWidth={1.8} aria-hidden />
-          {back.label}
-        </Link>
+    <header className={mobileActions ? "mb-4 sm:mb-8" : "mb-8"}>
+      {mobileActions ? (
+        <div className="mb-2 flex items-center justify-between gap-2 sm:mb-5">
+          {backLink}
+          <div className="ml-auto shrink-0 sm:hidden">{mobileActions}</div>
+        </div>
+      ) : (
+        backLink
       )}
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
         <div className="min-w-0">
@@ -72,12 +82,24 @@ export function PageHeader({
             {title}
           </h1>
           {description && (
-            <p className="mt-3 max-w-xl text-sm leading-6 text-foreground-muted">
+            <p
+              className={`max-w-xl break-words text-sm leading-6 text-foreground-muted ${mobileActions ? "mt-1.5 sm:mt-3" : "mt-3"}`}
+            >
               {description}
             </p>
           )}
         </div>
-        {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+        {actions && (
+          <div
+            className={
+              mobileActions
+                ? "hidden flex-wrap gap-2 sm:flex"
+                : "flex flex-wrap gap-2"
+            }
+          >
+            {actions}
+          </div>
+        )}
       </div>
     </header>
   );
