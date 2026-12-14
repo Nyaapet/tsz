@@ -328,20 +328,60 @@ it("教师暂停保留退班入口，资格恢复后重新聚焦可查看班级"
   }
 });
 
-it("页签立即切换，保留界面语言和可刷新地址", async () => {
+it("词表页签替换当前路由，保留界面语言且不新增历史记录", async () => {
   const user = userEvent.setup();
   c.studentSources.mockResolvedValue({ items: [source], total: 1 });
   window.history.replaceState(null, "", "/student/classes/c?lang=zh-Hans");
   try {
-    renderWithProviders(<StudentRoom id="c" />);
+    const { rerender } = renderWithProviders(<StudentRoom id="c" />);
     await user.click(await screen.findByRole("button", { name: "词表 1" }));
+    expect(c.replace).toHaveBeenCalledWith(
+      "/student/classes/c?lang=zh-Hans&tab=sources",
+      { scroll: false }
+    );
+    rerender(<StudentRoom id="c" tab="sources" />);
     expect(await screen.findByRole("link", { name: "课堂词汇" })).toBeVisible();
-    const query = new URLSearchParams(window.location.search);
-    expect(query.get("lang")).toBe("zh-Hans");
-    expect(query.get("tab")).toBe("sources");
   } finally {
     window.history.replaceState(null, "", "/");
   }
+});
+
+it("上一个页签还未切换时，仍提交最后一次点击的页签", async () => {
+  const user = userEvent.setup();
+  window.history.replaceState(null, "", "/student/classes/c");
+  try {
+    renderWithProviders(<StudentRoom id="c" tab="tasks" />);
+    await user.click(await screen.findByRole("button", { name: "词表 1" }));
+    await user.click(screen.getByRole("button", { name: "任务 2" }));
+
+    expect(c.replace).toHaveBeenNthCalledWith(
+      1,
+      "/student/classes/c?tab=sources",
+      { scroll: false }
+    );
+    expect(c.replace).toHaveBeenNthCalledWith(
+      2,
+      "/student/classes/c?tab=tasks",
+      { scroll: false }
+    );
+  } finally {
+    window.history.replaceState(null, "", "/");
+  }
+});
+
+it("同一班级的路由参数变化时，以浏览器恢复的页签为准", async () => {
+  c.studentSources.mockResolvedValue({ items: [source], total: 1 });
+  const { rerender } = renderWithProviders(<StudentRoom id="c" tab="tasks" />);
+  await screen.findByRole("link", { name: "第一单元" });
+
+  rerender(<StudentRoom id="c" tab="sources" />);
+  expect(await screen.findByRole("link", { name: "课堂词汇" })).toBeVisible();
+  expect(screen.getByRole("button", { name: "词表 1" })).toHaveAttribute(
+    "aria-pressed",
+    "true"
+  );
+  rerender(<StudentRoom id="c" tab="tasks" />);
+  expect(await screen.findByRole("link", { name: "第一单元" })).toBeVisible();
 });
 
 it("选班页随菜单复核撤下旧班级，并读取刚获批的班级", async () => {

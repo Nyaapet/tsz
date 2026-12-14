@@ -192,9 +192,6 @@ function Room({ id, tab, task, source, userId }: Props & { userId: string }) {
   const router = useRouter();
   const [denied, deny] = useState<unknown>();
   const [exited, exit] = useState(false);
-  const [selected, select] = useState(
-    tab === "members" || tab === "sources" ? tab : "tasks"
-  );
   const client = useQueryClient();
   const mine = useStudentMembership(userId);
   // Menu refresh can revoke access even while an older room request is in flight.
@@ -263,6 +260,7 @@ function Room({ id, tab, task, source, userId }: Props & { userId: string }) {
       </>
     );
   const data = room.data;
+  const selected = tab === "members" || tab === "sources" ? tab : "tasks";
   const active = source ? "sources" : task ? "tasks" : selected;
   const base = studentClassPath(id);
   const context = { userId, room: data };
@@ -328,10 +326,11 @@ function Room({ id, tab, task, source, userId }: Props & { userId: string }) {
                       }
                     ]}
                     onChange={(value) => {
-                      select(value);
                       const url = new URL(window.location.href);
                       url.searchParams.set("tab", value);
-                      window.history.replaceState(null, "", url);
+                      router.replace(url.pathname + url.search + url.hash, {
+                        scroll: false
+                      });
                       void refetch();
                     }}
                   />
