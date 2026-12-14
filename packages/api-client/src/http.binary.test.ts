@@ -1,9 +1,30 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createHttpClient } from "./http";
+import { createLearningTaskEndpoints } from "./learning-tasks";
 
 afterEach(() => vi.unstubAllGlobals());
 
 describe("authenticated binary requests", () => {
+  it("sends learning capabilities and credentials only for a scoped playback path", async () => {
+    const fetch = vi.fn().mockResolvedValue(new Response(new Uint8Array([1])));
+    vi.stubGlobal("fetch", fetch);
+    const client = createLearningTaskEndpoints(
+      createHttpClient({ baseUrl: "/api/v1", getToken: () => "student" })
+    );
+    const signal = new AbortController().signal;
+    const url =
+      "/me/learning-runs/00000000-0000-4000-8000-000000000001/questions/00000000-0000-4000-8000-000000000002/practice-audio/follow";
+    expect(() =>
+      client.practiceAudio("https://example.org" + url, signal)
+    ).toThrow();
+    await client.practiceAudio(url, signal);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    const headers = fetch.mock.calls[0]![1].headers;
+    expect(headers.get("Authorization")).toBe("Bearer student");
+    expect(headers.get("X-TSZ-Learning-Capabilities")).toContain(
+      "mixed-follow-along-v1"
+    );
+  });
   it("reads private bytes after refreshing an expired token", async () => {
     let token = "old";
     const fetch = vi

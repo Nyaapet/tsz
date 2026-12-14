@@ -8,13 +8,17 @@ import {
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { AudioButton } from "./AudioButton";
 
-const { generation, play, pause } = vi.hoisted(() => ({
+const { generation, play, pause, practiceAudio } = vi.hoisted(() => ({
+  practiceAudio: vi.fn(),
   generation: vi.fn(),
   play: vi.fn(),
   pause: vi.fn()
 }));
 vi.mock("@/lib/auth", () => ({
-  authRuntime: { tokens: { getSessionGeneration: generation } }
+  authRuntime: {
+    api: { learning: { practiceAudio } },
+    tokens: { getSessionGeneration: generation }
+  }
 }));
 let now: number;
 let players: { onerror: (() => void) | null }[];
@@ -40,6 +44,29 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+});
+it("每次播放受限音频都重新鉴权并释放本地播放地址", async () => {
+  const url =
+    "/me/learning-runs/00000000-0000-4000-8000-000000000001/questions/00000000-0000-4000-8000-000000000002/practice-audio/follow";
+  const sign = vi.fn().mockResolvedValue({
+    url,
+    expires_at: new Date(now + 60000).toISOString()
+  });
+  practiceAudio.mockResolvedValue(new Blob(["audio"]));
+  const revoke = vi.fn();
+  vi.stubGlobal("URL", {
+    createObjectURL: vi.fn(() => "blob:practice"),
+    revokeObjectURL: revoke
+  });
+  const { unmount } = render(
+    <AudioButton label="播放" sign={sign} resourceKey="lesson" />
+  );
+  await click();
+  await click();
+  expect(practiceAudio).toHaveBeenCalledTimes(2);
+  expect(play).toHaveBeenCalledTimes(2);
+  unmount();
+  expect(revoke).toHaveBeenCalledTimes(2);
 });
 function signer() {
   return vi.fn().mockImplementation(async () => ({

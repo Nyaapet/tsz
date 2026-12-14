@@ -4,6 +4,7 @@ export type WordlistState =
   "draft" | "pending" | "published" | "rejected" | "withdrawn";
 export interface Wordlist {
   id: string;
+  practice_expires_at?: string;
   owner_user_id: string | null;
   owner_name: string;
   name: string;

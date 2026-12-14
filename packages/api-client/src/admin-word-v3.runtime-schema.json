@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
-  "_source": "/Users/darwish/.codex/worktrees/example-candidate-review/tsz-rust/docs/openapi.json",
-  "_source_sha256": "862e1c57d8216790496967081bc1c5368b07dc5ff6dc862a69d7acec8d8c07b8",
+  "_source": "/Users/darwish/.codex/worktrees/private-lexicon-practice/tsz-rust/docs/openapi.json",
+  "_source_sha256": "69ec6209dfdb99dbf86a92851e6a9998e3a627dcf803113a3797d8d584a62ad9",
   "roots": [
     "LexiconTaxonomy",
     "LexiconTaxonomyKind",
@@ -8864,6 +8864,7 @@
         "name": { "type": "string" },
         "owner_name": { "type": "string" },
         "owner_user_id": { "type": ["string", "null"], "format": "uuid" },
+        "practice_expires_at": { "type": "string", "format": "date-time" },
         "revision": { "type": "integer" },
         "state": { "$ref": "#/$defs/WordlistState" },
         "updated_at": { "type": "string", "format": "date-time" }
