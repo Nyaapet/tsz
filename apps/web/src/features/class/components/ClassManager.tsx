@@ -105,12 +105,14 @@ function ClassList({ userId }: { userId: string }) {
                         />
                       </Link>
                     </h2>
-                    <p className="mt-2 flex items-start gap-2 text-sm leading-6 text-foreground-muted">
-                      <MapPin aria-hidden className="mt-1 size-4 shrink-0" />
-                      <span className="min-w-0 break-words">
-                        {item.campus_name}
-                      </span>
-                    </p>
+                    {item.campus_name && (
+                      <p className="mt-2 flex items-start gap-2 text-sm leading-6 text-foreground-muted">
+                        <MapPin aria-hidden className="mt-1 size-4 shrink-0" />
+                        <span className="min-w-0 break-words">
+                          {item.campus_name}
+                        </span>
+                      </p>
+                    )}
                   </div>
                   <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-foreground-muted">
                     {t("webClass:members")} {item.member_count ?? "—"} ·{" "}

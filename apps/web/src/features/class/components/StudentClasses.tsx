@@ -105,7 +105,9 @@ function Join({ close, refresh }: { close: () => void; refresh: () => void }) {
           >
             <h3 className="text-lg font-semibold">{info.class_name}</h3>
             <p className={hint}>
-              {info.campus_name} · {info.teacher_name}
+              {[info.campus_name, info.teacher_name]
+                .filter(Boolean)
+                .join(" · ")}
             </p>
             <Membership status={info.status} />
           </div>
@@ -203,7 +205,9 @@ export function StudentClasses({ userId }: { userId: string }) {
                 className="flex flex-wrap items-center justify-between gap-2 py-3"
               >
                 <span className="min-w-0 break-words text-sm">
-                  {c.class_name} · {c.campus_name} · {c.teacher_name}
+                  {[c.class_name, c.campus_name, c.teacher_name]
+                    .filter(Boolean)
+                    .join(" · ")}
                 </span>
                 <Membership status={c.status} />
               </li>

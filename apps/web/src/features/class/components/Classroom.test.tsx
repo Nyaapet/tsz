@@ -14,6 +14,7 @@ const c = vi.hoisted(() => ({
   next: vi.fn(),
   answer: vi.fn(),
   detail: vi.fn(),
+  updateCampus: vi.fn(),
   members: vi.fn(),
   sources: vi.fn(),
   source: vi.fn(),
@@ -148,6 +149,24 @@ const room = {
   code: "ABC123",
   created_at: "2026-01-01"
 };
+it("清空校区后关闭编辑并显示最新班级详情", async () => {
+  const original = { ...room, campus_name: "北校区" };
+  const saved = { ...room, campus_name: null };
+  c.detail.mockResolvedValueOnce(original).mockResolvedValue(saved);
+  c.updateCampus.mockResolvedValue(saved);
+  c.members.mockResolvedValue({ items: [], total: 0 });
+  const actor = userEvent.setup();
+  renderWithProviders(<ClassDetail id="c" />);
+  expect(await screen.findByText(/北校区/)).toBeVisible();
+  await actor.click(screen.getByRole("button", { name: "编辑校区" }));
+  const modal = within(await screen.findByRole("dialog"));
+  await actor.clear(modal.getByLabelText(/校区名称/));
+  await actor.click(modal.getByRole("button", { name: "保存" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(c.updateCampus).toHaveBeenCalledWith("c", null);
+  expect(screen.queryByText(/北校区/)).toBeNull();
+  expect(screen.getByText("ABC123")).toBeVisible();
+});
 const member = {
   id: "m",
   class_id: "c",

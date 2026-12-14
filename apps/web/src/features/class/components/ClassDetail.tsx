@@ -1,5 +1,5 @@
 "use client";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { HttpError } from "@tsz/api-client";
 import { CheckCircle2, UserPlus } from "lucide-react";
 import { useState, useEffect } from "react";
@@ -14,10 +14,14 @@ import { useWebLocale, useWebText } from "@/i18n/client";
 import { webClass } from "@/i18n/messages/class";
 import { api } from "@/lib/request";
 import { useUserStore } from "@/stores/user";
-import { ClassCode } from "./shared";
+import { ClassCode, useCurrentSession } from "./shared";
+import { CampusNameField } from "./CampusNameField";
 
 import { Button } from "@tsz/ui/components";
-import { LibraryDialog } from "@/features/wordlist/components/LibraryDialog";
+import {
+  DialogScrollBody,
+  LibraryDialog
+} from "@/features/wordlist/components/LibraryDialog";
 import { Members, Applications } from "./Members";
 import { Sources } from "./Sources";
 import { TaskList } from "./TeacherTasks";
@@ -84,16 +88,26 @@ function Detail({
         back={{ href: "/teacher/classes", label: t("webClass:title") }}
         actions={
           data && !error ? (
-            <Button type="button" onClick={() => open("invite")}>
-              <UserPlus aria-hidden className="size-4" />
-              {t("webClass:invite")}
-            </Button>
+            <>
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => open("campus")}
+              >
+                {t("webClass:edit_campus")}
+              </Button>
+              <Button type="button" onClick={() => open("invite")}>
+                <UserPlus aria-hidden className="size-4" />
+                {t("webClass:invite")}
+              </Button>
+            </>
           ) : undefined
         }
         description={
           data && !error ? (
             <>
-              {data.campus_name} · {t("webClass:created_at")}{" "}
+              {data.campus_name && <>{data.campus_name} · </>}
+              {t("webClass:created_at")}{" "}
               <time dateTime={data.created_at}>
                 {new Date(data.created_at).toLocaleDateString(locale)}
               </time>
@@ -191,6 +205,9 @@ function Detail({
           ) : (
             <TaskList filters={tasks} userId={userId} classId={id} />
           )}
+          {dialog === "campus" && (
+            <EditCampus room={data} userId={userId} close={() => open("")} />
+          )}
           {dialog === "invite" && (
             <Invitation room={data} close={() => open("")} />
           )}
@@ -206,6 +223,73 @@ function Detail({
     </PageShell>
   );
 }
+function EditCampus({
+  room,
+  userId,
+  close
+}: {
+  room: TeacherClass;
+  userId: string;
+  close: () => void;
+}) {
+  const t = useWebText(webClass);
+  const client = useQueryClient();
+  const current = useCurrentSession(userId);
+  const [value, setValue] = useState(room.campus_name ?? "");
+  const campusName = value.trim() || null;
+  const update = useMutation({
+    mutationFn: (name: string | null) =>
+      api.teacherClasses.updateCampus(room.id, name),
+    onSuccess: (saved) => {
+      if (!current()) return;
+      client.setQueryData(
+        ["teacher-classes", userId, "detail", room.id],
+        saved
+      );
+      void client.invalidateQueries({ queryKey: ["teacher-classes", userId] });
+      close();
+    }
+  });
+  const busy = update.isPending;
+  const unchanged = campusName === room.campus_name;
+  const denied =
+    update.error instanceof HttpError &&
+    [403, 404].includes(update.error.status);
+
+  return (
+    <LibraryDialog
+      title={t("webClass:edit_campus")}
+      fitKeyboard
+      busy={busy}
+      onClose={close}
+    >
+      <form
+        className="flex min-h-0 flex-col gap-3"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!busy && !unchanged) update.mutate(campusName);
+        }}
+      >
+        <DialogScrollBody label={t("webClass:edit_campus")}>
+          <CampusNameField value={value} disabled={busy} onChange={setValue} />
+          {update.error && (
+            <p role="alert" className="text-sm text-danger">
+              {t(denied ? "webClass:not_found" : "webClass:campus_save_error")}
+            </p>
+          )}
+        </DialogScrollBody>
+        <div className="flex shrink-0 flex-wrap justify-end gap-2">
+          <Button type="button" variant="ghost" disabled={busy} onClick={close}>
+            {t("webClass:cancel")}
+          </Button>
+          <Button type="submit" disabled={busy || unchanged}>
+            {t("webClass:save_campus")}
+          </Button>
+        </div>
+      </form>
+    </LibraryDialog>
+  );
+}
 function Invitation({
   room,
   close
@@ -216,9 +300,7 @@ function Invitation({
   const t = useWebText(webClass);
   const [copied, set] = useState<boolean>();
   const body =
-    room.name +
-    " · " +
-    room.campus_name +
+    [room.name, room.campus_name].filter(Boolean).join(" · ") +
     "\n" +
     t("webClass:invitation", { code: room.code });
   async function copy() {

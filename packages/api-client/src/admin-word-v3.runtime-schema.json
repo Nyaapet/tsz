@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
-  "_source": "/Users/darwish/.codex/worktrees/example-candidate-review/tsz-rust/docs/openapi.json",
-  "_source_sha256": "862e1c57d8216790496967081bc1c5368b07dc5ff6dc862a69d7acec8d8c07b8",
+  "_source": "/Users/darwish/.codex/worktrees/class-campus-field/tsz-rust/docs/openapi.json",
+  "_source_sha256": "230ce1c6a2f9a3830a8835bdd21fa54cfaebc8d998a46360797e5cc3d72e9ab0",
   "roots": [
     "LexiconTaxonomy",
     "LexiconTaxonomyKind",
@@ -138,7 +138,6 @@
     "WordlistReview",
     "WordlistReviews",
     "AdminWordlistReviews",
-    "CampusList",
     "TeacherClass",
     "TeacherClassList",
     "JoinInfo",
@@ -1041,23 +1040,6 @@
           "additionalProperties": false
         }
       ]
-    },
-    "Campus": {
-      "type": "object",
-      "required": ["id", "name", "enabled"],
-      "properties": {
-        "enabled": { "type": "boolean" },
-        "id": { "type": "string", "format": "uuid" },
-        "name": { "type": "string" }
-      }
-    },
-    "CampusList": {
-      "type": "object",
-      "required": ["items", "total"],
-      "properties": {
-        "items": { "type": "array", "items": { "$ref": "#/$defs/Campus" } },
-        "total": { "type": "integer" }
-      }
     },
     "CefrLevel": {
       "type": "string",
@@ -3142,7 +3124,7 @@
         "status"
       ],
       "properties": {
-        "campus_name": { "type": "string" },
+        "campus_name": { "type": ["string", "null"] },
         "class_id": { "type": "string", "format": "uuid" },
         "class_name": { "type": "string" },
         "status": { "type": "string" },
@@ -8288,13 +8270,11 @@
         "id",
         "name",
         "code",
-        "campus_id",
         "campus_name",
         "created_at"
       ],
       "properties": {
-        "campus_id": { "type": "string", "format": "uuid" },
-        "campus_name": { "type": "string" },
+        "campus_name": { "type": ["string", "null"] },
         "code": { "type": "string" },
         "created_at": { "type": "string", "format": "date-time" },
         "id": { "type": "string", "format": "uuid" },

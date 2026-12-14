@@ -2,7 +2,7 @@ import { expect, it, vi } from "vitest";
 import { createEndpoints } from "./endpoints";
 import { createHttpClient } from "./http";
 
-it("不支持 URLSearchParams.size 的设备也保留校区搜索词和页码", async () => {
+it("不支持 URLSearchParams.size 的设备也保留班级搜索词和页码", async () => {
   const fetch = vi
     .fn()
     .mockResolvedValue(Response.json({ items: [], total: 0 }));
@@ -14,13 +14,46 @@ it("不支持 URLSearchParams.size 的设备也保留校区搜索词和页码", 
   try {
     Reflect.deleteProperty(URLSearchParams.prototype, "size");
     const api = createEndpoints(createHttpClient({ baseUrl: "/api/v1" }));
-    await api.teacherClasses.campuses({ q: "A & B", page: 2, page_size: 6 });
+    await api.teacherClasses.list({ q: "A & B", page: 2, page_size: 6 });
     expect(fetch.mock.calls[0]![0]).toBe(
-      "/api/v1/teacher/campuses?q=A+%26+B&page=2&page_size=6"
+      "/api/v1/teacher/classes?q=A+%26+B&page=2&page_size=6"
     );
   } finally {
     if (original)
       Object.defineProperty(URLSearchParams.prototype, "size", original);
+    vi.unstubAllGlobals();
+  }
+});
+
+it("清空校区提交显式 null 并接受保存后的空校区", async () => {
+  const id = "01234567-89ab-4def-8123-456789abcde1";
+  const saved = {
+    id,
+    name: "一班",
+    campus_name: null,
+    code: "ABC123",
+    created_at: "2026-12-14T00:00:00Z",
+    member_count: 1,
+    missing_settings: 0,
+    pending_count: 0,
+    task_count: 0,
+    wordlist_count: 0
+  };
+  const fetch = vi.fn().mockResolvedValue(Response.json(saved));
+  vi.stubGlobal("fetch", fetch);
+  try {
+    const api = createEndpoints(createHttpClient({ baseUrl: "/api/v1" }));
+    await expect(api.teacherClasses.updateCampus(id, null)).resolves.toEqual(
+      saved
+    );
+    expect(fetch.mock.calls[0]!.slice(0, 2)).toEqual([
+      `/api/v1/teacher/classes/${id}`,
+      expect.objectContaining({
+        method: "PATCH",
+        body: JSON.stringify({ campus_name: null })
+      })
+    ]);
+  } finally {
     vi.unstubAllGlobals();
   }
 });

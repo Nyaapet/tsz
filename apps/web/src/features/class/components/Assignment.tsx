@@ -151,7 +151,7 @@ function Editor({ userId, classId }: Context) {
         className="mt-0.5 size-4 shrink-0 accent-primary"
       />
       <span className="min-w-0 break-words">
-        {c.name} · {c.campus_name}
+        {[c.name, c.campus_name].filter(Boolean).join(" · ")}
       </span>
     </label>
   ));
