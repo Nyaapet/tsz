@@ -15,7 +15,13 @@ import { InterfaceLanguage } from "@/i18n/InterfaceLanguage";
 import { ThemeModeControl } from "@/features/theme/ThemeModeControl";
 import { wordListKeys } from "@/features/wordlist/hooks/useWordLists";
 
-export function LearningPreferences({ userId }: { userId: string }) {
+export function LearningPreferences({
+  userId,
+  accentOnly = false
+}: {
+  userId: string;
+  accentOnly?: boolean;
+}) {
   const uiText = useWebText(webStudentHome);
   const client = useQueryClient();
   const [draft, setDraft] = useState<EnglishVariant | null>(null);
@@ -37,6 +43,9 @@ export function LearningPreferences({ userId }: { userId: string }) {
       setDraft(null);
       void client.invalidateQueries({ queryKey: wordListKeys.mine(userId) });
       void client.invalidateQueries({
+        queryKey: ["follow-along", userId, "availability"]
+      });
+      void client.invalidateQueries({
         queryKey: ["learning-plans", userId, "v1", "preview"]
       });
     }
@@ -46,8 +55,12 @@ export function LearningPreferences({ userId }: { userId: string }) {
 
   return (
     <div className="space-y-6">
-      <ThemeModeControl />
-      <InterfaceLanguage />
+      {!accentOnly && (
+        <>
+          <ThemeModeControl />
+          <InterfaceLanguage />
+        </>
+      )}
       <div>
         {profile.isPending ? (
           <p role="status">

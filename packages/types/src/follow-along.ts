@@ -6,6 +6,9 @@ export interface FollowAlongEntry {
 
 export interface FollowAlongAvailability extends FollowAlongEntry {
   eligible_count: number;
+  readiness?:
+    | { state: "start" | "resume" | "empty"; locale: "en-US" | "en-GB" }
+    | { state: "unavailable" };
 }
 
 export interface FollowAlongMeaning {

@@ -867,7 +867,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
     // canary：把生成输入（后端 docs/openapi.json 的 sha256）钉成常量，后端 spec 变了就必须重新
     // sync 并显式改这里。每次契约同步后记得同步该值。
     expect(runtimeSchemaBundle._source_sha256).toBe(
-      "92528600311d8416b7937759d165830200836562c042fb6908f0988ede721665"
+      "a83e58dc588b8942c0ad32ba33d7c400165f62a0f6b1cd59924bb1387fda2de4"
     );
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3");
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3Envelope");
@@ -1264,7 +1264,20 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
       ...dialectPairsHeader,
       name: "X-TSZ-Reading-Spelling-Speech"
     };
+    const followAlongReadinessHeader = {
+      ...dialectPairsHeader,
+      name: "x-tsz-follow-along-readiness"
+    };
     expect(snapshot.operationHeaders).toEqual({
+      "get /me/wordlists/{wordlist_id}/follow-along": [
+        {
+          ...dialectPairsHeader,
+          name: "x-tsz-learning-capabilities"
+        }
+      ],
+      "get /me/wordlists/{wordlist_id}/follow-along/entry": [
+        { ...dialectPairsHeader, name: "x-tsz-learning-capabilities" }
+      ],
       "get /wordlists/suggestions": [wordlistSourceHeader],
       "post /wordlists/import-matches": [wordlistSourceHeader],
       "post /admin/lexicon-next/entries/{id}/generation": [
@@ -1306,6 +1319,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
         testRunHeader
       ],
       "post /admin/lexicon-next/entries/{id}/publication-preview": [
+        followAlongReadinessHeader,
         sentenceReviewItemsHeader,
         testRunHeader
       ],

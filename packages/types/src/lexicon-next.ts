@@ -579,6 +579,15 @@ export interface EntryAssistantConfirmed {
   confirmed: boolean;
 }
 
+export interface NextFollowAlongReadiness {
+  locale: "en-GB" | "en-US";
+  state:
+    "missing_source" | "not_prepared" | "preparing" | "ready" | "unavailable";
+  form_id?: string;
+  pronunciation_id?: string;
+  message?: string;
+}
+
 export interface NextPublicationPreview {
   entry_id: string;
   revision: number;
@@ -587,6 +596,7 @@ export interface NextPublicationPreview {
   issues: NextPublicationIssue[];
   warnings: NextPublicationIssue[];
   can_publish: boolean;
+  follow_along_readiness?: NextFollowAlongReadiness[];
 }
 export interface NextPublishedSentenceTexts {
   by_sense: { sense_id: string; example_indices: number[] }[];
