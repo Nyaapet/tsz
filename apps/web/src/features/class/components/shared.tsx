@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, useRef } from "react";
+import { useCallback, useEffect, useState, useRef } from "react";
 import { Check, Copy } from "lucide-react";
 import { Button } from "@tsz/ui/components";
 import { useWebText } from "@/i18n/client";
@@ -14,7 +14,10 @@ export function useCurrentSession(userId: string) {
       mounted.current = false;
     };
   }, []);
-  return () => mounted.current && useUserStore.getState().user?.id === userId;
+  return useCallback(
+    () => mounted.current && useUserStore.getState().user?.id === userId,
+    [userId]
+  );
 }
 
 export function useSearch(saved?: { input: string; page: number }) {

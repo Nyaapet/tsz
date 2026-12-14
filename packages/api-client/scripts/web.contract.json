@@ -85,7 +85,7 @@
     "get /api/v1/me/classes/joined": "8ed9524e8d1b0678a1ab88d6b8173596c3d896ec7814da6b9f9f88f6138fb5c8",
     "get /api/v1/me/classes/lookup": "5edca913db2dce2613d70cccf41b05ca34f2dc51e6b225d98774e68f25e11b65",
     "get /api/v1/me/classes/{class_id}": "afb3a61051014520c4775e2bb3304dd0156870f8c8d4d5fc1f511c2aa22dca0b",
-    "get /api/v1/me/classes/{class_id}/members": "cacf5ebb380b3bbc0820c677ac6e36141ed541a1bf1c96e5601dd7ecbf4f080d",
+    "get /api/v1/me/classes/{class_id}/members": "b472c03369ac1759a4f659e2c97c4e2ea099b2f4a83297dbc7ce610e16d35711",
     "get /api/v1/me/classes/{class_id}/tasks": "92c5c305d10873e81deb76488fe10be639f8cabdb262c4b371b06fb8c2148c2f",
     "get /api/v1/me/classes/{class_id}/tasks/{task_id}": "72c5d52dc894338ae0ddbc38b33172f62377db09a3591b27235a5efe6257004f",
     "get /api/v1/me/classes/{class_id}/wordlists": "3bc8fc38fed86f3fef868e3793a1fe782a3ba536bd3774daaf5ea021d1b1cb6c",

@@ -1,14 +1,15 @@
-import { focusManager } from "@tanstack/react-query";
+import { focusManager, onlineManager } from "@tanstack/react-query";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, it, expect, vi } from "vitest";
 import { HttpError } from "@tsz/api-client";
 import { renderWithProviders } from "@/test/render";
 import { useStudentMembership } from "../student-membership";
-import { StudentRoom } from "./StudentRoom";
+import { StudentClassList, StudentRoom } from "./StudentRoom";
 
 const c = vi.hoisted(() => ({
   mine: vi.fn(),
+  joined: vi.fn(),
   studentClass: vi.fn(),
   studentTasks: vi.fn(),
   studentTask: vi.fn(),
@@ -335,4 +336,84 @@ it("页签立即切换，保留界面语言和可刷新地址", async () => {
   } finally {
     window.history.replaceState(null, "", "/");
   }
+});
+
+it("选班页随菜单复核撤下旧班级，并读取刚获批的班级", async () => {
+  const other = { ...room, id: "d", code: "NEW123", name: "新班级" };
+  let resolve!: (value: { items: (typeof room)[]; total: number }) => void;
+  const pending = new Promise<{ items: (typeof room)[]; total: number }>(
+    (r) => {
+      resolve = r;
+    }
+  );
+  c.joined
+    .mockResolvedValueOnce({ items: [room], total: 1 })
+    .mockReturnValueOnce(pending);
+  const { rerender } = renderWithProviders(
+    <>
+      <StudentClassList />
+      {null}
+    </>
+  );
+  expect(await screen.findByText("ABC123")).toBeVisible();
+  c.mine.mockResolvedValue({
+    items: [
+      { class_id: "c", status: "removed" },
+      { class_id: "d", status: "approved" }
+    ],
+    total: 2
+  });
+  rerender(
+    <>
+      <StudentClassList />
+      <RefreshMembership />
+    </>
+  );
+  await waitFor(() => expect(screen.queryByText("ABC123")).toBeNull());
+  resolve({ items: [other], total: 1 });
+  expect(await screen.findByText("NEW123")).toBeVisible();
+  expect(screen.queryByText("ABC123")).toBeNull();
+});
+it("班级已有词表但本人未获授权时说明暂不可用", async () => {
+  c.studentSources.mockResolvedValue({ items: [], total: 0 });
+  renderWithProviders(<StudentRoom id="c" tab="sources" />);
+  expect(await screen.findByText(/暂时无法查看本班词表/)).toBeVisible();
+  expect(c.studentReading).not.toHaveBeenCalled();
+});
+
+it("断网时确认退班可取消，恢复网络后不会自动提交", async () => {
+  const user = userEvent.setup();
+  c.leave.mockRejectedValue(new TypeError("offline"));
+  renderWithProviders(<StudentRoom id="c" />);
+  await user.click(await screen.findByRole("button", { name: "退出班级" }));
+  const modal = within(await screen.findByRole("dialog"));
+  try {
+    onlineManager.setOnline(false);
+    await user.click(modal.getByRole("button", { name: "退出班级" }));
+    expect(await modal.findByRole("alert")).toBeVisible();
+    await user.click(modal.getByRole("button", { name: "取消" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  } finally {
+    await act(async () => {
+      onlineManager.setOnline(true);
+    });
+  }
+  expect(c.leave).not.toHaveBeenCalled();
+  expect(c.replace).not.toHaveBeenCalled();
+});
+
+it("已移除词表自动复核失败后手动重试回到词表页", async () => {
+  const user = userEvent.setup();
+  c.studentClass
+    .mockResolvedValueOnce(room)
+    .mockRejectedValueOnce(new HttpError(503, "offline"))
+    .mockResolvedValue(room);
+  c.studentReading.mockRejectedValue(new HttpError(404, "missing"));
+  renderWithProviders(<StudentRoom id="c" source="missing" />);
+  // Wait for the parent check to fail, not the initial missing child.
+  expect(await screen.findByText(/加载失败/)).toBeVisible();
+  await user.click(await screen.findByRole("button", { name: "重试" }));
+  await waitFor(() =>
+    expect(c.replace).toHaveBeenCalledWith("/student/classes/c?tab=sources")
+  );
 });

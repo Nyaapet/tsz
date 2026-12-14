@@ -1,8 +1,15 @@
 "use client";
-import { useRef, useState, useEffect, type ReactNode } from "react";
+import {
+  useCallback,
+  useRef,
+  useState,
+  useEffect,
+  type ReactNode
+} from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  onlineManager,
   useMutation,
   useQuery,
   useQueryClient,
@@ -71,21 +78,33 @@ export function StudentClassList() {
 }
 function List({ userId }: { userId: string }) {
   const t = useWebText(webClass);
+  const mine = useStudentMembership(userId);
+  const approved =
+    mine.data?.items
+      .filter((item) => item.status === "approved")
+      .map((item) => item.class_id)
+      .sort() ?? [];
   const q = useQuery({
-    queryKey: ["class-student", userId, "joined"],
+    // Keep old responses scoped to the set that requested them.
+    queryKey: ["class-student", userId, "joined", approved],
+    enabled: mine.isSuccess && approved.length > 0,
     queryFn: ({ signal }) => api.teacherClasses.joined({ signal }),
     ...loadOptions,
     gcTime: 0
   });
+  const items =
+    q.data?.items.filter((room) => approved.includes(room.id)) ?? [];
   return (
     <>
       <PageHeader
         title={t("webClass:title")}
         back={{ href: "/student/practice", label: t("webClass:my_tasks") }}
       />
-      {!q.isSuccess ? (
+      {!mine.isSuccess ? (
+        <Load query={mine} />
+      ) : approved.length > 0 && !q.isSuccess ? (
         <Load query={q} />
-      ) : q.data.items.length === 0 ? (
+      ) : items.length === 0 ? (
         <EmptyState description={t("webClass:empty")}>
           <Button asChild>
             <Link href="/student/practice">{t("webClass:join")}</Link>
@@ -93,7 +112,7 @@ function List({ userId }: { userId: string }) {
         </EmptyState>
       ) : (
         <ul className="grid gap-4 md:grid-cols-2">
-          {q.data.items.map((room) => (
+          {items.map((room) => (
             <li key={room.id}>
               <Link
                 href={studentClassPath(room.id)}
@@ -192,20 +211,21 @@ function Room({ id, tab, task, source, userId }: Props & { userId: string }) {
   });
   const missingTab = source ? "sources" : task ? "tasks" : null;
   const { refetch } = room;
-  useEffect(() => {
-    if (httpStatus(denied) !== 404) return;
-    // A missing child can mean either a removed resource or a revoked membership.
-    let cancelled = false;
-    void refetch().then((result) => {
-      if (cancelled || !result.isSuccess) return;
+  const current = useCurrentSession(userId);
+  // A missing child can mean either a removed resource or a revoked membership.
+  // A manual retry after a failed check must make the same decision.
+  const afterCheck = useCallback(
+    (result: Awaited<ReturnType<typeof refetch>>) => {
+      if (!current() || !result.isSuccess || httpStatus(denied) !== 404) return;
       if (!result.data.active) deny(undefined);
       else if (missingTab)
         router.replace(studentClassPath(id) + "?tab=" + missingTab);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [denied, missingTab, refetch, router, id]);
+    },
+    [current, denied, missingTab, router, id]
+  );
+  useEffect(() => {
+    if (httpStatus(denied) === 404) void refetch().then(afterCheck);
+  }, [denied, refetch, afterCheck]);
   const member = room.data?.membership_id;
   useEffect(() => {
     if (lost) clearStudentRoom(client, userId, id, member);
@@ -232,7 +252,12 @@ function Room({ id, tab, task, source, userId }: Props & { userId: string }) {
         {lost || [403, 404].includes(httpStatus(error)) ? (
           <PageNotice tone="error">{t("webClass:not_found")}</PageNotice>
         ) : (
-          <Load query={room} />
+          <Load
+            query={{
+              error: room.error,
+              refetch: () => refetch().then(afterCheck)
+            }}
+          />
         )}
       </>
     );
@@ -337,6 +362,7 @@ function Room({ id, tab, task, source, userId }: Props & { userId: string }) {
   );
 }
 
+class OfflineLeave extends Error {}
 function Leave({
   room,
   userId,
@@ -356,7 +382,9 @@ function Leave({
   const key = ["class-student", userId];
   const leave = useMutation({
     retry: false,
+    networkMode: "always",
     mutationFn: async () => {
+      if (!onlineManager.isOnline()) throw new OfflineLeave();
       // A lost response may mask a successful exit. Recheck this exact membership before a retry.
       if (uncertain) {
         try {
@@ -370,7 +398,9 @@ function Leave({
       if (!current()) return;
       await api.teacherClasses.leave(room.id, room.membership_id);
     },
-    onError: () => setUncertain(true),
+    onError: (error) => {
+      if (!(error instanceof OfflineLeave)) setUncertain(true);
+    },
     onSuccess: async () => {
       if (!current()) return;
       done();
@@ -433,7 +463,13 @@ function Leave({
             </p>
           )}
           <p className="mb-4 leading-7">{t("webClass:leave_text")}</p>
-          <Problem error={leave.error} />
+          {leave.error instanceof OfflineLeave ? (
+            <p role="alert" className="text-sm text-danger">
+              {t("webClass:offline_leave")}
+            </p>
+          ) : (
+            <Problem error={leave.error} />
+          )}
           <div className="mt-4 flex flex-wrap justify-end gap-2">
             <Button
               variant="outline"

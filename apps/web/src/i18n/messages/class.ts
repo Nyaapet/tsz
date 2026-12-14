@@ -113,6 +113,16 @@ export const webClass = /* @__PURE__ */ defineWebMessages("webClass", {
   source_query: ["搜索词表名称", "搜尋詞表名稱", "Search by list name"],
   task_query: ["搜索任务名称", "搜尋任務名稱", "Search by task name"],
   no_members: ["还没有成员", "還沒有成員", "No members yet"],
+  offline_leave: [
+    "当前离线，未发送退班请求。请联网后重试。",
+    "目前離線，未傳送退班請求。請連線後重試。",
+    "You’re offline. Your request wasn’t sent. Reconnect and try again."
+  ],
+  unavailable_lists: [
+    "暂时无法查看本班词表，请联系老师。",
+    "暫時無法檢視本班詞表，請聯絡老師。",
+    "You can’t view these class lists yet. Contact your teacher."
+  ],
   no_sources: ["未添加班级词表", "未新增班級詞表", "No class word lists yet"],
   no_tasks: ["还没有任务", "還沒有任務", "No tasks yet"],
   sort: ["成员排序", "成員排序", "Sort members"],

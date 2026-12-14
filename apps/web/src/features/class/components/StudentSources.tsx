@@ -50,7 +50,14 @@ export function ClassLists(ctx: StudentContext) {
       ) : (
         <>
           {query.data.items.length === 0 ? (
-            <Blank filters={f} label={t("webClass:no_sources")} />
+            <Blank
+              filters={f}
+              label={t(
+                ctx.room.wordlist_count > 0
+                  ? "webClass:unavailable_lists"
+                  : "webClass:no_sources"
+              )}
+            />
           ) : (
             <Sources
               items={query.data.items}
