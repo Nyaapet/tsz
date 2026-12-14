@@ -1,0 +1,720 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { expect, it, vi } from "vitest";
+import { renderWithProviders } from "@/test/render";
+import { StudentClasses, StudentExercise } from "./StudentClasses";
+import { HttpError } from "@tsz/api-client";
+import { TeacherTaskDetail } from "./TeacherTasks";
+import { ClassDetail } from "./ClassDetail";
+const c = vi.hoisted(() => ({
+  mine: vi.fn(),
+  work: vi.fn(),
+  lookup: vi.fn(),
+  apply: vi.fn(),
+  next: vi.fn(),
+  answer: vi.fn(),
+  detail: vi.fn(),
+  members: vi.fn(),
+  sources: vi.fn(),
+  source: vi.fn(),
+  previewSources: vi.fn(),
+  saveSources: vi.fn(),
+  library: vi.fn(),
+  applications: vi.fn(),
+  review: vi.fn(),
+  removeMember: vi.fn(),
+  task: vi.fn(),
+  study: vi.fn()
+}));
+vi.mock("@/lib/request", () => ({
+  api: { teacherClasses: c, wordList: { library: { list: c.library } } }
+}));
+vi.mock("@/stores/user", () => ({
+  useUserStore: Object.assign(
+    (select: (s: unknown) => unknown) =>
+      select({ user: { id: "u", roles: ["student"] } }),
+    { getState: () => ({ user: { id: "u" } }) }
+  )
+}));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+const progress = { total: 1, covered: 0, correct: 0, graded: 0, answered: 0 };
+it("核对后才申请，改码使旧核对结果失效", async () => {
+  const item = {
+    class_id: "c",
+    class_name: "一班",
+    campus_name: "北校区",
+    teacher_name: "于老师",
+    status: "none"
+  };
+  c.mine.mockResolvedValue({ items: [], total: 0 });
+  c.work.mockResolvedValue({ items: [], total: 0 });
+  c.lookup.mockResolvedValue(item);
+  c.apply.mockResolvedValue({ ...item, status: "pending" });
+  const actor = userEvent.setup();
+  renderWithProviders(<StudentClasses userId="u" />);
+  await actor.click(screen.getByRole("button", { name: "加入班级" }));
+  const modal = within(await screen.findByRole("dialog"));
+  const code = modal.getByLabelText("班级码");
+  await actor.type(code, "abc123");
+  await actor.click(modal.getByRole("button", { name: "核对班级" }));
+  await modal.findByText("一班");
+  expect(c.apply).not.toHaveBeenCalled();
+  await actor.clear(code);
+  expect(modal.queryByRole("button", { name: "提交申请" })).toBeNull();
+  await actor.type(code, "def345");
+  await actor.click(modal.getByRole("button", { name: "核对班级" }));
+  await actor.click(await modal.findByRole("button", { name: "提交申请" }));
+  await waitFor(() => expect(c.apply).toHaveBeenCalledWith("DEF345"));
+  expect(await modal.findByText("等待审核")).toBeVisible();
+});
+it("提交网络失败后复用作答凭据，按服务端判定展示答案", async () => {
+  c.next.mockResolvedValue({
+    work: {
+      id: "t",
+      name: "水果",
+      class_names: ["一班"],
+      kind: "fixed",
+      status: "ready",
+      progress,
+      wordlists: ["水果"]
+    },
+    question: { id: "q", definition: "苹果", options: [], part_of_speech: "n." }
+  });
+  c.answer
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockResolvedValue({ correct: false, answer: "apple" });
+  const actor = userEvent.setup();
+  renderWithProviders(<StudentExercise id="t" />);
+  await actor.type(await screen.findByLabelText("英文答案"), "pear");
+  await actor.click(screen.getByRole("button", { name: "提交答案" }));
+  await screen.findByRole("alert");
+  await actor.click(screen.getByRole("button", { name: "提交答案" }));
+  expect(await screen.findByText("apple")).toBeVisible();
+  expect(c.answer.mock.calls[1]).toEqual(c.answer.mock.calls[0]);
+  expect(c.answer.mock.calls[0]).toEqual([
+    "t",
+    { question_id: "q", answer: "pear", idempotency_key: expect.any(String) }
+  ]);
+});
+it("移除最后一份词表须预览暂停后携带版本确认", async () => {
+  c.detail.mockResolvedValue({
+    id: "c",
+    name: "一班",
+    wordlist_count: 1,
+    member_count: 2,
+    code: "ABC123",
+    created_at: "2026-01-01"
+  });
+  c.sources.mockResolvedValue({
+    revision: 5,
+    items: [{ id: "s", name: "水果", available: true, other_task_count: 2 }]
+  });
+  c.previewSources.mockResolvedValue({
+    fingerprint: "fp",
+    member_count: 2,
+    added: 0,
+    removed: 1,
+    private_count: 0,
+    min_questions: 0,
+    max_questions: 0
+  });
+  const actor = userEvent.setup();
+  renderWithProviders(<ClassDetail id="c" initialTab="sources" />);
+  await actor.click(await screen.findByRole("button", { name: "移除词表" }));
+  const modal = within(await screen.findByRole("dialog"));
+  await modal.findByText(/长期任务将暂停/);
+  expect(c.saveSources).not.toHaveBeenCalled();
+  await actor.click(await modal.findByRole("button", { name: "确认移除" }));
+  await waitFor(() =>
+    expect(c.saveSources).toHaveBeenCalledWith("c", {
+      revision: 5,
+      refresh_ids: [],
+      wordlist_ids: [],
+      fingerprint: "fp",
+      idempotency_key: expect.any(String)
+    })
+  );
+});
+
+const room = {
+  id: "c",
+  name: "一班",
+  wordlist_count: 1,
+  member_count: 1,
+  pending_count: 1,
+  code: "ABC123",
+  created_at: "2026-01-01"
+};
+const member = {
+  id: "m",
+  class_id: "c",
+  student_name: "小林",
+  english_variant: "BrE",
+  cefr_level: "A1",
+  progress
+};
+it("添加八份词表时排除已添加和他人私密来源，保留原版本，在确认私密授权后才保存", async () => {
+  c.detail.mockResolvedValue(room);
+  c.sources.mockResolvedValue({
+    revision: 3,
+    items: [{ id: "added", name: "已选", available: true }]
+  });
+  const original = {
+    name: "公园",
+    owner_user_id: "u",
+    owner_name: "李",
+    item_count: 2,
+    state: "draft"
+  };
+  const usable = Array.from({ length: 8 }, (_, i) => ({
+    ...original,
+    id: "s" + i,
+    name: "课本" + i
+  }));
+  const books = [
+    ...usable,
+    { ...original, id: "added" },
+    { ...original, id: "private", owner_user_id: "other", name: "花园" }
+  ];
+  c.library.mockResolvedValue({
+    items: books.map((w) => ({
+      id: w.id,
+      wordlist_id: w.id,
+      wordlist: w,
+      name: w.name
+    })),
+    ancestors: [],
+    pagination: { total_pages: 1 }
+  });
+  c.previewSources.mockResolvedValue({
+    fingerprint: "add",
+    member_count: 1,
+    added: 16,
+    removed: 0,
+    private_count: 8,
+    min_questions: 10,
+    max_questions: 16
+  });
+  const actor = userEvent.setup();
+  renderWithProviders(<ClassDetail id="c" initialTab="sources" />);
+  await actor.click(await screen.findByRole("button", { name: "添加词表" }));
+  const modal = within(await screen.findByRole("dialog"));
+  expect(await modal.findByRole("checkbox", { name: /公园/ })).toBeDisabled();
+  expect(modal.getByRole("checkbox", { name: /花园/ })).toBeDisabled();
+  for (const item of usable)
+    await actor.click(
+      modal.getByRole("checkbox", { name: new RegExp(item.name) })
+    );
+  await actor.click(modal.getByRole("button", { name: "确认选择" }));
+  const save = await screen.findByRole("button", { name: "确认更新" });
+  expect(save).toBeDisabled();
+  await actor.click(screen.getByRole("checkbox", { name: /私密词表/ }));
+  await actor.click(save);
+  await waitFor(() =>
+    expect(c.saveSources).toHaveBeenCalledWith("c", {
+      revision: 3,
+      wordlist_ids: ["added", ...usable.map((w) => w.id)],
+      refresh_ids: [],
+      fingerprint: "add",
+      idempotency_key: expect.any(String)
+    })
+  );
+});
+it("审批后刷新全班成员和申请数，搜索姓名不进入 URL，移出失败可重试", async () => {
+  c.detail
+    .mockResolvedValueOnce({ ...room, member_count: 0 })
+    .mockResolvedValue({ ...room, pending_count: 0 });
+  c.applications
+    .mockResolvedValueOnce({
+      items: [{ id: "r", student_name: "小林", created_at: "2026-01-01" }],
+      total: 1
+    })
+    .mockResolvedValue({ items: [], total: 0 });
+  c.members
+    .mockResolvedValueOnce({ items: [], total: 0 })
+    .mockResolvedValue({ items: [member], total: 1 });
+  c.removeMember.mockRejectedValueOnce(new Error("offline"));
+  const actor = userEvent.setup();
+  renderWithProviders(<ClassDetail id="c" />);
+  await actor.click(
+    await screen.findByRole("button", { name: /1 份入班申请/ })
+  );
+  await actor.click(await screen.findByRole("button", { name: "通过" }));
+  expect(await screen.findByText("没有待处理的申请")).toBeVisible();
+  await actor.click(screen.getByRole("button", { name: "关闭" }));
+  expect(c.review).toHaveBeenCalledWith("c", "r", true);
+  expect(screen.queryByRole("button", { name: /份入班申请/ })).toBeNull();
+  expect(screen.getByRole("button", { name: "成员 1" })).toBeVisible();
+  await actor.type(screen.getByRole("searchbox"), "小林");
+  await waitFor(() =>
+    expect(c.members).toHaveBeenLastCalledWith(
+      "c",
+      { q: "小林", sort: "progress", page: 1, page_size: 20 },
+      expect.anything()
+    )
+  );
+  expect(decodeURI(window.location.href)).not.toContain("小林");
+  await actor.click(await screen.findByRole("button", { name: "移出班级" }));
+  const dialog = within(await screen.findByRole("dialog"));
+  const remove = dialog.getByRole("button", { name: "移出班级" });
+  await actor.click(remove);
+  expect(await dialog.findByRole("alert")).toBeVisible();
+  await actor.click(remove);
+  await waitFor(() => expect(c.removeMember).toHaveBeenCalledTimes(2));
+  expect(c.removeMember).toHaveBeenLastCalledWith("c", "m");
+});
+it("跨班汇总从所选成员关系下钻，仅查询该任务", async () => {
+  c.task.mockResolvedValue({
+    task: {
+      id: "t",
+      classes: [{ id: "c", name: "一班" }],
+      name: "英语",
+      kind: "daily",
+      question_type: "mixed",
+      completed: 0,
+      participating: 1,
+      started: 0,
+      excluded: 0
+    },
+    members: [member],
+    sources: []
+  });
+  c.study.mockResolvedValue({ member, wordlists: [] });
+  const actor = userEvent.setup();
+  renderWithProviders(<TeacherTaskDetail id="t" />);
+  await actor.click(await screen.findByRole("button", { name: /小林/ }));
+  await waitFor(() =>
+    expect(c.study).toHaveBeenCalledWith("c", "m", "t", expect.anything())
+  );
+});
+it("权限撤销后停止显示班级码及邀请入口", async () => {
+  c.detail.mockResolvedValue(room);
+  c.members.mockRejectedValue(new HttpError(403, "denied"));
+  renderWithProviders(<ClassDetail id="c" />);
+  await screen.findByRole("alert");
+  expect(screen.queryByText("ABC123")).toBeNull();
+  expect(screen.queryByRole("button", { name: "邀请学生" })).toBeNull();
+});
+it("班级单选发送所选文本，失权时清除题目与先前的词表信息，刷新读取最新状态", async () => {
+  const work = {
+    id: "daily",
+    name: "作业",
+    status: "ready",
+    kind: "daily",
+    class_names: ["一班"],
+    wordlists: ["私密来源"],
+    progress,
+    today_answered: 0,
+    today_total: 1
+  };
+  c.next
+    .mockResolvedValueOnce({
+      work,
+      question: {
+        id: "question",
+        part_of_speech: "n.",
+        definition: "苹果",
+        options: ["apple", "pear"]
+      }
+    })
+    .mockResolvedValueOnce({
+      work: { ...work, status: "expired", wordlists: [] },
+      question: null
+    });
+  c.answer.mockRejectedValueOnce(new HttpError(403, "lost"));
+  const actor = userEvent.setup();
+  renderWithProviders(<StudentExercise id="daily" />);
+  await actor.click(await screen.findByRole("radio", { name: "apple" }));
+  await actor.click(screen.getByRole("button", { name: "提交答案" }));
+  await screen.findByRole("alert");
+  expect(c.answer).toHaveBeenLastCalledWith("daily", {
+    question_id: "question",
+    answer: "apple",
+    idempotency_key: expect.any(String)
+  });
+  expect(screen.queryByText(/苹果/)).toBeNull();
+  expect(screen.queryByText(/私密来源/)).toBeNull();
+  await actor.click(screen.getByRole("button", { name: "刷新" }));
+  expect(await screen.findByText("已失效")).toBeVisible();
+  expect(screen.queryByRole("button", { name: "提交答案" })).toBeNull();
+});
+it("学生端区分今日已完成、整轮完成和无可练目标，只有进行中的任务可进入", async () => {
+  c.mine.mockResolvedValue({ items: [], total: 0 });
+  const items = [
+    "ready",
+    "completed",
+    "today_completed",
+    "empty",
+    "paused"
+  ].map((status) => ({
+    id: status,
+    name: "作业",
+    status,
+    kind: "daily",
+    class_names: ["一班"],
+    wordlists: [],
+    progress,
+    today_answered: 1,
+    today_total: 1
+  }));
+  c.work.mockResolvedValue({ items, total: items.length });
+  renderWithProviders(<StudentClasses userId="u" />);
+  expect(await screen.findByText("已完成今日学习")).toBeVisible();
+  expect(screen.getByText("已完成")).toBeVisible();
+  expect(screen.getByText(/当前没有可练目标/)).toBeVisible();
+  const launch = screen.getByRole("link");
+  expect(launch).toHaveAttribute("href", "/student/class-tasks/ready");
+});
+
+it.each(["成员", "词表", "作业"])(
+  "%s下钻失权立即隐藏父页面的班级或作业详情",
+  async (kind) => {
+    c.detail.mockResolvedValue(room);
+    c.members.mockResolvedValue({ items: [member], total: 1 });
+    c.sources.mockResolvedValue({
+      items: [{ id: "w", name: "班级私密词表", available: true }],
+      revision: 1
+    });
+    c.task.mockResolvedValue({
+      task: {
+        id: "t",
+        name: "班级作业",
+        kind: "daily",
+        classes: [],
+        participating: 1,
+        completed: 0,
+        started: 0,
+        excluded: 0
+      },
+      members: [member],
+      sources: []
+    });
+    c.study.mockRejectedValue(new HttpError(403, "forbidden"));
+    c.source.mockRejectedValue(new HttpError(403, "forbidden"));
+    const actor = userEvent.setup();
+    renderWithProviders(
+      kind === "作业" ? (
+        <TeacherTaskDetail id="t" />
+      ) : (
+        <ClassDetail
+          id="c"
+          initialTab={kind === "词表" ? "sources" : "members"}
+        />
+      )
+    );
+    await actor.click(
+      await screen.findByRole("button", {
+        name: kind === "词表" ? "查看词表" : /小林/
+      })
+    );
+    await screen.findByRole("alert");
+    expect(screen.queryByText("ABC123")).toBeNull();
+    expect(screen.queryByText(/班级私密词表|小林|班级作业/)).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  }
+);
+
+it("单个成员已移除时重新请求班级及名单，保留仍可访问的班级", async () => {
+  c.detail.mockReset().mockResolvedValue(room);
+  c.members
+    .mockReset()
+    .mockResolvedValueOnce({ items: [member], total: 1 })
+    .mockResolvedValue({ items: [], total: 0 });
+  c.study.mockRejectedValue(new HttpError(404, "missing"));
+  const actor = userEvent.setup();
+  renderWithProviders(<ClassDetail id="c" />);
+  await actor.click(await screen.findByRole("button", { name: /小林/ }));
+  await waitFor(() => expect(c.detail).toHaveBeenCalledTimes(2));
+  await waitFor(() => expect(c.members).toHaveBeenCalledTimes(2));
+  expect(await screen.findByText("还没有成员")).toBeVisible();
+  expect(screen.getByText("ABC123")).toBeVisible();
+  expect(screen.queryByText(/小林/)).toBeNull();
+});
+
+it("学生班级任务和个人练习独立分页，每页请求八项", async () => {
+  c.mine.mockResolvedValue({ items: [], total: 0 });
+  const work = {
+    name: "第一页",
+    id: "1",
+    kind: "daily",
+    status: "ready",
+    class_names: ["一班"],
+    wordlists: [],
+    progress,
+    today_answered: 0,
+    today_total: 1
+  };
+  c.work
+    .mockReset()
+    .mockResolvedValueOnce({ items: [work], total: 9 })
+    .mockResolvedValueOnce({
+      items: [{ ...work, id: "9", name: "第二页" }],
+      total: 9
+    });
+  const actor = userEvent.setup();
+  renderWithProviders(<StudentClasses userId="u" />);
+  await screen.findByText("第一页");
+  expect(c.work).toHaveBeenCalledWith(
+    { signal: expect.anything() },
+    { page: 1, page_size: 8 }
+  );
+  await actor.click(screen.getByRole("button", { name: "下一页" }));
+  expect(await screen.findByText("第二页")).toBeVisible();
+  expect(c.work).toHaveBeenLastCalledWith(
+    { signal: expect.anything() },
+    { page: 2, page_size: 8 }
+  );
+  expect(screen.queryByText("第一页")).toBeNull();
+});
+
+it("词表下钻返回 404 时重读班级范围并清除已移除的名称", async () => {
+  c.detail.mockReset().mockResolvedValue(room);
+  c.sources
+    .mockReset()
+    .mockResolvedValueOnce({
+      items: [{ id: "w", name: "已移除的词表", available: true }],
+      revision: 1
+    })
+    .mockResolvedValue({ items: [], revision: 2 });
+  c.source.mockRejectedValueOnce(new HttpError(404, "removed"));
+  const actor = userEvent.setup();
+  renderWithProviders(<ClassDetail id="c" initialTab="sources" />);
+  await actor.click(await screen.findByRole("button", { name: "查看词表" }));
+  expect(await screen.findByText("未添加班级词表")).toBeVisible();
+  expect(c.detail).toHaveBeenCalledTimes(2);
+  expect(c.sources).toHaveBeenCalledTimes(2);
+  expect(screen.queryByText("已移除的词表")).toBeNull();
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+it("作业成员消失后按原来选中的班级重新请求作业", async () => {
+  const task = {
+    id: "t",
+    name: "生词听写",
+    kind: "daily",
+    classes: [{ id: "c", name: "一班" }],
+    participating: 1,
+    completed: 0,
+    started: 0,
+    excluded: 0
+  };
+  c.task
+    .mockReset()
+    .mockResolvedValueOnce({ task, members: [member], sources: [] })
+    .mockResolvedValue({ task, members: [], sources: [] });
+  c.study.mockRejectedValueOnce(new HttpError(404, "removed"));
+  const actor = userEvent.setup();
+  renderWithProviders(<TeacherTaskDetail id="t" classId="c" />);
+  await actor.click(await screen.findByRole("button", { name: /小林/ }));
+  expect(await screen.findByText("还没有成员")).toBeVisible();
+  expect(c.task).toHaveBeenCalledTimes(2);
+  expect(c.task).toHaveBeenLastCalledWith("t", "c", expect.anything());
+  expect(screen.queryByText(/小林/)).toBeNull();
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+const dailyWork = {
+  id: "d",
+  name: "班级作业",
+  kind: "daily",
+  status: "ready",
+  progress: { ...progress, total: 3 },
+  class_names: ["一班"],
+  wordlists: ["课本"],
+  today_answered: 0,
+  today_total: 2
+};
+const question = {
+  id: "word",
+  definition: "苹果",
+  options: [],
+  part_of_speech: "n."
+};
+it("服务器拒绝无效答案后允许修正重新提交，未成功前不计入进度", async () => {
+  c.next.mockResolvedValue({ work: dailyWork, question });
+  c.answer
+    .mockReset()
+    .mockRejectedValueOnce(new HttpError(400, "invalid"))
+    .mockResolvedValue({ answer: "apple", correct: true });
+  const actor = userEvent.setup();
+  renderWithProviders(<StudentExercise id="d" />);
+  const input = await screen.findByLabelText("英文答案");
+  await actor.type(input, "bad");
+  await actor.click(screen.getByRole("button", { name: "提交答案" }));
+  await screen.findByRole("alert");
+  expect(input).toBeEnabled();
+  expect(screen.getByRole("button", { name: "刷新" })).toBeEnabled();
+  expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "0");
+  await actor.clear(input);
+  await actor.type(input, "apple");
+  await actor.click(screen.getByRole("button", { name: "提交答案" }));
+  expect(await screen.findByText("答对了")).toBeVisible();
+  expect(c.answer.mock.calls[1]![1].answer).toBe("apple");
+  expect(c.answer.mock.calls[1]![1].idempotency_key).not.toBe(
+    c.answer.mock.calls[0]![1].idempotency_key
+  );
+  expect(screen.getByText("今日进度 1 / 2")).toBeVisible();
+  expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "1");
+  expect(screen.getByRole("button", { name: "下一题" })).toBeEnabled();
+});
+it("超时重放已接受的错误答案只推进一次，当天最后一题显示今日完成", async () => {
+  c.next.mockResolvedValue({
+    work: {
+      ...dailyWork,
+      today_answered: 1,
+      progress: { ...dailyWork.progress, covered: 1, answered: 1 }
+    },
+    question
+  });
+  c.answer
+    .mockReset()
+    .mockRejectedValueOnce(new Error("timeout"))
+    .mockResolvedValue({ answer: "apple", correct: false });
+  const actor = userEvent.setup();
+  renderWithProviders(<StudentExercise id="d" />);
+  const input = await screen.findByLabelText("英文答案");
+  await actor.type(input, "pear");
+  await actor.click(screen.getByRole("button", { name: "提交答案" }));
+  await screen.findByRole("alert");
+  expect(input).toBeDisabled();
+  expect(screen.getByText("今日进度 1 / 2")).toBeVisible();
+  await actor.click(screen.getByRole("button", { name: "提交答案" }));
+  expect(await screen.findByText("apple")).toBeVisible();
+  expect(c.answer.mock.calls[1]).toEqual(c.answer.mock.calls[0]);
+  expect(screen.getByText("今日进度 2 / 2")).toBeVisible();
+  expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "2");
+  expect(screen.getByText("已完成今日学习")).toBeVisible();
+  expect(screen.queryByRole("button", { name: "下一题" })).toBeNull();
+});
+it("答错也完成整轮最后一题，保留正确答案并提供返回入口", async () => {
+  c.next.mockResolvedValue({
+    work: { ...dailyWork, progress, today_total: 1 },
+    question
+  });
+  c.answer.mockReset().mockResolvedValue({ answer: "apple", correct: false });
+  const actor = userEvent.setup();
+  renderWithProviders(<StudentExercise id="d" />);
+  await actor.type(await screen.findByLabelText("英文答案"), "pear");
+  await actor.click(screen.getByRole("button", { name: "提交答案" }));
+  expect(await screen.findByText("apple")).toBeVisible();
+  expect(screen.getByText("已完成")).toBeVisible();
+  expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "1");
+  expect(screen.queryByRole("button", { name: "下一题" })).toBeNull();
+  expect(
+    screen.getAllByRole("link", { name: "我的任务" }).at(-1)
+  ).toHaveAttribute("href", "/student/practice");
+});
+it.each(["班级", "作业"])("关闭学情时刷新当前%s成员进度", async (kind) => {
+  const fresh = {
+    ...member,
+    progress: { ...progress, covered: 1, answered: 1, correct: 0, graded: 1 }
+  };
+  const task = {
+    id: "t",
+    name: "听写",
+    kind: "daily",
+    classes: [{ id: "c", name: "一班" }],
+    participating: 1,
+    completed: 0,
+    started: 0,
+    excluded: 0
+  };
+  c.detail.mockResolvedValue(room);
+  c.members
+    .mockReset()
+    .mockResolvedValueOnce({ items: [member], total: 1 })
+    .mockResolvedValue({ items: [fresh], total: 1 });
+  c.task
+    .mockReset()
+    .mockResolvedValueOnce({ task, members: [member], sources: [] })
+    .mockResolvedValue({
+      task: { ...task, completed: 1 },
+      members: [fresh],
+      sources: []
+    });
+  c.study.mockReset().mockResolvedValue({ member: fresh, wordlists: [] });
+  const actor = userEvent.setup();
+  renderWithProviders(
+    kind === "作业" ? (
+      <TeacherTaskDetail id="t" classId="c" />
+    ) : (
+      <ClassDetail id="c" />
+    )
+  );
+  await actor.click(await screen.findByRole("button", { name: /小林/ }));
+  const dialog = within(await screen.findByRole("dialog"));
+  expect(await dialog.findByText("100%")).toBeVisible();
+  await actor.click(dialog.getByRole("button", { name: "关闭" }));
+  await waitFor(() =>
+    expect(kind === "作业" ? c.task : c.members).toHaveBeenCalledTimes(2)
+  );
+  expect(await screen.findByText("100%")).toBeVisible();
+});
+
+it("超过 200 字不发请求，缩短到上限可提交，服务端拒绝后也可刷新取题", async () => {
+  c.next
+    .mockReset()
+    .mockResolvedValueOnce({ work: dailyWork, question })
+    .mockResolvedValue({
+      work: dailyWork,
+      question: { ...question, id: "new", definition: "香蕉" }
+    });
+  c.answer.mockReset().mockRejectedValueOnce(new HttpError(400, "bad request"));
+  const actor = userEvent.setup();
+  renderWithProviders(<StudentExercise id="d" />);
+  const input = await screen.findByLabelText("英文答案");
+  await actor.click(input);
+  await actor.paste("x".repeat(201));
+  const submit = screen.getByRole("button", { name: "提交答案" });
+  expect(submit).toBeDisabled();
+  expect(input).toHaveAttribute("aria-invalid", "true");
+  expect(c.answer).not.toHaveBeenCalled();
+  await actor.keyboard("{Backspace}");
+  expect(submit).toBeEnabled();
+  await actor.click(submit);
+  await actor.click(await screen.findByRole("button", { name: "刷新" }));
+  expect(await screen.findByText(/香蕉/)).toBeVisible();
+  expect(c.answer).toHaveBeenCalledOnce();
+  expect(screen.getByLabelText("英文答案")).toHaveValue("");
+  expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "0");
+});
+
+it("只移除一份词表时无需再次授权未改动的私密词表", async () => {
+  c.detail.mockResolvedValue({ ...room, wordlist_count: 2 });
+  c.sources.mockResolvedValue({
+    revision: 3,
+    items: [
+      {
+        id: "a",
+        name: "颜色",
+        available: true,
+        is_private: true,
+        other_task_count: 1
+      },
+      {
+        id: "b",
+        name: "动物",
+        available: true,
+        is_private: true,
+        other_task_count: 0
+      }
+    ]
+  });
+  c.previewSources.mockResolvedValue({
+    fingerprint: "keep",
+    private_count: 1,
+    member_count: 1,
+    added: 0,
+    removed: 2,
+    min_questions: 2,
+    max_questions: 2
+  });
+  const actor = userEvent.setup();
+  renderWithProviders(<ClassDetail id="c" initialTab="sources" />);
+  await actor.click(
+    (await screen.findAllByRole("button", { name: "移除词表" }))[0]!
+  );
+  const modal = within(await screen.findByRole("dialog"));
+  expect(await modal.findByRole("button", { name: "确认移除" })).toBeEnabled();
+  expect(modal.queryByRole("checkbox")).not.toBeInTheDocument();
+  expect(modal.getByText(/1 项作业/)).toBeVisible();
+});

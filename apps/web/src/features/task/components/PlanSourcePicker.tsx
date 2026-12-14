@@ -9,6 +9,7 @@ import {
 } from "@/i18n/catalog";
 
 import { useWebText } from "@/i18n/client";
+import { SearchField } from "@/features/shell/SearchField";
 import { webTask } from "@/i18n/messages/task";
 
 import { useEffect, useRef, useState } from "react";
@@ -26,11 +27,17 @@ export interface SelectedSource {
 export function PlanSourcePicker({
   userId,
   selected,
+  teaching,
   onConfirm,
   onClose
 }: {
   userId: string;
   selected: SelectedSource[];
+  teaching?: {
+    limit: number;
+    hint: string;
+    disabledReason: (w: Wordlist) => string | undefined;
+  };
   onConfirm: (items: SelectedSource[]) => void;
   onClose: () => void;
 }) {
@@ -106,7 +113,7 @@ export function PlanSourcePicker({
         );
         for (const w of expanded.wordlists) result.set(w.id, { wordlist: w });
       }
-      if (result.size > 5)
+      if (!teaching && result.size > 5)
         throw new LocalWebError(
           localText(
             webTask,
@@ -154,16 +161,29 @@ export function PlanSourcePicker({
             setSearch("");
           }}
         />
-        <Input
-          aria-label={uiText("webTask:search_word_lists_or_folders")}
-          value={search}
-          disabled={busy}
-          placeholder={uiText("webTask:search_word_lists_or_folders")}
-          onChange={(e) => {
-            setSearch(e.target.value);
-            setPage(1);
-          }}
-        />
+        {teaching ? (
+          <SearchField
+            aria-label={uiText("webTask:search_word_lists_or_folders")}
+            value={search}
+            disabled={busy}
+            placeholder={uiText("webTask:search_word_lists_or_folders")}
+            onValueChange={(value) => {
+              setSearch(value);
+              setPage(1);
+            }}
+          />
+        ) : (
+          <Input
+            aria-label={uiText("webTask:search_word_lists_or_folders")}
+            value={search}
+            disabled={busy}
+            placeholder={uiText("webTask:search_word_lists_or_folders")}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
+          />
+        )}
         {space !== "public" && (
           <nav
             aria-label={uiText("webTask:word_list_directory")}
@@ -230,6 +250,7 @@ export function PlanSourcePicker({
                       item={{ wordlist: w }}
                       checked={draft.some((s) => s.wordlist.id === w.id)}
                       disabled={busy}
+                      reason={teaching?.disabledReason(w)}
                       toggle={() => toggle(w)}
                     />
                   </li>
@@ -238,27 +259,29 @@ export function PlanSourcePicker({
                   <li key={n.id}>
                     {n.wordlist_id === null ? (
                       <div className="flex items-center gap-3 rounded-2xl border border-border p-3">
-                        <input
-                          type="checkbox"
-                          aria-label={uiText("webTask:select_folder_v0", {
-                            v0: n.name
-                          })}
-                          checked={!!nodes[n.id]}
-                          disabled={busy}
-                          onChange={() =>
-                            setNodes((old) => {
-                              const next = { ...old };
-                              if (next[n.id]) delete next[n.id];
-                              else
-                                next[n.id] = {
-                                  space: space as LibrarySpace,
-                                  version: library.data!.version,
-                                  name: n.name
-                                };
-                              return next;
-                            })
-                          }
-                        />
+                        {!teaching && (
+                          <input
+                            type="checkbox"
+                            aria-label={uiText("webTask:select_folder_v0", {
+                              v0: n.name
+                            })}
+                            checked={!!nodes[n.id]}
+                            disabled={busy}
+                            onChange={() =>
+                              setNodes((old) => {
+                                const next = { ...old };
+                                if (next[n.id]) delete next[n.id];
+                                else
+                                  next[n.id] = {
+                                    space: space as LibrarySpace,
+                                    version: library.data!.version,
+                                    name: n.name
+                                  };
+                                return next;
+                              })
+                            }
+                          />
+                        )}
                         <button
                           type="button"
                           className="min-h-10 min-w-0 flex-1 text-left"
@@ -278,6 +301,7 @@ export function PlanSourcePicker({
                           (s) => s.wordlist.id === n.wordlist_id
                         )}
                         disabled={busy}
+                        reason={teaching?.disabledReason(n.wordlist)}
                         toggle={() => toggle(n.wordlist!, n.name)}
                       />
                     ) : (
@@ -358,9 +382,11 @@ export function PlanSourcePicker({
             uiText("webTask:with_v0_more_folders_to_expand", {
               v0: Object.keys(nodes).length
             })}
-          {uiText(
-            "webTask:confirmation_expands_all_subfolders_and_removes_duplicates_up_to_five_li"
-          )}
+          {teaching
+            ? " · " + teaching.hint
+            : uiText(
+                "webTask:confirmation_expands_all_subfolders_and_removes_duplicates_up_to_five_li"
+              )}
         </p>
         {Object.entries(nodes).map(([id, n]) => (
           <Button
@@ -387,7 +413,13 @@ export function PlanSourcePicker({
           <Button variant="outline" disabled={busy} onClick={onClose}>
             {uiText("webTask:cancel")}
           </Button>
-          <Button disabled={busy} onClick={() => void confirm()}>
+          <Button
+            disabled={
+              busy ||
+              (!!teaching && (!draft.length || draft.length > teaching.limit))
+            }
+            onClick={() => void confirm()}
+          >
             {busy
               ? uiText("webTask:expanding")
               : uiText("webTask:confirm_selection")}
@@ -401,11 +433,13 @@ export function SourceChoice({
   item,
   checked,
   disabled,
+  reason,
   toggle
 }: {
   item: SelectedSource;
   checked: boolean;
   disabled: boolean;
+  reason?: string;
   toggle: () => void;
 }) {
   const uiText = useWebText(webTask);
@@ -416,7 +450,7 @@ export function SourceChoice({
         className="mt-1"
         type="checkbox"
         checked={checked}
-        disabled={disabled}
+        disabled={disabled || !!reason}
         onChange={toggle}
       />
       <span className="min-w-0">
@@ -433,6 +467,9 @@ export function SourceChoice({
             : uiText("webTask:private")}{" "}
           {uiText("webTask:v0_entries_3", { v0: w.item_count })}
         </span>
+        {reason && (
+          <span className="block text-xs text-foreground-muted">{reason}</span>
+        )}{" "}
       </span>
     </label>
   );

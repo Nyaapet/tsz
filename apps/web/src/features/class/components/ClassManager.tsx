@@ -1,33 +1,143 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
+import { Button } from "@tsz/ui/components";
+import { cn } from "@tsz/ui/lib/cn";
+import { EmptyState } from "@tsz/ui/components/empty-state";
+import { ChevronRight, MapPin, Plus } from "lucide-react";
+import Link from "next/link";
+import { useState } from "react";
+import {
+  PageHeader,
+  PageNotice,
+  PageShell,
+  Pager,
+  listCardClass,
+  textButtonClass
+} from "@/features/shell/Page";
 import { useWebText } from "@/i18n/client";
 import { webClass } from "@/i18n/messages/class";
-import { Users } from "lucide-react";
-import { ComingSoon } from "@/features/shell/ComingSoon";
+import { api } from "@/lib/request";
+import { useUserStore } from "@/stores/user";
+import { SearchField } from "@/features/shell/SearchField";
+import { ClassCode, useSearch } from "./shared";
+import { CreateClassDialog } from "./CreateClassDialog";
 
-// 班级管理:添加词表 → 系统生成班级长期任务。
 export function ClassManager() {
-  const uiText = useWebText(webClass);
+  const userId = useUserStore((s) => s.user?.id);
+  return userId ? <ClassList key={userId} userId={userId} /> : null;
+}
+
+const PAGE_SIZE = 12;
+function ClassList({ userId }: { userId: string }) {
+  const t = useWebText(webClass);
+  const [open, setOpen] = useState(false);
+  const { input, change, q, page, setPage, waiting } = useSearch();
+  const { data, isError, refetch } = useQuery({
+    queryKey: ["teacher-classes", userId, "list", q, page],
+    queryFn: ({ signal }) =>
+      api.teacherClasses.list({ q, page, page_size: PAGE_SIZE }, { signal }),
+    enabled: !waiting,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: "always",
+    gcTime: 0,
+    retry: false
+  });
   return (
-    <ComingSoon
-      eyebrow={uiText("webClass:teaching_workspace")}
-      title={uiText("webClass:class_management")}
-      icon={Users}
-      heading={uiText("webClass:classes_are_not_available_yet")}
-      links={[
-        {
-          href: "/account/wordlists",
-          label: uiText("webClass:organise_my_word_lists")
-        },
-        {
-          href: "/wordlists",
-          label: uiText("webClass:browse_word_list_library")
+    <PageShell size="lg">
+      <PageHeader
+        eyebrow={t("webClass:workspace")}
+        title={t("webClass:title")}
+        actions={
+          <Button onClick={() => setOpen(true)}>
+            <Plus className="size-5" aria-hidden />
+            {t("webClass:create")}
+          </Button>
         }
-      ]}
-    >
-      {uiText(
-        "webClass:when_available_you_will_be_able_to_create_classes_manage_members_and_add"
+      />
+      <SearchField
+        className="mb-6"
+        value={input}
+        onValueChange={change}
+        maxLength={100}
+        placeholder={t("webClass:search")}
+        aria-label={t("webClass:search")}
+      />
+      {waiting ? (
+        <PageNotice>{t("webClass:loading")}</PageNotice>
+      ) : isError ? (
+        <PageNotice tone="error">
+          {t("webClass:error")}{" "}
+          <button className={textButtonClass} onClick={() => void refetch()}>
+            {t("webClass:retry")}
+          </button>
+        </PageNotice>
+      ) : !data ? (
+        <PageNotice>{t("webClass:loading")}</PageNotice>
+      ) : (
+        <>
+          {data.items.length ? (
+            <ul className="grid gap-4 md:grid-cols-2">
+              {data.items.map((item) => (
+                <li
+                  key={item.id}
+                  className={cn(
+                    listCardClass,
+                    " relative flex min-w-0 flex-col gap-5 focus-within:border-primary/50"
+                  )}
+                >
+                  <div className="flex-1">
+                    <h2 className="text-xl font-semibold tracking-tight">
+                      <Link
+                        className="flex items-center justify-between gap-3 break-words after:absolute after:inset-0 after:rounded-3xl hover:text-primary"
+                        href={`/teacher/classes/${item.id}`}
+                      >
+                        <span className="min-w-0">{item.name}</span>
+                        <ChevronRight
+                          className="size-5 shrink-0 text-foreground-muted"
+                          aria-hidden
+                        />
+                      </Link>
+                    </h2>
+                    <p className="mt-2 flex items-start gap-2 text-sm leading-6 text-foreground-muted">
+                      <MapPin aria-hidden className="mt-1 size-4 shrink-0" />
+                      <span className="min-w-0 break-words">
+                        {item.campus_name}
+                      </span>
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-foreground-muted">
+                    {t("webClass:members")} {item.member_count ?? "—"} ·{" "}
+                    {t("webClass:sources")} {item.wordlist_count ?? "—"} ·{" "}
+                    {t("webClass:tasks")} {item.task_count ?? "—"}
+                  </div>
+                  {item.pending_count > 0 && (
+                    <Link
+                      className="relative w-fit rounded-full bg-primary-muted px-3 py-1.5 text-sm font-medium text-primary hover:underline"
+                      href={`/teacher/classes/${item.id}?applications=1`}
+                    >
+                      {t("webClass:pending_count", { n: item.pending_count })}
+                    </Link>
+                  )}
+                  <ClassCode code={item.code} />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <EmptyState
+              description={q ? t("webClass:missing") : t("webClass:empty")}
+            />
+          )}
+          <Pager
+            page={page}
+            total={Math.ceil(data.total / PAGE_SIZE)}
+            onChange={setPage}
+          />
+        </>
       )}
-    </ComingSoon>
+      {open && (
+        <CreateClassDialog userId={userId} onClose={() => setOpen(false)} />
+      )}
+    </PageShell>
   );
 }

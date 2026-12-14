@@ -1,5 +1,7 @@
 "use client";
 
+import { webClass } from "@/i18n/messages/class";
+import { StudentClasses } from "@/features/class/components/StudentClasses";
 import { randomUuid } from "@tsz/shared";
 import { EmptyState } from "@tsz/ui/components/empty-state";
 import { localText, type WebNotice, webErrorText } from "@/i18n/catalog";
@@ -246,6 +248,7 @@ export function LearningTaskList() {
   return <Student>{(id) => <TaskList key={id} userId={id} />}</Student>;
 }
 function TaskList({ userId }: { userId: string }) {
+  const classText = useWebText(webClass);
   const uiText = useWebText(webTask);
   const [page, setPage] = useState(1);
   const [archived, setArchived] = useState(false);
@@ -282,6 +285,10 @@ function TaskList({ userId }: { userId: string }) {
       />
       <div className="space-y-6">
         <LearningRewardSummary key={userId} userId={userId} taskList />
+        <StudentClasses userId={userId} />
+        <h2 className="text-xl font-bold tracking-tight">
+          {classText("webClass:personal")}
+        </h2>
         <Segmented
           label={uiText("webTask:task_status")}
           value={archived}

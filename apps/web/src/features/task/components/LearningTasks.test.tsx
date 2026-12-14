@@ -37,6 +37,10 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/request", () => ({
   api: {
+    teacherClasses: {
+      mine: async () => ({ items: [], total: 0 }),
+      work: async () => ({ items: [], total: 0 })
+    },
     learning: mocks,
     learningPlans: {
       list: mocks.plansList,

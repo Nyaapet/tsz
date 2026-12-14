@@ -1,3 +1,4 @@
+import { createTeacherClassEndpoints } from "./teacher-classes";
 import { createLearningMemoryEndpoints } from "./learning-memory";
 import { createFollowAlongEndpoints } from "./follow-along";
 import {
@@ -88,6 +89,7 @@ export function createEndpoints(http: HttpClient) {
     learningRewards: createLearningRewardEndpoints(http),
     loginReward: createLoginRewardEndpoints(http),
     invitations: createInvitationEndpoints(http),
+    teacherClasses: createTeacherClassEndpoints(http),
     teacherCertification: createTeacherCertificationEndpoints(http),
     auth: {
       ...createAccountDeletionEndpoints(http),

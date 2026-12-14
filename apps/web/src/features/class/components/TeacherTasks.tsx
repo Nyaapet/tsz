@@ -1,0 +1,347 @@
+"use client";
+import { useEffect, useState, type ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
+import type { ClassTask } from "@tsz/types";
+import { Button, EmptyState } from "@tsz/ui/components";
+import { cn } from "@tsz/ui/lib/cn";
+import Link from "next/link";
+import { Pin, Plus } from "lucide-react";
+import {
+  PageHeader,
+  PageShell,
+  Pager,
+  panelClass
+} from "@/features/shell/Page";
+import { useWebText } from "@/i18n/client";
+import { webClass } from "@/i18n/messages/class";
+import { api } from "@/lib/request";
+import { useUserStore } from "@/stores/user";
+import { MemberRows } from "./Members";
+import {
+  type Filters,
+  ClassAccess,
+  Search,
+  Load,
+  Blank,
+  Choice,
+  Metrics,
+  TaskKind,
+  TaskStatus,
+  useFilters,
+  hint,
+  loadOptions
+} from "./classroom-ui";
+
+export function TaskManager() {
+  const userId = useUserStore((s) => s.user?.id);
+  return userId ? <AllTasks key={userId} userId={userId} /> : null;
+}
+function AllTasks({ userId }: { userId: string }) {
+  const t = useWebText(webClass);
+  const filters = useFilters(userId, "tasks");
+  return (
+    <PageShell size="lg">
+      <PageHeader
+        eyebrow={t("webClass:workspace")}
+        title={t("webClass:teaching_tasks")}
+      />
+      <TaskList userId={userId} filters={filters} />
+    </PageShell>
+  );
+}
+const size = 12;
+export function TaskList({
+  userId,
+  classId,
+  filters: f
+}: {
+  userId: string;
+  classId?: string;
+  filters: Filters;
+}) {
+  const t = useWebText(webClass);
+  const query = useQuery({
+    queryKey: ["teacher-classes", userId, "tasks", classId, f.q, f.page],
+    queryFn: ({ signal }) =>
+      api.teacherClasses.tasks(
+        { class_id: classId, q: f.q, page: f.page, page_size: size },
+        { signal }
+      ),
+    ...loadOptions,
+    enabled: !f.waiting,
+    gcTime: 0
+  });
+  const { data } = query;
+  const suffix = classId ? "?class_id=" + encodeURIComponent(classId) : "";
+  const { restore } = f;
+  useEffect(() => {
+    if (data) restore();
+  }, [data, restore]);
+  return (
+    <>
+      <Search
+        filters={f}
+        label={t("webClass:task_query")}
+        actions={
+          <Button asChild size="sm">
+            <Link href={"/teacher/tasks/new" + suffix} onClick={f.remember}>
+              <Plus className="size-4" aria-hidden />
+              {t("webClass:assign")}
+            </Link>
+          </Button>
+        }
+      />
+      {f.waiting || query.isError || !data ? (
+        <Load classScope query={query} waiting={f.waiting} />
+      ) : (
+        <>
+          {!data.items.length ? (
+            <Blank filters={f} label={t("webClass:no_tasks")} />
+          ) : (
+            <ul className="space-y-4">
+              {data.items.map((task) => (
+                <li key={task.id}>
+                  <TaskCard
+                    task={task}
+                    classId={classId}
+                    link={
+                      <Button asChild size="sm" variant="outline">
+                        <Link
+                          href={"/teacher/tasks/" + task.id + suffix}
+                          onClick={f.remember}
+                        >
+                          {t("webClass:view_task")}
+                        </Link>
+                      </Button>
+                    }
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+          <Pager
+            page={f.page}
+            total={Math.ceil(data.total / size)}
+            onChange={f.setPage}
+          />
+        </>
+      )}
+    </>
+  );
+}
+function percent(value: number | null) {
+  return value == null ? "—" : Math.round(value) + "%";
+}
+function TaskCard({
+  task: a,
+  classId,
+  link
+}: {
+  task: ClassTask;
+  classId?: string;
+  link?: ReactNode;
+}) {
+  const t = useWebText(webClass);
+  const fixed = a.kind === "fixed";
+  const daily = a.kind === "daily";
+  const first = a.classes.find((c) => c.id === classId) ?? a.classes[0];
+  const others = a.classes.filter((c) => c.id !== first?.id);
+  return (
+    <section
+      className={cn(panelClass, "space-y-5", fixed && "border-primary/25")}
+    >
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-foreground-muted">
+            {fixed ? (
+              <>
+                <Pin aria-hidden className="size-4 text-primary" />
+                {t("webClass:fixed_note")}
+              </>
+            ) : (
+              <TaskKind kind={a.kind} />
+            )}{" "}
+            ·{" "}
+            {t(
+              a.question_type === "mixed"
+                ? "webClass:mixed"
+                : "webClass:spelling"
+            )}
+          </p>
+          {link && (
+            <h3 className="mt-2 break-words text-xl font-semibold tracking-tight">
+              {fixed ? t("webClass:fixed") : a.name}
+            </h3>
+          )}
+        </div>
+        <TaskStatus status={a.status} blocked={a.blocked} />
+      </div>
+      <div className={cn(hint, "flex flex-wrap gap-x-4 gap-y-2")}>
+        <span className="break-words">{first?.name}</span>
+        {others.length > 0 && (
+          <details>
+            <summary className="cursor-pointer text-primary">
+              {t("webClass:other_classes", { n: others.length })}
+            </summary>
+            <p className="break-words">
+              {others.map((c) => c.name).join(" · ")}
+            </p>
+          </details>
+        )}
+        <span>
+          {t("webClass:sources")} {a.wordlist_count ?? "—"}
+        </span>
+        <span>
+          {t("webClass:words")} {a.item_count}
+        </span>
+        {daily && (
+          <span>
+            {t("webClass:daily_count")} {a.daily_count}
+          </span>
+        )}
+        {a.start_date && (
+          <span>
+            {t("webClass:starts")} {a.start_date}
+          </span>
+        )}
+        {a.end_date && (
+          <span>
+            {t("webClass:ends")} {a.end_date}
+          </span>
+        )}
+      </div>
+      <Metrics
+        stats={[
+          [t("webClass:average"), percent(a.average)],
+          daily
+            ? [t("webClass:today_mean"), percent(a.today)]
+            : [t("webClass:median"), percent(a.median)],
+          [t("webClass:class_accuracy"), percent(a.accuracy)]
+        ]}
+      />
+      {(link || fixed) && (
+        <div className="flex flex-wrap justify-end gap-2">
+          {fixed && first && (
+            <Button variant="ghost" size="sm" asChild>
+              <Link href={"/teacher/classes/" + first.id + "?tab=sources"}>
+                {t("webClass:manage")}
+              </Link>
+            </Button>
+          )}
+          {link}
+        </div>
+      )}
+    </section>
+  );
+}
+type Props = { id: string; classId?: string };
+export function TeacherTaskDetail(props: Props) {
+  const userId = useUserStore((s) => s.user?.id);
+  return userId ? (
+    <TaskDetail
+      key={userId + props.id + props.classId}
+      userId={userId}
+      {...props}
+    />
+  ) : null;
+}
+export function taskBack(classId?: string) {
+  return classId
+    ? "/teacher/classes/" + encodeURIComponent(classId) + "?tab=tasks"
+    : "/teacher/tasks";
+}
+function TaskDetail({ userId, id, classId }: Props & { userId: string }) {
+  const t = useWebText(webClass);
+  const [selected, set] = useState(classId);
+  const q = useQuery({
+    queryKey: ["teacher-classes", userId, "task", id, selected],
+    queryFn: ({ signal }) => api.teacherClasses.task(id, selected, { signal }),
+    ...loadOptions,
+    gcTime: 0
+  });
+  const [denied, setDenied] = useState<unknown>();
+  const data = denied || q.isError ? undefined : q.data;
+  const a = data?.task;
+  return (
+    <PageShell size="lg">
+      <PageHeader
+        back={{
+          label: t(classId ? "webClass:tasks" : "webClass:teaching_tasks"),
+          href: taskBack(classId)
+        }}
+        eyebrow={t("webClass:view_task")}
+        title={
+          a?.kind === "fixed"
+            ? t("webClass:fixed")
+            : (a?.name ?? t("webClass:teaching_tasks"))
+        }
+        actions={
+          a && (
+            <Choice
+              label={t("webClass:targets")}
+              value={selected ?? "all"}
+              choices={[
+                ["all", t("webClass:all")],
+                ...a.classes.map((c) => [c.id, c.name] as [string, string])
+              ]}
+              onChange={(v) => set(v === "all" ? undefined : v)}
+            />
+          )
+        }
+      />
+      {!a || !data ? (
+        <Load
+          query={{
+            error: denied ?? q.error,
+            refetch: async () => {
+              await q.refetch();
+              setDenied(undefined);
+            }
+          }}
+        />
+      ) : (
+        <div className="space-y-5">
+          <TaskCard task={a} classId={selected} />
+          <details className="rounded-2xl bg-muted/70 px-5 py-3">
+            <summary className="cursor-pointer text-sm font-medium">
+              {t("webClass:sources")} · {data.sources.length}
+            </summary>
+            <ul className="mt-3 space-y-2">
+              {data.sources.map((w) => (
+                <li key={w.id} className="break-words text-sm">
+                  {w.name} · {t("webClass:words")} {w.item_count}{" "}
+                  {!w.available && t("webClass:blocked")}
+                </li>
+              ))}
+            </ul>
+          </details>
+          <h2 className="text-xl font-bold">{t("webClass:members")}</h2>
+          <Metrics
+            stats={[
+              [t("webClass:completed"), a.completed],
+              [t("webClass:ready"), a.started],
+              [
+                t("webClass:scheduled"),
+                Math.max(0, a.participating - a.started - a.completed)
+              ],
+              [t("webClass:excluded"), a.excluded]
+            ]}
+          />
+          {data.members.length ? (
+            <ClassAccess value={setDenied}>
+              <MemberRows
+                key={selected}
+                userId={userId}
+                taskId={a.id}
+                items={data.members}
+                refresh={() => void q.refetch()}
+              />
+            </ClassAccess>
+          ) : (
+            <EmptyState description={t("webClass:no_members")} />
+          )}
+        </div>
+      )}
+    </PageShell>
+  );
+}
