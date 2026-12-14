@@ -147,6 +147,7 @@ export interface LearningQuestion {
   form_spelling?: boolean;
   multi_select?: {
     text: string;
+    list_scoped?: boolean;
     highlight_start: number;
     highlight_end: number;
     options: { option_id: string; definition: string }[];

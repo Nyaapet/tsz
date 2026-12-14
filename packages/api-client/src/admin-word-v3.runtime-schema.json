@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
-  "_source": "/Users/darwish/.codex/worktrees/private-multiselect-evidence/tsz-rust/docs/openapi.json",
-  "_source_sha256": "67f2a9c442694d83071292f2d8ab03a67caf8ac10239a702f36d3e2fe58edc0a",
+  "_source": "/Users/darwish/.codex/worktrees/list-meaning-coverage/tsz-rust/docs/openapi.json",
+  "_source_sha256": "9e9f52636c2325f72f18b2542ae3f856a54972c03c3b601e84ba9678e55f6bb9",
   "roots": [
     "LexiconTaxonomy",
     "LexiconTaxonomyKind",
@@ -3402,6 +3402,7 @@
       "properties": {
         "highlight_end": { "type": "integer", "minimum": 0 },
         "highlight_start": { "type": "integer", "minimum": 0 },
+        "list_scoped": { "type": ["boolean", "null"] },
         "options": {
           "type": "array",
           "items": { "$ref": "#/$defs/LearningMeaningOption" }
@@ -9122,7 +9123,8 @@
         "author_note": { "type": "string", "maxLength": 1000 },
         "custom_word": { "$ref": "#/$defs/CustomWord" },
         "entry_id": { "type": "string", "format": "uuid" },
-        "item_id": { "type": "string", "format": "uuid" }
+        "item_id": { "type": "string", "format": "uuid" },
+        "meaning_selection": { "$ref": "#/$defs/WordlistMeaningSelection" }
       },
       "additionalProperties": false
     },
@@ -9371,6 +9373,19 @@
           "items": { "$ref": "#/$defs/WordlistProgressItem" }
         },
         "revision": { "type": "integer" }
+      },
+      "additionalProperties": false
+    },
+    "WordlistMeaningSelection": {
+      "type": "object",
+      "required": ["publication_id", "definition_ids"],
+      "properties": {
+        "definition_ids": {
+          "type": "array",
+          "items": { "type": "string", "format": "uuid" },
+          "maxItems": 3
+        },
+        "publication_id": { "type": "string", "format": "uuid" }
       },
       "additionalProperties": false
     },

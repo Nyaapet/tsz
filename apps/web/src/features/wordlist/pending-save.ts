@@ -16,6 +16,7 @@ export type WordlistSave =
 export type WordlistSaveRow = {
   id: string;
   entryId: string | null;
+  meaningSelection?: WordlistContentItem["meaning_selection"];
   itemId?: string;
   customWord?: CustomWord;
   text?: string;

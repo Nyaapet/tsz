@@ -235,6 +235,8 @@ function Editor({
           ).map((item) => ({
             id: randomUuid(),
             entryId: item.entry_id ?? null,
+            meaningSelection:
+              "meaning_selection" in item ? item.meaning_selection : undefined,
             itemId: item.item_id,
             customWord: "custom_word" in item ? item.custom_word : undefined
           }))
@@ -597,9 +599,11 @@ function Editor({
             initial.items?.map((item) => item.item_id) ?? initial.entry_ids
           ) &&
         rows.every(
-          (row) =>
+          (row, index) =>
             authorNoteFor(row) ===
               (cache.get(rowKey(row))?.author_note ?? "") &&
+            JSON.stringify(row.meaningSelection) ===
+              JSON.stringify(initial.items?.[index]?.meaning_selection) &&
             JSON.stringify(row.customWord) ===
               JSON.stringify(cache.get(rowKey(row))?.custom_word)
         );
@@ -613,13 +617,18 @@ function Editor({
           ? null
           : {
               name,
-              ...(rows.some((row) => row.customWord) ||
+              ...(rows.some((row) => row.customWord || row.meaningSelection) ||
               initial.items?.some((item) => item.custom_word)
                 ? {
                     items: rows.map((row) => ({
                       item_id: rowKey(row),
                       ...(row.entryId
-                        ? { entry_id: row.entryId }
+                        ? {
+                            entry_id: row.entryId,
+                            ...(row.meaningSelection
+                              ? { meaning_selection: row.meaningSelection }
+                              : {})
+                          }
                         : { custom_word: row.customWord! }),
                       author_note: authorNoteFor(row)
                     }))
@@ -661,7 +670,12 @@ function Editor({
           name,
           items: rows.map((r) => ({
             ...(r.entryId
-              ? { entry_id: r.entryId }
+              ? {
+                  entry_id: r.entryId,
+                  ...(r.meaningSelection
+                    ? { meaning_selection: r.meaningSelection }
+                    : {})
+                }
               : { item_id: rowKey(r), custom_word: r.customWord! }),
             private_note: r.note ?? "",
             ...(authorNoteFor(r) ? { author_note: authorNoteFor(r) } : {})
@@ -1516,6 +1530,7 @@ function WordRow({
           change({
             text: e.target.value,
             entryId: null,
+            meaningSelection: undefined,
             candidate: undefined,
             noteRevision: row.noteRevision ?? stored?.note_revision,
             noteVersions: row.entryId
@@ -1712,6 +1727,16 @@ function WordRow({
           {(row.candidate?.glosses ?? glosses(stored?.entry)).join("；")}
         </p>
       )}
+      {row.entryId && (row.candidate || stored?.entry) && (
+        <MeaningPicker
+          key={row.entryId}
+          entryId={row.entryId}
+          entry={stored?.entry}
+          locked={locked}
+          selection={row.meaningSelection}
+          onChange={(meaningSelection) => change({ meaningSelection })}
+        />
+      )}
       {stored && !stored.entry && !stored.custom_word && (
         <p className="mt-3 text-sm text-danger">
           {uiText("webWordlistEditor:content_unavailable")}
@@ -1842,5 +1867,103 @@ function WordRow({
         )}
       </div>
     </section>
+  );
+}
+
+function MeaningPicker({
+  entryId,
+  entry,
+  locked,
+  selection,
+  onChange
+}: {
+  entryId: string;
+  entry?: MyWordlistItem["entry"];
+  locked: boolean;
+  selection: Row["meaningSelection"];
+  onChange: (value: Row["meaningSelection"]) => void;
+}) {
+  const uiText = useWebText(webWordlist);
+  const userId = useUserStore((s) => s.user?.id);
+  const [open, setOpen] = useState(false);
+  const lookup = useQuery({
+    queryKey: ["dictionary", userId, "entry", entryId],
+    enabled: open && !entry,
+    queryFn: ({ signal }) => api.dictionary.get(entryId, { signal })
+  });
+  const content = entry ?? lookup.data?.content;
+  const stale =
+    selection && content && selection.publication_id !== content.publication_id;
+  const ids = stale ? [] : (selection?.definition_ids ?? []);
+  const choices =
+    content?.pos.flatMap((p) =>
+      p.senses.flatMap((s) =>
+        s.definitions
+          .filter(
+            (d) =>
+              d.definition_mode === "zh_definition" && d.texts[0]?.content.text
+          )
+          .map((d) => ({ pos: p.label ?? p.pos, sense: s.id, definition: d }))
+      )
+    ) ?? [];
+  return (
+    <div className="mt-2 text-sm">
+      <button
+        type="button"
+        aria-expanded={open}
+        className="text-primary hover:underline"
+        onClick={() => setOpen(!open)}
+      >
+        {uiText("webWordlistEditor:choose_meanings")}
+        {selection && !stale && " (" + ids.length + ")"}
+      </button>
+      {stale && (
+        <p role="alert" className="text-danger">
+          {uiText("webWordlistEditor:meanings_stale")}
+        </p>
+      )}
+      {open && (
+        <fieldset disabled={locked} className="mt-2 space-y-1">
+          <legend className="text-muted-foreground">
+            {uiText("webWordlistEditor:meanings_hint")}
+          </legend>
+          {!content && lookup.isPending ? (
+            <p aria-busy="true">…</p>
+          ) : !choices.length ? (
+            <p>{uiText("webWordlistEditor:no_meanings")}</p>
+          ) : (
+            choices.map(({ pos, sense, definition: d }) => {
+              const others = ids.filter(
+                (id) =>
+                  !choices.some(
+                    (c) => c.definition.id === id && c.sense === sense
+                  )
+              );
+              return (
+                <label key={d.id} className="flex items-center gap-2 py-1">
+                  <input
+                    type="checkbox"
+                    checked={ids.includes(d.id)}
+                    disabled={others.length >= 3}
+                    onChange={(event) =>
+                      onChange({
+                        publication_id: content!.publication_id,
+                        definition_ids: event.target.checked
+                          ? [...others, d.id]
+                          : others
+                      })
+                    }
+                  />
+                  <span>{d.texts[0]!.content.text}</span>
+                  <span className="text-muted-foreground">
+                    {pos} · {d.level}
+                  </span>
+                </label>
+              );
+            })
+          )}
+        </fieldset>
+      )}
+    </div>
   );
 }

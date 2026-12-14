@@ -156,9 +156,14 @@ it("decodes the public structure and rejects a pre-answer multi-select key insid
     items: [question],
     pagination: { page: 1, page_size: 20, total: 1, total_pages: 1 }
   };
+  const scoped = {
+    ...page,
+    items: [{ ...question, multi_select: { ...multi, list_scoped: true } }]
+  };
   const get = vi
     .fn()
     .mockResolvedValueOnce(page)
+    .mockResolvedValueOnce(scoped)
     .mockResolvedValueOnce({
       ...page,
       items: [
@@ -172,5 +177,6 @@ it("decodes the public structure and rejects a pre-answer multi-select key insid
     get
   } as unknown as HttpClient);
   await expect(endpoint.questions(id)).resolves.toMatchObject(page);
+  await expect(endpoint.questions(id)).resolves.toMatchObject(scoped);
   await expect(endpoint.questions(id)).rejects.toThrow();
 });

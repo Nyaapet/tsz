@@ -735,7 +735,7 @@ it("自定义项保持独立标识及释义，公共契约拒绝私密备注和�
   } as unknown as HttpClient;
   expect(await createWordlistEndpoints(http).edit(id)).toEqual(edit);
   expect(http.get).toHaveBeenCalledWith(`/me/wordlists/${id}/edit`, {
-    headers: WORDLIST_READING_HEADERS
+    headers: { ...WORDLIST_READING_HEADERS, "X-TSZ-Wordlist-Meanings": "v1" }
   });
 });
 
