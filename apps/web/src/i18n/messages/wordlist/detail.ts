@@ -87,7 +87,7 @@ export const webWordlistDetail = /* @__PURE__ */ defineWebMessages(
     ],
     actions: ["词表操作", "詞表操作", "Word list actions"],
     reading_and_sort: ["阅读与排序", "閱讀與排序", "Reading and sorting"],
-    start_practice: ["开始练习", "開始練習", "Start practice"],
+    start_practice: ["开始做题", "開始做題", "Start questions"],
     view_and_edit: ["查看与编辑", "檢視與編輯", "View and edit"],
     edit_word_list: ["编辑词表", "編輯詞表", "Edit word list"],
     word_list_overview: ["词表概况", "詞表概況", "Word list overview"],

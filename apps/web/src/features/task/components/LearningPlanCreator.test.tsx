@@ -1879,3 +1879,31 @@ it("平板选词表时弹窗跟随键盘与旋转，收起后保留待确认的�
     vi.unstubAllGlobals();
   }
 });
+
+it("词表内选题沿用直练预览，取消后保留原页面且不创建练习", async () => {
+  const onClose = vi.fn();
+  renderWithProviders(
+    <LearningPlanCreator
+      userId="learner"
+      directPractice
+      dialog={{
+        list: {
+          ...wordlist,
+          owner_user_id: null,
+          state: "published",
+          revision: 1,
+          created_at: "",
+          updated_at: ""
+        },
+        onClose
+      }}
+    />
+  );
+  const panel = within(await screen.findByRole("dialog", { name: "选择题型" }));
+  expect(await panel.findByText("可练习 35 项内容")).toBeVisible();
+  expect(panel.getByRole("checkbox", { name: /拼写/ })).toBeChecked();
+  fireEvent.click(panel.getByRole("button", { name: "取消" }));
+  expect(onClose).toHaveBeenCalledOnce();
+  expect(mocks.create).not.toHaveBeenCalled();
+  expect(mocks.push).not.toHaveBeenCalled();
+});

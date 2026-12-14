@@ -935,6 +935,8 @@ export const webTask = /* @__PURE__ */ defineWebMessages(
       "不設每日題量，隨時接著練",
       "No daily limit; continue whenever you like"
     ],
+    choose_types: ["选择题型", "選擇題型", "Choose question types"],
+    enter_practice: ["进入练习", "進入練習", "Start practice"],
     question_types: ["题型", "題型", "Question types"],
     select_one_or_more: ["可多选", "可多選", "Select one or more"],
     multiple_choice: ["单选", "單選", "Multiple choice"],

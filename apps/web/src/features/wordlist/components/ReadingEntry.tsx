@@ -96,6 +96,7 @@ export function ReadingTable({
       </p>
       <div
         ref={viewportRef}
+        data-reading-viewport
         className="overflow-x-auto rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         role="region"
         aria-label={uiText("webWordlistReader:entry_list")}
@@ -186,12 +187,14 @@ function Texts({
 }
 export function ReadingEntry({
   entry,
+  speakingSense,
   full = false,
   simple = false,
   level,
   variant
 }: {
   entry: WordlistEntry;
+  speakingSense?: string;
   full?: boolean;
   simple?: boolean;
   level: CEFRLevel;
@@ -347,7 +350,15 @@ export function ReadingEntry({
                     )}
                   </td>
                 )}
-                <td>
+                <td
+                  data-definition
+                  data-speaking={
+                    speakingSense && speakingSense === sense?.id
+                      ? ""
+                      : undefined
+                  }
+                  className="data-[speaking]:text-primary data-[speaking]:underline data-[speaking]:underline-offset-4"
+                >
                   {definition ? (
                     <div className="flex items-start gap-2">
                       <span className="mt-0.5 shrink-0 rounded bg-primary-muted px-1.5 text-[11px] font-semibold leading-5 text-primary">

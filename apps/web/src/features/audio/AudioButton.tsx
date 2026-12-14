@@ -24,7 +24,7 @@ interface AudioButtonProps {
   resourceKey?: string;
   showPlaybackStatus?: boolean;
   ref?: Ref<AudioButtonHandle>;
-  onPlayRequest?: () => void;
+  onPlayRequest?: (handle: AudioButtonHandle) => void;
 }
 
 export function AudioButton(props: AudioButtonProps) {
@@ -74,20 +74,15 @@ function AudioPlayback({
       cached.current = null;
     };
   }, [stopPlayback]);
-  useImperativeHandle(
-    ref,
-    () => ({
-      stop() {
-        stopPlayback();
-        setBusy(false);
-        setPlaying(false);
-      }
-    }),
-    [stopPlayback]
-  );
+  const stop = useCallback(() => {
+    stopPlayback();
+    setBusy(false);
+    setPlaying(false);
+  }, [stopPlayback]);
+  useImperativeHandle(ref, () => ({ stop }), [stop]);
   async function play() {
     if (request.current) return;
-    onPlayRequest?.();
+    onPlayRequest?.({ stop });
     stopPlayback();
     const controller = new AbortController();
     const session = authRuntime.tokens.getSessionGeneration();

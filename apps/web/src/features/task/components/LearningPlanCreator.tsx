@@ -1,5 +1,6 @@
 "use client";
 
+import { LibraryDialog } from "@/features/wordlist/components/LibraryDialog";
 import { randomUuid } from "@tsz/shared";
 import {
   webCommon,
@@ -44,14 +45,25 @@ import { missingPlans } from "./plan-api";
 export function LearningPlanCreator({
   userId,
   wordlistId,
+  dialog,
   owned = false,
   directPractice = false
 }: {
   userId: string;
   wordlistId?: string;
+  dialog?: { list: Wordlist; onClose: () => void };
   owned?: boolean;
   directPractice?: boolean;
 }) {
+  if (dialog)
+    return (
+      <PlanForm
+        userId={userId}
+        directPractice
+        initialWordlist={dialog.list}
+        onClose={dialog.onClose}
+      />
+    );
   if (!wordlistId) return <PlanForm userId={userId} />;
   return (
     <PreselectedPlan
@@ -143,6 +155,7 @@ function suggestedPracticeName(source: string, text: WebText<typeof webTask>) {
 function PlanForm({
   userId,
   initialWordlist,
+  onClose,
   sourceError = false,
   onRetrySource,
   directPractice = false,
@@ -153,6 +166,7 @@ function PlanForm({
 }: {
   userId: string;
   initialWordlist?: Wordlist;
+  onClose?: () => void;
   sourceError?: boolean;
   onRetrySource?: () => void;
   directPractice?: boolean;
@@ -548,8 +562,9 @@ function PlanForm({
         ? `plan-${id}-message`
         : undefined
   });
-  const rowClass =
-    "grid gap-3 border-b border-border/60 py-4 sm:grid-cols-[112px_minmax(0,1fr)] sm:gap-4";
+  const rowClass = onClose
+    ? "grid gap-3 border-b border-border/60 pb-4"
+    : "grid gap-3 border-b border-border/60 py-4 sm:grid-cols-[112px_minmax(0,1fr)] sm:gap-4";
   const captionClass = "text-sm font-medium sm:pt-3";
   const exclusionLabels = {
     unavailable_entries: localText(webTask, "webTask:entry_unavailable"),
@@ -567,17 +582,23 @@ function PlanForm({
       "webTask:the_prompt_contains_the_answer"
     )
   };
-  return (
-    <PageShell size="lg">
+  const content = (
+    <>
       <div className="mx-auto max-w-[800px]">
-        <PageHeader
-          back={{ ...back, label: uiText(back.label) }}
-          title={
-            directPractice
-              ? initialWordlist!.name
-              : uiText("webTask:create_task")
-          }
-        />
+        {onClose ? (
+          <p className="mb-3 break-words text-sm text-foreground-muted">
+            {initialWordlist?.name}
+          </p>
+        ) : (
+          <PageHeader
+            back={{ ...back, label: uiText(back.label) }}
+            title={
+              directPractice
+                ? initialWordlist!.name
+                : uiText("webTask:create_task")
+            }
+          />
+        )}
         {capabilitiesFailed && (
           <PageNotice tone="error">
             {uiText(
@@ -639,7 +660,11 @@ function PlanForm({
             e.preventDefault();
             void submit();
           }}
-          className="rounded-2xl border border-border bg-surface px-5 pt-2 sm:px-7"
+          className={
+            onClose
+              ? undefined
+              : "rounded-2xl border border-border bg-surface px-5 pt-2 sm:px-7"
+          }
         >
           {!directPractice && (
             <>
@@ -752,7 +777,13 @@ function PlanForm({
             </>
           )}
           <section className={rowClass}>
-            <div className="flex items-center justify-between sm:block">
+            <div
+              className={
+                onClose
+                  ? "flex items-center justify-between"
+                  : "flex items-center justify-between sm:block"
+              }
+            >
               <h2 id="plan-types-label" className={captionClass}>
                 {uiText("webTask:question_types")}
               </h2>
@@ -770,9 +801,11 @@ function PlanForm({
                     : undefined
                 }
                 className={
-                  multiSupported || multi
-                    ? "grid gap-3 sm:grid-cols-3"
-                    : "grid grid-cols-2 gap-3"
+                  onClose
+                    ? "grid gap-2"
+                    : multiSupported || multi
+                      ? "grid gap-3 sm:grid-cols-3"
+                      : "grid grid-cols-2 gap-3"
                 }
               >
                 {(
@@ -1250,12 +1283,23 @@ function PlanForm({
               </Button>
             )}
             <div className="flex justify-end gap-2">
-              <Button asChild variant="ghost">
-                <Link href={back.href}>{uiText("webTask:cancel")}</Link>
-              </Button>
+              {onClose ? (
+                <Button
+                  variant="ghost"
+                  type="button"
+                  onClick={onClose}
+                  disabled={busy}
+                >
+                  {uiText("webTask:cancel")}
+                </Button>
+              ) : (
+                <Button asChild variant="ghost">
+                  <Link href={back.href}>{uiText("webTask:cancel")}</Link>
+                </Button>
+              )}
               <Button
                 type="submit"
-                className="rounded-xl"
+                className={onClose ? "min-h-11 flex-1" : "rounded-xl"}
                 disabled={
                   busy ||
                   (!unknown &&
@@ -1273,7 +1317,11 @@ function PlanForm({
                     ? uiText("webTask:starting")
                     : unknown || createdPlan
                       ? uiText("webTask:retry_starting_practice")
-                      : uiText("webTask:start_practice")
+                      : uiText(
+                          onClose
+                            ? "webTask:enter_practice"
+                            : "webTask:start_practice"
+                        )
                   : busy
                     ? uiText("webTask:creating")
                     : unknown
@@ -1299,6 +1347,18 @@ function PlanForm({
           }}
         />
       )}
-    </PageShell>
+    </>
+  );
+  return onClose ? (
+    <LibraryDialog
+      sheet
+      title={uiText("webTask:choose_types")}
+      busy={busy}
+      onClose={onClose}
+    >
+      {content}
+    </LibraryDialog>
+  ) : (
+    <PageShell size="lg">{content}</PageShell>
   );
 }
