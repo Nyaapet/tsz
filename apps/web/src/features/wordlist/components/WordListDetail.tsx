@@ -190,28 +190,18 @@ function Detail({
     refetchOnMount: "always",
     initialPageParam: { page: 1, revision: null as number | null },
     queryFn: async ({ signal, pageParam }) => {
-      const result = await (mine
-        ? api.wordList.myItems(
-            id,
-            {
-              page: pageParam.page,
-              q,
-              // 三种展示模式的词面都需要完整数据中的英美拼写。
-              view: "full",
-              ...(sort !== "author" ? { sort } : {})
-            },
-            { signal }
-          )
-        : api.wordList.items(
-            id,
-            {
-              page: pageParam.page,
-              q,
-              view: "full",
-              ...(sort !== "author" ? { sort } : {})
-            },
-            { signal }
-          ));
+      const fetchItems = mine ? api.wordList.myItems : api.wordList.items;
+      const result = await fetchItems(
+        id,
+        {
+          page: pageParam.page,
+          q,
+          // 三种展示模式的词面都需要完整数据中的英美拼写。
+          view: "full",
+          ...(sort !== "author" ? { sort } : {})
+        },
+        { signal }
+      );
       if (pageParam.revision !== null && result.revision !== pageParam.revision)
         throw new WordlistContentChangedError();
       return result;
