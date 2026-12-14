@@ -242,6 +242,16 @@ function Editor({
           }))
         : [emptyRow()])
   );
+  // Remember selections by entry, even across replacement, deletion and import.
+  const [meaningByEntry] = useState(() => {
+    const byEntry = new Map<string, Row["meaningSelection"]>();
+    for (const item of initial?.items ?? [])
+      if (item.entry_id) byEntry.set(item.entry_id, item.meaning_selection);
+    for (const row of rows)
+      if (row.entryId && row.meaningSelection)
+        byEntry.set(row.entryId, row.meaningSelection);
+    return byEntry;
+  });
   const [page, setPage] = useState(1);
   const [dirty, setDirty] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
@@ -433,6 +443,12 @@ function Editor({
     };
   }, [dirty, importOpen, saving, uncertain, uiText]);
   function change(rowId: string, patch: Partial<Row>) {
+    if (patch.meaningSelection) {
+      const entryId = rows.find((row) => row.id === rowId)?.entryId;
+      if (entryId) meaningByEntry.set(entryId, patch.meaningSelection);
+    } else if (patch.entryId) {
+      patch = { ...patch, meaningSelection: meaningByEntry.get(patch.entryId) };
+    }
     setRows((current) =>
       current.map((row) => (row.id === rowId ? { ...row, ...patch } : row))
     );
@@ -893,6 +909,9 @@ function Editor({
               ...words.map(({ candidate, customWord, authorNote }) => ({
                 id: randomUuid(),
                 entryId: candidate?.entry_id ?? null,
+                meaningSelection: candidate
+                  ? meaningByEntry.get(candidate.entry_id)
+                  : undefined,
                 itemId: customWord ? randomUuid() : undefined,
                 text: candidate?.label ?? customWord?.word,
                 customWord,
@@ -1461,11 +1480,6 @@ function WordRow({
   function selectCandidate(candidate: WordlistCandidate) {
     change({
       entryId: candidate.entry_id,
-      meaningSelection:
-        row.previousMeaning?.entryId === candidate.entry_id
-          ? row.previousMeaning.selection
-          : undefined,
-      previousMeaning: undefined,
       text: candidate.label,
       candidate,
       customWord: undefined,
@@ -1547,9 +1561,6 @@ function WordRow({
           change({
             text: e.target.value,
             entryId: null,
-            previousMeaning: row.entryId
-              ? { entryId: row.entryId, selection: row.meaningSelection }
-              : row.previousMeaning,
             meaningSelection: undefined,
             candidate: undefined,
             noteRevision: row.noteRevision ?? stored?.note_revision,

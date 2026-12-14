@@ -17,10 +17,6 @@ export type WordlistSaveRow = {
   id: string;
   entryId: string | null;
   meaningSelection?: WordlistContentItem["meaning_selection"];
-  previousMeaning?: {
-    entryId: string;
-    selection: WordlistContentItem["meaning_selection"];
-  };
   itemId?: string;
   customWord?: CustomWord;
   text?: string;
