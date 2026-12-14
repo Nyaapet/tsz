@@ -7,6 +7,21 @@ export const webWordProgress = /* @__PURE__ */ defineWebMessages(
     words: ["练习进度", "練習進度", "Words practised"],
     senses: ["学习进度", "學習進度", "Meanings studied"],
     accuracy: ["正确率", "正確率", "Accuracy"],
+    short_word_count: [
+      "{{done}}/{{total}} 词",
+      "{{done}}/{{total}} 詞",
+      "{{done}}/{{total}} words"
+    ],
+    short_sense_count: [
+      "{{done}}/{{total}} 词义",
+      "{{done}}/{{total}} 詞義",
+      "{{done}}/{{total}} meanings"
+    ],
+    short_correct_count: [
+      "{{done}}/{{total}} 题",
+      "{{done}}/{{total}} 題",
+      "{{done}}/{{total}} graded"
+    ],
     word_count: [
       "{{done}} / {{total}} 个词",
       "{{done}} / {{total}} 個詞",

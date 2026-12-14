@@ -82,7 +82,7 @@ export function ReadingTable({
     <div className="@container">
       <p
         className={cn(
-          "mb-3 text-xs leading-5 text-foreground-muted",
+          "mb-1 text-xs leading-5 text-foreground-muted sm:mb-3",
           full
             ? "@min-[1120px]:hidden"
             : simple
@@ -105,7 +105,7 @@ export function ReadingTable({
           data-full={full}
           data-simple={!full && simple}
           className={cn(
-            "table-fixed border-collapse text-left text-sm leading-6 [&_td]:px-3 [&_td]:py-2 [&_td]:align-top [&_tr:first-child>td]:pt-6 [&_tr:last-child>td]:pb-6 [&_td[rowspan]]:pb-6",
+            "table-fixed border-collapse text-left text-sm leading-6 [&_td]:px-3 [&_td]:py-2 [&_td]:align-top [&_tr:first-child>td]:pt-3 [&_tr:last-child>td]:pb-3 [&_td[rowspan]]:pb-3 sm:[&_tr:first-child>td]:pt-6 sm:[&_tr:last-child>td]:pb-6 sm:[&_td[rowspan]]:pb-6",
             styles.table
           )}
         >
@@ -131,7 +131,7 @@ export function ReadingTable({
                   key={heading.key}
                   scope="col"
                   className={cn(
-                    "px-3 py-4 font-semibold",
+                    "px-3 py-2 font-semibold sm:py-4",
                     simple && "whitespace-nowrap",
                     [
                       "webWordlistReader:part_of_speech",

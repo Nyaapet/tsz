@@ -69,36 +69,57 @@ function Bar({
   );
 }
 
-export function ProgressSummary({ summary: s }: { summary: Summary }) {
+export function ProgressSummary({
+  summary: s,
+  compact
+}: {
+  summary: Summary;
+  compact: boolean;
+}) {
   const t = useWebText(webWordProgress);
   const metrics = [
     {
       label: t("webWordProgress:words"),
       done: s.practiced,
       total: s.items.size,
-      caption: t("webWordProgress:word_count", {
-        done: s.practiced,
-        total: s.items.size
-      })
+      caption: t(
+        compact
+          ? "webWordProgress:short_word_count"
+          : "webWordProgress:word_count",
+        {
+          done: s.practiced,
+          total: s.items.size
+        }
+      )
     },
     {
       label: t("webWordProgress:senses"),
       done: s.studied,
       total: s.total,
-      caption: t("webWordProgress:sense_count", {
-        done: s.studied,
-        total: s.total
-      })
+      caption: t(
+        compact
+          ? "webWordProgress:short_sense_count"
+          : "webWordProgress:sense_count",
+        {
+          done: s.studied,
+          total: s.total
+        }
+      )
     },
     {
       label: t("webWordProgress:accuracy"),
       done: s.correct,
       total: s.graded,
       caption: s.graded
-        ? t("webWordProgress:correct_count", {
-            done: s.correct,
-            total: s.graded
-          })
+        ? t(
+            compact
+              ? "webWordProgress:short_correct_count"
+              : "webWordProgress:correct_count",
+            {
+              done: s.correct,
+              total: s.graded
+            }
+          )
         : t("webWordProgress:no_results"),
       success: true
     }
@@ -106,7 +127,7 @@ export function ProgressSummary({ summary: s }: { summary: Summary }) {
   return (
     <section
       aria-label={t("webWordProgress:overview")}
-      className="glass mt-5 rounded-3xl p-4 sm:px-7 sm:py-5"
+      className="mt-3 sm:glass sm:mt-5 sm:rounded-3xl sm:px-7 sm:py-5"
     >
       <dl className="grid grid-cols-3 gap-3 tabular-nums sm:gap-10">
         {metrics.map((m) => (
@@ -115,19 +136,19 @@ export function ProgressSummary({ summary: s }: { summary: Summary }) {
               {m.label}
             </dt>
             <dd>
-              <span className="mb-2 mt-1 block text-2xl font-semibold tracking-tight sm:text-3xl">
+              <span className="mb-1 block text-xl font-semibold tracking-tight sm:mb-2 sm:mt-1 sm:text-3xl">
                 {percent(m.done, m.total)}
               </span>
               <Bar done={m.done} total={m.total} success={m.success} />
-              <span className="mt-2 block text-balance text-xs leading-5 text-foreground-muted">
+              <span className="mt-1 block text-balance text-xs leading-5 text-foreground-muted [overflow-wrap:anywhere] sm:mt-2">
                 {m.caption}
               </span>
             </dd>
           </div>
         ))}
       </dl>
-      <details className="mt-3 text-xs leading-5 text-foreground-muted">
-        <summary className="w-fit cursor-pointer hover:text-primary">
+      <details className="mt-1 text-xs leading-5 sm:mt-3 text-foreground-muted">
+        <summary className="w-fit cursor-pointer py-1 hover:text-primary sm:py-0">
           {t("webWordProgress:rules")}
         </summary>
         <p className="mt-1">{t("webWordProgress:description")}</p>
@@ -193,7 +214,7 @@ export function WordProgress({
       className="overflow-hidden rounded-3xl border border-border/70 bg-surface tabular-nums"
     >
       <div
-        className={`${columns} bg-muted/60 py-3 text-xs font-medium text-foreground-muted sm:text-sm`}
+        className={`${columns} bg-muted/60 py-2 text-xs font-medium text-foreground-muted sm:py-3 sm:text-sm`}
       >
         <span>{t("webWordProgress:word")}</span>
         <span>{t("webWordProgress:senses")}</span>
@@ -211,7 +232,7 @@ export function WordProgress({
           return (
             <div
               key={id}
-              className={`${columns} border-t border-border/60 py-5`}
+              className={`${columns} border-t border-border/60 py-3 sm:py-5`}
             >
               {label}
               <span className="col-span-2 text-sm text-foreground-muted">
@@ -229,7 +250,7 @@ export function WordProgress({
         return (
           <details key={id} className="group border-t border-border/60">
             <summary
-              className={`${columns} cursor-pointer list-none py-4 text-sm hover:bg-muted/40 focus-visible:outline-offset-[-2px] [&::-webkit-details-marker]:hidden`}
+              className={`${columns} cursor-pointer list-none py-2.5 text-sm sm:py-4 hover:bg-muted/40 focus-visible:outline-offset-[-2px] [&::-webkit-details-marker]:hidden`}
             >
               {label}
               <span className="space-y-1.5">

@@ -514,6 +514,22 @@ it("shows failed tree moves while a wordlist is open in the content pane", async
   ).toHaveTextContent("目录版本冲突");
 });
 
+it("手机打开不可用的收藏时，目录收起后仍能辨认收藏备注名", async () => {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: query.includes("max-width"),
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn()
+  }));
+  navigation.params = "space=favorites&wordlist=wordlist";
+  renderWithProviders(<WordlistLibrary />);
+  await screen.findByText(/原词表暂不可用/);
+  expect(screen.getByRole("button", { name: "目录" })).toHaveAttribute(
+    "aria-expanded",
+    "false"
+  );
+  expect(screen.getByText(file.name, { ignore: "[hidden] *" })).toBeVisible();
+});
+
 it("手机进入回收站后收起目录，返回时保留词表分类", async () => {
   vi.stubGlobal(
     "matchMedia",
