@@ -6,6 +6,7 @@ export function learningOptions(
   capability?:
     | "practice-readiness-v1,multiselect-diagnostics-v1"
     | "multiselect-diagnostics-v1"
+    | "follow-along-readiness-v1"
 ) {
   return {
     ...options,

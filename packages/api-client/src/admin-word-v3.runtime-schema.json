@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
-  "_source": "/Users/darwish/.codex/worktrees/wordlist-learning/tsz-rust/docs/openapi.json",
-  "_source_sha256": "92528600311d8416b7937759d165830200836562c042fb6908f0988ede721665",
+  "_source": "/Users/darwish/.codex/worktrees/follow-along-demo-audio/tsz-rust/docs/openapi.json",
+  "_source_sha256": "a83e58dc588b8942c0ad32ba33d7c400165f62a0f6b1cd59924bb1387fda2de4",
   "roots": [
     "LexiconTaxonomy",
     "LexiconTaxonomyKind",
@@ -2076,7 +2076,8 @@
       "required": ["available", "eligible_count"],
       "properties": {
         "available": { "type": "boolean" },
-        "eligible_count": { "type": "integer" }
+        "eligible_count": { "type": "integer" },
+        "readiness": { "$ref": "#/$defs/FollowAlongReadiness" }
       },
       "additionalProperties": false
     },
@@ -2126,6 +2127,41 @@
         "word": { "type": "string" }
       },
       "additionalProperties": false
+    },
+    "FollowAlongReadiness": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["locale", "state"],
+          "properties": {
+            "locale": { "$ref": "#/$defs/FollowAlongLocale" },
+            "state": { "type": "string", "enum": ["start"] }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["locale", "state"],
+          "properties": {
+            "locale": { "$ref": "#/$defs/FollowAlongLocale" },
+            "state": { "type": "string", "enum": ["resume"] }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["locale", "state"],
+          "properties": {
+            "locale": { "$ref": "#/$defs/FollowAlongLocale" },
+            "state": { "type": "string", "enum": ["empty"] }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["state"],
+          "properties": {
+            "state": { "type": "string", "enum": ["unavailable"] }
+          }
+        }
+      ]
     },
     "FollowAlongRun": {
       "type": "object",
@@ -4846,6 +4882,28 @@
       },
       "additionalProperties": false
     },
+    "NextFollowAlongReadiness": {
+      "type": "object",
+      "required": ["locale", "state"],
+      "properties": {
+        "form_id": { "type": "string", "format": "uuid" },
+        "locale": { "$ref": "#/$defs/FollowAlongLocale" },
+        "message": { "type": "string" },
+        "pronunciation_id": { "type": "string", "format": "uuid" },
+        "state": { "$ref": "#/$defs/NextFollowAlongState" }
+      },
+      "additionalProperties": false
+    },
+    "NextFollowAlongState": {
+      "type": "string",
+      "enum": [
+        "missing_source",
+        "not_prepared",
+        "preparing",
+        "ready",
+        "unavailable"
+      ]
+    },
     "NextForm": {
       "type": "object",
       "required": ["id", "locale", "text"],
@@ -5126,6 +5184,10 @@
       "properties": {
         "can_publish": { "type": "boolean" },
         "entry_id": { "type": "string", "format": "uuid" },
+        "follow_along_readiness": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/NextFollowAlongReadiness" }
+        },
         "issues": {
           "type": "array",
           "items": { "$ref": "#/$defs/NextPublicationIssue" }

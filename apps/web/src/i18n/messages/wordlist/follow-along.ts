@@ -5,6 +5,20 @@ export const webFollowAlong = /* @__PURE__ */ defineWebMessages(
   {
     title: ["跟读练习", "跟讀練習", "Read aloud"],
     start_practice: ["开始跟读", "開始跟讀", "Start practice"],
+    resume_practice: ["继续跟读", "繼續跟讀", "Resume practice"],
+    preferences: ["学习偏好", "學習偏好", "Learning preferences"],
+    accent_us: ["美式", "美式", "American English"],
+    accent_uk: ["英式", "英式", "British English"],
+    round_accent: [
+      "本轮口音：{{accent}}",
+      "本輪口音：{{accent}}",
+      "Pronunciation: {{accent}}"
+    ],
+    empty_accent: [
+      "这张词表暂时没有可跟读的{{accent}}示范音。",
+      "這份詞表暫時沒有可跟讀的{{accent}}示範音。",
+      "This list has no practice audio in {{accent}} yet."
+    ],
     eligible: [
       "本轮有 {{count}} 个词条可跟读。",
       "本輪有 {{count}} 個詞條可跟讀。",

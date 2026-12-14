@@ -167,6 +167,80 @@ it("refreshes the preview when a student reopens the same wordlist", async () =>
   expect(await screen.findByText(/3/)).toBeInTheDocument();
 });
 
+it("shows the selected accent and no start or retry action for an empty list", async () => {
+  vi.mocked(api.followAlong.availability).mockResolvedValue({
+    available: true,
+    eligible_count: 0,
+    readiness: { state: "empty", locale: "en-US" }
+  });
+  open(<WordFollowAlongStart wordlistId="list" owned />);
+
+  expect(
+    await screen.findByText("这张词表暂时没有可跟读的美式示范音。")
+  ).toBeVisible();
+  expect(screen.getByRole("button", { name: "学习偏好" })).toBeVisible();
+  expect(screen.queryByRole("button", { name: "开始跟读" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "重试" })).toBeNull();
+  expect(api.followAlong.start).not.toHaveBeenCalled();
+});
+
+it("offers to continue a round with its saved accent when new sessions are unavailable", async () => {
+  vi.mocked(api.followAlong.availability).mockResolvedValue({
+    available: false,
+    eligible_count: 0,
+    readiness: { state: "resume", locale: "en-GB" }
+  });
+  vi.mocked(api.followAlong.start).mockResolvedValue(firstRun);
+  open(<WordFollowAlongStart wordlistId="list" owned />);
+  fireEvent.click(await screen.findByRole("button", { name: "继续跟读" }));
+  expect(screen.getByText("本轮口音：英式")).toBeVisible();
+  expect(screen.queryByText("本轮有 0 个词条可跟读。")).not.toBeInTheDocument();
+  await waitFor(() =>
+    expect(push).toHaveBeenCalledWith("/student/follow-along/run?source=owned")
+  );
+});
+
+it("refreshes readiness after a definite shortage instead of retrying the obsolete start", async () => {
+  vi.mocked(api.followAlong.availability)
+    .mockResolvedValueOnce({
+      available: true,
+      eligible_count: 1,
+      readiness: { state: "start", locale: "en-US" }
+    })
+    .mockResolvedValue({
+      available: true,
+      eligible_count: 0,
+      readiness: { state: "empty", locale: "en-US" }
+    });
+  vi.mocked(api.followAlong.start).mockRejectedValue(
+    new HttpError(409, "empty", [], "learning_insufficient_questions")
+  );
+  const client = new QueryClient({ defaultOptions: browserQueryDefaults });
+  open(<WordFollowAlongStart wordlistId="list" owned />, client);
+  fireEvent.click(await screen.findByRole("button", { name: "开始跟读" }));
+  expect(
+    await screen.findByText("这张词表暂时没有可跟读的美式示范音。")
+  ).toBeVisible();
+  await waitFor(() =>
+    expect(api.followAlong.availability).toHaveBeenCalledTimes(2)
+  );
+  expect(screen.queryByRole("button", { name: "重试" })).toBeNull();
+  expect(api.followAlong.start).toHaveBeenCalledOnce();
+
+  vi.mocked(api.followAlong.availability).mockResolvedValue({
+    available: true,
+    eligible_count: 1,
+    readiness: { state: "start", locale: "en-GB" }
+  });
+  await act(() =>
+    client.invalidateQueries({
+      queryKey: ["follow-along", "student", "availability"]
+    })
+  );
+  expect(await screen.findByRole("button", { name: "开始跟读" })).toBeVisible();
+  expect(screen.getByText("本轮口音：英式")).toBeVisible();
+});
+
 it("resumes an earlier round even after no new words are eligible", async () => {
   vi.mocked(api.followAlong.availability).mockResolvedValue({
     available: true,

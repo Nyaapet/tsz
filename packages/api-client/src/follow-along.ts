@@ -13,6 +13,8 @@ import {
   type RuntimeSchemaRoot
 } from "./runtime-schema";
 
+import { learningOptions } from "./learning-capabilities";
+
 type Options = { signal?: AbortSignal };
 
 function decode<T>(root: RuntimeSchemaRoot, value: unknown): T {
@@ -41,11 +43,17 @@ export function createFollowAlongEndpoints(http: HttpClient) {
   return {
     entry: (id: string, options?: Options) =>
       http
-        .get<unknown>(`${wordlistPath(id)}/entry`, options)
+        .get<unknown>(
+          `${wordlistPath(id)}/entry`,
+          learningOptions(options, "follow-along-readiness-v1")
+        )
         .then((value) => decode<FollowAlongEntry>("FollowAlongEntry", value)),
     availability: (id: string, options?: Options) =>
       http
-        .get<unknown>(wordlistPath(id), options)
+        .get<unknown>(
+          wordlistPath(id),
+          learningOptions(options, "follow-along-readiness-v1")
+        )
         .then((value) =>
           decode<FollowAlongAvailability>("FollowAlongAvailability", value)
         ),

@@ -48,7 +48,8 @@ export function followAlongNeedsRefresh(error: unknown) {
 
 export function useFollowAlongWrite<Operation>(
   write: (operation: Operation, signal: AbortSignal) => Promise<FollowAlongRun>,
-  onSaved: (run: FollowAlongRun) => void
+  onSaved: (run: FollowAlongRun) => void,
+  onRejected?: (error: unknown) => boolean
 ) {
   const pending = useRef<Operation | null>(null);
   const request = useRef<AbortController | null>(null);
@@ -72,7 +73,13 @@ export function useFollowAlongWrite<Operation>(
       setStatus({ state: "idle" });
       onSaved(run);
     } catch (error) {
-      if (!controller.signal.aborted) setStatus({ state: "retry", error });
+      if (controller.signal.aborted) return;
+      if (onRejected?.(error)) {
+        pending.current = null;
+        setStatus({ state: "idle" });
+      } else {
+        setStatus({ state: "retry", error });
+      }
     } finally {
       if (request.current === controller) request.current = null;
     }
