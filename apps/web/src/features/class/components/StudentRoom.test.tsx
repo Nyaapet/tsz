@@ -1,7 +1,13 @@
 import { focusManager, onlineManager } from "@tanstack/react-query";
-import { act, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, it, expect, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, it, expect, vi } from "vitest";
 import { HttpError } from "@tsz/api-client";
 import { renderWithProviders } from "@/test/render";
 import { useStudentMembership } from "../student-membership";
@@ -439,4 +445,169 @@ it("词表末页在翻页时被移除，自动返回仍有数据的最后一页"
     await screen.findByRole("link", { name: "更新后的首份词表" })
   ).toBeVisible();
   expect(screen.queryByText(/暂时无法查看本班词表/)).toBeNull();
+});
+
+function rankResult(name: string, rank: number) {
+  return {
+    total: 1,
+    has_task: true,
+    my_rank: rank,
+    my_tied: false,
+    my_page: 1,
+    items: [
+      {
+        id: "me",
+        is_me: true,
+        student_name: name,
+        rank,
+        progress: 60,
+        accuracy: 92,
+        avatar_url: "",
+        cefr_level: "A1",
+        english_variant: "BrE"
+      }
+    ]
+  };
+}
+
+const originalScrollIntoView = Element.prototype.scrollIntoView;
+beforeAll(() => {
+  Element.prototype.scrollIntoView = vi.fn();
+});
+afterAll(() => {
+  Element.prototype.scrollIntoView = originalScrollIntoView;
+});
+
+async function chooseRanking(name: string) {
+  fireEvent.click(screen.getByRole("combobox", { name: "成员排序" }));
+  fireEvent.click(await screen.findByRole("option", { name }));
+}
+
+it("更换排序时保留搜索和榜单高度，失败原位重试后同步名次", async () => {
+  const user = userEvent.setup();
+  let fail!: (reason: unknown) => void;
+  const slow = new Promise((_, reject) => {
+    fail = reject;
+  });
+  const progress = rankResult("小满", 2);
+  c.studentMembers.mockImplementation((_: string, params: { sort: string }) =>
+    params.sort === "accuracy" ? slow : Promise.resolve(progress)
+  );
+  renderWithProviders(<StudentRoom id="c" tab="members" />);
+  await screen.findByText("第 2 名");
+  await user.type(screen.getByRole("searchbox"), "小满");
+  await waitFor(() =>
+    expect(c.studentMembers).toHaveBeenLastCalledWith(
+      "c",
+      expect.objectContaining({ q: "小满" }),
+      expect.anything()
+    )
+  );
+  await screen.findByText("第 2 名");
+
+  const original = HTMLElement.prototype.getBoundingClientRect;
+  const bounds = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect");
+  bounds.mockImplementation(function (this: HTMLElement) {
+    const rect = original.call(this);
+    return this.getAttribute("aria-label") === "成员排名"
+      ? { ...rect, height: 486 }
+      : rect;
+  });
+  try {
+    await chooseRanking("正确率从高到低");
+    expect(await screen.findByText("正在更新排名…")).toBeVisible();
+    const body = screen.getByRole("region", { name: "成员排名" });
+    expect(body).toHaveStyle({ minHeight: "486px" });
+    expect(screen.queryByText("第 2 名")).toBeNull();
+    fail(new HttpError(503, "busy"));
+    await screen.findByText(/加载失败/);
+    expect(body).toHaveStyle({ minHeight: "486px" });
+    expect(screen.getByRole("searchbox")).toHaveValue("小满");
+    expect(screen.getByRole("combobox", { name: "成员排序" })).toHaveFocus();
+    c.studentMembers.mockResolvedValueOnce(rankResult("小满", 1));
+    await user.click(screen.getByRole("button", { name: "重试" }));
+    expect(await screen.findByText("第 1 名")).toBeVisible();
+    expect(screen.getByText(/我的正确率排名/)).toBeVisible();
+    expect(body.style.minHeight).toBe("");
+    expect(c.studentMembers).toHaveBeenLastCalledWith(
+      "c",
+      expect.objectContaining({ sort: "accuracy", q: "小满", page: 1 }),
+      expect.anything()
+    );
+  } finally {
+    bounds.mockRestore();
+  }
+});
+
+it("手机更多菜单保留加入时间和退班确认", async () => {
+  const user = userEvent.setup();
+  renderWithProviders(<StudentRoom id="c" />);
+  await user.click(await screen.findByRole("button", { name: "更多" }));
+  const menu = within(await screen.findByRole("menu"));
+  expect(menu.getByText("加入时间")).toBeVisible();
+  await user.click(menu.getByRole("menuitem", { name: "退出班级" }));
+  const dialog = within(await screen.findByRole("dialog"));
+  expect(dialog.getByText(/ABC123/)).toBeVisible();
+  await waitFor(() =>
+    expect(dialog.getByRole("button", { name: "取消" })).toHaveFocus()
+  );
+  await user.click(dialog.getByRole("button", { name: "取消" }));
+  expect(screen.getByRole("button", { name: "更多" })).toHaveFocus();
+  expect(c.leave).not.toHaveBeenCalled();
+});
+
+it("快速切回进度排序时，迟到的正确率结果不会替换当前名次", async () => {
+  let finishAccuracy!: (result: ReturnType<typeof rankResult>) => void;
+  const slowAccuracy = new Promise<ReturnType<typeof rankResult>>((resolve) => {
+    finishAccuracy = resolve;
+  });
+  c.studentMembers.mockImplementation(
+    (_: string, { sort }: { sort: string }) =>
+      sort === "accuracy"
+        ? slowAccuracy
+        : Promise.resolve(rankResult("小满", 2))
+  );
+  renderWithProviders(<StudentRoom id="c" tab="members" />);
+  await screen.findByText("第 2 名");
+  await chooseRanking("正确率从高到低");
+  await screen.findByText("正在更新排名…");
+  await chooseRanking("学习进度从高到低");
+  expect(await screen.findByText("第 2 名")).toBeVisible();
+  await act(async () => finishAccuracy(rankResult("小满", 1)));
+  expect(screen.getByText(/我的进度排名/)).toBeVisible();
+  expect(screen.queryByText("第 1 名")).toBeNull();
+});
+
+it("排序完成后清空搜索，重新加载成员时使用普通加载状态", async () => {
+  const user = userEvent.setup();
+  let finishSearch!: (result: ReturnType<typeof rankResult>) => void;
+  const slowSearch = new Promise<ReturnType<typeof rankResult>>((resolve) => {
+    finishSearch = resolve;
+  });
+  c.studentMembers.mockResolvedValue(rankResult("所有成员", 2));
+  renderWithProviders(<StudentRoom id="c" tab="members" />);
+  await screen.findByText("我的进度排名");
+
+  c.studentMembers.mockResolvedValueOnce(rankResult("所有成员", 1));
+  await chooseRanking("正确率从高到低");
+  await screen.findByText("我的正确率排名");
+
+  const search = screen.getByRole("searchbox");
+  c.studentMembers.mockResolvedValueOnce(rankResult("小满", 1));
+  await user.type(search, "小满");
+  await screen.findByText("小满");
+
+  c.studentMembers.mockReturnValueOnce(slowSearch);
+  await user.clear(search);
+  await waitFor(() =>
+    expect(c.studentMembers).toHaveBeenLastCalledWith(
+      "c",
+      expect.objectContaining({ sort: "accuracy", q: "", page: 1 }),
+      expect.anything()
+    )
+  );
+  const ranking = within(screen.getByRole("region", { name: "成员排名" }));
+  expect(ranking.getByRole("status")).toHaveTextContent("正在加载…");
+  await act(async () => finishSearch(rankResult("所有成员", 1)));
+  expect(await screen.findByText("所有成员")).toBeVisible();
 });

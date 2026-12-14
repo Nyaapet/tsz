@@ -21,6 +21,8 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
   EmptyState
 } from "@tsz/ui/components";
@@ -187,7 +189,6 @@ function clearStudentRoom(
 }
 function Room({ id, tab, task, source, userId }: Props & { userId: string }) {
   const t = useWebText(webClass);
-  const locale = useWebLocale();
   const router = useRouter();
   const [denied, deny] = useState<unknown>();
   const [exited, exit] = useState(false);
@@ -292,60 +293,49 @@ function Room({ id, tab, task, source, userId }: Props & { userId: string }) {
         </>
       ) : (
         <>
-          <PageHeader
+          <StudentRoomHeader
             back={back}
-            title={data.name}
-            description={
-              data.active ? (
-                <>
-                  {t("webClass:class_teacher")} {data.teacher_name}
-                  {data.campus_name && <> · {data.campus_name}</>}
-                  <br />
-                  {t("webClass:joined_at")}{" "}
-                  <time dateTime={data.joined_at}>
-                    {new Date(data.joined_at).toLocaleString(locale, {
-                      dateStyle: "medium",
-                      timeStyle: "short"
-                    })}
-                  </time>
-                </>
-              ) : undefined
-            }
-            actions={
-              <Leave room={data} userId={userId} done={() => exit(true)} />
-            }
+            room={data}
+            userId={userId}
+            done={() => exit(true)}
           />
           {!data.active ? (
             <PageNotice>{t("webClass:inactive")}</PageNotice>
           ) : (
             <>
-              <div className="mb-5 flex flex-wrap-reverse items-center justify-between gap-4">
-                <Segmented
-                  label={t("webClass:detail")}
-                  value={active}
-                  options={[
-                    {
-                      value: "tasks",
-                      label: t("webClass:tasks") + " " + data.task_count
-                    },
-                    {
-                      value: "sources",
-                      label: t("webClass:sources") + " " + data.wordlist_count
-                    },
-                    {
-                      value: "members",
-                      label: t("webClass:members") + " " + data.member_count
-                    }
-                  ]}
-                  onChange={(value) => {
-                    select(value);
-                    const url = new URL(window.location.href);
-                    url.searchParams.set("tab", value);
-                    window.history.replaceState(null, "", url);
-                    void refetch();
-                  }}
-                />
-                {data.code && <ClassCode code={data.code} />}
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2 sm:mb-5 sm:gap-4">
+                {data.code && (
+                  <div className="w-full sm:order-last sm:w-auto">
+                    <ClassCode code={data.code} compactOnMobile />
+                  </div>
+                )}
+                <div className="max-sm:[&_button]:min-h-11">
+                  <Segmented
+                    label={t("webClass:detail")}
+                    value={active}
+                    options={[
+                      {
+                        value: "tasks",
+                        label: t("webClass:tasks") + " " + data.task_count
+                      },
+                      {
+                        value: "sources",
+                        label: t("webClass:sources") + " " + data.wordlist_count
+                      },
+                      {
+                        value: "members",
+                        label: t("webClass:members") + " " + data.member_count
+                      }
+                    ]}
+                    onChange={(value) => {
+                      select(value);
+                      const url = new URL(window.location.href);
+                      url.searchParams.set("tab", value);
+                      window.history.replaceState(null, "", url);
+                      void refetch();
+                    }}
+                  />
+                </div>
               </div>
               {active === "sources" ? (
                 <ClassLists {...context} />
@@ -363,19 +353,36 @@ function Room({ id, tab, task, source, userId }: Props & { userId: string }) {
 }
 
 class OfflineLeave extends Error {}
-function Leave({
+function StudentRoomHeader({
+  back,
   room,
   userId,
   done
 }: {
+  back: { href: string; label: string };
   room: StudentClass;
   userId: string;
   done: () => void;
 }) {
   const t = useWebText(webClass);
+  const locale = useWebLocale();
+  const joined = room.active ? (
+    <>
+      <span>{t("webClass:joined_at")}</span>{" "}
+      <time dateTime={room.joined_at}>
+        {new Date(room.joined_at).toLocaleString(locale, {
+          dateStyle: "medium",
+          timeStyle: "short"
+        })}
+      </time>
+    </>
+  ) : null;
   const router = useRouter();
   const current = useCurrentSession(userId);
   const cancel = useRef<HTMLButtonElement>(null);
+  const more = useRef<HTMLButtonElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
+  const leaveAfterMenu = useRef(false);
   const client = useQueryClient();
   const [open, setOpen] = useState(false);
   const [uncertain, setUncertain] = useState(false);
@@ -419,39 +426,83 @@ function Leave({
       );
     }
   });
-  function show() {
+  function show(trigger: HTMLButtonElement | null) {
+    opener.current = trigger;
     leave.reset();
     setOpen(true);
   }
   return (
     <>
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        className="hidden text-foreground-muted hover:text-danger sm:inline-flex"
-        onClick={show}
-      >
-        <LogOut aria-hidden className="size-4" />
-        {t("webClass:leave")}
-      </Button>
-      <div className="sm:hidden">
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" aria-label={t("webClass:more")}>
-              <Ellipsis aria-hidden />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem onSelect={show} className="text-danger">
-              {t("webClass:leave")}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
+      <PageHeader
+        back={back}
+        title={room.name}
+        description={
+          room.active ? (
+            <>
+              {t("webClass:class_teacher")} {room.teacher_name}
+              {room.campus_name && <> · {room.campus_name}</>}
+              <span className="hidden sm:block">{joined}</span>
+            </>
+          ) : undefined
+        }
+        actions={
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="text-foreground-muted hover:text-danger"
+            onClick={(event) => show(event.currentTarget)}
+          >
+            <LogOut aria-hidden className="size-4" />
+            {t("webClass:leave")}
+          </Button>
+        }
+        mobileActions={
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                ref={more}
+                className="size-11"
+                aria-label={t("webClass:more")}
+              >
+                <Ellipsis aria-hidden />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              align="end"
+              onCloseAutoFocus={(event) => {
+                if (!leaveAfterMenu.current) return;
+                leaveAfterMenu.current = false;
+                event.preventDefault();
+                show(more.current);
+              }}
+            >
+              {joined && (
+                <>
+                  <DropdownMenuLabel className="font-normal text-foreground-muted">
+                    {joined}
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                </>
+              )}
+              <DropdownMenuItem
+                onSelect={() => {
+                  leaveAfterMenu.current = true;
+                }}
+                className="min-h-11 text-danger"
+              >
+                {t("webClass:leave")}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        }
+      />
       {open && (
         <LibraryDialog
           initialFocusRef={cancel}
+          returnFocusRef={opener}
           title={t("webClass:leave_title", { name: room.name })}
           busy={leave.isPending}
           onClose={() => setOpen(false)}
