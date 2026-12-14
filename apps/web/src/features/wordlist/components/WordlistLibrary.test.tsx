@@ -379,6 +379,50 @@ it.each(["owned", "favorites"] as const)(
   }
 );
 
+it("手机新建文件夹时弹窗跟随键盘上方的可视区域，收起后恢复", async () => {
+  const viewport = Object.assign(new EventTarget(), {
+    height: 780,
+    offsetTop: 0,
+    scale: 1
+  });
+  vi.stubGlobal("visualViewport", viewport);
+  vi.stubGlobal("innerWidth", 390);
+  vi.stubGlobal("innerHeight", 780);
+  const view = renderWithProviders(<WordlistLibrary />);
+  try {
+    const tree = screen.getByRole("navigation", { name: "工程目录" });
+    await within(tree).findByRole("button", { name: "英语" });
+    fireEvent.click(
+      within(tree).getByRole("button", { name: "在当前目录新建文件夹" })
+    );
+    const dialog = await screen.findByRole("dialog", { name: "新建文件夹" });
+    const input = within(dialog).getByLabelText("名称");
+    expect(input).toHaveFocus();
+    viewport.height = 340;
+    viewport.offsetTop = 100;
+    act(() => {
+      viewport.dispatchEvent(new Event("resize"));
+    });
+    await waitFor(() => expect(dialog.style.top).toBe("270px"));
+    expect(parseFloat(dialog.style.maxHeight)).toBeLessThan(340);
+    viewport.offsetTop = 150;
+    act(() => {
+      viewport.dispatchEvent(new Event("scroll"));
+    });
+    await waitFor(() => expect(dialog.style.top).toBe("320px"));
+    viewport.height = 780;
+    viewport.offsetTop = 0;
+    act(() => {
+      viewport.dispatchEvent(new Event("resize"));
+    });
+    await waitFor(() => expect(dialog.style.top).toBe(""));
+    expect(input).toHaveFocus();
+  } finally {
+    view.unmount();
+    vi.unstubAllGlobals();
+  }
+});
+
 it("creates a child in the context-menu folder rather than the currently open directory", async () => {
   renderWithProviders(<WordlistLibrary />);
   const tree = screen.getByRole("navigation", { name: "工程目录" });

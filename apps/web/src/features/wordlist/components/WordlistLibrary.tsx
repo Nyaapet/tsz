@@ -621,6 +621,7 @@ function Library({ userId }: { userId: string }) {
       </div>
       {modal && (
         <LibraryDialog
+          fitKeyboard={modal.kind === "create" || modal.kind === "rename"}
           returnFocusRef={dialogOpener}
           busy={busy}
           title={
@@ -684,6 +685,7 @@ function Library({ userId }: { userId: string }) {
               </label>
               <Input
                 id="library-name"
+                className="text-base sm:text-sm"
                 ref={nameInput}
                 disabled={busy}
                 aria-describedby={
@@ -705,7 +707,7 @@ function Library({ userId }: { userId: string }) {
                     )
                   : uiText("webWordlistLibrary:up_to_100_characters")}
               </p>
-              <div className="mt-6 flex justify-end gap-2 border-t border-border/60 pt-4">
+              <div className="mt-4 flex justify-end gap-2 border-t border-border/60 pt-3 sm:mt-6 sm:pt-4">
                 <Button
                   type="button"
                   variant="outline"

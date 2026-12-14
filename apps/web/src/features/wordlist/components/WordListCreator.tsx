@@ -1,5 +1,10 @@
 "use client";
-import { CandidateSourceLabel } from "./CandidateSourceLabel";
+import { CandidateText } from "./CandidateSourceLabel";
+import {
+  useWordlistKeyboard,
+  revealWordInput,
+  candidateListHeight
+} from "./useWordlistKeyboard";
 import { EmptyState } from "@tsz/ui/components/empty-state";
 import {
   lookupWebNotice,
@@ -96,7 +101,7 @@ const emptyRow = (): Row => ({
   note: ""
 });
 const field =
-  "min-h-20 w-full rounded-2xl border border-border/80 bg-muted/30 px-3.5 py-2.5 text-sm font-normal leading-6 text-foreground outline-hidden transition-[border-color,background-color,box-shadow] placeholder:text-foreground-subtle focus:border-primary/50 focus:bg-surface focus:ring-4 focus:ring-primary/15 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-danger aria-invalid:focus:border-danger aria-invalid:focus:ring-danger/15";
+  "min-h-20 w-full rounded-2xl border border-border/80 bg-muted/30 px-3.5 py-2.5 text-base sm:text-sm font-normal leading-6 text-foreground outline-hidden transition-[border-color,background-color,box-shadow] placeholder:text-foreground-subtle focus:border-primary/50 focus:bg-surface focus:ring-4 focus:ring-primary/15 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-danger aria-invalid:focus:border-danger aria-invalid:focus:ring-danger/15";
 function glosses(entry?: WordlistEntry | null) {
   return (
     entry?.pos.flatMap((pos) =>
@@ -238,6 +243,7 @@ function Editor({
   const [page, setPage] = useState(1);
   const [dirty, setDirty] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  const keyboard = useWordlistKeyboard(!importOpen && "editor");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<WebNotice>(
     recovery.error ||
@@ -938,6 +944,7 @@ function Editor({
           >
             <Input
               id="wordlist-name"
+              className="text-base sm:text-sm"
               ref={nameInput}
               aria-label={uiText("webWordlistEditor:word_list_name")}
               aria-invalid={nameInvalid}
@@ -992,7 +999,7 @@ function Editor({
           <SearchField
             id="wordlist-filter"
             aria-label={uiText("webWordlistEditor:search_within_list")}
-            className="w-full sm:max-w-xs sm:flex-1 md:max-w-sm"
+            className="w-full max-sm:[&_input]:text-base sm:max-w-xs sm:flex-1 md:max-w-sm"
             value={filter}
             disabled={loadingItems}
             placeholder={uiText(
@@ -1003,7 +1010,10 @@ function Editor({
               setPage(1);
             }}
           />
-          <div className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-2 border-t border-border/80 bg-surface/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2.5 shadow-float backdrop-blur-md sm:static sm:inset-auto sm:ml-auto sm:shrink-0 sm:justify-end sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none sm:backdrop-blur-none">
+          <div
+            hidden={!!keyboard}
+            className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-2 border-t border-border/80 bg-surface/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2.5 shadow-float backdrop-blur-md sm:static sm:inset-auto sm:ml-auto sm:shrink-0 sm:justify-end sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none sm:backdrop-blur-none"
+          >
             {!locked && (
               <>
                 <Button
@@ -1268,6 +1278,7 @@ function Editor({
               >
                 <WordRow
                   row={row}
+                  keyboardHeight={keyboard?.height}
                   audio={audioByItem.get(rowKey(row))}
                   audioUnavailable={
                     originalIds.has(rowKey(row)) && !audio.isSuccess
@@ -1317,7 +1328,14 @@ function Editor({
           {uiText("webWordlistEditor:v0_entries_in_total", { v0: rows.length })}
         </p>
       )}
-      <div className="pb-[calc(4.5rem+env(safe-area-inset-bottom))] sm:pb-0">
+      <div
+        className="pb-[calc(4.5rem+env(safe-area-inset-bottom))] sm:pb-0"
+        style={
+          keyboard
+            ? { paddingBottom: `calc(100vh - ${keyboard.height}px)` }
+            : undefined
+        }
+      >
         <Pager page={currentPage} total={pages} onChange={setPage} />
       </div>
     </PageShell>
@@ -1325,6 +1343,7 @@ function Editor({
 }
 function WordRow({
   row,
+  keyboardHeight,
   audio,
   audioUnavailable,
   stored,
@@ -1335,6 +1354,7 @@ function WordRow({
   change
 }: {
   row: Row;
+  keyboardHeight?: number;
   audio?: WordlistCustomAudio;
   audioUnavailable: boolean;
   stored?: MyWordlistItem;
@@ -1388,6 +1408,10 @@ function WordRow({
     searchText === text
       ? (search.data?.items ?? [])
       : [];
+  const hasSuggestions = suggestions.length > 0;
+  useEffect(() => {
+    if (keyboardHeight && inputRef.current) revealWordInput(inputRef.current);
+  }, [keyboardHeight, hasSuggestions]);
   function selectCandidate(candidate: WordlistCandidate) {
     change({
       entryId: candidate.entry_id,
@@ -1426,6 +1450,9 @@ function WordRow({
         aria-describedby={
           invalidField === "word" ? "wordlist-save-error" : undefined
         }
+        onFocus={(event) => {
+          if (keyboardHeight) revealWordInput(event.currentTarget);
+        }}
         className="tsz-words"
         value={
           hasSourceText
@@ -1506,8 +1533,15 @@ function WordRow({
             )}
           </p>
         )}
-      {suggestions.length > 0 && (
+      {hasSuggestions && (
         <div
+          style={
+            keyboardHeight
+              ? {
+                  maxHeight: candidateListHeight(keyboardHeight)
+                }
+              : undefined
+          }
           aria-label={uiText("webWordlistEditor:candidate_entries")}
           className="mt-2 max-h-64 overflow-y-auto rounded-2xl border border-border bg-surface p-1.5 shadow-float"
         >
@@ -1517,7 +1551,11 @@ function WordRow({
               type="button"
               variant="ghost"
               key={candidate.entry_id}
-              className="h-auto min-h-11 w-full justify-start rounded-lg whitespace-normal px-3 py-2.5 text-left"
+              className="h-auto min-h-11 w-full flex-col items-start justify-start gap-1 rounded-lg whitespace-normal px-3 py-2.5 text-left sm:flex-row sm:items-center sm:gap-2"
+              onMouseDown={(event) => {
+                if (document.activeElement === inputRef.current)
+                  event.preventDefault();
+              }}
               onClick={() => selectCandidate(candidate)}
               onKeyDown={(e) => {
                 if (e.key === "ArrowDown") {
@@ -1536,16 +1574,7 @@ function WordRow({
                 }
               }}
             >
-              <span className="tsz-words min-w-0 break-words font-medium">
-                {candidate.label}
-              </span>
-              <CandidateSourceLabel
-                candidate={candidate}
-                candidates={suggestions}
-              />
-              <span className="ml-3 min-w-0 break-words text-sm font-normal text-foreground-muted">
-                {candidate.glosses.join("；")}
-              </span>
+              <CandidateText candidate={candidate} candidates={suggestions} />
             </Button>
           ))}
         </div>
