@@ -417,3 +417,26 @@ it("已移除词表自动复核失败后手动重试回到词表页", async () =
     expect(c.replace).toHaveBeenCalledWith("/student/classes/c?tab=sources")
   );
 });
+
+it("词表末页在翻页时被移除，自动返回仍有数据的最后一页", async () => {
+  const user = userEvent.setup();
+  const items = Array.from({ length: 8 }, (_, index) => ({
+    ...source,
+    id: String(index),
+    name: "词表 " + index
+  }));
+  c.studentClass.mockResolvedValue({ ...room, wordlist_count: 9 });
+  c.studentSources
+    .mockResolvedValueOnce({ items, total: 9 })
+    .mockResolvedValueOnce({ items: [], total: 8 })
+    .mockResolvedValue({
+      items: [{ ...items[0], name: "更新后的首份词表" }, ...items.slice(1)],
+      total: 8
+    });
+  renderWithProviders(<StudentRoom id="c" tab="sources" />);
+  await user.click(await screen.findByRole("button", { name: "下一页" }));
+  expect(
+    await screen.findByRole("link", { name: "更新后的首份词表" })
+  ).toBeVisible();
+  expect(screen.queryByText(/暂时无法查看本班词表/)).toBeNull();
+});

@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Check, Globe, LockKeyhole } from "lucide-react";
 import type { StudentClassSource } from "@tsz/types";
@@ -41,11 +42,17 @@ export function ClassLists(ctx: StudentContext) {
     gcTime: 0,
     enabled: !f.waiting
   });
-  useRestore(query.isSuccess, f.restore);
+  const { page, setPage } = f;
+  const pages = Math.max(1, Math.ceil((query.data?.total ?? 0) / size));
+  const outOfRange = query.isSuccess && !f.waiting && page > pages;
+  useEffect(() => {
+    if (outOfRange) setPage(pages);
+  }, [outOfRange, pages, setPage]);
+  useRestore(query.isSuccess && !outOfRange, f.restore);
   return (
     <>
       <Search label={t("webClass:source_query")} filters={f} />
-      {f.waiting || !query.isSuccess ? (
+      {f.waiting || outOfRange || !query.isSuccess ? (
         <Load classScope waiting={f.waiting} query={query} />
       ) : (
         <>
@@ -53,7 +60,7 @@ export function ClassLists(ctx: StudentContext) {
             <Blank
               filters={f}
               label={t(
-                ctx.room.wordlist_count > 0
+                query.data.total === 0 && ctx.room.wordlist_count > 0
                   ? "webClass:unavailable_lists"
                   : "webClass:no_sources"
               )}
@@ -65,11 +72,7 @@ export function ClassLists(ctx: StudentContext) {
               remember={f.remember}
             />
           )}
-          <Pager
-            page={f.page}
-            total={Math.ceil(query.data.total / size)}
-            onChange={f.setPage}
-          />
+          <Pager page={page} total={pages} onChange={setPage} />
         </>
       )}
     </>
