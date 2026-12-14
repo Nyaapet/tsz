@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
-  "_source": "/Users/darwish/.codex/worktrees/fix-backend-upgrade-rehearsal/tsz-rust/docs/openapi.json",
-  "_source_sha256": "926368b2739b9e240bbcd150533a6c010520fc4ebe87e78274d3ca4370dfa431",
+  "_source": "/Users/darwish/.codex/worktrees/example-candidate-review/tsz-rust/docs/openapi.json",
+  "_source_sha256": "862e1c57d8216790496967081bc1c5368b07dc5ff6dc862a69d7acec8d8c07b8",
   "roots": [
     "LexiconTaxonomy",
     "LexiconTaxonomyKind",
@@ -4536,6 +4536,7 @@
       ],
       "properties": {
         "base_revision": { "type": "integer" },
+        "example_options": { "$ref": "#/$defs/NextExampleOptions" },
         "examples": { "type": "array", "items": { "type": "string" } },
         "existing_pos": { "type": "array", "items": { "type": "string" } },
         "force_refresh": { "type": "boolean" },
@@ -4788,6 +4789,7 @@
         "entry_assistant_tasks": { "type": "boolean" },
         "equivalent_metadata": { "type": "boolean" },
         "equivalent_suggestions": { "type": "boolean" },
+        "example_review": { "type": "boolean" },
         "form_editor": { "type": "boolean" },
         "form_question_eligibility": { "type": ["boolean", "null"] },
         "generation": { "type": "boolean" },
@@ -5258,6 +5260,22 @@
           "type": "string",
           "pattern": "^(?:[0-9]|[1-9][0-9])(?:\\.[0-9])?$"
         }
+      },
+      "additionalProperties": false
+    },
+    "NextExampleOptions": {
+      "type": "object",
+      "required": ["count", "levels", "scene", "requirements", "translate"],
+      "properties": {
+        "count": { "type": "integer", "maximum": 12, "minimum": 1 },
+        "levels": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/CefrLevel" },
+          "maxItems": 6
+        },
+        "requirements": { "type": "string", "maxLength": 500 },
+        "scene": { "type": "string", "maxLength": 500 },
+        "translate": { "type": "boolean" }
       },
       "additionalProperties": false
     },

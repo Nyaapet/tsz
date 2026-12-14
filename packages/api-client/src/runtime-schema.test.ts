@@ -336,6 +336,34 @@ beforeAll(async () => {
 });
 
 describe("OpenAPI generated runtime schema", () => {
+  it("例句偏好按需传入，等级、数量和能力开关严格校验", () => {
+    const input = validFixture("NextAgentInput") as Record<string, unknown>;
+    const prefs = {
+      levels: ["A2", "B2"],
+      count: 6,
+      scene: "校园",
+      requirements: "",
+      translate: true
+    };
+    const check = (example_options: unknown) =>
+      validateRuntimeSchema("NextAgentInput", { ...input, example_options })
+        .valid;
+    expect(check(prefs)).toBe(true);
+    expect(check({ ...prefs, count: 13 })).toBe(false);
+    expect(check({ ...prefs, levels: ["D1"] })).toBe(false);
+    expect(check({ ...prefs, translate: "false" })).toBe(false);
+    const caps = validFixture("NextCapabilities") as Record<string, unknown>;
+    expect(
+      validateRuntimeSchema("NextCapabilities", {
+        ...caps,
+        example_review: true
+      }).valid
+    ).toBe(true);
+    expect(
+      validateRuntimeSchema("NextCapabilities", { ...caps, example_review: 1 })
+        .valid
+    ).toBe(false);
+  });
   it("录音默认播放标记可省略或为布尔值，严格读取不丢失选择", () => {
     const word = validFixture("AdminWordV3") as {
       meanings: { pos: unknown[] };

@@ -268,6 +268,7 @@ export interface NextCapabilities {
   generation: boolean;
   generation_candidates?: boolean;
   section_generation_candidates?: boolean;
+  example_review?: boolean;
   dictionary_refresh?: boolean;
   publishing: boolean;
   entry_assistant_tasks?: boolean;

@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED from backend docs/openapi.json via `pnpm --filter @tsz/api-client sync:openapi`. 勿手改。",
-  "_source": "/Users/darwish/.codex/worktrees/fix-backend-upgrade-rehearsal/tsz-rust/docs/openapi.json",
-  "_generatedAt": "2026-12-14T04:40:10.533Z",
+  "_source": "/Users/darwish/.codex/worktrees/example-candidate-review/tsz-rust/docs/openapi.json",
+  "_generatedAt": "2026-12-14T05:02:05.117Z",
   "paths": {
     "/admin/admins": ["get", "post"],
     "/admin/admins/create-code": ["post"],
@@ -52,6 +52,7 @@
     "/admin/lexicon-next/entries/{id}/generation/dictionary-reference": [
       "post"
     ],
+    "/admin/lexicon-next/entries/{id}/generation/example-assistant": ["post"],
     "/admin/lexicon-next/entries/{id}/inbound-references": ["get"],
     "/admin/lexicon-next/entries/{id}/publication": ["get"],
     "/admin/lexicon-next/entries/{id}/publication-preview": ["post"],
@@ -436,6 +437,12 @@
         "schema": { "type": ["string", "null"] }
       },
       {
+        "name": "x-tsz-next-example-review",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
         "name": "x-tsz-next-form-questions",
         "in": "header",
         "required": false,
@@ -782,6 +789,14 @@
         "in": "header",
         "required": false,
         "schema": { "type": ["string", "null"] }
+      }
+    ],
+    "post /admin/lexicon-next/entries/{id}/generation/example-assistant": [
+      {
+        "name": "x-tsz-next-section-candidates",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string" }
       }
     ],
     "get /admin/lexicon-next/entries/{id}/publication": [
@@ -4259,6 +4274,19 @@
       "request": { "$ref": "#/components/schemas/NextDictionaryRefreshInput" },
       "responses": {
         "200": { "$ref": "#/components/schemas/NextAgentSource" },
+        "401": { "$ref": "#/components/schemas/ProblemDetails" },
+        "403": { "$ref": "#/components/schemas/ProblemDetails" },
+        "404": { "$ref": "#/components/schemas/ProblemDetails" },
+        "409": { "$ref": "#/components/schemas/ProblemDetails" },
+        "422": { "$ref": "#/components/schemas/ProblemDetails" },
+        "429": { "$ref": "#/components/schemas/ProblemDetails" },
+        "503": { "$ref": "#/components/schemas/ProblemDetails" }
+      }
+    },
+    "post /admin/lexicon-next/entries/{id}/generation/example-assistant": {
+      "request": { "$ref": "#/components/schemas/NextExampleAssistantInput" },
+      "responses": {
+        "200": { "$ref": "#/components/schemas/NextExampleAssistantResult" },
         "401": { "$ref": "#/components/schemas/ProblemDetails" },
         "403": { "$ref": "#/components/schemas/ProblemDetails" },
         "404": { "$ref": "#/components/schemas/ProblemDetails" },
@@ -10233,6 +10261,10 @@
       ],
       "properties": {
         "base_revision": { "type": "integer", "format": "int64" },
+        "example_options": {
+          "$ref": "#/components/schemas/NextExampleOptions",
+          "description": "Only for a standalone examples section with one sense and no input examples."
+        },
         "examples": { "type": "array", "items": { "type": "string" } },
         "existing_pos": { "type": "array", "items": { "type": "string" } },
         "force_refresh": {
@@ -10566,6 +10598,91 @@
           "example": "95.0",
           "pattern": "^(?:[0-9]|[1-9][0-9])(?:\\.[0-9])?$"
         }
+      },
+      "additionalProperties": false
+    },
+    "NextExampleAssistantCurrent": {
+      "type": "object",
+      "required": ["text", "level", "translation"],
+      "properties": {
+        "level": { "$ref": "#/components/schemas/CefrLevel" },
+        "text": { "type": "string", "maxLength": 500, "minLength": 1 },
+        "translation": {
+          "type": "string",
+          "description": "Empty if there is no translation in the entry's medium locale.",
+          "maxLength": 500
+        }
+      },
+      "additionalProperties": false
+    },
+    "NextExampleAssistantInput": {
+      "type": "object",
+      "required": [
+        "generation",
+        "request_id",
+        "source_run_id",
+        "candidate_revision",
+        "target",
+        "current",
+        "question",
+        "history"
+      ],
+      "properties": {
+        "candidate_revision": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": 0
+        },
+        "current": {
+          "$ref": "#/components/schemas/NextExampleAssistantCurrent"
+        },
+        "generation": {
+          "$ref": "#/components/schemas/NextAgentInput",
+          "description": "Original examples-only generation scope, including preferences if supplied."
+        },
+        "history": {
+          "type": "array",
+          "items": { "$ref": "#/components/schemas/NextFormAssistantMessage" },
+          "maxItems": 6
+        },
+        "question": { "type": "string", "maxLength": 2000, "minLength": 1 },
+        "request_id": { "type": "string", "format": "uuid" },
+        "source_run_id": { "type": "string", "format": "uuid" },
+        "target": { "$ref": "#/components/schemas/NextExampleAssistantTarget" }
+      },
+      "additionalProperties": false
+    },
+    "NextExampleAssistantTarget": {
+      "type": "object",
+      "required": ["index"],
+      "properties": {
+        "index": {
+          "type": "integer",
+          "description": "Zero-based index in the original proposals, before filtering or sorting.",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "NextExampleOptions": {
+      "type": "object",
+      "required": ["count", "levels", "scene", "requirements", "translate"],
+      "properties": {
+        "count": {
+          "type": "integer",
+          "format": "int32",
+          "maximum": 12,
+          "minimum": 1
+        },
+        "levels": {
+          "type": "array",
+          "items": { "$ref": "#/components/schemas/CefrLevel" },
+          "description": "Distinct CEFR levels. Leave empty for automatic selection.",
+          "maxItems": 6
+        },
+        "requirements": { "type": "string", "maxLength": 500 },
+        "scene": { "type": "string", "maxLength": 500 },
+        "translate": { "type": "boolean" }
       },
       "additionalProperties": false
     },
