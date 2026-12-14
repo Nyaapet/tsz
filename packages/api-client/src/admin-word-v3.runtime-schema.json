@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
   "_source": "/Users/darwish/.codex/worktrees/class-campus-field/tsz-rust/docs/openapi.json",
-  "_source_sha256": "d5a8bd09a38ed13e292729a3a81a60450f348244e2c4e1e288845a3d0af66b2d",
+  "_source_sha256": "2fade2d47f252422b372d3981b73a26a37a57b97dddfdb3e16c8bb6a208e7f61",
   "roots": [
     "LexiconTaxonomy",
     "LexiconTaxonomyKind",

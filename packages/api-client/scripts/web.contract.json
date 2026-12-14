@@ -129,7 +129,7 @@
     "get /api/v1/me/wordlists/{wordlist_id}/follow-along": "8e0bbb5d9831e7180cca37712e1964001b2e8a5dc990ed78d836f41450a8adb6",
     "get /api/v1/me/wordlists/{wordlist_id}/follow-along/entry": "a7d4720d9ed4329fa6e1696483d02cb538eecaaba214c3c720ad8faf359c4b9b",
     "get /api/v1/teacher/classes": "7ce7840ac17b13301c7e98f6e82400edb34afcd357263fae8fcb700f161ac900",
-    "get /api/v1/teacher/classes/name-suggestions": "caaba31ff88c431022e65351fa289c6e6a7572a168cc2ed45ebc587f207f474e",
+    "get /api/v1/teacher/classes/name-suggestions": "1d019844763e69e401b203576c92f3eee0607f4f1c9946f2f79981cf16068f9c",
     "get /api/v1/teacher/classes/{id}": "7e508316b98d3e5e8341400a5a00748c75c49a24a8e2563e52310aaff0e3cf49",
     "get /api/v1/teacher/classes/{id}/applications": "432193e3aa54ca5616768fcde3124beccc6abc25ee5bd67d8832bb5ffc3cfa1f",
     "get /api/v1/teacher/classes/{id}/members": "4d59c6cae0de23e0a247e23321cd1df7acf3c267dd2df443650a8238000ed9f5",
