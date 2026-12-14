@@ -1,0 +1,111 @@
+import { expect, it, vi } from "vitest";
+import { createEndpoints } from "./endpoints";
+import { createHttpClient } from "./http";
+
+it("不支持 URLSearchParams.size 的设备也保留校区搜索词和页码", async () => {
+  const fetch = vi
+    .fn()
+    .mockResolvedValue(Response.json({ items: [], total: 0 }));
+  const original = Object.getOwnPropertyDescriptor(
+    URLSearchParams.prototype,
+    "size"
+  );
+  vi.stubGlobal("fetch", fetch);
+  try {
+    Reflect.deleteProperty(URLSearchParams.prototype, "size");
+    const api = createEndpoints(createHttpClient({ baseUrl: "/api/v1" }));
+    await api.teacherClasses.campuses({ q: "A & B", page: 2, page_size: 6 });
+    expect(fetch.mock.calls[0]![0]).toBe(
+      "/api/v1/teacher/campuses?q=A+%26+B&page=2&page_size=6"
+    );
+  } finally {
+    if (original)
+      Object.defineProperty(URLSearchParams.prototype, "size", original);
+    vi.unstubAllGlobals();
+  }
+});
+
+it("学情按任务和成员关系隔离，审核与作答只提交约定字段", async () => {
+  const fetch = vi
+    .fn()
+    .mockResolvedValueOnce(
+      Response.json({
+        member: {
+          id: "01234567-89ab-4def-8123-456789abcde1",
+          class_id: "01234567-89ab-4def-8123-456789abcde2",
+          student_name: "小林",
+          avatar_url: "",
+          cefr_level: "A1",
+          english_variant: "BrE",
+          joined_at: "2026-12-14T00:00:00Z",
+          progress: { covered: 0, total: 2, answered: 0, correct: 0, graded: 0 }
+        },
+        wordlists: []
+      })
+    )
+    .mockResolvedValueOnce(new Response(null, { status: 204 }))
+    .mockResolvedValueOnce(Response.json({ correct: true, answer: "apple" }));
+  vi.stubGlobal("fetch", fetch);
+  try {
+    const c = createEndpoints(
+      createHttpClient({ baseUrl: "/api/v1" })
+    ).teacherClasses;
+    await c.study("a/b", "m?", "x&y");
+    await c.review("c", "r", false);
+    const input = {
+      question_id: "q",
+      answer: "apple",
+      idempotency_key: "nonce"
+    };
+    await c.answer("t", input);
+    expect(fetch.mock.calls[0]![0]).toBe(
+      "/api/v1/teacher/classes/a%2Fb/members/m%3F?task_id=x%26y"
+    );
+    expect(fetch.mock.calls[1]!.slice(0, 2)).toEqual([
+      "/api/v1/teacher/classes/c/applications/r",
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({ approve: false })
+      })
+    ]);
+    expect(fetch.mock.calls[2]!.slice(0, 2)).toEqual([
+      "/api/v1/me/class-tasks/t/answers",
+      expect.objectContaining({ method: "POST", body: JSON.stringify(input) })
+    ]);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it("班级任务响应缺少进度时明确拒绝，避免误报空列表", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi
+      .fn()
+      .mockResolvedValue(
+        Response.json({ items: [{ id: "incomplete" }], total: 1 })
+      )
+  );
+  try {
+    const api = createEndpoints(createHttpClient({ baseUrl: "/api/v1" }));
+    await expect(api.teacherClasses.work()).rejects.toThrow(/ClassWorks/);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it("学生班级任务分页保留页码和每页数量", async () => {
+  const fetch = vi
+    .fn()
+    .mockResolvedValue(Response.json({ items: [], total: 0 }));
+  vi.stubGlobal("fetch", fetch);
+  try {
+    const api = createEndpoints(createHttpClient({ baseUrl: "/api/v1" }));
+    await api.teacherClasses.work(undefined, { page: 2, page_size: 8 });
+    expect(fetch.mock.calls[0]![0]).toBe(
+      "/api/v1/me/class-tasks?page=2&page_size=8"
+    );
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

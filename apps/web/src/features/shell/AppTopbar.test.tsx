@@ -114,6 +114,10 @@ it("已认证教师看到教学菜单并高亮当前页", async () => {
   renderWithProviders(<AppTopbar />);
   await actions.click(screen.getByRole("button", { name: "教学菜单" }));
   const menu = screen.getByRole("dialog", { name: "教学菜单" });
+  expect(within(menu).getByRole("link", { name: "我的班级" })).toHaveAttribute(
+    "href",
+    "/teacher/classes"
+  );
   expect(within(menu).getByRole("link", { name: "教学任务" })).toHaveAttribute(
     "aria-current",
     "page"

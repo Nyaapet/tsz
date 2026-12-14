@@ -83,9 +83,9 @@ export const webApp = /* @__PURE__ */ defineWebMessages(
     back_to_account: ["返回个人中心", "返回個人中心", "Back to account"],
     teacher_certification: ["教师认证", "教師認證", "Teacher certification"],
     submit_documents_for_teacher_certification_the_result_appears_in_notific: [
-      "提交资料申请教师认证，审核结果通过站内通知送达。班级与教学任务暂未开放；你仍可使用学生身份学习。",
-      "提交資料申請教師認證，稽核結果透過站內通知送達。班級與教學任務暫未開放；你仍可使用學生身份學習。",
-      "Submit documents for teacher certification. The result appears in notifications. Classes and teaching tasks are not available yet; you can still learn as a student."
+      "提交资料申请教师认证，审核结果通过站内通知送达。认证通过后可创建班级。",
+      "提交資料申請教師認證，稽核結果透過站內通知送達。認證通過後可建立班級。",
+      "Submit documents for teacher certification. The result appears in notifications. Once approved, you can create classes."
     ],
     memory_based_learning_for_students_and_teachers: [
       "科学记忆 · 师生合一",

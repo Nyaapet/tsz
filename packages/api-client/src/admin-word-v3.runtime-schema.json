@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
-  "_source": "/Users/darwish/.codex/worktrees/follow-along-demo-audio/tsz-rust/docs/openapi.json",
-  "_source_sha256": "a83e58dc588b8942c0ad32ba33d7c400165f62a0f6b1cd59924bb1387fda2de4",
+  "_source": "/Users/darwish/.codex/worktrees/fix-backend-upgrade-rehearsal/tsz-rust/docs/openapi.json",
+  "_source_sha256": "926368b2739b9e240bbcd150533a6c010520fc4ebe87e78274d3ca4370dfa431",
   "roots": [
     "LexiconTaxonomy",
     "LexiconTaxonomyKind",
@@ -138,6 +138,24 @@
     "WordlistReview",
     "WordlistReviews",
     "AdminWordlistReviews",
+    "CampusList",
+    "TeacherClass",
+    "TeacherClassList",
+    "JoinInfo",
+    "ClassStudy",
+    "ClassStudyList",
+    "ClassSources",
+    "SourcePreview",
+    "ClassTaskDetail",
+    "TaskPreview",
+    "ClassTask",
+    "ClassTurn",
+    "ClassAnswer",
+    "JoinList",
+    "ClassRequests",
+    "ClassMembers",
+    "ClassTasks",
+    "ClassWorks",
     "InvitationCode",
     "InvitationOverview",
     "InvitationRecordPage",
@@ -1024,6 +1042,23 @@
         }
       ]
     },
+    "Campus": {
+      "type": "object",
+      "required": ["id", "name", "enabled"],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "id": { "type": "string", "format": "uuid" },
+        "name": { "type": "string" }
+      }
+    },
+    "CampusList": {
+      "type": "object",
+      "required": ["items", "total"],
+      "properties": {
+        "items": { "type": "array", "items": { "$ref": "#/$defs/Campus" } },
+        "total": { "type": "integer" }
+      }
+    },
     "CefrLevel": {
       "type": "string",
       "enum": ["A1", "A2", "B1", "B2", "C1", "C2"]
@@ -1154,6 +1189,323 @@
         "insufficient_distractors",
         "custom_source_unsupported"
       ]
+    },
+    "ClassAnswer": {
+      "type": "object",
+      "required": ["correct", "answer"],
+      "properties": {
+        "answer": { "type": "string" },
+        "correct": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "ClassExercise": {
+      "type": "object",
+      "required": ["id", "definition", "part_of_speech", "options"],
+      "properties": {
+        "definition": { "type": "string" },
+        "id": { "type": "string", "format": "uuid" },
+        "options": { "type": "array", "items": { "type": "string" } },
+        "part_of_speech": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "ClassMember": {
+      "type": "object",
+      "required": [
+        "class_id",
+        "id",
+        "student_name",
+        "avatar_url",
+        "cefr_level",
+        "english_variant",
+        "joined_at",
+        "progress"
+      ],
+      "properties": {
+        "avatar_url": { "type": "string" },
+        "cefr_level": { "type": ["string", "null"] },
+        "class_id": { "type": "string", "format": "uuid" },
+        "english_variant": { "type": ["string", "null"] },
+        "id": { "type": "string", "format": "uuid" },
+        "joined_at": { "type": "string", "format": "date-time" },
+        "progress": { "$ref": "#/$defs/ClassProgress" },
+        "student_name": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "ClassMembers": {
+      "type": "object",
+      "required": ["items", "total"],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/ClassMember" }
+        },
+        "total": { "type": "integer" }
+      }
+    },
+    "ClassProgress": {
+      "type": "object",
+      "required": ["covered", "total", "answered", "correct", "graded"],
+      "properties": {
+        "answered": { "type": "integer" },
+        "correct": { "type": "integer" },
+        "covered": { "type": "integer" },
+        "graded": { "type": "integer" },
+        "total": { "type": "integer" }
+      },
+      "additionalProperties": false
+    },
+    "ClassRequest": {
+      "type": "object",
+      "required": ["id", "student_name", "avatar_url", "created_at"],
+      "properties": {
+        "avatar_url": { "type": "string" },
+        "created_at": { "type": "string", "format": "date-time" },
+        "id": { "type": "string", "format": "uuid" },
+        "student_name": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "ClassRequests": {
+      "type": "object",
+      "required": ["items", "total"],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/ClassRequest" }
+        },
+        "total": { "type": "integer" }
+      }
+    },
+    "ClassSource": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "author_name",
+        "is_private",
+        "available",
+        "changed",
+        "item_count",
+        "custom_count",
+        "min_questions",
+        "max_questions",
+        "like_count",
+        "favorite_count",
+        "tip_amount",
+        "other_task_count"
+      ],
+      "properties": {
+        "author_name": { "type": "string" },
+        "available": { "type": "boolean" },
+        "changed": { "type": "boolean" },
+        "custom_count": { "type": "integer" },
+        "favorite_count": { "type": "integer" },
+        "id": { "type": "string", "format": "uuid" },
+        "is_private": { "type": "boolean" },
+        "item_count": { "type": "integer" },
+        "like_count": { "type": "integer" },
+        "max_questions": { "type": ["integer", "null"] },
+        "min_questions": { "type": ["integer", "null"] },
+        "name": { "type": "string" },
+        "other_task_count": { "type": "integer" },
+        "tip_amount": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "ClassSources": {
+      "type": "object",
+      "required": ["revision", "items"],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/ClassSource" }
+        },
+        "revision": { "type": "integer" }
+      },
+      "additionalProperties": false
+    },
+    "ClassStudy": {
+      "type": "object",
+      "required": ["member", "wordlists"],
+      "properties": {
+        "member": { "$ref": "#/$defs/ClassMember" },
+        "wordlists": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/ClassStudyList" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "ClassStudyList": {
+      "type": "object",
+      "required": ["source", "progress", "units"],
+      "properties": {
+        "progress": { "$ref": "#/$defs/ClassProgress" },
+        "source": { "$ref": "#/$defs/ClassSource" },
+        "units": { "type": "array", "items": { "$ref": "#/$defs/ClassUnit" } }
+      },
+      "additionalProperties": false
+    },
+    "ClassTarget": {
+      "type": "object",
+      "required": ["id", "name", "member_count"],
+      "properties": {
+        "id": { "type": "string", "format": "uuid" },
+        "member_count": { "type": "integer" },
+        "name": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "ClassTask": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "kind",
+        "question_type",
+        "classes",
+        "item_count",
+        "daily_count",
+        "start_date",
+        "end_date",
+        "status",
+        "average",
+        "median",
+        "today",
+        "accuracy",
+        "completed",
+        "participating",
+        "started",
+        "excluded",
+        "blocked",
+        "wordlist_count"
+      ],
+      "properties": {
+        "accuracy": { "type": ["number", "null"] },
+        "average": { "type": ["number", "null"] },
+        "blocked": { "type": "boolean" },
+        "classes": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/ClassTarget" }
+        },
+        "completed": { "type": "integer" },
+        "daily_count": { "type": ["integer", "null"] },
+        "end_date": { "type": ["string", "null"], "format": "date" },
+        "excluded": { "type": "integer" },
+        "id": { "type": "string", "format": "uuid" },
+        "item_count": { "type": "integer" },
+        "kind": { "type": "string" },
+        "median": { "type": ["number", "null"] },
+        "name": { "type": "string" },
+        "participating": { "type": "integer" },
+        "question_type": { "type": "string" },
+        "start_date": { "type": ["string", "null"], "format": "date" },
+        "started": { "type": "integer" },
+        "status": { "type": "string" },
+        "today": { "type": ["number", "null"] },
+        "wordlist_count": { "type": "integer" }
+      },
+      "additionalProperties": false
+    },
+    "ClassTaskDetail": {
+      "type": "object",
+      "required": ["task", "members", "sources"],
+      "properties": {
+        "members": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/ClassMember" }
+        },
+        "sources": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/ClassSource" }
+        },
+        "task": { "$ref": "#/$defs/ClassTask" }
+      },
+      "additionalProperties": false
+    },
+    "ClassTasks": {
+      "type": "object",
+      "required": ["items", "total"],
+      "properties": {
+        "items": { "type": "array", "items": { "$ref": "#/$defs/ClassTask" } },
+        "total": { "type": "integer" }
+      }
+    },
+    "ClassTurn": {
+      "type": "object",
+      "required": ["work", "question"],
+      "properties": {
+        "question": {
+          "oneOf": [{ "$ref": "#/$defs/ClassExercise" }, { "type": "null" }]
+        },
+        "work": { "$ref": "#/$defs/ClassWork" }
+      },
+      "additionalProperties": false
+    },
+    "ClassUnit": {
+      "type": "object",
+      "required": [
+        "word",
+        "definition",
+        "answered",
+        "correct",
+        "question_type"
+      ],
+      "properties": {
+        "answered": { "type": "integer" },
+        "correct": { "type": "integer" },
+        "definition": { "type": "string" },
+        "question_type": { "type": "string" },
+        "word": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "ClassWork": {
+      "type": "object",
+      "required": [
+        "added",
+        "removed",
+        "revision",
+        "id",
+        "name",
+        "class_names",
+        "kind",
+        "status",
+        "progress",
+        "today_answered",
+        "today_total",
+        "end_date",
+        "blocked",
+        "wordlists"
+      ],
+      "properties": {
+        "added": { "type": "integer" },
+        "blocked": { "type": "boolean" },
+        "class_names": { "type": "array", "items": { "type": "string" } },
+        "end_date": { "type": ["string", "null"], "format": "date" },
+        "id": { "type": "string", "format": "uuid" },
+        "kind": { "type": "string" },
+        "name": { "type": "string" },
+        "progress": { "$ref": "#/$defs/ClassProgress" },
+        "removed": { "type": "integer" },
+        "revision": { "type": "integer" },
+        "status": { "type": "string" },
+        "today_answered": { "type": "integer" },
+        "today_total": { "type": "integer" },
+        "wordlists": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": false
+    },
+    "ClassWorks": {
+      "type": "object",
+      "required": ["items", "total"],
+      "properties": {
+        "items": { "type": "array", "items": { "$ref": "#/$defs/ClassWork" } },
+        "total": { "type": "integer" }
+      }
     },
     "CoinAccount": {
       "type": "object",
@@ -1946,6 +2298,7 @@
         "phone_unbind_forbidden",
         "otp_rate_limited",
         "otp_unavailable",
+        "class_code_rate_limited",
         "login_rate_limited",
         "login_unavailable",
         "coin_invalid_amount",
@@ -2778,6 +3131,32 @@
         "reward_disabled",
         "inviter_unavailable"
       ]
+    },
+    "JoinInfo": {
+      "type": "object",
+      "required": [
+        "class_id",
+        "class_name",
+        "campus_name",
+        "teacher_name",
+        "status"
+      ],
+      "properties": {
+        "campus_name": { "type": "string" },
+        "class_id": { "type": "string", "format": "uuid" },
+        "class_name": { "type": "string" },
+        "status": { "type": "string" },
+        "teacher_name": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "JoinList": {
+      "type": "object",
+      "required": ["items", "total"],
+      "properties": {
+        "items": { "type": "array", "items": { "$ref": "#/$defs/JoinInfo" } },
+        "total": { "type": "integer" }
+      }
     },
     "LearningAnswerFeedback": {
       "type": "object",
@@ -7515,6 +7894,28 @@
       "additionalProperties": false
     },
     "SourceDialect": { "type": "string", "enum": ["uk", "us"] },
+    "SourcePreview": {
+      "type": "object",
+      "required": [
+        "fingerprint",
+        "member_count",
+        "added",
+        "removed",
+        "private_count",
+        "min_questions",
+        "max_questions"
+      ],
+      "properties": {
+        "added": { "type": "integer" },
+        "fingerprint": { "type": "string" },
+        "max_questions": { "type": "integer" },
+        "member_count": { "type": "integer" },
+        "min_questions": { "type": "integer" },
+        "private_count": { "type": "integer" },
+        "removed": { "type": "integer" }
+      },
+      "additionalProperties": false
+    },
     "SourceRefreshPreview": {
       "type": "object",
       "required": [
@@ -7828,6 +8229,75 @@
         "voice_profile": { "$ref": "#/$defs/VoiceProfileV3" }
       },
       "additionalProperties": false
+    },
+    "TaskPreview": {
+      "type": "object",
+      "required": [
+        "fingerprint",
+        "classes",
+        "participating",
+        "excluded",
+        "min_questions",
+        "max_questions",
+        "private_count",
+        "insufficient_days",
+        "missing_settings"
+      ],
+      "properties": {
+        "classes": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/ClassTarget" }
+        },
+        "excluded": { "type": "integer" },
+        "fingerprint": { "type": "string" },
+        "insufficient_days": { "type": "boolean" },
+        "max_questions": { "type": "integer" },
+        "min_questions": { "type": "integer" },
+        "missing_settings": { "type": "integer" },
+        "participating": { "type": "integer" },
+        "private_count": { "type": "integer" }
+      },
+      "additionalProperties": false
+    },
+    "TeacherClass": {
+      "type": "object",
+      "required": [
+        "missing_settings",
+        "member_count",
+        "wordlist_count",
+        "task_count",
+        "pending_count",
+        "id",
+        "name",
+        "code",
+        "campus_id",
+        "campus_name",
+        "created_at"
+      ],
+      "properties": {
+        "campus_id": { "type": "string", "format": "uuid" },
+        "campus_name": { "type": "string" },
+        "code": { "type": "string" },
+        "created_at": { "type": "string", "format": "date-time" },
+        "id": { "type": "string", "format": "uuid" },
+        "member_count": { "type": "integer" },
+        "missing_settings": { "type": "integer" },
+        "name": { "type": "string" },
+        "pending_count": { "type": "integer" },
+        "task_count": { "type": "integer" },
+        "wordlist_count": { "type": "integer" }
+      }
+    },
+    "TeacherClassList": {
+      "type": "object",
+      "required": ["items", "total"],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/TeacherClass" }
+        },
+        "total": { "type": "integer" }
+      }
     },
     "TextLinkV3": {
       "type": "object",

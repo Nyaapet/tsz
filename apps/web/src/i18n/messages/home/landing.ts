@@ -47,9 +47,9 @@ export const webHomeLanding = /* @__PURE__ */ defineWebMessages(
       "with a clear view of progress."
     ],
     organise_and_share_word_lists_and_apply_for_teacher_certification_classe: [
-      "整理与分享词表，申请教师认证。班级与教学任务暂未开放。",
-      "整理與分享詞表，申請教師認證。班級與教學任務暫未開放。",
-      "Organise and share word lists and apply for teacher certification. Classes and teaching tasks are not available yet."
+      "整理与分享词表，申请教师认证。通过后可创建班级。",
+      "整理與分享詞表，申請教師認證。通過後可建立班級。",
+      "Organise and share word lists and apply for teacher certification. Once approved, you can create classes."
     ],
     apply_to_teach: ["申请成为老师", "申請成為老師", "Apply to teach"],
     brand: ["天生会背", "天生会背", "天生会背"],
@@ -134,9 +134,9 @@ export const webHomeLanding = /* @__PURE__ */ defineWebMessages(
     ],
     class_management: ["班级管理", "班級管理", "Class management"],
     classes_are_coming_later_teachers_can_organise_teaching_word_lists_now: [
-      "班级功能即将开放，教师可先整理教学词表。",
-      "班級功能即將開放，教師可先整理教學詞表。",
-      "Classes are coming later. Teachers can organise teaching word lists now."
+      "选择校区创建班级，按名称、班级码或校区查找。",
+      "選擇校區建立班級，依名稱、班級碼或校區查找。",
+      "Create a class and find it by name, code or campus."
     ],
     rewards: ["天生币激励", "天生币激勵", "天生币 rewards"],
     earn_through_practice_and_check_ins: [
@@ -216,11 +216,11 @@ export const webHomeLanding = /* @__PURE__ */ defineWebMessages(
     browse_word_lists_practise_daily_and_earn_through_check_ins:
       "Browse word lists, practice daily and earn 天生币 through check-ins.",
     organise_and_share_word_lists_and_apply_for_teacher_certification_classe:
-      "Organize and share word lists and apply for teacher certification. Classes and teaching tasks are not available yet.",
+      "Organize and share word lists and apply for teacher certification. Once approved, you can create classes.",
     create_daily_or_long_term_tasks_and_practise_according_to_your_plan:
       "Create daily or long-term tasks and practice according to your plan.",
     classes_are_coming_later_teachers_can_organise_teaching_word_lists_now:
-      "Classes are coming later. Teachers can organize teaching word lists now.",
+      "Create a class and find it by name, code or campus.",
     from_choosing_words_to_practising_them:
       "From choosing words to practicing them.",
     practise: "Practice"
