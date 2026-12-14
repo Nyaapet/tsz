@@ -250,7 +250,7 @@ function Editor({ userId, classId }: Context) {
                       <Input
                         type="date"
                         id="start"
-                        className="min-w-0 max-w-full text-base"
+                        className="box-border min-w-0 max-w-full appearance-none text-base"
                         aria-invalid={showStartError}
                         max={end || undefined}
                         value={start}
@@ -277,7 +277,7 @@ function Editor({ userId, classId }: Context) {
                       <Input
                         type="date"
                         id="end"
-                        className="min-w-0 max-w-full text-base"
+                        className="box-border min-w-0 max-w-full appearance-none text-base"
                         aria-invalid={!!showEndError}
                         min={start || undefined}
                         value={end}
