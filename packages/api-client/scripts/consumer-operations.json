@@ -306,6 +306,7 @@
     "post /api/v1/admin/lexicon-next/entries/{id}/generation/assistant",
     "post /api/v1/admin/lexicon-next/entries/{id}/generation/candidates",
     "post /api/v1/admin/lexicon-next/entries/{id}/generation/dictionary-reference",
+    "post /api/v1/admin/lexicon-next/entries/{id}/generation/example-assistant",
     "post /api/v1/admin/lexicon-next/entries/{id}/publication-preview",
     "post /api/v1/admin/lexicon-next/entries/{id}/publications",
     "post /api/v1/admin/lexicon-next/entries/{id}/review-items/{review_item_id}/confirm",

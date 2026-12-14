@@ -1,3 +1,4 @@
+import type { CEFRLevel } from "./user";
 import type { AssistantCandidatePos } from "./lexicon-assistant";
 import type { NextDefinition } from "./lexicon-next";
 
@@ -19,7 +20,16 @@ export interface NextAgentSenseContext {
   equivalent_words?: string[];
 }
 
+export interface NextExampleOptions {
+  count: number;
+  levels: CEFRLevel[];
+  scene: string;
+  requirements: string;
+  translate: boolean;
+}
+
 export interface NextAgentInput {
+  example_options?: NextExampleOptions;
   run_id: string;
   base_revision: number;
   snapshot_id: string;

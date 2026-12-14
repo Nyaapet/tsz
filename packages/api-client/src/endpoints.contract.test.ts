@@ -867,7 +867,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
     // canary：把生成输入（后端 docs/openapi.json 的 sha256）钉成常量，后端 spec 变了就必须重新
     // sync 并显式改这里。每次契约同步后记得同步该值。
     expect(runtimeSchemaBundle._source_sha256).toBe(
-      "926368b2739b9e240bbcd150533a6c010520fc4ebe87e78274d3ca4370dfa431"
+      "862e1c57d8216790496967081bc1c5368b07dc5ff6dc862a69d7acec8d8c07b8"
     );
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3");
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3Envelope");
@@ -1294,6 +1294,13 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
         relationTargetsHeader,
         sectionCandidatesHeader
       ],
+      "post /admin/lexicon-next/entries/{id}/generation/example-assistant": [
+        {
+          ...sectionCandidatesHeader,
+          required: true,
+          schema: { type: "string" }
+        }
+      ],
       "post /admin/lexicon-next/detections": [
         {
           name: "x-tsz-next-dictionary-pos",
@@ -1521,6 +1528,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
           schema: { type: ["string", "null"] }
         },
         equivalentSuggestionsHeader,
+        { ...sectionCandidatesHeader, name: "x-tsz-next-example-review" },
         formQuestionsHeader,
         {
           name: "x-tsz-next-generation",
@@ -2404,6 +2412,7 @@ describe("consumer release inventories", () => {
         "get /api/v1/admin/lexicon-next/sentences/by-referencing-entry",
         "get /api/v1/admin/lexicon-next/sentences/by-referencing-entry/{entry_id}",
         "post /api/v1/admin/lexicon-next/entries/{id}/generation/assistant",
+        "post /api/v1/admin/lexicon-next/entries/{id}/generation/example-assistant",
         "get /api/v1/i18n/capabilities"
       ])
     );
