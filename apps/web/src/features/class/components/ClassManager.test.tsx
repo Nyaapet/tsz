@@ -39,7 +39,10 @@ it("直接填写校区名称后可创建班级并打开详情", async () => {
   await actor.type(modal.getByLabelText("班级名称"), " 一班 ");
   const submit = modal.getByRole("button", { name: "创建班级" });
   const input = modal.getByLabelText(/校区名称/);
-  await actor.type(input, " 自定义校区 ");
+  const campusName = "东".repeat(49) + "校";
+  fireEvent.change(input, { target: { value: campusName + "区" } });
+  expect(submit).toBeDisabled();
+  fireEvent.change(input, { target: { value: ` ${campusName} ` } });
   expect(submit).toBeEnabled();
   await actor.click(submit);
   await waitFor(() =>
@@ -47,7 +50,7 @@ it("直接填写校区名称后可创建班级并打开详情", async () => {
   );
   expect(create).toHaveBeenCalledWith({
     name: "一班",
-    campus_name: "自定义校区"
+    campus_name: campusName
   });
   view.rerender(<div>新班详情</div>);
   view.rerender(<ClassManager />);

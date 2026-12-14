@@ -4,12 +4,18 @@ import { useId } from "react";
 import { useWebText } from "@/i18n/client";
 import { webClass } from "@/i18n/messages/class";
 
+export function campusNameTooLong(name: string) {
+  return Array.from(name.trim()).length > 50;
+}
+
 export function CampusNameField({
   value,
+  tooLong,
   disabled,
   onChange
 }: {
   value: string;
+  tooLong: boolean;
   disabled: boolean;
   onChange: (value: string) => void;
 }) {
@@ -24,10 +30,15 @@ export function CampusNameField({
         autoComplete="off"
         value={value}
         disabled={disabled}
-        onChange={(event) =>
-          onChange(Array.from(event.target.value).slice(0, 50).join(""))
-        }
+        aria-invalid={tooLong || undefined}
+        aria-describedby={tooLong ? `${id}-length-error` : undefined}
+        onChange={(event) => onChange(event.target.value)}
       />
+      {tooLong && (
+        <p id={`${id}-length-error`} className="text-sm text-danger">
+          {t("webClass:campus_length_error")}
+        </p>
+      )}
     </div>
   );
 }

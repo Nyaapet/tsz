@@ -15,7 +15,7 @@ import { webClass } from "@/i18n/messages/class";
 import { api } from "@/lib/request";
 import { useUserStore } from "@/stores/user";
 import { ClassCode, useCurrentSession } from "./shared";
-import { CampusNameField } from "./CampusNameField";
+import { CampusNameField, campusNameTooLong } from "./CampusNameField";
 
 import { Button } from "@tsz/ui/components";
 import {
@@ -252,6 +252,8 @@ function EditCampus({
   });
   const busy = update.isPending;
   const unchanged = campusName === room.campus_name;
+  const tooLong = campusNameTooLong(value);
+  const canSave = !busy && !unchanged && !tooLong;
   const denied =
     update.error instanceof HttpError &&
     [403, 404].includes(update.error.status);
@@ -267,11 +269,16 @@ function EditCampus({
         className="flex min-h-0 flex-col gap-3"
         onSubmit={(event) => {
           event.preventDefault();
-          if (!busy && !unchanged) update.mutate(campusName);
+          if (canSave) update.mutate(campusName);
         }}
       >
         <DialogScrollBody label={t("webClass:edit_campus")}>
-          <CampusNameField value={value} disabled={busy} onChange={setValue} />
+          <CampusNameField
+            value={value}
+            tooLong={tooLong}
+            disabled={busy}
+            onChange={setValue}
+          />
           {update.error && (
             <p role="alert" className="text-sm text-danger">
               {t(denied ? "webClass:not_found" : "webClass:campus_save_error")}
@@ -282,7 +289,7 @@ function EditCampus({
           <Button type="button" variant="ghost" disabled={busy} onClick={close}>
             {t("webClass:cancel")}
           </Button>
-          <Button type="submit" disabled={busy || unchanged}>
+          <Button type="submit" disabled={!canSave}>
             {t("webClass:save_campus")}
           </Button>
         </div>

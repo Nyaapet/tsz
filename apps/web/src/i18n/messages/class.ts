@@ -22,6 +22,11 @@ export const webClass = /* @__PURE__ */ defineWebMessages("webClass", {
   ],
   edit_campus: ["编辑校区", "編輯校區", "Edit campus"],
   save_campus: ["保存", "儲存", "Save"],
+  campus_length_error: [
+    "校区名称最多 50 个字符。",
+    "校區名稱最多 50 個字元。",
+    "Use up to 50 characters for the campus name."
+  ],
   campus_save_error: [
     "校区保存失败，请重试。",
     "校區儲存失敗，請重試。",

@@ -11,7 +11,7 @@ import { useWebText } from "@/i18n/client";
 import { webClass } from "@/i18n/messages/class";
 import { api } from "@/lib/request";
 import { useCurrentSession } from "./shared";
-import { CampusNameField } from "./CampusNameField";
+import { CampusNameField, campusNameTooLong } from "./CampusNameField";
 
 export function CreateClassDialog({
   userId,
@@ -48,6 +48,8 @@ export function CreateClassDialog({
     }
   });
   const busy = create.isPending || create.isSuccess;
+  const tooLong = campusNameTooLong(campusName);
+  const canCreate = !busy && Boolean(name.trim()) && !tooLong;
   return (
     <LibraryDialog
       title={t("webClass:create")}
@@ -59,7 +61,7 @@ export function CreateClassDialog({
         className="flex min-h-0 flex-col gap-3"
         onSubmit={(event) => {
           event.preventDefault();
-          if (!busy && name.trim()) create.mutate();
+          if (canCreate) create.mutate();
         }}
       >
         <DialogScrollBody label={t("webClass:create")}>
@@ -84,6 +86,7 @@ export function CreateClassDialog({
           </div>
           <CampusNameField
             value={campusName}
+            tooLong={tooLong}
             disabled={busy}
             onChange={setCampusName}
           />
@@ -102,7 +105,7 @@ export function CreateClassDialog({
           >
             {t("webClass:cancel")}
           </Button>
-          <Button type="submit" disabled={!name.trim() || busy}>
+          <Button type="submit" disabled={!canCreate}>
             {busy ? t("webClass:creating") : t("webClass:create")}
           </Button>
         </div>
