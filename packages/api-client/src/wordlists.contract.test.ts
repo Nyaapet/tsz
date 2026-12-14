@@ -19,6 +19,17 @@ const meta = {
   created_at: "2026-10-06T00:00:00Z",
   updated_at: "2026-10-06T00:00:00Z"
 };
+it("练习期限仅允许出现在本人词表详情", async () => {
+  const limited = { ...meta, practice_expires_at: "2026-12-24T08:00:00Z" };
+  const http = {
+    get: vi.fn().mockResolvedValue(limited)
+  } as unknown as HttpClient;
+  const api = createWordlistEndpoints(http);
+  await expect(api.myDetail(id)).resolves.toEqual(limited);
+  await expect(api.get(id)).rejects.toThrow();
+  vi.mocked(http.get).mockResolvedValue(meta);
+  await expect(api.myDetail(id)).resolves.toEqual(meta);
+});
 const pagination = { page: 1, page_size: 50, total: 1, total_pages: 1 };
 it("批量导入发送可取消的 POST，严格校验匹配状态、候选和批次上限", async () => {
   const response = {

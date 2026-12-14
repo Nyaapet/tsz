@@ -2,7 +2,7 @@
 import { EmptyState } from "@tsz/ui/components/empty-state";
 import { localText, type WebNotice } from "@/i18n/catalog";
 
-import { useWebText } from "@/i18n/client";
+import { useWebLocale, useWebText } from "@/i18n/client";
 import { webFollowAlong } from "@/i18n/messages/wordlist/follow-along";
 import { webWordlistDetail as webWordlist } from "@/i18n/messages/wordlist/detail";
 
@@ -38,6 +38,7 @@ import type {
   WordlistView,
   WordlistSort,
   MyWordlistItem,
+  MyWordlistDetail,
   SubmitWordlist
 } from "@tsz/types";
 import { api } from "@/lib/request";
@@ -123,6 +124,7 @@ function Detail({
   editHref?: string;
 }) {
   const uiText = useWebText(webWordlist);
+  const locale = useWebLocale();
   const compact = useMedia(compactWordlistQuery);
   const progressText = useWebText(webWordProgress);
   const [showProgress, setShowProgress] = useState(false);
@@ -151,7 +153,7 @@ function Detail({
   const [error, setError] = useState<WebNotice>("");
   const [submit, setSubmit] = useState<SubmitWordlist | null>(null);
   const keys = mine ? wordListKeys.mine(userId) : wordListKeys.public;
-  const meta = useQuery({
+  const meta = useQuery<MyWordlistDetail>({
     queryKey: [...keys, "detail", id],
     enabled: !mine || !!userId,
     refetchOnMount: "always",
@@ -265,9 +267,10 @@ function Detail({
       ? progress.data
       : undefined;
   const inProgressView = showProgress && !!summary;
+  const canManage = mine && !meta.data?.practice_expires_at;
   const reviews = useQuery({
     queryKey: [...keys, "reviews", id],
-    enabled: mine && !!userId,
+    enabled: canManage && !!userId && !!meta.data,
     queryFn: ({ signal }) => api.wordList.reviews(id, { signal })
   });
   const ready = hydrated && (!userId || (identity.ready && profile.isSuccess));
@@ -310,7 +313,7 @@ function Detail({
       : undefined;
   const allUnavailable = availabilityData?.available_count === 0;
   const showPublicationCheck =
-    mine &&
+    canManage &&
     !!meta.data &&
     meta.data.state !== "pending" &&
     meta.data.state !== "published";
@@ -505,7 +508,14 @@ function Detail({
   const list = meta.data;
   const description = uiText("webWordlistDetail:v0_v1_v2_entries", {
     v0: list.owner_name,
-    v1: uiText(stateMessages[list.state]),
+    v1: list.practice_expires_at
+      ? uiText("webWordlistDetail:practice_until", {
+          v0: new Date(list.practice_expires_at).toLocaleString(locale, {
+            dateStyle: "medium",
+            timeStyle: "short"
+          })
+        })
+      : uiText(stateMessages[list.state]),
     v2: list.item_count
   });
   const practiceButton = {
@@ -537,7 +547,7 @@ function Detail({
     </>
   );
   const canWithdraw = list.state === "pending" || list.state === "published";
-  const editLink = mine && (
+  const editLink = canManage && (
     <Link href={editHref ?? `/account/wordlists/${id}/edit`}>
       {uiText(
         canWithdraw
@@ -611,7 +621,7 @@ function Detail({
             <h1 className="min-w-0 flex-1 text-balance text-xl font-bold leading-7 tracking-tight [overflow-wrap:anywhere]">
               {list.name}
             </h1>
-            {(mine || pageLink) && (
+            {(canManage || pageLink) && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button
@@ -633,7 +643,7 @@ function Detail({
                   {pageLink && (
                     <DropdownMenuItem asChild>{pageLink}</DropdownMenuItem>
                   )}
-                  {mine && (
+                  {canManage && (
                     <>
                       <DropdownMenuSeparator />
                       <DropdownMenuItem
@@ -692,7 +702,7 @@ function Detail({
           </h2>
           {!compact && (
             <div className="flex flex-wrap gap-2 empty:hidden">
-              {mine && (
+              {canManage && (
                 <button
                   className={buttonClass}
                   {...publicationProps}
@@ -746,21 +756,21 @@ function Detail({
               {uiText(error)}
             </p>
           )}
-          {mine && reviews.data?.withdraw_reason && (
+          {canManage && reviews.data?.withdraw_reason && (
             <p className="mt-4 rounded-2xl bg-muted/70 px-4 py-3 text-sm leading-6">
               {uiText("webWordlistDetail:withdrawal_reason_v0", {
                 v0: reviews.data.withdraw_reason
               })}
             </p>
           )}
-          {mine && reviews.data?.items[0]?.reason && (
+          {canManage && reviews.data?.items[0]?.reason && (
             <p className="mt-4 rounded-2xl bg-muted/70 px-4 py-3 text-sm leading-6">
               {uiText("webWordlistDetail:review_comments_v0", {
                 v0: reviews.data.items[0].reason
               })}
             </p>
           )}
-          {mine && reviews.isError && (
+          {canManage && reviews.isError && (
             <p role="alert" className="mt-4 text-sm text-danger">
               {uiText("webWordlistDetail:could_not_load_review_history")}
             </p>
@@ -952,7 +962,7 @@ function Detail({
                   "webWordlistDetail:references_and_notes_are_preserved_reading_resumes_when_entries_return"
                 )}
               </p>
-              {mine && (
+              {canManage && (
                 <p className="mt-2">
                   <Link
                     className={textButtonClass}

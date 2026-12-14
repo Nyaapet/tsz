@@ -205,6 +205,24 @@ function mobileViewport() {
   }));
 }
 
+it.each([false, true])(
+  "限时练习词表仅显示练习操作和截止时间，窄屏 %s",
+  async (compact) => {
+    if (compact) mobileViewport();
+    vi.mocked(api.wordList.myDetail).mockResolvedValue({
+      ...list,
+      state: "draft",
+      practice_expires_at: "2026-12-24T08:00:00Z"
+    });
+    open(true);
+    expect(await screen.findByRole("link", { name: "开始练习" })).toBeVisible();
+    expect(screen.getByText(/仅限本人练习.*2026/)).toBeVisible();
+    expect(screen.queryByRole("button", { name: "词表操作" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "申请公开" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "编辑词表" })).toBeNull();
+  }
+);
+
 it("手机上合并重复可用数，展开管理菜单后才能编辑和提交公开", async () => {
   mobileViewport();
   vi.mocked(api.wordList.myDetail).mockResolvedValue({

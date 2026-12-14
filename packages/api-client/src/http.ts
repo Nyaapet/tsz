@@ -382,10 +382,13 @@ export function createHttpClient({
         "json",
         consume
       ),
-    getBlob: (path: string, opts?: { signal?: AbortSignal }) =>
+    getBlob: (
+      path: string,
+      opts?: { signal?: AbortSignal; headers?: HeadersInit }
+    ) =>
       request<Blob>(
         path,
-        { signal: opts?.signal, cache: "no-store" },
+        { signal: opts?.signal, headers: opts?.headers, cache: "no-store" },
         false,
         false,
         true,

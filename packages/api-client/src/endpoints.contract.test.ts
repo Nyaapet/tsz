@@ -147,13 +147,15 @@ function collectCalls(
   const walk = (node: unknown, name = "", parent = "") => {
     if (typeof node === "function") {
       (node as (...a: unknown[]) => unknown)(
-        name === "previewContent"
-          ? `/speech/previews/${"a".repeat(64)}/content`
-          : name === "interactionStats" ||
-              name === "interactionStates" ||
-              name === "tipStates"
-            ? [SENTINEL]
-            : SENTINEL,
+        name === "practiceAudio"
+          ? "/me/learning-runs/00000000-0000-4000-8000-000000000001/questions/00000000-0000-4000-8000-000000000002/practice-audio/follow"
+          : name === "previewContent"
+            ? `/speech/previews/${"a".repeat(64)}/content`
+            : name === "interactionStats" ||
+                name === "interactionStates" ||
+                name === "tipStates"
+              ? [SENTINEL]
+              : SENTINEL,
         name === "save" && parent === "lexiconNext"
           ? {
               expected_revision: 1,
@@ -867,7 +869,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
     // canary：把生成输入（后端 docs/openapi.json 的 sha256）钉成常量，后端 spec 变了就必须重新
     // sync 并显式改这里。每次契约同步后记得同步该值。
     expect(runtimeSchemaBundle._source_sha256).toBe(
-      "862e1c57d8216790496967081bc1c5368b07dc5ff6dc862a69d7acec8d8c07b8"
+      "d6071301f76e7e0a0960b50615fe671bad716372246303aa0cd1b784d4117ff9"
     );
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3");
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3Envelope");
@@ -1382,6 +1384,8 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
       ...Object.fromEntries(
         [
           "post /admin/lexicon-next/test-fixtures/dialect-pair",
+          "post /admin/lexicon-next/test-resources/copy-draft",
+          "post /admin/lexicon-next/test-resources/practice",
           "post /admin/lexicon-next/test-resources/purge"
         ].map((operation) => [
           operation,
