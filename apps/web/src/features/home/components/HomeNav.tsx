@@ -3,6 +3,7 @@ import { useWebText } from "@/i18n/client";
 import { webHomeLanding as webHome } from "@/i18n/messages/home/landing";
 
 import Link from "next/link";
+import { Button } from "@tsz/ui/components";
 import { useState } from "react";
 import {
   AccountControls,
@@ -34,7 +35,7 @@ function HomeNavContent() {
         <Link
           href="/"
           prefetch={hydrated ? null : false}
-          className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-sm text-base sm:text-xl font-bold tracking-tight text-foreground transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+          className="inline-flex min-h-11 shrink-0 items-center gap-2 max-[360px]:gap-1 rounded-sm text-base sm:text-xl font-bold tracking-tight text-foreground transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
         >
           <BrandMark />
           {uiText("webHomeLanding:brand")}
@@ -48,14 +49,14 @@ function HomeNavContent() {
             <Link
               href="/wordlists"
               prefetch={hydrated ? null : false}
-              className="inline-flex min-h-11 items-center rounded-full px-1.5 text-sm sm:px-3 font-medium tracking-normal sm:tracking-wide text-foreground-muted transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary"
+              className="inline-flex min-h-11 items-center rounded-full px-1.5 max-[360px]:px-1 text-sm sm:px-3 font-medium tracking-normal sm:tracking-wide text-foreground-muted transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary"
             >
               {uiText("webHomeLanding:word_lists")}
             </Link>
             <Link
               href="/dictionary"
               prefetch={hydrated ? null : false}
-              className="inline-flex min-h-11 items-center rounded-full px-1.5 text-sm sm:px-3 font-medium tracking-normal sm:tracking-wide text-foreground-muted transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary"
+              className="inline-flex min-h-11 items-center rounded-full px-1.5 max-[360px]:px-1 text-sm sm:px-3 font-medium tracking-normal sm:tracking-wide text-foreground-muted transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary"
             >
               {uiText("webHomeLanding:dictionary")}
             </Link>
@@ -64,12 +65,18 @@ function HomeNavContent() {
               <span className="h-11 w-14" aria-hidden />
             ) : (
               !user && (
-                <Link
-                  href="/login"
-                  className="inline-flex min-h-11 items-center rounded-full bg-muted px-1.5 text-sm sm:px-4 font-medium tracking-normal sm:tracking-wide text-foreground transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-primary"
+                <Button
+                  asChild
+                  variant="secondary"
+                  size="lg"
+                  className="min-w-11 px-0 py-0 tracking-normal hover:bg-muted hover:text-primary max-sm:bg-transparent max-sm:hover:bg-transparent max-sm:whitespace-normal max-sm:leading-4 sm:px-4 sm:tracking-wide"
                 >
-                  {uiText("webHomeLanding:sign_in")}
-                </Link>
+                  <Link href="/login">
+                    <span className="inline-flex min-h-8 items-center rounded-full bg-muted px-2.5 text-center max-[360px]:px-2 sm:min-h-0 sm:bg-transparent sm:px-0">
+                      {uiText("webHomeLanding:sign_in")}
+                    </span>
+                  </Link>
+                </Button>
               )
             )}
           </nav>

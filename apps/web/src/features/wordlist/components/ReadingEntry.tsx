@@ -132,7 +132,10 @@ export function ReadingTable({
                   scope="col"
                   className={cn(
                     "px-3 py-2 font-semibold sm:py-4",
-                    simple && "whitespace-nowrap",
+                    simple && "leading-tight [overflow-wrap:anywhere]",
+                    simple &&
+                      heading.key === "webWordlistReader:part_of_speech" &&
+                      "@max-[640px]:px-1",
                     [
                       "webWordlistReader:part_of_speech",
                       "webWordlistReader:basic_part_of_speech",

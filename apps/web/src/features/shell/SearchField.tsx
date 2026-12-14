@@ -92,7 +92,8 @@ export const SearchField = forwardRef<HTMLInputElement, SearchFieldProps>(
           }}
           className={cn(
             "[&::-webkit-search-cancel-button]:appearance-none",
-            compact ? "min-h-10 pl-9 pr-10" : "min-h-12 pl-11 pr-12"
+            // iOS Safari 会在聚焦小于 16px 的输入框时放大页面。
+            compact ? "min-h-10 pl-9 pr-10 text-base/5" : "min-h-12 pl-11 pr-12"
           )}
         />
         {value && (

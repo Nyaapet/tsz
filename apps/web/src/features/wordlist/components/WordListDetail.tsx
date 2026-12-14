@@ -871,7 +871,7 @@ function Detail({
         )}
         <SearchField
           compact={compact}
-          className="min-w-40 flex-1 sm:max-w-sm"
+          className="min-w-40 flex-1 sm:max-w-sm pointer-coarse:[&_input]:text-base/5"
           aria-label={uiText("webWordlistDetail:search_entries")}
           placeholder={uiText("webWordlistDetail:search_spellings")}
           value={query}
