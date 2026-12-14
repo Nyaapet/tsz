@@ -58,6 +58,17 @@ function restore(key: string): CreateWordlistTip | null {
     ...("like" in value ? { like: value.like as boolean } : {})
   };
 }
+// Class views expose interaction permissions without returning the author's account ID.
+export type InteractionList = Pick<Wordlist, "id" | "owner_name"> &
+  (
+    | { owner_user_id: Wordlist["owner_user_id"] }
+    | { interaction: "own" | "platform" | "public" }
+  );
+export function interactionKind(list: InteractionList, userId?: string) {
+  if ("interaction" in list) return list.interaction;
+  if (!list.owner_user_id) return "platform";
+  return userId === list.owner_user_id ? "own" : "public";
+}
 export function TipPanel({
   list,
   tipped,
@@ -65,15 +76,14 @@ export function TipPanel({
   onRetry,
   onClose
 }: {
-  list: Wordlist;
+  list: InteractionList;
   tipped?: string;
   failed: boolean;
   onRetry: () => void;
   onClose: () => void;
 }) {
   const userId = useUserStore((s) => s.user?.id);
-  if (!userId || userId === list.owner_user_id || !list.owner_user_id)
-    return null;
+  if (!userId || interactionKind(list, userId) !== "public") return null;
   return (
     <TipForm
       key={`${userId}:${list.id}`}
@@ -95,7 +105,7 @@ function TipForm({
   onClose
 }: {
   userId: string;
-  list: Wordlist;
+  list: InteractionList;
   tipped?: string;
   failed: boolean;
   onRetry: () => void;

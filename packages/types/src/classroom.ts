@@ -184,3 +184,66 @@ export interface ClassConfirmation {
   idempotency_key: string;
 }
 export type ClassSort = "progress" | "accuracy" | "answered" | "joined";
+
+// Student projections deliberately exclude teacher-only actions and member details.
+export interface StudentClass {
+  id: string;
+  name: string;
+  campus_name: string | null;
+  teacher_name: string;
+  code: string | null;
+  membership_id: string;
+  joined_at: string;
+  active: boolean;
+  member_count: number;
+  wordlist_count: number;
+  task_count: number;
+}
+export interface StudentClassTask {
+  id: string;
+  name: string;
+  kind: string;
+  created_at: string;
+  start_date: string | null;
+  end_date: string | null;
+  daily_count: number | null;
+  work: ClassWork | null;
+}
+export interface StudentClassSource {
+  id: string;
+  name: string;
+  author_name: string;
+  is_private: boolean;
+  available: boolean;
+  item_count: number;
+  custom_count: number;
+  total: number;
+  covered: number;
+  interaction: string;
+}
+export interface StudentClassUnit {
+  word: string;
+  definition: string;
+  covered: boolean;
+}
+export interface StudentClassReading {
+  source: StudentClassSource;
+  units: StudentClassUnit[];
+}
+export interface StudentClassMember {
+  id: string;
+  student_name: string;
+  avatar_url: string;
+  cefr_level: string | null;
+  english_variant: string | null;
+  progress: number | null;
+  accuracy: number | null;
+  rank: number | null;
+  is_me: boolean;
+}
+export interface StudentClassMembers extends ClassPage<StudentClassMember> {
+  my_rank: number | null;
+  my_tied: boolean;
+  my_page: number;
+  has_task: boolean;
+}

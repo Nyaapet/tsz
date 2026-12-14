@@ -303,6 +303,49 @@ export const webClass = /* @__PURE__ */ defineWebMessages("webClass", {
   choose: ["选择词表", "選擇詞表", "Choose word lists"],
   join: ["加入班级", "加入班級", "Join class"],
   verify: ["核对班级", "核對班級", "Check class"],
+  enter_class: ["进入班级", "進入班級", "Open class"],
+  class_teacher: ["创建老师", "建立老師", "Teacher"],
+  joined_at: ["加入时间", "加入時間", "Joined"],
+  inactive: [
+    "教学已暂停，暂时无法查看班级内容。",
+    "教學已暫停，暫時無法檢視班級內容。",
+    "Teaching is paused. Class content is temporarily unavailable."
+  ],
+  leave: ["退出班级", "退出班級", "Leave class"],
+  leave_title: ["退出「{{name}}」？", "退出「{{name}}」？", "Leave {{name}}?"],
+  leave_text: [
+    "退出后，你将无法查看本班详情，也不能继续仅由本班分配的任务。已保存的学习记录会保留。重新加入需要老师再次审核。",
+    "退出後，你將無法檢視本班詳情，也不能繼續僅由本班分配的任務。已儲存的學習記錄會保留。重新加入需要老師再次審核。",
+    "You’ll lose access to this class and assignments available only through it. Your study history will be kept. Rejoining requires teacher approval."
+  ],
+  unassigned: ["未分配给我", "未分配給我", "Not assigned to me"],
+  intro: ["查看简介", "檢視簡介", "View summary"],
+  published_at: ["发布时间", "發佈時間", "Published"],
+  total_progress: ["总进度", "總進度", "Overall progress"],
+  custom_tag: ["有自定义词汇", "有自訂詞彙", "Includes custom words"],
+  questions_total: ["总题量", "總題量", "Total questions"],
+  covered: ["已练", "已練", "Practised"],
+  not_covered: ["未练", "未練", "Not practised"],
+  class_count: ["（{{n}} 个班级）", "（{{n}} 個班級）", " ({{n}} classes)"],
+  class_only: ["仅限班内学习", "僅限班內學習", "Class access only"],
+  unavailable: ["暂不可用", "暫不可用", "Unavailable"],
+  my_place: ["我的进度排名", "我的進度排名", "My progress rank"],
+  accuracy_place: ["我的正确率排名", "我的正確率排名", "My accuracy rank"],
+  rank: ["名次", "名次", "Rank"],
+  position: ["第 {{n}} 名", "第 {{n}} 名", "#{{n}}"],
+  tied: ["并列第 {{n}} 名", "並列第 {{n}} 名", "Tied for #{{n}}"],
+  me: ["我", "我", "Me"],
+  locate: ["定位到我", "定位到我", "Find me"],
+  no_fixed: [
+    "暂无班级长期任务",
+    "暫無班級長期任務",
+    "No ongoing class task yet"
+  ],
+  classmates: [
+    "同班同学可以看到你的头像、昵称、学习等级、英美偏好和本班长期任务的进度、正确率及排名。",
+    "同班同學可以看到你的頭像、暱稱、學習等級、英美偏好和本班長期任務的進度、正確率及排名。",
+    "Classmates can see your avatar, name, level, English variant and your progress, accuracy and rank in the ongoing class task."
+  ],
   privacy: [
     "入班后，老师能查看你在本班的学习进度、答题数和正确率。",
     "入班後，老師能檢視你在本班的學習進度、答題數和正確率。",
@@ -317,9 +360,9 @@ export const webClass = /* @__PURE__ */ defineWebMessages("webClass", {
     "Declined. You can reapply."
   ],
   removed: [
-    "已移出，可重新申请",
-    "已移出，可重新申請",
-    "Removed. You can reapply."
+    "已离班，可重新申请",
+    "已離班，可重新申請",
+    "No longer a member. You can reapply."
   ],
   code_help: [
     "请输入 6 位英文字母或数字，字母不区分大小写。",

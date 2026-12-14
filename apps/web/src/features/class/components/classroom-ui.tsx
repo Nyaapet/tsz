@@ -158,7 +158,7 @@ export function useFilters(userId: string, key: string) {
   const { input, page } = search;
   useEffect(() => {
     // 班级列表每个账号仅一份，跨多层详情保留到会话结束，切换账号时由 Providers 清理。
-    if (key === "classes")
+    if (key === "classes" || key.startsWith("student-"))
       client.setQueryDefaults(cacheKey, { gcTime: Infinity });
   }, [client, cacheKey, key]);
   useEffect(() => {

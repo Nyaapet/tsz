@@ -44,7 +44,7 @@ it("完成中文输入后可选学校和班级候选，确认候选只填入原�
   const actor = userEvent.setup();
   renderWithProviders(<ClassManager />);
   await actor.click(await screen.findByRole("button", { name: "创建班级" }));
-  const dialog = within(screen.getByRole("dialog"));
+  const dialog = within(await screen.findByRole("dialog"));
   const school = dialog.getByRole("combobox", { name: /学校名称/ });
   await actor.click(school);
   fireEvent.compositionStart(school);
@@ -85,7 +85,7 @@ it("切换学校后丢弃旧学校的迟到班名，联想失败仍可手填", a
   const actor = userEvent.setup();
   renderWithProviders(<ClassManager />);
   await actor.click(await screen.findByRole("button", { name: "创建班级" }));
-  const dialog = within(screen.getByRole("dialog"));
+  const dialog = within(await screen.findByRole("dialog"));
   const school = dialog.getByRole("combobox", { name: /学校名称/ });
   const name = dialog.getByRole("combobox", { name: "班级名称" });
   await actor.type(school, "东方学校");

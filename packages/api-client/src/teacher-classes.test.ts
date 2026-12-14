@@ -181,3 +181,40 @@ it("学生班级任务分页保留页码和每页数量", async () => {
     vi.unstubAllGlobals();
   }
 });
+
+it("学生按班级读取排名，退班只提交本次关系", async () => {
+  const board = {
+    items: [],
+    total: 0,
+    has_task: true,
+    my_page: 2,
+    my_rank: 12,
+    my_tied: false
+  };
+  const fetch = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json(board))
+    .mockResolvedValueOnce(new Response(null, { status: 204 }));
+  vi.stubGlobal("fetch", fetch);
+  try {
+    const c = createEndpoints(
+      createHttpClient({ baseUrl: "/api/v1" })
+    ).teacherClasses;
+    expect(
+      await c.studentMembers("a/b", { sort: "accuracy", q: "A&B", page: 2 })
+    ).toEqual(board);
+    await c.leave("a/b", "episode");
+    expect(fetch.mock.calls[0]![0]).toBe(
+      "/api/v1/me/classes/a%2Fb/members?sort=accuracy&q=A%26B&page=2"
+    );
+    expect(fetch.mock.calls[1]!.slice(0, 2)).toEqual([
+      "/api/v1/me/classes/a%2Fb/leave",
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({ membership_id: "episode" })
+      })
+    ]);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

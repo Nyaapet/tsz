@@ -1,4 +1,5 @@
 "use client";
+import { useStudentMembership, studentClassPath } from "../student-membership";
 import { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -112,7 +113,11 @@ function Join({ close, refresh }: { close: () => void; refresh: () => void }) {
             <Membership status={info.status} />
           </div>
         )}
-        {canApply && <p className={hint}>{t("webClass:privacy")}</p>}
+        {canApply && (
+          <p className={hint}>
+            {t("webClass:privacy")} {t("webClass:classmates")}
+          </p>
+        )}
         <Problem error={lookup.error ?? apply.error} code />
         <div className="flex justify-end">
           {!info ? (
@@ -129,14 +134,16 @@ function Join({ close, refresh }: { close: () => void; refresh: () => void }) {
             </Button>
           ) : (
             info.status === "approved" && (
-              <Button
-                type="button"
-                onClick={() => {
-                  refresh();
-                  close();
-                }}
-              >
-                {t("webClass:class_tasks")}
+              <Button asChild>
+                <Link
+                  href={studentClassPath(info.class_id)}
+                  onClick={() => {
+                    refresh();
+                    close();
+                  }}
+                >
+                  {t("webClass:enter_class")}
+                </Link>
               </Button>
             )
           )}
@@ -153,12 +160,7 @@ export function StudentClasses({ userId }: { userId: string }) {
   const client = useQueryClient();
   const refresh = () =>
     void client.invalidateQueries({ queryKey: ["class-student", userId] });
-  const mine = useQuery({
-    queryKey: ["class-student", userId, "membership"],
-    queryFn: ({ signal }) => api.teacherClasses.mine({ signal }),
-    ...loadOptions,
-    gcTime: 0
-  });
+  const mine = useStudentMembership(userId);
   const work = useQuery({
     queryKey: ["class-student", userId, "work", page],
     queryFn: ({ signal }) =>
@@ -209,7 +211,16 @@ export function StudentClasses({ userId }: { userId: string }) {
                     .filter(Boolean)
                     .join(" · ")}
                 </span>
-                <Membership status={c.status} />
+                {c.status === "approved" ? (
+                  <Link
+                    className="text-sm font-medium text-primary hover:underline"
+                    href={studentClassPath(c.class_id)}
+                  >
+                    {t("webClass:enter_class")}
+                  </Link>
+                ) : (
+                  <Membership status={c.status} />
+                )}
               </li>
             ))}
           </ul>
@@ -252,16 +263,20 @@ export function StudentClasses({ userId }: { userId: string }) {
 }
 function WorkInfo({ work: w }: { work: ClassWork }) {
   const t = useWebText(webClass);
+  const names = Array.from(new Set(w.class_names));
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0 break-words">
           <p className={hint}>
-            {w.class_names.join(" · ")}
+            {names.join(" · ")}
+            {names.length < w.class_names.length &&
+              t("webClass:class_count", { n: w.class_names.length })}
             {w.kind !== "fixed" && (
               <>
                 {" "}
-                · <TaskKind kind={w.kind} />
+                {names.length > 0 && "· "}
+                <TaskKind kind={w.kind} />
               </>
             )}
           </p>
@@ -302,7 +317,13 @@ function WorkInfo({ work: w }: { work: ClassWork }) {
     </>
   );
 }
-export function StudentExercise({ id }: { id: string }) {
+export function StudentExercise({
+  id,
+  classId
+}: {
+  id: string;
+  classId?: string;
+}) {
   const user = useUserStore((s) => s.user);
   const t = useWebText(webClass);
   if (user && !user.roles.includes("student"))
@@ -311,10 +332,26 @@ export function StudentExercise({ id }: { id: string }) {
         <PageNotice tone="error">{t("webClass:teacher_limit")}</PageNotice>
       </PageShell>
     );
-  return user ? <Exercise key={user.id + id} userId={user.id} id={id} /> : null;
+  return user ? (
+    <Exercise key={user.id + id} userId={user.id} id={id} classId={classId} />
+  ) : null;
 }
-function Exercise({ id, userId }: { id: string; userId: string }) {
+function Exercise({
+  id,
+  userId,
+  classId
+}: {
+  id: string;
+  userId: string;
+  classId?: string;
+}) {
   const t = useWebText(webClass);
+  const back = classId
+    ? {
+        label: t("webClass:detail"),
+        href: studentClassPath(classId) + "?tab=tasks"
+      }
+    : { label: t("webClass:my_tasks"), href: "/student/practice" };
   const [round, advance] = useState(0);
   const q = useQuery({
     queryKey: ["class-turn", userId, id, round],
@@ -327,10 +364,7 @@ function Exercise({ id, userId }: { id: string; userId: string }) {
   const data = q.isError ? undefined : q.data;
   return (
     <PageShell size="sm">
-      <PageHeader
-        back={{ label: t("webClass:my_tasks"), href: "/student/practice" }}
-        title={t("webClass:class_tasks")}
-      />
+      <PageHeader back={back} title={t("webClass:class_tasks")} />
       {!data ? (
         <Load query={q} />
       ) : (
@@ -342,6 +376,7 @@ function Exercise({ id, userId }: { id: string; userId: string }) {
               userId={userId}
               work={data.work}
               question={data.question}
+              back={back}
               next={() => advance((n) => n + 1)}
             />
           ) : (
@@ -351,7 +386,7 @@ function Exercise({ id, userId }: { id: string; userId: string }) {
                 <p className={hint}>{t("webClass:no_goals")}</p>
               )}
               <Button variant="outline" asChild>
-                <Link href="/student/practice">{t("webClass:my_tasks")}</Link>
+                <Link href={back.href}>{back.label}</Link>
               </Button>
             </>
           )}
@@ -391,12 +426,14 @@ function Answer({
   userId,
   work,
   question: q,
+  back,
   next
 }: {
   id: string;
   userId: string;
   work: ClassWork;
   question: ClassExercise;
+  back: { label: string; href: string };
   next: () => void;
 }) {
   const t = useWebText(webClass);
@@ -535,7 +572,7 @@ function Answer({
             {feedback.status === "completed" ||
             feedback.status === "today_completed" ? (
               <Button asChild>
-                <Link href="/student/practice">{t("webClass:my_tasks")}</Link>
+                <Link href={back.href}>{back.label}</Link>
               </Button>
             ) : (
               <Button type="button" onClick={next}>

@@ -1,0 +1,458 @@
+"use client";
+import { useRef, useState, useEffect, type ReactNode } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient
+} from "@tanstack/react-query";
+import { ChevronRight, Ellipsis, LogOut } from "lucide-react";
+import {
+  Button,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  EmptyState
+} from "@tsz/ui/components";
+import type { StudentClass } from "@tsz/types";
+import {
+  PageShell,
+  PageHeader,
+  PageNotice,
+  Segmented,
+  listCardClass
+} from "@/features/shell/Page";
+import { LibraryDialog } from "@/features/wordlist/components/LibraryDialog";
+import { useUserStore } from "@/stores/user";
+import { api } from "@/lib/request";
+import { useWebLocale, useWebText } from "@/i18n/client";
+import { webClass } from "@/i18n/messages/class";
+import {
+  studentClassPath,
+  studentClassesPath,
+  useStudentMembership
+} from "../student-membership";
+import { ClassCode, useCurrentSession } from "./shared";
+import {
+  ClassAccess,
+  Load,
+  loadOptions,
+  httpStatus,
+  hint,
+  Problem
+} from "./classroom-ui";
+import { ClassTasks, ClassTaskSummary } from "./StudentTasks";
+import { ClassLists, ClassReading } from "./StudentSources";
+import { ClassRanking } from "./StudentRanking";
+
+function StudentPage({
+  children
+}: {
+  children: (userId: string) => ReactNode;
+}) {
+  const user = useUserStore((s) => s.user);
+  const t = useWebText(webClass);
+  if (!user) return null;
+  return (
+    <PageShell size="lg">
+      {user.roles.includes("student") ? (
+        children(user.id)
+      ) : (
+        <PageNotice tone="error">{t("webClass:teacher_limit")}</PageNotice>
+      )}
+    </PageShell>
+  );
+}
+export function StudentClassList() {
+  return <StudentPage>{(id) => <List key={id} userId={id} />}</StudentPage>;
+}
+function List({ userId }: { userId: string }) {
+  const t = useWebText(webClass);
+  const q = useQuery({
+    queryKey: ["class-student", userId, "joined"],
+    queryFn: ({ signal }) => api.teacherClasses.joined({ signal }),
+    ...loadOptions,
+    gcTime: 0
+  });
+  return (
+    <>
+      <PageHeader
+        title={t("webClass:title")}
+        back={{ href: "/student/practice", label: t("webClass:my_tasks") }}
+      />
+      {!q.isSuccess ? (
+        <Load query={q} />
+      ) : q.data.items.length === 0 ? (
+        <EmptyState description={t("webClass:empty")}>
+          <Button asChild>
+            <Link href="/student/practice">{t("webClass:join")}</Link>
+          </Button>
+        </EmptyState>
+      ) : (
+        <ul className="grid gap-4 md:grid-cols-2">
+          {q.data.items.map((room) => (
+            <li key={room.id}>
+              <Link
+                href={studentClassPath(room.id)}
+                className={listCardClass + " h-full space-y-3"}
+              >
+                <h2 className="flex items-center justify-between gap-3 break-words text-xl font-bold">
+                  <span className="min-w-0">{room.name}</span>
+                  <ChevronRight
+                    className="size-5 shrink-0 text-foreground-muted"
+                    aria-hidden
+                  />
+                </h2>
+                {room.active ? (
+                  <>
+                    <p className={hint + " break-words"}>
+                      {[room.teacher_name, room.campus_name]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </p>
+                    <div className="flex flex-wrap justify-between gap-2 text-sm tabular-nums">
+                      <span>
+                        {t("webClass:code")}{" "}
+                        <strong className="tracking-wider">{room.code}</strong>
+                      </span>
+                      <span className="text-foreground-muted">
+                        {t("webClass:tasks")} {room.task_count} ·{" "}
+                        {t("webClass:sources")} {room.wordlist_count} ·{" "}
+                        {t("webClass:members")} {room.member_count}
+                      </span>
+                    </div>
+                  </>
+                ) : (
+                  <p className={hint}>{t("webClass:paused")}</p>
+                )}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
+}
+
+type Props = { id: string; tab?: string; task?: string; source?: string };
+export function StudentRoom(props: Props) {
+  return (
+    <StudentPage>
+      {(userId) => (
+        <Room
+          key={JSON.stringify([userId, props.id, props.task, props.source])}
+          userId={userId}
+          {...props}
+        />
+      )}
+    </StudentPage>
+  );
+}
+function clearStudentRoom(
+  client: QueryClient,
+  userId: string,
+  id: string,
+  member?: string
+) {
+  client.removeQueries({ queryKey: ["class-student", userId, "room", id] });
+  client.removeQueries({ queryKey: ["class-turn", userId], type: "inactive" });
+  if (member)
+    client.removeQueries({
+      queryKey: ["class-view", userId],
+      predicate: (q) =>
+        String(q.queryKey[2]).startsWith("student-" + member + "-")
+    });
+}
+function Room({ id, tab, task, source, userId }: Props & { userId: string }) {
+  const t = useWebText(webClass);
+  const locale = useWebLocale();
+  const router = useRouter();
+  const [denied, deny] = useState<unknown>();
+  const [exited, exit] = useState(false);
+  const [selected, select] = useState(
+    tab === "members" || tab === "sources" ? tab : "tasks"
+  );
+  const client = useQueryClient();
+  const mine = useStudentMembership(userId);
+  // Menu refresh can revoke access even while an older room request is in flight.
+  const joined = mine.data?.items.filter((item) => item.status === "approved");
+  const lost =
+    mine.isSuccess &&
+    mine.isFetchedAfterMount &&
+    !joined?.some((c) => c.class_id === id);
+  const room = useQuery({
+    queryKey: ["class-student", userId, "room", id],
+    queryFn: ({ signal }) => api.teacherClasses.studentClass(id, { signal }),
+    ...loadOptions,
+    gcTime: 0,
+    enabled: !exited && !lost
+  });
+  const missingTab = source ? "sources" : task ? "tasks" : null;
+  const { refetch } = room;
+  useEffect(() => {
+    if (httpStatus(denied) !== 404) return;
+    // A missing child can mean either a removed resource or a revoked membership.
+    let cancelled = false;
+    void refetch().then((result) => {
+      if (cancelled || !result.isSuccess) return;
+      if (!result.data.active) deny(undefined);
+      else if (missingTab)
+        router.replace(studentClassPath(id) + "?tab=" + missingTab);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [denied, missingTab, refetch, router, id]);
+  const member = room.data?.membership_id;
+  useEffect(() => {
+    if (lost) clearStudentRoom(client, userId, id, member);
+  }, [lost, client, userId, id, member]);
+  const tasks = { href: "/student/practice", label: t("webClass:my_tasks") };
+  const back =
+    joined && joined.length > 1
+      ? { href: studentClassesPath, label: t("webClass:title") }
+      : tasks;
+  if (exited)
+    return (
+      <PageNotice>
+        {t("webClass:removed")}{" "}
+        <Link href={tasks.href} className="text-primary">
+          {tasks.label}
+        </Link>
+      </PageNotice>
+    );
+  const error = room.error ?? (room.data?.active ? denied : undefined);
+  if (lost || !room.data || error)
+    return (
+      <>
+        <PageHeader back={tasks} title={t("webClass:detail")} />
+        {lost || [403, 404].includes(httpStatus(error)) ? (
+          <PageNotice tone="error">{t("webClass:not_found")}</PageNotice>
+        ) : (
+          <Load query={room} />
+        )}
+      </>
+    );
+  const data = room.data;
+  const active = source ? "sources" : task ? "tasks" : selected;
+  const base = studentClassPath(id);
+  const context = { userId, room: data };
+  return (
+    <ClassAccess key={data.membership_id} value={deny}>
+      {data.active && (source || task) ? (
+        <>
+          <PageHeader
+            back={{
+              href: base + "?tab=" + active,
+              label:
+                data.name +
+                " · " +
+                t(active === "sources" ? "webClass:sources" : "webClass:tasks")
+            }}
+            description={t("webClass:class_teacher") + " " + data.teacher_name}
+            title={t(
+              active === "sources"
+                ? "webClass:view_source"
+                : "webClass:view_task"
+            )}
+          />
+          {source ? (
+            <ClassReading {...context} sourceId={source} />
+          ) : (
+            <ClassTaskSummary {...context} taskId={task!} />
+          )}
+        </>
+      ) : (
+        <>
+          <PageHeader
+            back={back}
+            title={data.name}
+            description={
+              data.active ? (
+                <>
+                  {t("webClass:class_teacher")} {data.teacher_name}
+                  {data.campus_name && <> · {data.campus_name}</>}
+                  <br />
+                  {t("webClass:joined_at")}{" "}
+                  <time dateTime={data.joined_at}>
+                    {new Date(data.joined_at).toLocaleString(locale, {
+                      dateStyle: "medium",
+                      timeStyle: "short"
+                    })}
+                  </time>
+                </>
+              ) : undefined
+            }
+            actions={
+              <Leave room={data} userId={userId} done={() => exit(true)} />
+            }
+          />
+          {!data.active ? (
+            <PageNotice>{t("webClass:inactive")}</PageNotice>
+          ) : (
+            <>
+              <div className="mb-5 flex flex-wrap-reverse items-center justify-between gap-4">
+                <Segmented
+                  label={t("webClass:detail")}
+                  value={active}
+                  options={[
+                    {
+                      value: "tasks",
+                      label: t("webClass:tasks") + " " + data.task_count
+                    },
+                    {
+                      value: "sources",
+                      label: t("webClass:sources") + " " + data.wordlist_count
+                    },
+                    {
+                      value: "members",
+                      label: t("webClass:members") + " " + data.member_count
+                    }
+                  ]}
+                  onChange={(value) => {
+                    select(value);
+                    const url = new URL(window.location.href);
+                    url.searchParams.set("tab", value);
+                    window.history.replaceState(null, "", url);
+                    void refetch();
+                  }}
+                />
+                {data.code && <ClassCode code={data.code} />}
+              </div>
+              {active === "sources" ? (
+                <ClassLists {...context} />
+              ) : active === "members" ? (
+                <ClassRanking {...context} />
+              ) : (
+                <ClassTasks {...context} />
+              )}
+            </>
+          )}
+        </>
+      )}
+    </ClassAccess>
+  );
+}
+
+function Leave({
+  room,
+  userId,
+  done
+}: {
+  room: StudentClass;
+  userId: string;
+  done: () => void;
+}) {
+  const t = useWebText(webClass);
+  const router = useRouter();
+  const current = useCurrentSession(userId);
+  const cancel = useRef<HTMLButtonElement>(null);
+  const client = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const [uncertain, setUncertain] = useState(false);
+  const key = ["class-student", userId];
+  const leave = useMutation({
+    retry: false,
+    mutationFn: async () => {
+      // A lost response may mask a successful exit. Recheck this exact membership before a retry.
+      if (uncertain) {
+        try {
+          const check = await api.teacherClasses.studentClass(room.id);
+          if (check.membership_id !== room.membership_id) return;
+        } catch (e) {
+          if (httpStatus(e) === 404) return;
+          throw e;
+        }
+      }
+      if (!current()) return;
+      await api.teacherClasses.leave(room.id, room.membership_id);
+    },
+    onError: () => setUncertain(true),
+    onSuccess: async () => {
+      if (!current()) return;
+      done();
+      await client.cancelQueries({ queryKey: key });
+      clearStudentRoom(client, userId, room.id, room.membership_id);
+      await client.invalidateQueries({ queryKey: key });
+      if (useUserStore.getState().user?.id !== userId) return;
+      const result = client.getQueryState<
+        Awaited<ReturnType<typeof api.teacherClasses.mine>>
+      >([...key, "membership"]);
+      router.replace(
+        result?.status === "success" &&
+          result.data?.items.some((c) => c.status === "approved")
+          ? studentClassesPath
+          : "/student/practice"
+      );
+    }
+  });
+  function show() {
+    leave.reset();
+    setOpen(true);
+  }
+  return (
+    <>
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        className="hidden text-foreground-muted hover:text-danger sm:inline-flex"
+        onClick={show}
+      >
+        <LogOut aria-hidden className="size-4" />
+        {t("webClass:leave")}
+      </Button>
+      <div className="sm:hidden">
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon" aria-label={t("webClass:more")}>
+              <Ellipsis aria-hidden />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onSelect={show} className="text-danger">
+              {t("webClass:leave")}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+      {open && (
+        <LibraryDialog
+          initialFocusRef={cancel}
+          title={t("webClass:leave_title", { name: room.name })}
+          busy={leave.isPending}
+          onClose={() => setOpen(false)}
+        >
+          {room.code && (
+            <p className="mb-3 break-words text-sm text-foreground-muted">
+              {room.campus_name && <>{room.campus_name} · </>}
+              {t("webClass:code")} {room.code}
+            </p>
+          )}
+          <p className="mb-4 leading-7">{t("webClass:leave_text")}</p>
+          <Problem error={leave.error} />
+          <div className="mt-4 flex flex-wrap justify-end gap-2">
+            <Button
+              variant="outline"
+              ref={cancel}
+              disabled={leave.isPending}
+              onClick={() => setOpen(false)}
+            >
+              {t("webClass:cancel")}
+            </Button>
+            <Button
+              variant="destructive"
+              disabled={leave.isPending}
+              onClick={() => leave.mutate()}
+            >
+              {t(leave.isPending ? "webClass:posting" : "webClass:leave")}
+            </Button>
+          </div>
+        </LibraryDialog>
+      )}
+    </>
+  );
+}

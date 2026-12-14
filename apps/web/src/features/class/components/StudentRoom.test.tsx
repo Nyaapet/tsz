@@ -1,0 +1,338 @@
+import { focusManager } from "@tanstack/react-query";
+import { act, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, it, expect, vi } from "vitest";
+import { HttpError } from "@tsz/api-client";
+import { renderWithProviders } from "@/test/render";
+import { useStudentMembership } from "../student-membership";
+import { StudentRoom } from "./StudentRoom";
+
+const c = vi.hoisted(() => ({
+  mine: vi.fn(),
+  studentClass: vi.fn(),
+  studentTasks: vi.fn(),
+  studentTask: vi.fn(),
+  studentSources: vi.fn(),
+  studentReading: vi.fn(),
+  studentMembers: vi.fn(),
+  leave: vi.fn(),
+  next: vi.fn(),
+  replace: vi.fn(),
+  interactionStats: vi.fn(),
+  interactionStates: vi.fn(),
+  tipStates: vi.fn(),
+  setInteraction: vi.fn()
+}));
+vi.mock("@/lib/request", () => ({ api: { teacherClasses: c, wordList: c } }));
+vi.mock("@/stores/user", () => ({
+  useUserStore: Object.assign(
+    (select: (s: unknown) => unknown) =>
+      select({ user: { id: "u", roles: ["student"] } }),
+    { getState: () => ({ user: { id: "u" } }) }
+  )
+}));
+vi.mock("next/navigation", () => ({
+  useRouter: () => c
+}));
+const room = {
+  id: "c",
+  name: "英语一班",
+  teacher_name: "张老师",
+  membership_id: "m",
+  joined_at: "2026-12-01T00:00:00Z",
+  code: "ABC123",
+  active: true,
+  member_count: 3,
+  wordlist_count: 1,
+  task_count: 2
+};
+const old = {
+  id: "prior",
+  name: "第一单元",
+  kind: "daily",
+  work: null,
+  created_at: "2026-11-21T02:00:00Z"
+};
+const task = {
+  ...old,
+  id: "current",
+  name: "第二单元",
+  work: {
+    kind: "daily",
+    name: "第二单元",
+    id: "work",
+    class_names: ["英语一班"],
+    status: "ready",
+    today_total: 10,
+    today_answered: 3,
+    wordlists: [],
+    progress: { total: 20, covered: 8, answered: 8, graded: 8, correct: 6 }
+  }
+};
+const source = {
+  id: "s",
+  name: "课堂词汇",
+  is_private: true,
+  available: true,
+  author_name: "张老师",
+  interaction: "none",
+  total: 8,
+  covered: 4,
+  item_count: 6,
+  custom_count: 2
+};
+beforeEach(() => {
+  vi.clearAllMocks();
+  c.studentClass.mockResolvedValue(room);
+  c.mine.mockResolvedValue({
+    items: [{ class_id: "c", status: "approved" }],
+    total: 1
+  });
+  c.studentTasks.mockResolvedValue({ items: [task, old], total: 2 });
+});
+it("只给已分配可练任务提供个人练习链接，打开列表不提前取题", async () => {
+  renderWithProviders(<StudentRoom id="c" />);
+  expect(await screen.findByRole("link", { name: "第一单元" })).toHaveAttribute(
+    "href",
+    "/student/classes/c?tab=tasks&task=prior"
+  );
+  expect(screen.getAllByRole("link", { name: "继续学习" })).toHaveLength(1);
+  expect(screen.getByRole("link", { name: "继续学习" })).toHaveAttribute(
+    "href",
+    "/student/class-tasks/work?class_id=c"
+  );
+  expect(screen.getByText("30%")).toBeVisible();
+  expect(screen.getByText(/40%/)).toBeVisible();
+  expect(c.next).not.toHaveBeenCalled();
+});
+it("未分配的任务简介没有进度或做题入口", async () => {
+  c.studentTask.mockResolvedValue(old);
+  renderWithProviders(<StudentRoom id="c" task="prior" />);
+  expect(await screen.findByText("未分配给我")).toBeVisible();
+  expect(screen.getByText(/张老师/)).toBeVisible();
+  expect(screen.queryByRole("progressbar")).toBeNull();
+  expect(screen.queryByRole("link", { name: /学习/ })).toBeNull();
+  expect(c.next).not.toHaveBeenCalled();
+});
+it("私密来源只进入本班详情，不发起公开互动查询", async () => {
+  c.studentSources.mockResolvedValue({ items: [source], total: 1 });
+  renderWithProviders(<StudentRoom id="c" tab="sources" />);
+  expect(await screen.findByRole("link", { name: "课堂词汇" })).toHaveAttribute(
+    "href",
+    "/student/classes/c?tab=sources&source=s"
+  );
+  expect(c.interactionStats).not.toHaveBeenCalled();
+  expect(screen.queryByRole("button", { name: "点赞" })).toBeNull();
+});
+it("授权阅读只显示本词表的已练状态", async () => {
+  c.studentReading.mockResolvedValue({
+    source,
+    units: [
+      { word: "apple", definition: "苹果", covered: true },
+      { word: "pear", definition: "梨", covered: false }
+    ]
+  });
+  renderWithProviders(<StudentRoom id="c" tab="sources" source="s" />);
+  expect(await screen.findByText("apple")).toBeVisible();
+  expect(screen.getByText("梨")).toBeVisible();
+  expect(c.studentReading).toHaveBeenCalledWith("c", "s", expect.anything());
+  expect(c.next).not.toHaveBeenCalled();
+});
+it("公开词表点赞按 ID 读取互动状态，点击操作不打开词表", async () => {
+  c.studentSources.mockResolvedValue({
+    items: [
+      { ...source, is_private: false, interaction: "public" },
+      source
+    ].map((v, i) => (i ? { ...v, id: "private" } : v)),
+    total: 2
+  });
+  c.interactionStats.mockResolvedValue({
+    items: [
+      { wordlist_id: "s", like_count: 6, favorite_count: 1, tip_amount: "3" }
+    ]
+  });
+  c.interactionStates.mockResolvedValue({
+    items: [{ wordlist_id: "s", liked: false, favorited: false }]
+  });
+  c.tipStates.mockResolvedValue({ items: [] });
+  const user = userEvent.setup();
+  renderWithProviders(<StudentRoom id="c" tab="sources" />);
+  const like = await screen.findByRole("button", { name: "点赞" });
+  await waitFor(() => expect(like).toBeEnabled());
+  await user.click(like);
+  expect(c.interactionStats).toHaveBeenCalledWith(["s"], expect.anything());
+  expect(c.setInteraction).toHaveBeenCalledWith(
+    "s",
+    { kind: "like", active: true },
+    expect.anything()
+  );
+  expect(c.studentReading).not.toHaveBeenCalled();
+});
+it("跨页定位按全班名次找到本人，保留并列名次", async () => {
+  const item = {
+    id: "r",
+    student_name: "李同学",
+    rank: 2,
+    progress: 60,
+    accuracy: 92,
+    is_me: false,
+    avatar_url: ""
+  };
+  c.studentMembers.mockImplementation((_: string, q: { page: number }) =>
+    Promise.resolve({
+      items: [
+        q.page === 2
+          ? { ...item, id: "me", student_name: "林同学", is_me: true }
+          : item
+      ],
+      total: 23,
+      my_rank: 2,
+      my_tied: true,
+      my_page: 2,
+      has_task: true
+    })
+  );
+  const user = userEvent.setup();
+  renderWithProviders(<StudentRoom id="c" tab="members" />);
+  expect(await screen.findByText(/并列第 2 名/)).toBeVisible();
+  await user.click(screen.getByRole("button", { name: "定位到我" }));
+  expect(await screen.findByText("林同学")).toBeVisible();
+  expect(document.activeElement).toHaveTextContent("林同学");
+  expect(c.studentMembers).toHaveBeenLastCalledWith(
+    "c",
+    expect.objectContaining({ sort: "progress", page: 2 }),
+    expect.anything()
+  );
+});
+it("成员请求失权时撤下整个班级内容", async () => {
+  c.studentMembers.mockRejectedValue(new HttpError(403, "forbidden"));
+  renderWithProviders(<StudentRoom id="c" tab="members" />);
+  await waitFor(() => expect(c.studentMembers).toHaveBeenCalled());
+  await waitFor(() => expect(screen.queryByText("ABC123")).toBeNull());
+});
+it("取消后不退班，确认退出最后一个班级回我的任务", async () => {
+  c.leave.mockResolvedValue(undefined);
+  c.mine
+    .mockResolvedValueOnce({
+      items: [{ class_id: "c", status: "approved" }],
+      total: 1
+    })
+    .mockResolvedValue({
+      items: [{ class_id: "c", status: "removed" }],
+      total: 1
+    });
+  const user = userEvent.setup();
+  renderWithProviders(<StudentRoom id="c" />);
+  const leave = await screen.findByRole("button", { name: "退出班级" });
+  await user.click(leave);
+  const cancel = within(await screen.findByRole("dialog")).getByRole("button", {
+    name: "取消"
+  });
+  await waitFor(() => expect(cancel).toHaveFocus());
+  await user.click(cancel);
+  expect(c.leave).not.toHaveBeenCalled();
+  await user.click(leave);
+  await user.click(
+    within(await screen.findByRole("dialog")).getByRole("button", {
+      name: "退出班级"
+    })
+  );
+  await waitFor(() =>
+    expect(c.replace).toHaveBeenCalledWith("/student/practice")
+  );
+  expect(c.leave).toHaveBeenCalledWith("c", "m");
+});
+
+it("退出响应丢失后重新核验，不能重放到新的成员关系", async () => {
+  const user = userEvent.setup();
+  c.leave.mockRejectedValueOnce(new Error("offline"));
+  renderWithProviders(<StudentRoom id="c" />);
+  await user.click(await screen.findByRole("button", { name: "退出班级" }));
+  const modal = within(await screen.findByRole("dialog"));
+  await user.click(modal.getByRole("button", { name: "退出班级" }));
+  expect(await modal.findByRole("alert")).toBeVisible();
+  c.studentClass.mockResolvedValue({ ...room, membership_id: "new" });
+  await user.click(modal.getByRole("button", { name: "退出班级" }));
+  await waitFor(() =>
+    expect(c.replace).toHaveBeenCalledWith("/student/classes")
+  );
+  expect(c.leave).toHaveBeenCalledTimes(1);
+});
+it("来源已被老师移除时返回词表页并重新核验班级", async () => {
+  c.studentReading.mockRejectedValueOnce(new HttpError(404, "missing"));
+  renderWithProviders(<StudentRoom id="c" tab="sources" source="missing" />);
+  await waitFor(() =>
+    expect(c.replace).toHaveBeenCalledWith("/student/classes/c?tab=sources")
+  );
+  expect(c.studentClass).toHaveBeenCalledTimes(2);
+});
+
+function RefreshMembership() {
+  useStudentMembership("u");
+  return null;
+}
+it("菜单复核发现已离班时立即收起私密内容和班级码", async () => {
+  c.studentReading.mockResolvedValue({
+    source,
+    units: [{ word: "apple", definition: "苹果", covered: false }]
+  });
+  const { rerender } = renderWithProviders(
+    <>
+      <StudentRoom id="c" source="s" />
+      {null}
+    </>
+  );
+  expect(await screen.findByText("apple")).toBeVisible();
+  c.mine.mockResolvedValue({
+    items: [{ class_id: "c", status: "removed" }],
+    total: 1
+  });
+  rerender(
+    <>
+      <StudentRoom id="c" source="s" />
+      <RefreshMembership />
+    </>
+  );
+  await waitFor(() => expect(screen.queryByText("apple")).toBeNull());
+  expect(screen.queryByText("课堂词汇")).toBeNull();
+});
+it("教师暂停保留退班入口，资格恢复后重新聚焦可查看班级", async () => {
+  c.studentClass.mockResolvedValueOnce(room).mockResolvedValue({
+    ...room,
+    active: false,
+    code: null,
+    teacher_name: ""
+  });
+  c.studentTasks.mockRejectedValueOnce(new HttpError(404, "missing"));
+  renderWithProviders(<StudentRoom id="c" />);
+  await waitFor(() => expect(c.studentClass).toHaveBeenCalledTimes(2));
+  expect(await screen.findByRole("button", { name: "退出班级" })).toBeVisible();
+  expect(screen.queryByText("ABC123")).toBeNull();
+
+  c.studentClass.mockResolvedValue(room);
+  try {
+    act(() => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+    });
+    expect(await screen.findByRole("link", { name: "第二单元" })).toBeVisible();
+  } finally {
+    focusManager.setFocused(undefined);
+  }
+});
+
+it("页签立即切换，保留界面语言和可刷新地址", async () => {
+  const user = userEvent.setup();
+  c.studentSources.mockResolvedValue({ items: [source], total: 1 });
+  window.history.replaceState(null, "", "/student/classes/c?lang=zh-Hans");
+  try {
+    renderWithProviders(<StudentRoom id="c" />);
+    await user.click(await screen.findByRole("button", { name: "词表 1" }));
+    expect(await screen.findByRole("link", { name: "课堂词汇" })).toBeVisible();
+    const query = new URLSearchParams(window.location.search);
+    expect(query.get("lang")).toBe("zh-Hans");
+    expect(query.get("tab")).toBe("sources");
+  } finally {
+    window.history.replaceState(null, "", "/");
+  }
+});
