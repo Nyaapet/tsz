@@ -1441,14 +1441,20 @@ it("界面切换保留词表草稿、焦点与选区且不隐式保存", async (
 });
 
 it("建表按需读取并保存两个独立的练习义项", async () => {
-  vi.mocked(api.wordList.create).mockResolvedValue({ id: "created" } as never);
+  const bank = { ...candidate, label: "bank", glosses: ["银行", "河岸"] };
+  vi.mocked(api.wordList.suggestions).mockResolvedValue({ items: [bank] });
+  vi.mocked(api.wordList.create)
+    .mockRejectedValueOnce(
+      new HttpError(400, "invalid", [], "validation_failed")
+    )
+    .mockResolvedValue({ id: "created" } as never);
   vi.mocked(api.dictionary.get).mockResolvedValue({
     content: {
-      ...candidate,
+      ...bank,
       pos: [
         {
           pos: "noun",
-          senses: ["苹果", "苹果树"].map((text, i) => ({
+          senses: ["银行", "河岸"].map((text, i) => ({
             id: "sense" + i,
             definitions: [
               {
@@ -1468,13 +1474,22 @@ it("建表按需读取并保存两个独立的练习义项", async () => {
     target: { value: "我的练习" }
   });
   fireEvent.change(screen.getByPlaceholderText("输入单词或短语"), {
-    target: { value: "app" }
+    target: { value: "ban" }
   });
-  fireEvent.click(await screen.findByRole("button", { name: /apple.*苹果/ }));
+  fireEvent.click(await screen.findByRole("button", { name: /bank.*银行/ }));
   expect(api.dictionary.get).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: /选择练习释义/ }));
-  fireEvent.click(await screen.findByRole("checkbox", { name: /苹果树/ }));
-  fireEvent.click(screen.getAllByRole("checkbox", { name: /苹果/ })[0]!);
+  fireEvent.click(await screen.findByRole("checkbox", { name: /河岸/ }));
+  fireEvent.click(screen.getAllByRole("checkbox", { name: /银行/ })[0]!);
+  fireEvent.click(screen.getByRole("button", { name: "保存" }));
+  expect(await screen.findByText(/独立.*释义/)).toBeVisible();
+  fireEvent.change(screen.getByPlaceholderText("输入单词或短语"), {
+    target: { value: "bank " }
+  });
+  fireEvent.click(await screen.findByRole("button", { name: /bank.*银行/ }));
+  expect(
+    screen.getByRole("button", { name: "选择练习释义 (2)" })
+  ).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "保存" }));
   await waitFor(() =>
     expect(api.wordList.create).toHaveBeenCalledWith(

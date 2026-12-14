@@ -751,7 +751,19 @@ function Editor({
         pending.current = null;
       }
       setUncertain(unknown);
+      const submittedItems =
+        request.kind === "create"
+          ? request.body.items
+          : request.body.content?.items;
       const messages: Record<string, WebNotice> = {
+        ...(submittedItems?.some((item) => item.meaning_selection)
+          ? {
+              validation_failed: localText(
+                webWordlist,
+                "webWordlistEditor:check_selected_meanings"
+              )
+            }
+          : {}),
         coin_insufficient_balance: localText(
           webWordlist,
           "webWordlistEditor:insufficient_balance_save_incomplete_your_input_is_preserved_add_and_ret"
@@ -1449,6 +1461,11 @@ function WordRow({
   function selectCandidate(candidate: WordlistCandidate) {
     change({
       entryId: candidate.entry_id,
+      meaningSelection:
+        row.previousMeaning?.entryId === candidate.entry_id
+          ? row.previousMeaning.selection
+          : undefined,
+      previousMeaning: undefined,
       text: candidate.label,
       candidate,
       customWord: undefined,
@@ -1530,6 +1547,9 @@ function WordRow({
           change({
             text: e.target.value,
             entryId: null,
+            previousMeaning: row.entryId
+              ? { entryId: row.entryId, selection: row.meaningSelection }
+              : row.previousMeaning,
             meaningSelection: undefined,
             candidate: undefined,
             noteRevision: row.noteRevision ?? stored?.note_revision,

@@ -2,6 +2,11 @@ import { defineWebMessages } from "../../catalog";
 export const webWordlistEditor = /* @__PURE__ */ defineWebMessages(
   "webWordlistEditor",
   {
+    check_selected_meanings: [
+      "保存失败，请检查词表内容。每个词最多选择 3 个独立、不重叠的练习释义。",
+      "儲存失敗，請檢查詞表內容。每個詞最多選擇 3 個獨立、不重疊的練習釋義。",
+      "Could not save. Check the list and choose up to three distinct, non-overlapping meanings per word."
+    ],
     choose_meanings: [
       "选择练习释义",
       "選擇練習釋義",
