@@ -2,6 +2,45 @@ import { expect, it, vi } from "vitest";
 import { createEndpoints } from "./endpoints";
 import { createHttpClient } from "./http";
 
+it("联想保留学校筛选和取消信号，并校验名称响应", async () => {
+  const controller = new AbortController();
+  const fetch = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json({ items: ["三年级一班"] }))
+    .mockImplementationOnce(async (_url, request) => {
+      controller.abort();
+      request.signal.throwIfAborted();
+      return Response.json({ items: [] });
+    })
+    .mockResolvedValueOnce(Response.json({ items: [{ name: "三年级一班" }] }));
+  vi.stubGlobal("fetch", fetch);
+  try {
+    const api = createEndpoints(createHttpClient({ baseUrl: "/api/v1" }));
+    await expect(
+      api.teacherClasses.suggestNames({
+        kind: "class",
+        q: "三年",
+        school_name: "A & B"
+      })
+    ).resolves.toEqual({ items: ["三年级一班"] });
+    const [url] = fetch.mock.calls[0]!;
+    expect(url).toBe(
+      "/api/v1/teacher/classes/name-suggestions?kind=class&q=%E4%B8%89%E5%B9%B4&school_name=A+%26+B"
+    );
+    await expect(
+      api.teacherClasses.suggestNames(
+        { kind: "school", q: "三年" },
+        { signal: controller.signal }
+      )
+    ).rejects.toMatchObject({ name: "AbortError" });
+    await expect(
+      api.teacherClasses.suggestNames({ kind: "school", q: "三年" })
+    ).rejects.toThrow();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
 it("不支持 URLSearchParams.size 的设备也保留班级搜索词和页码", async () => {
   const fetch = vi
     .fn()

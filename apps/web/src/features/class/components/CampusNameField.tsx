@@ -1,19 +1,22 @@
 "use client";
-import { Input, Label } from "@tsz/ui/components";
+import { Label } from "@tsz/ui/components";
 import { useId } from "react";
 import { useWebText } from "@/i18n/client";
 import { webClass } from "@/i18n/messages/class";
+import { ClassNameInput } from "./ClassNameInput";
 
 export function campusNameTooLong(name: string) {
   return Array.from(name.trim()).length > 50;
 }
 
 export function CampusNameField({
+  userId,
   value,
   tooLong,
   disabled,
   onChange
 }: {
+  userId: string;
   value: string;
   tooLong: boolean;
   disabled: boolean;
@@ -23,16 +26,18 @@ export function CampusNameField({
   const t = useWebText(webClass);
   return (
     <div className="space-y-2">
-      <Label htmlFor={id}>{t("webClass:campus_optional")}</Label>
-      <Input
+      <Label id={`${id}-label`} htmlFor={id}>
+        {t("webClass:campus_optional")}
+      </Label>
+      <ClassNameInput
         id={id}
-        className="text-base"
-        autoComplete="off"
+        userId={userId}
+        kind="school"
         value={value}
         disabled={disabled}
         aria-invalid={tooLong || undefined}
         aria-describedby={tooLong ? `${id}-length-error` : undefined}
-        onChange={(event) => onChange(event.target.value)}
+        onValueChange={onChange}
       />
       {tooLong && (
         <p id={`${id}-length-error`} className="text-sm text-danger">

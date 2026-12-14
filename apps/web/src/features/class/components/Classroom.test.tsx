@@ -158,9 +158,9 @@ it("清空校区后关闭编辑并显示最新班级详情", async () => {
   const actor = userEvent.setup();
   renderWithProviders(<ClassDetail id="c" />);
   expect(await screen.findByText(/北校区/)).toBeVisible();
-  await actor.click(screen.getByRole("button", { name: "编辑校区" }));
+  await actor.click(screen.getByRole("button", { name: "编辑学校名称" }));
   const modal = within(await screen.findByRole("dialog"));
-  await actor.clear(modal.getByLabelText(/校区名称/));
+  await actor.clear(modal.getByRole("combobox", { name: /学校名称/ }));
   await actor.click(modal.getByRole("button", { name: "保存" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   expect(c.updateCampus).toHaveBeenCalledWith("c", null);

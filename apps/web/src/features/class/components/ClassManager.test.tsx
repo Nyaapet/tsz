@@ -10,14 +10,15 @@ import { expect, it, vi } from "vitest";
 import { renderWithProviders } from "@/test/render";
 import { ClassManager } from "./ClassManager";
 
-const { push, create, list } = vi.hoisted(() => ({
+const { push, create, list, suggestNames } = vi.hoisted(() => ({
   push: vi.fn(),
   create: vi.fn(),
-  list: vi.fn()
+  list: vi.fn(),
+  suggestNames: vi.fn().mockResolvedValue({ items: [] })
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 vi.mock("@/lib/request", () => ({
-  api: { teacherClasses: { create, list } }
+  api: { teacherClasses: { create, list, suggestNames } }
 }));
 const account = vi.hoisted(() => ({ user: { id: "t" } }));
 vi.mock("@/stores/user", () => ({
@@ -27,7 +28,96 @@ vi.mock("@/stores/user", () => ({
   )
 }));
 
-it("直接填写校区名称后可创建班级并打开详情", async () => {
+it("完成中文输入后可选学校和班级候选，确认候选只填入原文", async () => {
+  list.mockResolvedValue({ items: [], total: 0 });
+  create.mockClear().mockResolvedValue({ id: "new" });
+  suggestNames.mockClear().mockImplementation(({ kind, school_name }) =>
+    Promise.resolve({
+      items:
+        kind === "school"
+          ? ["实验初级中学"]
+          : school_name === "实验初级中学"
+            ? ["七年级1班"]
+            : []
+    })
+  );
+  const actor = userEvent.setup();
+  renderWithProviders(<ClassManager />);
+  await actor.click(await screen.findByRole("button", { name: "创建班级" }));
+  const dialog = within(screen.getByRole("dialog"));
+  const school = dialog.getByRole("combobox", { name: /学校名称/ });
+  await actor.click(school);
+  fireEvent.compositionStart(school);
+  fireEvent.change(school, { target: { value: "实验初" } });
+  await act(() => new Promise((resolve) => setTimeout(resolve, 300)));
+  expect(suggestNames).not.toHaveBeenCalled();
+  fireEvent.compositionEnd(school);
+  await actor.click(
+    await dialog.findByRole("option", { name: "实验初级中学" })
+  );
+  expect(school).toHaveValue("实验初级中学");
+  const name = dialog.getByRole("combobox", { name: "班级名称" });
+  await actor.type(name, "七年级");
+  await dialog.findByRole("option", { name: "七年级1班" });
+  await actor.keyboard("{ArrowDown}{Enter}");
+  expect(name).toHaveValue("七年级1班");
+  expect(create).not.toHaveBeenCalled();
+  await actor.click(dialog.getByRole("button", { name: "创建班级" }));
+  expect(create).toHaveBeenCalledWith({
+    name: "七年级1班",
+    campus_name: "实验初级中学"
+  });
+});
+
+it("切换学校后丢弃旧学校的迟到班名，联想失败仍可手填", async () => {
+  let resolveOld!: (value: { items: string[] }) => void;
+  const oldRequest = new Promise<{ items: string[] }>((resolve) => {
+    resolveOld = resolve;
+  });
+  list.mockResolvedValue({ items: [], total: 0 });
+  create.mockClear().mockResolvedValue({ id: "new" });
+  suggestNames.mockClear().mockImplementation(({ kind, school_name }) => {
+    if (kind === "school") return Promise.resolve({ items: [] });
+    return school_name === "东方学校"
+      ? oldRequest
+      : Promise.reject(new Error("old API"));
+  });
+  const actor = userEvent.setup();
+  renderWithProviders(<ClassManager />);
+  await actor.click(await screen.findByRole("button", { name: "创建班级" }));
+  const dialog = within(screen.getByRole("dialog"));
+  const school = dialog.getByRole("combobox", { name: /学校名称/ });
+  const name = dialog.getByRole("combobox", { name: "班级名称" });
+  await actor.type(school, "东方学校");
+  await actor.type(name, "一年级");
+  await waitFor(() =>
+    expect(suggestNames).toHaveBeenCalledWith(
+      { kind: "class", q: "一年级", school_name: "东方学校" },
+      expect.anything()
+    )
+  );
+  const signal = suggestNames.mock.lastCall?.[1].signal;
+  await actor.click(school);
+  fireEvent.change(school, { target: { value: "西方学校" } });
+  await actor.click(name);
+  await waitFor(() =>
+    expect(suggestNames).toHaveBeenCalledWith(
+      { kind: "class", q: "一年级", school_name: "西方学校" },
+      expect.anything()
+    )
+  );
+  await act(() => resolveOld({ items: ["一年级旧候选"] }));
+  expect(signal.aborted).toBe(true);
+  expect(dialog.queryByRole("option")).toBeNull();
+  expect(name).toHaveValue("一年级");
+  await actor.click(dialog.getByRole("button", { name: "创建班级" }));
+  expect(create).toHaveBeenCalledWith({
+    name: "一年级",
+    campus_name: "西方学校"
+  });
+});
+
+it("直接填写学校名称后可创建班级并打开详情", async () => {
   list.mockResolvedValue({ items: [], total: 13 });
   create.mockResolvedValue({ id: "new" });
   const actor = userEvent.setup();
@@ -38,7 +128,7 @@ it("直接填写校区名称后可创建班级并打开详情", async () => {
   const modal = within(await screen.findByRole("dialog"));
   await actor.type(modal.getByLabelText("班级名称"), " 一班 ");
   const submit = modal.getByRole("button", { name: "创建班级" });
-  const input = modal.getByLabelText(/校区名称/);
+  const input = modal.getByLabelText(/学校名称/);
   const campusName = "东".repeat(49) + "校";
   fireEvent.change(input, { target: { value: campusName + "区" } });
   expect(submit).toBeDisabled();
@@ -175,7 +265,7 @@ it("触屏建班不自动唤起键盘，填写校区时跟随可视区域", asyn
     await actor.click(screen.getByRole("button", { name: "创建班级" }));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByLabelText("班级名称")).not.toHaveFocus();
-    const campus = within(dialog).getByLabelText(/校区名称/);
+    const campus = within(dialog).getByLabelText(/学校名称/);
     const body = within(dialog).getByRole("region", { name: "创建班级" });
     // 键盘弹出后只剩 124px，校区框的下半部在操作区之外。
     body.getBoundingClientRect = () => new DOMRect(0, 150, 330, 124);

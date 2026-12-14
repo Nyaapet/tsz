@@ -274,6 +274,7 @@ function EditCampus({
       >
         <DialogScrollBody label={t("webClass:edit_campus")}>
           <CampusNameField
+            userId={userId}
             value={value}
             tooLong={tooLong}
             disabled={busy}

@@ -19,3 +19,11 @@ export interface TeacherClassList {
   items: TeacherClass[];
   total: number;
 }
+
+export type ClassNameSuggestionQuery =
+  | { kind: "school"; q: string }
+  | { kind: "class"; q: string; school_name?: string };
+
+export interface ClassNameSuggestions {
+  items: string[];
+}
