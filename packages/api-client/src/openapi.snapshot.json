@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED from backend docs/openapi.json via `pnpm --filter @tsz/api-client sync:openapi`. 勿手改。",
-  "_source": "/tmp/tsz-openapi.1vW64elm",
-  "_generatedAt": "2026-12-14T09:54:17.886Z",
+  "_source": "/Users/darwish/.codex/worktrees/private-multiselect-evidence/tsz-rust/docs/openapi.json",
+  "_generatedAt": "2026-12-14T11:33:25.781Z",
   "paths": {
     "/admin/admins": ["get", "post"],
     "/admin/admins/create-code": ["post"],
@@ -68,6 +68,7 @@
     "/admin/lexicon-next/sentences/{id}": ["get", "put"],
     "/admin/lexicon-next/test-fixtures/dialect-pair": ["post"],
     "/admin/lexicon-next/test-resources/copy-draft": ["post"],
+    "/admin/lexicon-next/test-resources/multi-select-reviews": ["post"],
     "/admin/lexicon-next/test-resources/practice": ["post"],
     "/admin/lexicon-next/test-resources/purge": ["post"],
     "/admin/lexicon-next/workspace/commands": ["post"],
@@ -1093,6 +1094,14 @@
       }
     ],
     "post /admin/lexicon-next/test-resources/copy-draft": [
+      {
+        "name": "X-TSZ-Test-Run",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string" }
+      }
+    ],
+    "post /admin/lexicon-next/test-resources/multi-select-reviews": [
       {
         "name": "X-TSZ-Test-Run",
         "in": "header",
@@ -4493,6 +4502,17 @@
         "200": { "$ref": "#/components/schemas/PracticeDraftCopy" },
         "400": { "$ref": "#/components/schemas/ProblemDetails" },
         "401": { "$ref": "#/components/schemas/ProblemDetails" },
+        "403": { "$ref": "#/components/schemas/ProblemDetails" },
+        "404": { "$ref": "#/components/schemas/ProblemDetails" },
+        "409": { "$ref": "#/components/schemas/ProblemDetails" },
+        "422": { "$ref": "#/components/schemas/ProblemDetails" }
+      }
+    },
+    "post /admin/lexicon-next/test-resources/multi-select-reviews": {
+      "request": { "$ref": "#/components/schemas/ReviewCommand" },
+      "responses": {
+        "200": { "$ref": "#/components/schemas/PrivateReviewReceipt" },
+        "400": { "$ref": "#/components/schemas/ProblemDetails" },
         "403": { "$ref": "#/components/schemas/ProblemDetails" },
         "404": { "$ref": "#/components/schemas/ProblemDetails" },
         "409": { "$ref": "#/components/schemas/ProblemDetails" },
@@ -9758,6 +9778,20 @@
       "additionalProperties": false
     },
     "EntryRestoreState": { "type": "string", "enum": ["draft"] },
+    "Exclusion": {
+      "type": "object",
+      "required": [
+        "target_definition_id",
+        "distractor_definition_id",
+        "reason"
+      ],
+      "properties": {
+        "distractor_definition_id": { "type": "string", "format": "uuid" },
+        "reason": { "type": "string" },
+        "target_definition_id": { "type": "string", "format": "uuid" }
+      },
+      "additionalProperties": false
+    },
     "ExpandedFormsStepContentV3": {
       "type": "object",
       "required": ["pos"],
@@ -9769,6 +9803,10 @@
         }
       },
       "additionalProperties": false
+    },
+    "FeedbackKind": {
+      "type": "string",
+      "enum": ["defer", "resume", "dispute", "unrelated"]
     },
     "FollowAlongMode": { "type": "string", "enum": ["mixed_v1", "only_v1"] },
     "FormContentBindingV3": {
@@ -11605,6 +11643,215 @@
       },
       "additionalProperties": false
     },
+    "ReviewCommand": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["action"],
+          "properties": {
+            "action": { "type": "string", "enum": ["workspace"] }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["action"],
+          "properties": { "action": { "type": "string", "enum": ["scan"] } }
+        },
+        {
+          "type": "object",
+          "required": ["target", "action"],
+          "properties": {
+            "action": { "type": "string", "enum": ["recommend"] },
+            "target": { "$ref": "#/components/schemas/ReviewTarget" }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "selection",
+            "material_hash",
+            "keep_definition_id",
+            "excluded",
+            "action"
+          ],
+          "properties": {
+            "action": { "type": "string", "enum": ["replace"] },
+            "excluded": {
+              "type": "array",
+              "items": { "type": "string", "format": "uuid" }
+            },
+            "keep_definition_id": { "type": "string", "format": "uuid" },
+            "material_hash": { "type": "string" },
+            "selection": { "$ref": "#/components/schemas/Selection" }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["request_id", "target", "kind", "action"],
+          "properties": {
+            "action": { "type": "string", "enum": ["feedback"] },
+            "definition_id": { "type": ["string", "null"], "format": "uuid" },
+            "kind": { "$ref": "#/components/schemas/FeedbackKind" },
+            "material_hash": { "type": ["string", "null"] },
+            "request_id": { "type": "string", "format": "uuid" },
+            "selection": {
+              "oneOf": [
+                { "$ref": "#/components/schemas/Selection" },
+                { "type": "null" }
+              ]
+            },
+            "target": { "$ref": "#/components/schemas/ReviewTarget" }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["action"],
+          "properties": { "action": { "type": "string", "enum": ["catalog"] } }
+        },
+        {
+          "type": "object",
+          "required": ["selection", "action"],
+          "properties": {
+            "action": { "type": "string", "enum": ["inspect"] },
+            "selection": { "$ref": "#/components/schemas/Selection" }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["id", "action"],
+          "properties": {
+            "action": { "type": "string", "enum": ["read"] },
+            "id": { "type": "string", "format": "uuid" }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "request_id",
+            "selection",
+            "material_hash",
+            "coverage",
+            "topic",
+            "pairs",
+            "action"
+          ],
+          "properties": {
+            "action": { "type": "string", "enum": ["save"] },
+            "coverage": { "type": "string" },
+            "material_hash": { "type": "string" },
+            "pairs": {
+              "type": "array",
+              "items": { "$ref": "#/components/schemas/Exclusion" }
+            },
+            "previous_id": { "type": ["string", "null"], "format": "uuid" },
+            "recommended": { "type": ["boolean", "null"] },
+            "request_id": { "type": "string", "format": "uuid" },
+            "selection": { "$ref": "#/components/schemas/Selection" },
+            "topic": { "type": "string" },
+            "work_seconds": {
+              "type": ["integer", "null"],
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["request_id", "id", "revision", "reviewer_id", "action"],
+          "properties": {
+            "action": { "type": "string", "enum": ["submit"] },
+            "id": { "type": "string", "format": "uuid" },
+            "request_id": { "type": "string", "format": "uuid" },
+            "reviewer_id": { "type": "string", "format": "uuid" },
+            "revision": { "type": "integer", "format": "int64" }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "request_id",
+            "id",
+            "revision",
+            "material_hash",
+            "confirmed_pairs",
+            "comment",
+            "action"
+          ],
+          "properties": {
+            "action": { "type": "string", "enum": ["approve"] },
+            "comment": { "type": "string" },
+            "confirmed_pairs": {
+              "type": "array",
+              "items": { "$ref": "#/components/schemas/Exclusion" }
+            },
+            "id": { "type": "string", "format": "uuid" },
+            "material_hash": { "type": "string" },
+            "request_id": { "type": "string", "format": "uuid" },
+            "revision": { "type": "integer", "format": "int64" },
+            "work_seconds": {
+              "type": ["integer", "null"],
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["request_id", "id", "revision", "comment", "action"],
+          "properties": {
+            "action": { "type": "string", "enum": ["return"] },
+            "comment": { "type": "string" },
+            "dispute_definition_id": {
+              "type": ["string", "null"],
+              "format": "uuid"
+            },
+            "id": { "type": "string", "format": "uuid" },
+            "request_id": { "type": "string", "format": "uuid" },
+            "revision": { "type": "integer", "format": "int64" },
+            "work_seconds": {
+              "type": ["integer", "null"],
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["request_id", "id", "revision", "action"],
+          "properties": {
+            "action": { "type": "string", "enum": ["publish"] },
+            "clear_block": { "type": ["string", "null"], "format": "uuid" },
+            "clear_blocks": {
+              "type": "array",
+              "items": { "type": "string", "format": "uuid" }
+            },
+            "clear_disputes": { "type": ["boolean", "null"] },
+            "id": { "type": "string", "format": "uuid" },
+            "request_id": { "type": "string", "format": "uuid" },
+            "revision": { "type": "integer", "format": "int64" }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "request_id",
+            "id",
+            "revision",
+            "scope",
+            "reason",
+            "action"
+          ],
+          "properties": {
+            "action": { "type": "string", "enum": ["withdraw"] },
+            "id": { "type": "string", "format": "uuid" },
+            "reason": { "type": "string" },
+            "request_id": { "type": "string", "format": "uuid" },
+            "revision": { "type": "integer", "format": "int64" },
+            "scope": { "$ref": "#/components/schemas/WithdrawalScope" }
+          }
+        }
+      ]
+    },
     "ReviewNextPublication": {
       "type": "object",
       "required": [
@@ -11618,6 +11865,15 @@
         "expected_version": { "type": "integer", "format": "int64" },
         "lifecycle_revision": { "type": "integer", "format": "int64" },
         "publication_id": { "type": "string", "format": "uuid" }
+      },
+      "additionalProperties": false
+    },
+    "ReviewTarget": {
+      "type": "object",
+      "required": ["target_entry_id", "structure_id"],
+      "properties": {
+        "structure_id": { "type": "string", "format": "uuid" },
+        "target_entry_id": { "type": "string", "format": "uuid" }
       },
       "additionalProperties": false
     },
@@ -12112,6 +12368,25 @@
             { "type": "null" }
           ]
         }
+      },
+      "additionalProperties": false
+    },
+    "Selection": {
+      "type": "object",
+      "required": [
+        "target_entry_id",
+        "structure_id",
+        "distractor_definition_ids"
+      ],
+      "properties": {
+        "distractor_definition_ids": {
+          "type": "array",
+          "items": { "type": "string", "format": "uuid" },
+          "maxItems": 2,
+          "minItems": 2
+        },
+        "structure_id": { "type": "string", "format": "uuid" },
+        "target_entry_id": { "type": "string", "format": "uuid" }
       },
       "additionalProperties": false
     },
@@ -12728,6 +13003,10 @@
         "reason": { "type": "string" }
       },
       "additionalProperties": false
+    },
+    "WithdrawalScope": {
+      "type": "string",
+      "enum": ["ordinary", "combination", "structure"]
     },
     "WordCommonFormVariantV3": {
       "type": "object",
