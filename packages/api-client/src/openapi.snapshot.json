@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED from backend docs/openapi.json via `pnpm --filter @tsz/api-client sync:openapi`. 勿手改。",
-  "_source": "/Users/darwish/.codex/worktrees/student-class-detail/tsz-rust/docs/openapi.json",
-  "_generatedAt": "2026-12-14T08:42:38.569Z",
+  "_source": "/tmp/tsz-openapi.1vW64elm",
+  "_generatedAt": "2026-12-14T09:54:17.886Z",
   "paths": {
     "/admin/admins": ["get", "post"],
     "/admin/admins/create-code": ["post"],
