@@ -164,3 +164,52 @@ it("发布结果未知时关闭再预览复用原键，修改草稿后使用新�
   expect(keys[0]).toEqual(keys[1]);
   expect(keys[2]).not.toEqual(keys[0]);
 });
+
+it("每日日期可留空，未填齐时阻止预览，离开后只提示缺失或顺序错误的字段", async () => {
+  const room = { id: "a", name: "一班" };
+  c.list.mockResolvedValue({ items: [room], total: 1 });
+  c.detail.mockResolvedValue(room);
+  c.sources.mockResolvedValue({
+    items: [{ name: "课本", id: "s", available: true }]
+  });
+  const actor = userEvent.setup();
+  renderWithProviders(<Assignment classId="a" />);
+  const name = await screen.findByLabelText("任务名称");
+  await actor.type(name, "作业");
+  await actor.click(await screen.findByRole("checkbox", { name: /课本/ }));
+  const preview = screen.getByRole("button", { name: "发布前预览" });
+  const start = screen.getByLabelText("开始日期");
+  const end = screen.getByLabelText("截止日期");
+  const count = screen.getByLabelText("每日题量");
+  expect(preview).toBeEnabled();
+  await actor.type(start, "2027-05-03");
+  expect(preview).toBeDisabled();
+  expect(start).not.toHaveAttribute("aria-invalid", "true");
+  expect(end).not.toHaveAttribute("aria-invalid", "true");
+  expect(count).not.toHaveAccessibleDescription(/日期/);
+  await actor.click(name);
+  expect(end).toHaveAttribute("aria-invalid", "true");
+  expect(end).toHaveAccessibleDescription(/截止日期/);
+  await actor.type(end, "2027-05-01");
+  await actor.click(name);
+  expect(preview).toBeDisabled();
+  expect(end).toHaveAccessibleDescription(/早于/);
+  expect(start).not.toHaveAttribute("aria-invalid", "true");
+  await actor.clear(start);
+  await actor.click(name);
+  expect(start).toHaveAttribute("aria-invalid", "true");
+  expect(end).not.toHaveAttribute("aria-invalid", "true");
+  await actor.type(start, "2027-05-01");
+  expect(preview).toBeEnabled();
+  await actor.clear(count);
+  await actor.type(count, "201");
+  await actor.click(name);
+  expect(count).toHaveAttribute("aria-invalid", "true");
+  expect(count).toHaveAccessibleDescription(/整数/);
+  expect(start).not.toHaveAttribute("aria-invalid", "true");
+  expect(end).not.toHaveAttribute("aria-invalid", "true");
+  expect(preview).toBeDisabled();
+  await actor.clear(count);
+  await actor.type(count, "200");
+  expect(preview).toBeEnabled();
+});

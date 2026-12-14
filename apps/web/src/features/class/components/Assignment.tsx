@@ -53,6 +53,8 @@ function Editor({ userId, classId }: Context) {
   const [count, setCount] = useState("20");
   const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
+  const [countBlurred, setCountBlurred] = useState(false);
+  const [datesBlurred, setDatesBlurred] = useState(false);
   const [targets, setTargets] = useState<Selection[]>([]);
   const [excluded, setExcluded] = useState(false);
   const [sources, setSources] = useState<Selection[]>([]);
@@ -111,8 +113,17 @@ function Editor({ userId, classId }: Context) {
     !Number.isInteger(Number(count)) ||
     Number(count) < 1 ||
     Number(count) > 200;
-  const invalidDates = !!start !== !!end || end < start;
-  const invalid = daily && (invalidCount || invalidDates);
+  const missingStart = !start && !!end;
+  const endError =
+    !end && start
+      ? "webClass:end_missing"
+      : end && end < start
+        ? "webClass:end_before_start"
+        : null;
+  const invalid = daily && (invalidCount || missingStart || !!endError);
+  const showCountError = countBlurred && invalidCount;
+  const showStartError = datesBlurred && missingStart;
+  const showEndError = datesBlurred && endError;
   const ready =
     !!name.trim() && selected.length > 0 && sources.length > 0 && !invalid;
   function openPreview() {
@@ -174,6 +185,7 @@ function Editor({ userId, classId }: Context) {
                 </div>
                 <Input
                   id="task-name"
+                  className="text-base"
                   autoComplete="off"
                   required
                   value={name}
@@ -197,56 +209,100 @@ function Editor({ userId, classId }: Context) {
                 />
               </fieldset>
               {daily && (
-                <div className="space-y-3">
-                  <div className="grid gap-4 sm:grid-cols-3">
-                    <div className="space-y-2">
-                      <Label htmlFor="count">{t("webClass:daily_count")}</Label>
-                      <Input
-                        id="count"
-                        aria-invalid={invalidCount}
-                        type="number"
-                        inputMode="numeric"
-                        min={1}
-                        max={200}
-                        required
-                        value={count}
-                        onChange={(e) => setCount(e.target.value)}
-                        aria-describedby="daily-message"
-                      />
-                    </div>
-                    <div className="space-y-2">
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                  <div className="min-w-0 space-y-2">
+                    <Label htmlFor="count">{t("webClass:daily_count")}</Label>
+                    <Input
+                      id="count"
+                      className="min-w-0 text-base"
+                      aria-invalid={showCountError}
+                      type="number"
+                      inputMode="numeric"
+                      min={1}
+                      max={200}
+                      required
+                      value={count}
+                      onChange={(e) => setCount(e.target.value)}
+                      onBlur={() => setCountBlurred(true)}
+                      aria-describedby="count-message"
+                    />
+                    <p
+                      id="count-message"
+                      aria-live="polite"
+                      className={cn(hint, showCountError && "text-danger")}
+                    >
+                      {t(
+                        showCountError
+                          ? "webClass:count_invalid"
+                          : "webClass:count_help"
+                      )}
+                    </p>
+                  </div>
+                  <div
+                    className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 md:col-span-2"
+                    onBlur={(event) => {
+                      if (!event.currentTarget.contains(event.relatedTarget))
+                        setDatesBlurred(true);
+                    }}
+                  >
+                    <div className="min-w-0 space-y-2">
                       <Label htmlFor="start">{t("webClass:starts")}</Label>
                       <Input
                         type="date"
                         id="start"
-                        aria-invalid={invalidDates}
-                        max={end}
+                        className="min-w-0 max-w-full text-base"
+                        aria-invalid={showStartError}
+                        max={end || undefined}
                         value={start}
-                        onChange={(e) => setStart(e.target.value)}
-                        aria-describedby="daily-message"
+                        onChange={(e) => {
+                          setDatesBlurred(false);
+                          setStart(e.target.value);
+                        }}
+                        aria-describedby={
+                          showStartError ? "start-error" : "date-help"
+                        }
                       />
+                      {showStartError && (
+                        <p
+                          id="start-error"
+                          role="alert"
+                          className="text-sm text-danger"
+                        >
+                          {t("webClass:start_missing")}
+                        </p>
+                      )}
                     </div>
-                    <div className="space-y-2">
+                    <div className="min-w-0 space-y-2">
                       <Label htmlFor="end">{t("webClass:ends")}</Label>
                       <Input
                         type="date"
                         id="end"
-                        aria-invalid={invalidDates}
-                        min={start}
+                        className="min-w-0 max-w-full text-base"
+                        aria-invalid={!!showEndError}
+                        min={start || undefined}
                         value={end}
-                        onChange={(e) => setEnd(e.target.value)}
-                        aria-describedby="daily-message"
+                        onChange={(e) => {
+                          setDatesBlurred(false);
+                          setEnd(e.target.value);
+                        }}
+                        aria-describedby={
+                          showEndError ? "end-error" : "date-help"
+                        }
                       />
+                      {showEndError && (
+                        <p
+                          id="end-error"
+                          role="alert"
+                          className="text-sm text-danger"
+                        >
+                          {t(showEndError)}
+                        </p>
+                      )}
                     </div>
+                    <p id="date-help" className={cn(hint, "col-span-full")}>
+                      {t("webClass:date_help")}
+                    </p>
                   </div>
-                  <p
-                    id="daily-message"
-                    className={cn(hint, invalid && "text-danger")}
-                  >
-                    {t(
-                      invalid ? "webClass:daily_invalid" : "webClass:daily_help"
-                    )}
-                  </p>
                 </div>
               )}
               <fieldset>
@@ -274,6 +330,7 @@ function Editor({ userId, classId }: Context) {
                 remove={toggleTarget}
               />
               <SearchField
+                className="[&_input]:text-base"
                 aria-label={t("webClass:search")}
                 placeholder={t("webClass:search")}
                 value={input}

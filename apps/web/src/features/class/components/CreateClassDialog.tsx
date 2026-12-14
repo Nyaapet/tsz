@@ -7,7 +7,10 @@ import { Check, MapPin } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Pager, textButtonClass } from "@/features/shell/Page";
-import { LibraryDialog } from "@/features/wordlist/components/LibraryDialog";
+import {
+  DialogScrollBody,
+  LibraryDialog
+} from "@/features/wordlist/components/LibraryDialog";
 import { useWebText } from "@/i18n/client";
 import { webClass } from "@/i18n/messages/class";
 import { api } from "@/lib/request";
@@ -72,117 +75,120 @@ export function CreateClassDialog({
       onClose={onClose}
     >
       <form
-        className="space-y-5"
+        className="flex min-h-0 flex-col gap-3"
         onSubmit={(event) => {
           event.preventDefault();
           if (!busy && name.trim() && selected) create.mutate(selected.id);
         }}
       >
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <Label htmlFor="class-name">{t("webClass:name")}</Label>
-            <span className="text-xs tabular-nums text-foreground-muted">
-              {Array.from(name).length}/50
-            </span>
-          </div>
-          <Input
-            id="class-name"
-            autoComplete="off"
-            value={name}
-            placeholder={t("webClass:example")}
-            disabled={busy}
-            onChange={(e) =>
-              setName(Array.from(e.target.value).slice(0, 50).join(""))
-            }
-          />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="class-campus">{t("webClass:campus")}</Label>
-          <div className="relative">
+        <DialogScrollBody label={t("webClass:create")}>
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <Label htmlFor="class-name">{t("webClass:name")}</Label>
+              <span className="text-xs tabular-nums text-foreground-muted">
+                {Array.from(name).length}/50
+              </span>
+            </div>
             <Input
-              id="class-campus"
+              id="class-name"
+              className="text-base"
               autoComplete="off"
-              className="pr-10"
-              maxLength={100}
-              value={selected?.name ?? input}
-              placeholder={t("webClass:campus_query")}
+              value={name}
+              placeholder={t("webClass:example")}
               disabled={busy}
-              onChange={(e) => {
-                select(undefined);
-                change(e.target.value);
-                create.reset();
-              }}
+              onChange={(e) =>
+                setName(Array.from(e.target.value).slice(0, 50).join(""))
+              }
             />
-            {selected && (
-              <Check
-                aria-label={t("webClass:selected")}
-                className="absolute right-4 top-1/2 size-5 -translate-y-1/2 text-success"
-              />
-            )}
           </div>
-          {!selected && (
-            <div className="text-sm text-foreground-muted" aria-live="polite">
-              {waiting || campuses.isPending ? (
-                t("webClass:loading")
-              ) : campuses.isError ? (
-                <p role="alert">
-                  {t("webClass:error")}{" "}
-                  <button
-                    type="button"
-                    className={textButtonClass}
-                    onClick={() => void campuses.refetch()}
-                  >
-                    {t("webClass:retry")}
-                  </button>
-                </p>
-              ) : (
-                <>
-                  {campuses.data.items.length ? (
-                    <ul className="max-h-48 overflow-y-auto rounded-2xl border border-border/60 p-1">
-                      {campuses.data.items.map((campus) => (
-                        <li key={campus.id}>
-                          <button
-                            type="button"
-                            className="flex min-h-11 w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary"
-                            onClick={() => {
-                              select(campus);
-                              create.reset();
-                            }}
-                          >
-                            <MapPin
-                              className="size-4 shrink-0 text-foreground-muted"
-                              aria-hidden
-                            />
-                            <span className="min-w-0 break-words">
-                              {campus.name}
-                            </span>
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p>
-                      {q
-                        ? t("webClass:campus_missing")
-                        : t("webClass:campus_empty")}
-                    </p>
-                  )}
-                  <Pager
-                    page={page}
-                    total={Math.ceil(campuses.data.total / PAGE_SIZE)}
-                    onChange={setPage}
-                  />
-                </>
+          <div className="space-y-2">
+            <Label htmlFor="class-campus">{t("webClass:campus")}</Label>
+            <div className="relative">
+              <Input
+                id="class-campus"
+                autoComplete="off"
+                className="pr-10 text-base"
+                maxLength={100}
+                value={selected?.name ?? input}
+                placeholder={t("webClass:campus_query")}
+                disabled={busy}
+                onChange={(e) => {
+                  select(undefined);
+                  change(e.target.value);
+                  create.reset();
+                }}
+              />
+              {selected && (
+                <Check
+                  aria-label={t("webClass:selected")}
+                  className="absolute right-4 top-1/2 size-5 -translate-y-1/2 text-success"
+                />
               )}
             </div>
+            {!selected && (
+              <div className="text-sm text-foreground-muted" aria-live="polite">
+                {waiting || campuses.isPending ? (
+                  t("webClass:loading")
+                ) : campuses.isError ? (
+                  <p role="alert">
+                    {t("webClass:error")}{" "}
+                    <button
+                      type="button"
+                      className={textButtonClass}
+                      onClick={() => void campuses.refetch()}
+                    >
+                      {t("webClass:retry")}
+                    </button>
+                  </p>
+                ) : (
+                  <>
+                    {campuses.data.items.length ? (
+                      <ul className="max-h-48 overflow-y-auto rounded-2xl border border-border/60 p-1">
+                        {campuses.data.items.map((campus) => (
+                          <li key={campus.id}>
+                            <button
+                              type="button"
+                              className="flex min-h-11 w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary"
+                              onClick={() => {
+                                select(campus);
+                                create.reset();
+                              }}
+                            >
+                              <MapPin
+                                className="size-4 shrink-0 text-foreground-muted"
+                                aria-hidden
+                              />
+                              <span className="min-w-0 break-words">
+                                {campus.name}
+                              </span>
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p>
+                        {q
+                          ? t("webClass:campus_missing")
+                          : t("webClass:campus_empty")}
+                      </p>
+                    )}
+                    <Pager
+                      page={page}
+                      total={Math.ceil(campuses.data.total / PAGE_SIZE)}
+                      onChange={setPage}
+                    />
+                  </>
+                )}
+              </div>
+            )}
+          </div>
+          {create.error && (
+            <p role="alert" className="text-sm text-danger">
+              {conflict ? t("webClass:unavailable") : t("webClass:save_error")}
+            </p>
           )}
-        </div>
-        {create.error && (
-          <p role="alert" className="text-sm text-danger">
-            {conflict ? t("webClass:unavailable") : t("webClass:save_error")}
-          </p>
-        )}
-        <div className="flex flex-wrap justify-end gap-2">
+        </DialogScrollBody>
+        <div className="flex shrink-0 flex-wrap justify-end gap-2">
           <Button
             type="button"
             variant="ghost"

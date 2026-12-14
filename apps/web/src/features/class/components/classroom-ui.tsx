@@ -194,7 +194,7 @@ export function Search({
         aria-label={label}
         value={filters.input}
         onValueChange={filters.change}
-        className="min-w-[min(16rem,100%)] flex-1"
+        className="min-w-[min(16rem,100%)] flex-1 [&_input]:text-base"
       />
       {actions}
     </div>

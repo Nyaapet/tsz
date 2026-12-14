@@ -103,3 +103,92 @@ it.each(["离开页面", "切换帐号"])(
     }
   }
 );
+
+it("从班级或申请入口往返保留搜索和分页，链接与其他账号不携带筛选", async () => {
+  list.mockResolvedValue({
+    items: [
+      {
+        id: "a",
+        name: "一班",
+        campus_name: "北校区",
+        code: "K7NH2A",
+        pending_count: 1
+      }
+    ],
+    total: 13
+  });
+  const actor = userEvent.setup();
+  const view = renderWithProviders(<ClassManager />);
+  await actor.type(screen.getByRole("searchbox"), "K7NH2A");
+  await actor.click(await screen.findByRole("button", { name: "下一页" }));
+  for (const [name, href] of [
+    ["一班", "/teacher/classes/a"],
+    ["1 份入班申请待处理", "/teacher/classes/a?applications=1"]
+  ] as const) {
+    const link = await screen.findByRole("link", { name });
+    expect(link).toHaveAttribute("href", href);
+    link.addEventListener("click", (e) => e.preventDefault());
+    await actor.click(link);
+    view.rerender(<div>详情</div>);
+    view.rerender(<ClassManager />);
+    expect(screen.getByRole("searchbox")).toHaveValue("K7NH2A");
+    expect(list).toHaveBeenLastCalledWith(
+      expect.objectContaining({ q: "K7NH2A", page: 2 }),
+      expect.anything()
+    );
+  }
+  try {
+    account.user.id = "other";
+    view.rerender(<ClassManager />);
+    expect(screen.getByRole("searchbox")).toHaveValue("");
+    expect(list).toHaveBeenLastCalledWith(
+      expect.objectContaining({ q: "", page: 1 }),
+      expect.anything()
+    );
+  } finally {
+    account.user.id = "t";
+  }
+});
+
+it("触屏建班不自动唤起键盘，手动搜索校区后跟随可视区域", async () => {
+  const viewport = Object.assign(new EventTarget(), {
+    height: 780,
+    offsetTop: 0,
+    scale: 1
+  });
+  vi.stubGlobal("visualViewport", viewport);
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: query.includes("pointer: coarse")
+  }));
+  vi.stubGlobal("innerWidth", 390);
+  vi.stubGlobal("innerHeight", 780);
+  list.mockResolvedValue({ items: [], total: 0 });
+  campuses.mockResolvedValue({
+    items: [{ id: "north", name: "北校区" }],
+    total: 1
+  });
+  const actor = userEvent.setup();
+  const view = renderWithProviders(<ClassManager />);
+  try {
+    await actor.click(screen.getByRole("button", { name: "创建班级" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByLabelText("班级名称")).not.toHaveFocus();
+    const campus = within(dialog).getByLabelText("校区名称");
+    const body = within(dialog).getByRole("region", { name: "创建班级" });
+    // 键盘弹出后只剩 124px，校区框的下半部在操作区之外。
+    body.getBoundingClientRect = () => new DOMRect(0, 150, 330, 124);
+    campus.getBoundingClientRect = () => new DOMRect(0, 256, 330, 42);
+    await actor.click(campus);
+    viewport.height = 310;
+    viewport.offsetTop = 80;
+    viewport.dispatchEvent(new Event("resize"));
+    await waitFor(() => expect(dialog.style.top).toBe("235px"));
+    expect(body.scrollTop).toBeGreaterThanOrEqual(298 + 44 - 274);
+    expect(body.scrollTop).toBeLessThanOrEqual(256 - 150);
+    await actor.click(await within(dialog).findByText("北校区"));
+    expect(within(dialog).getByLabelText("校区名称")).toHaveValue("北校区");
+  } finally {
+    view.unmount();
+    vi.unstubAllGlobals();
+  }
+});

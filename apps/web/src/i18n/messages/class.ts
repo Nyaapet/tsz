@@ -268,10 +268,27 @@ export const webClass = /* @__PURE__ */ defineWebMessages("webClass", {
     "計畫天數不足，請延長日期或增加每日題量。",
     "Extend the schedule or increase the daily target."
   ],
-  daily_help: [
-    "每天 1–200 题。可同时填写起止日期，学习日按北京时间 04:00 换日。",
-    "每天 1–200 題。可同時填寫起訖日期，學習日按北京時間 04:00 換日。",
-    "1–200 questions per day. Set both dates or neither. Days start at 04:00 Beijing time."
+  date_help: [
+    "日期可选。设置时请同时填写开始和截止日期，截止日期可与开始日期相同或更晚。学习日按北京时间 04:00 换日。",
+    "日期可選。設定時請同時填寫開始和截止日期，截止日期可與開始日期相同或更晚。學習日按北京時間 04:00 換日。",
+    "Dates are optional. Enter both or leave both blank. The end date can be the same as or later than the start date. Days start at 04:00 Beijing time."
+  ],
+  count_help: ["每天 1–200 题", "每天 1–200 題", "1–200 questions per day"],
+  count_invalid: [
+    "请输入 1–200 的整数。",
+    "請輸入 1–200 的整數。",
+    "Enter a whole number from 1 to 200."
+  ],
+  start_missing: [
+    "请选择开始日期。",
+    "請選擇開始日期。",
+    "Select a start date."
+  ],
+  end_missing: ["请选择截止日期。", "請選擇截止日期。", "Select an end date."],
+  end_before_start: [
+    "截止日期不能早于开始日期。",
+    "截止日期不能早於開始日期。",
+    "The end date cannot be before the start date."
   ],
   partial: [
     "确认仅向符合条件的学生布置任务",
@@ -309,6 +326,11 @@ export const webClass = /* @__PURE__ */ defineWebMessages("webClass", {
     "已移出，可重新申請",
     "Removed. You can reapply."
   ],
+  code_help: [
+    "请输入 6 位英文字母或数字，字母不区分大小写。",
+    "請輸入 6 位英文字母或數字，字母不分大小寫。",
+    "Enter 6 letters (A–Z) or digits. Letters are case-insensitive."
+  ],
   bad_code: [
     "班级码无效或无法申请该班级，请核对。",
     "班級碼無效或無法申請該班級，請核對。",
@@ -332,11 +354,6 @@ export const webClass = /* @__PURE__ */ defineWebMessages("webClass", {
   ],
   my_tasks: ["我的任务", "我的任務", "My tasks"],
   repeat_preview: ["重新预览", "重新預覽", "Preview again"],
-  daily_invalid: [
-    "请填写 1–200 的整数，同时设置开始与截止日期或都留空。截止日期不能早于开始日期。",
-    "請填寫 1–200 的整數，同時設定開始與截止日期或都留空。截止日期不能早於開始日期。",
-    "Enter a whole number from 1 to 200. Set both dates in order or leave both blank."
-  ],
   schedule_ok: [
     "每日计划可覆盖本轮目标。",
     "每日計畫可涵蓋本輪目標。",
