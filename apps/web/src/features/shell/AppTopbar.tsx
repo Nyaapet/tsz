@@ -30,6 +30,11 @@ import {
 } from "@tsz/ui/components";
 import { useUserStore } from "@/stores/user";
 import { useTeacherIdentity } from "@/features/teacher-certification/TeacherIdentityProvider";
+import {
+  useStudentMembership,
+  studentClassesPath,
+  studentClassPath
+} from "@/features/class/student-membership";
 import { BrandMark } from "@/features/home/components/BrandMark";
 import { AccountControls, type TopbarPanel } from "./AccountControls";
 
@@ -39,47 +44,58 @@ type NavItem = {
   icon: LucideIcon;
 };
 
-const STUDENT_NAV: NavItem[][] = [
-  [
-    {
-      href: "/account/wordlists",
-      label: localText(webShell, "webShell:my_word_lists"),
-      icon: BookOpen
-    },
-    {
-      href: "/student/practice",
-      label: localText(webShell, "webShell:my_tasks"),
-      icon: ClipboardList
-    },
-    {
-      href: "/dictionary",
-      label: localText(webShell, "webShell:dictionary"),
-      icon: BookSearch
-    },
-    {
-      href: "/wordlists",
-      label: localText(webShell, "webShell:word_list_library"),
-      icon: Globe
-    }
-  ],
-  [
-    {
-      href: "/student/home",
-      label: localText(webShell, "webShell:learning_home"),
-      icon: LayoutGrid
-    },
-    {
-      href: "/account/coins",
-      label: localText(webShell, "webShell:coins"),
-      icon: Wallet
-    },
-    {
-      href: "/account/profile",
-      label: localText(webShell, "webShell:profile"),
-      icon: UserRound
-    }
-  ]
-];
+function studentNav(classesHref?: string): NavItem[][] {
+  return [
+    [
+      {
+        href: "/account/wordlists",
+        label: localText(webShell, "webShell:my_word_lists"),
+        icon: BookOpen
+      },
+      {
+        href: "/student/practice",
+        label: localText(webShell, "webShell:my_tasks"),
+        icon: ClipboardList
+      },
+      ...(classesHref
+        ? [
+            {
+              href: classesHref,
+              label: localText(webShell, "webShell:my_classes"),
+              icon: Users
+            }
+          ]
+        : []),
+      {
+        href: "/dictionary",
+        label: localText(webShell, "webShell:dictionary"),
+        icon: BookSearch
+      },
+      {
+        href: "/wordlists",
+        label: localText(webShell, "webShell:word_list_library"),
+        icon: Globe
+      }
+    ],
+    [
+      {
+        href: "/student/home",
+        label: localText(webShell, "webShell:learning_home"),
+        icon: LayoutGrid
+      },
+      {
+        href: "/account/coins",
+        label: localText(webShell, "webShell:coins"),
+        icon: Wallet
+      },
+      {
+        href: "/account/profile",
+        label: localText(webShell, "webShell:profile"),
+        icon: UserRound
+      }
+    ]
+  ];
+}
 
 const TEACHER_NAV: NavItem[][] = [
   [
@@ -215,12 +231,26 @@ function TopbarPanels({ hydrated }: { hydrated: boolean }) {
       ? !identity.ready || identity.verified
       : identity.ready && identity.verified && identity.identity === "teacher");
   const studying = !!user && !teaching && user.roles.includes("student");
-  const groups = !user
+  const membership = useStudentMembership(
+    user?.id ?? "",
+    hydrated && studying && !!user?.phone && panel === "navigation"
+  );
+  const joined =
+    membership.isSuccess && !membership.isFetching
+      ? membership.data.items.filter((item) => item.status === "approved")
+      : [];
+  const classesHref =
+    joined.length === 1
+      ? studentClassPath(joined[0]!.class_id)
+      : joined.length > 1
+        ? studentClassesPath
+        : undefined;
+  const navigation = !user
     ? GUEST_NAV
     : teaching
       ? TEACHER_NAV
       : studying
-        ? STUDENT_NAV
+        ? studentNav(classesHref)
         : ACCOUNT_NAV;
   const menuTitle = uiText(
     teaching
@@ -267,7 +297,7 @@ function TopbarPanels({ hydrated }: { hydrated: boolean }) {
             <nav
               aria-label={uiText("webShell:v0_navigation", { v0: menuTitle })}
             >
-              {groups.map((items, index) => (
+              {navigation.map((items, index) => (
                 <ul
                   key={index}
                   className="space-y-0.5 border-border/70 [&:not(:first-child)]:mt-3 [&:not(:first-child)]:border-t [&:not(:first-child)]:pt-3"

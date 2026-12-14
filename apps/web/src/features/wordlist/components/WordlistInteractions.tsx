@@ -21,13 +21,17 @@ import { useUserStore } from "@/stores/user";
 import { wordListKeys } from "../hooks/useWordLists";
 import { useWordlistInteractions } from "../hooks/useWordlistInteractions";
 import { buttonClass } from "../reading";
-import { TipPanel } from "./WordlistTips";
+import {
+  TipPanel,
+  interactionKind,
+  type InteractionList
+} from "./WordlistTips";
 
 const interactionClass =
   "relative inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-sm px-1 text-sm tabular-nums text-foreground-muted transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-40 sm:min-h-9 aria-pressed:text-primary after:pointer-events-none after:absolute after:left-1/2 after:top-full after:z-30 after:mt-1 after:-translate-x-1/2 after:whitespace-nowrap after:rounded-md after:bg-foreground after:px-2 after:py-1 after:text-xs after:font-normal after:text-background after:opacity-0 after:content-[attr(data-tooltip)] hover:after:opacity-100 focus:after:opacity-100";
 
 export function WordlistInteractions(props: {
-  list: Wordlist;
+  list: InteractionList;
   stats?: WordlistInteractionStats;
   state?: WordlistInteractionState;
   tipState?: WordlistTipState;
@@ -54,7 +58,7 @@ function InteractionControls({
   onRetry,
   userId
 }: {
-  list: Wordlist;
+  list: InteractionList;
   stats?: WordlistInteractionStats;
   state?: WordlistInteractionState;
   tipState?: WordlistTipState;
@@ -71,7 +75,8 @@ function InteractionControls({
   const [favoriteOpen, setFavoriteOpen] = useState(false);
   const request = useRef<AbortController | null>(null);
   useEffect(() => () => request.current?.abort(), []);
-  const own = userId === list.owner_user_id;
+  const owner = interactionKind(list, userId);
+  const own = owner === "own";
   async function change(
     kind: "like" | "favorite",
     active: boolean,
@@ -211,12 +216,12 @@ function InteractionControls({
             </Link>
           )
         )}
-        {userId || list.owner_user_id === null ? (
+        {userId || owner === "platform" ? (
           <button
             type="button"
             className={interactionClass}
             data-tooltip={
-              list.owner_user_id === null
+              owner === "platform"
                 ? uiText(
                     "webWordlistInteractions:platform_word_lists_cannot_receive_tips"
                   )
@@ -228,7 +233,7 @@ function InteractionControls({
                     ? uiText("webWordlistInteractions:tipped")
                     : uiText("webWordlistInteractions:tip_2")
             }
-            disabled={list.owner_user_id === null || own || !stats || busy}
+            disabled={owner === "platform" || own || !stats || busy}
             aria-haspopup="dialog"
             aria-expanded={tipOpen}
             aria-pressed={!!tipState && BigInt(tipState.tip_amount) > 0n}

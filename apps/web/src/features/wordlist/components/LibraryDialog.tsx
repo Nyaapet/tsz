@@ -52,6 +52,7 @@ export function LibraryDialog({
   onClose,
   busy = false,
   fitKeyboard = false,
+  initialFocusRef,
   returnFocusRef
 }: {
   title: string;
@@ -59,6 +60,7 @@ export function LibraryDialog({
   onClose: () => void;
   busy?: boolean;
   fitKeyboard?: boolean;
+  initialFocusRef?: RefObject<HTMLElement | null>;
   returnFocusRef?: RefObject<HTMLElement | null>;
 }) {
   const uiText = useWebText(webWordlist);
@@ -73,6 +75,10 @@ export function LibraryDialog({
     const opener = returnFocusRef?.current ?? document.activeElement;
     const focus = () => {
       if (!dialog?.isConnected) return;
+      if (initialFocusRef?.current) {
+        initialFocusRef.current.focus({ preventScroll: true });
+        return;
+      }
       const touch =
         fitKeyboard && window.matchMedia?.("(any-pointer: coarse)").matches;
       if (touch) {
@@ -88,7 +94,7 @@ export function LibraryDialog({
       if (dialog?.open) dialog.close();
       if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
     };
-  }, [fitKeyboard, returnFocusRef]);
+  }, [fitKeyboard, initialFocusRef, returnFocusRef]);
   return modalInDocument(
     <dialog
       ref={ref}

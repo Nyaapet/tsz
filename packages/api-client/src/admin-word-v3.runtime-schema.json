@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
-  "_source": "/Users/darwish/.codex/worktrees/class-campus-field/tsz-rust/docs/openapi.json",
-  "_source_sha256": "2fade2d47f252422b372d3981b73a26a37a57b97dddfdb3e16c8bb6a208e7f61",
+  "_source": "/Users/darwish/.codex/worktrees/student-class-detail/tsz-rust/docs/openapi.json",
+  "_source_sha256": "01e5592ac6f89f4ce466416e53a865b4fe71e74019a5ed28dfe70156c44fe1c4",
   "roots": [
     "LexiconTaxonomy",
     "LexiconTaxonomyKind",
@@ -157,6 +157,13 @@
     "ClassMembers",
     "ClassTasks",
     "ClassWorks",
+    "StudentClasses",
+    "StudentClass",
+    "StudentClassTasks",
+    "StudentClassTask",
+    "StudentClassSources",
+    "StudentClassReading",
+    "StudentClassMembers",
     "InvitationCode",
     "InvitationOverview",
     "InvitationRecordPage",
@@ -8002,6 +8009,188 @@
         "voice_profile": { "$ref": "#/$defs/VoiceProfileV3" }
       },
       "additionalProperties": false
+    },
+    "StudentClass": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "campus_name",
+        "teacher_name",
+        "code",
+        "membership_id",
+        "joined_at",
+        "active",
+        "member_count",
+        "wordlist_count",
+        "task_count"
+      ],
+      "properties": {
+        "active": { "type": "boolean" },
+        "campus_name": { "type": ["string", "null"] },
+        "code": { "type": ["string", "null"] },
+        "id": { "type": "string", "format": "uuid" },
+        "joined_at": { "type": "string", "format": "date-time" },
+        "member_count": { "type": "integer" },
+        "membership_id": { "type": "string", "format": "uuid" },
+        "name": { "type": "string" },
+        "task_count": { "type": "integer" },
+        "teacher_name": { "type": "string" },
+        "wordlist_count": { "type": "integer" }
+      }
+    },
+    "StudentClasses": {
+      "type": "object",
+      "required": ["items", "total"],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/StudentClass" }
+        },
+        "total": { "type": "integer" }
+      }
+    },
+    "StudentClassMember": {
+      "type": "object",
+      "required": [
+        "id",
+        "student_name",
+        "avatar_url",
+        "cefr_level",
+        "english_variant",
+        "progress",
+        "accuracy",
+        "rank",
+        "is_me"
+      ],
+      "properties": {
+        "accuracy": { "type": ["integer", "null"] },
+        "avatar_url": { "type": "string" },
+        "cefr_level": { "type": ["string", "null"] },
+        "english_variant": { "type": ["string", "null"] },
+        "id": { "type": "string", "format": "uuid" },
+        "is_me": { "type": "boolean" },
+        "progress": { "type": ["integer", "null"] },
+        "rank": { "type": ["integer", "null"] },
+        "student_name": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "StudentClassMembers": {
+      "type": "object",
+      "required": [
+        "items",
+        "total",
+        "my_rank",
+        "my_tied",
+        "my_page",
+        "has_task"
+      ],
+      "properties": {
+        "has_task": { "type": "boolean" },
+        "items": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/StudentClassMember" }
+        },
+        "my_page": { "type": "integer" },
+        "my_rank": { "type": ["integer", "null"] },
+        "my_tied": { "type": "boolean" },
+        "total": { "type": "integer" }
+      }
+    },
+    "StudentClassReading": {
+      "type": "object",
+      "required": ["source", "units"],
+      "properties": {
+        "source": { "$ref": "#/$defs/StudentClassSource" },
+        "units": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/StudentClassUnit" }
+        }
+      }
+    },
+    "StudentClassSource": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "author_name",
+        "is_private",
+        "available",
+        "item_count",
+        "custom_count",
+        "total",
+        "covered",
+        "interaction"
+      ],
+      "properties": {
+        "author_name": { "type": "string" },
+        "available": { "type": "boolean" },
+        "covered": { "type": "integer" },
+        "custom_count": { "type": "integer" },
+        "id": { "type": "string", "format": "uuid" },
+        "interaction": { "type": "string" },
+        "is_private": { "type": "boolean" },
+        "item_count": { "type": "integer" },
+        "name": { "type": "string" },
+        "total": { "type": "integer" }
+      }
+    },
+    "StudentClassSources": {
+      "type": "object",
+      "required": ["items", "total"],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/StudentClassSource" }
+        },
+        "total": { "type": "integer" }
+      }
+    },
+    "StudentClassTask": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "kind",
+        "created_at",
+        "start_date",
+        "end_date",
+        "daily_count",
+        "work"
+      ],
+      "properties": {
+        "created_at": { "type": "string", "format": "date-time" },
+        "daily_count": { "type": ["integer", "null"] },
+        "end_date": { "type": ["string", "null"], "format": "date" },
+        "id": { "type": "string", "format": "uuid" },
+        "kind": { "type": "string" },
+        "name": { "type": "string" },
+        "start_date": { "type": ["string", "null"], "format": "date" },
+        "work": {
+          "oneOf": [{ "$ref": "#/$defs/ClassWork" }, { "type": "null" }]
+        }
+      }
+    },
+    "StudentClassTasks": {
+      "type": "object",
+      "required": ["items", "total"],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/StudentClassTask" }
+        },
+        "total": { "type": "integer" }
+      }
+    },
+    "StudentClassUnit": {
+      "type": "object",
+      "required": ["word", "definition", "covered"],
+      "properties": {
+        "covered": { "type": "boolean" },
+        "definition": { "type": "string" },
+        "word": { "type": "string" }
+      }
     },
     "SuggestedCommonFormVariantV3": {
       "type": "object",

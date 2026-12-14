@@ -6,6 +6,9 @@ import { renderWithProviders } from "@/test/render";
 import { useUserStore } from "@/stores/user";
 import { AppTopbar } from "./AppTopbar";
 
+const mine = vi.hoisted(() =>
+  vi.fn().mockResolvedValue({ items: [], total: 0 })
+);
 const identity = vi.hoisted(() => ({
   identity: "student" as "student" | "teacher",
   verified: false,
@@ -24,6 +27,7 @@ vi.mock("@/features/teacher-certification/TeacherIdentityProvider", () => ({
 }));
 vi.mock("@/lib/request", () => ({
   api: {
+    teacherClasses: { mine },
     coins: { wallet: vi.fn().mockResolvedValue({ balance: "5" }) },
     teacherCertification: {
       notifications: vi
@@ -294,4 +298,40 @@ it("点击菜单链接后浮层关闭", async () => {
   expect(
     screen.queryByRole("dialog", { name: "学习菜单" })
   ).not.toBeInTheDocument();
+});
+
+it("学习菜单只按已加入班级显示入口，一个直达，多个选班", async () => {
+  route.pathname = "/student/home";
+  useUserStore.setState({ user: student, hydrated: true });
+  const actions = userEvent.setup();
+  const pending = { status: "pending", class_id: "x" };
+  const current = { status: "approved", class_id: "c" };
+  mine
+    .mockResolvedValueOnce({
+      items: [pending, { status: "removed", class_id: "r" }],
+      total: 2
+    })
+    .mockResolvedValueOnce({ items: [pending, current], total: 2 })
+    .mockResolvedValueOnce({
+      items: [current, { ...current, class_id: "b" }],
+      total: 2
+    });
+  renderWithProviders(<AppTopbar />);
+  const menu = screen.getByRole("button", { name: "学习菜单" });
+  await actions.click(menu);
+  expect(screen.queryByRole("link", { name: "我的班级" })).toBeNull();
+  await actions.keyboard("{Escape}");
+  await actions.click(menu);
+  expect(await screen.findByRole("link", { name: "我的班级" })).toHaveAttribute(
+    "href",
+    "/student/classes/c"
+  );
+  await actions.keyboard("{Escape}");
+  await actions.click(menu);
+  await waitFor(() =>
+    expect(screen.getByRole("link", { name: "我的班级" })).toHaveAttribute(
+      "href",
+      "/student/classes"
+    )
+  );
 });

@@ -1,4 +1,9 @@
 import type {
+  StudentClass,
+  StudentClassMembers,
+  StudentClassTask,
+  StudentClassReading,
+  StudentClassSource,
   ClassPage,
   ClassRequest,
   ClassSort,
@@ -45,6 +50,13 @@ type Responses = {
   ClassMembers: ClassPage<ClassMember>;
   ClassTasks: ClassPage<ClassTask>;
   ClassWorks: ClassPage<ClassWork>;
+  StudentClass: StudentClass;
+  StudentClasses: ClassPage<StudentClass>;
+  StudentClassTasks: ClassPage<StudentClassTask>;
+  StudentClassTask: StudentClassTask;
+  StudentClassSources: ClassPage<StudentClassSource>;
+  StudentClassReading: StudentClassReading;
+  StudentClassMembers: StudentClassMembers;
   TeacherClass: TeacherClass;
   TeacherClassList: TeacherClassList;
   ClassNameSuggestions: ClassNameSuggestions;
@@ -77,6 +89,7 @@ function search(
   return encoded ? "?" + encoded : "";
 }
 const segment = encodeURIComponent;
+const studentPath = (id: string) => "/me/classes/" + segment(id);
 const classPath = (id: string) => "/teacher/classes/" + segment(id);
 
 export function createTeacherClassEndpoints(http: HttpClient) {
@@ -93,6 +106,40 @@ export function createTeacherClassEndpoints(http: HttpClient) {
       http
         .get<unknown>("/me/classes", opts)
         .then((value) => decode("JoinList", value)),
+    joined: (opts?: Options) =>
+      http
+        .get<unknown>("/me/classes/joined", opts)
+        .then((value) => decode("StudentClasses", value)),
+    studentClass: (id: string, opts?: Options) =>
+      http
+        .get<unknown>(studentPath(id), opts)
+        .then((value) => decode("StudentClass", value)),
+    studentTasks: (id: string, query: ClassSearch = {}, opts?: Options) =>
+      http
+        .get<unknown>(studentPath(id) + "/tasks" + search(query), opts)
+        .then((value) => decode("StudentClassTasks", value)),
+    studentTask: (id: string, taskId: string, opts?: Options) =>
+      http
+        .get<unknown>(studentPath(id) + "/tasks/" + segment(taskId), opts)
+        .then((value) => decode("StudentClassTask", value)),
+    studentSources: (id: string, query: ClassSearch = {}, opts?: Options) =>
+      http
+        .get<unknown>(studentPath(id) + "/wordlists" + search(query), opts)
+        .then((value) => decode("StudentClassSources", value)),
+    studentReading: (id: string, sourceId: string, opts?: Options) =>
+      http
+        .get<unknown>(studentPath(id) + "/wordlists/" + segment(sourceId), opts)
+        .then((value) => decode("StudentClassReading", value)),
+    studentMembers: (
+      id: string,
+      query: ClassSearch & { sort: "progress" | "accuracy" },
+      opts?: Options
+    ) =>
+      http
+        .get<unknown>(studentPath(id) + "/members" + search(query), opts)
+        .then((value) => decode("StudentClassMembers", value)),
+    leave: (id: string, membership_id: string) =>
+      http.post<void>(studentPath(id) + "/leave", { membership_id }),
     applications: (id: string, query: ClassSearch = {}, opts?: Options) =>
       http
         .get<unknown>(classPath(id) + "/applications" + search(query), opts)

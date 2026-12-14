@@ -740,3 +740,25 @@ it("只移除一份词表时无需再次授权未改动的私密词表", async (
   expect(modal.queryByRole("checkbox")).not.toBeInTheDocument();
   expect(modal.getByText(/1 项作业/)).toBeVisible();
 });
+
+it("跨同名班作业显示班级数，同名不重复排列", async () => {
+  c.mine.mockResolvedValue({ items: [], total: 0 });
+  c.work.mockResolvedValue({
+    items: [
+      {
+        id: "one",
+        name: "共同复习",
+        status: "ready",
+        kind: "longterm",
+        class_names: ["一班", "一班"],
+        wordlists: [],
+        progress
+      }
+    ],
+    total: 1
+  });
+  renderWithProviders(<StudentClasses userId="u" />);
+  await screen.findByText("共同复习");
+  expect(screen.getByText(/一班.*2 个班级/)).toBeVisible();
+  expect(screen.queryByText(/一班 · 一班/)).toBeNull();
+});
