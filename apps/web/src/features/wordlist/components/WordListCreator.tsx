@@ -1409,9 +1409,29 @@ function WordRow({
       ? (search.data?.items ?? [])
       : [];
   const hasSuggestions = suggestions.length > 0;
+  const [focused, setFocused] = useState(false);
+  const editingWithKeyboard = focused && keyboardHeight !== undefined;
+  const manuallyScrolled = useRef(false);
   useEffect(() => {
-    if (keyboardHeight && inputRef.current) revealWordInput(inputRef.current);
-  }, [keyboardHeight, hasSuggestions]);
+    if (!editingWithKeyboard) return;
+    // 键盘展开可能连续改变可视高度。用户开始滑动后，地址栏收放
+    // 和候选返回都不应把页面拉回，直到重新聚焦或再次打开键盘。
+    manuallyScrolled.current = false;
+    const stopReveal = () => {
+      manuallyScrolled.current = true;
+    };
+    const options = { capture: true, passive: true };
+    document.addEventListener("touchmove", stopReveal, options);
+    document.addEventListener("wheel", stopReveal, options);
+    return () => {
+      document.removeEventListener("touchmove", stopReveal, options);
+      document.removeEventListener("wheel", stopReveal, options);
+    };
+  }, [editingWithKeyboard]);
+  useEffect(() => {
+    if (editingWithKeyboard && !manuallyScrolled.current && inputRef.current)
+      revealWordInput(inputRef.current);
+  }, [editingWithKeyboard, keyboardHeight, hasSuggestions]);
   function selectCandidate(candidate: WordlistCandidate) {
     change({
       entryId: candidate.entry_id,
@@ -1450,9 +1470,8 @@ function WordRow({
         aria-describedby={
           invalidField === "word" ? "wordlist-save-error" : undefined
         }
-        onFocus={(event) => {
-          if (keyboardHeight) revealWordInput(event.currentTarget);
-        }}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
         className="tsz-words"
         value={
           hasSourceText

@@ -84,7 +84,7 @@ it("局域网 HTTP 下可以在文件夹中创建并保存自定义词表", asyn
   }
 });
 
-it("手机键盘弹出后让出操作栏并露出词条和两条候选，收键盘后恢复操作栏", async () => {
+function mockMobileKeyboard() {
   const viewport = Object.assign(new EventTarget(), {
     height: 780,
     offsetTop: 0,
@@ -95,6 +95,19 @@ it("手机键盘弹出后让出操作栏并露出词条和两条候选，收键�
   vi.stubGlobal("innerHeight", 780);
   const scroll = vi.fn();
   vi.stubGlobal("scrollBy", scroll);
+  async function resize() {
+    await act(async () => {
+      viewport.dispatchEvent(new Event("resize"));
+      await new Promise<void>((resolve) =>
+        requestAnimationFrame(() => resolve())
+      );
+    });
+  }
+  return { viewport, scroll, resize };
+}
+
+it("手机键盘弹出后让出操作栏并露出词条和两条候选，收键盘后恢复操作栏", async () => {
+  const { viewport, scroll, resize } = mockMobileKeyboard();
   const view = renderWithProviders(<WordListCreator />);
   try {
     const input = screen.getByPlaceholderText("输入单词或短语");
@@ -103,14 +116,6 @@ it("手机键盘弹出后让出操作栏并露出词条和两条候选，收键�
       new DOMRect(30, 320, 280, 44)
     );
     input.focus();
-    async function resize() {
-      await act(async () => {
-        viewport.dispatchEvent(new Event("resize"));
-        await new Promise<void>((resolve) =>
-          requestAnimationFrame(() => resolve())
-        );
-      });
-    }
     viewport.height = 710;
     await resize();
     expect(save).toBeVisible();
@@ -132,6 +137,68 @@ it("手机键盘弹出后让出操作栏并露出词条和两条候选，收键�
     await resize();
     expect(save).toBeVisible();
     expect(input).toHaveFocus();
+  } finally {
+    view.unmount();
+    vi.unstubAllGlobals();
+  }
+});
+
+it("键盘分段展开时继续避让，手动滑动后换词条也能重新定位", async () => {
+  const { viewport, scroll, resize } = mockMobileKeyboard();
+  const view = renderWithProviders(<WordListCreator />);
+  try {
+    fireEvent.click(screen.getByRole("button", { name: "添加词条" }));
+    const inputs = screen.getAllByPlaceholderText("输入单词或短语");
+    const first = inputs[0]!;
+    const second = inputs[1]!;
+    await waitFor(() => expect(second).toHaveFocus());
+    vi.spyOn(second, "getBoundingClientRect").mockReturnValue(
+      new DOMRect(30, 180, 280, 44)
+    );
+    viewport.height = 580;
+    await resize();
+    expect(scroll).not.toHaveBeenCalled();
+    viewport.height = 380;
+    await resize();
+    expect(scroll).toHaveBeenCalled();
+    scroll.mockClear();
+
+    fireEvent.touchMove(document);
+    vi.spyOn(first, "getBoundingClientRect").mockReturnValue(
+      new DOMRect(30, 20, 280, 44)
+    );
+    act(() => first.focus());
+    expect(scroll.mock.lastCall![0].top).toBeLessThan(0);
+  } finally {
+    view.unmount();
+    vi.unstubAllGlobals();
+  }
+});
+
+it("键盘打开后手动滑动，地址栏收放和候选返回都不拉回输入框", async () => {
+  const { viewport, scroll, resize } = mockMobileKeyboard();
+  const view = renderWithProviders(<WordListCreator />);
+  try {
+    const input = screen.getByPlaceholderText("输入单词或短语");
+    const bounds = vi.spyOn(input, "getBoundingClientRect");
+    bounds.mockReturnValue(new DOMRect(30, 320, 280, 44));
+    input.focus();
+    viewport.height = 380;
+    await resize();
+    expect(scroll).toHaveBeenCalled();
+    scroll.mockClear();
+
+    fireEvent.change(input, { target: { value: "app" } });
+    fireEvent.touchMove(document);
+    bounds.mockReturnValue(new DOMRect(30, 280, 280, 44));
+    viewport.height = 440;
+    await resize();
+    bounds.mockReturnValue(new DOMRect(30, 40, 280, 44));
+    viewport.height = 380;
+    await resize();
+    await screen.findByRole("button", { name: /apple\s*苹果/ });
+    expect(input).toHaveFocus();
+    expect(scroll).not.toHaveBeenCalled();
   } finally {
     view.unmount();
     vi.unstubAllGlobals();
