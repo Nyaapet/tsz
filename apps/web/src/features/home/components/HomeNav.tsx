@@ -3,6 +3,7 @@ import { useWebText } from "@/i18n/client";
 import { webHomeLanding as webHome } from "@/i18n/messages/home/landing";
 
 import Link from "next/link";
+import { Button } from "@tsz/ui/components";
 import { useState } from "react";
 import {
   AccountControls,
@@ -64,12 +65,18 @@ function HomeNavContent() {
               <span className="h-11 w-14" aria-hidden />
             ) : (
               !user && (
-                <Link
-                  href="/login"
-                  className="inline-flex min-h-11 items-center rounded-full bg-muted px-1.5 text-sm sm:px-4 font-medium tracking-normal sm:tracking-wide text-foreground transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-primary"
+                <Button
+                  asChild
+                  variant="secondary"
+                  size="lg"
+                  className="min-w-11 px-0 py-0 tracking-normal hover:bg-muted hover:text-primary max-sm:bg-transparent max-sm:hover:bg-transparent sm:px-4 sm:tracking-wide"
                 >
-                  {uiText("webHomeLanding:sign_in")}
-                </Link>
+                  <Link href="/login">
+                    <span className="max-sm:inline-flex max-sm:min-h-8 max-sm:items-center max-sm:rounded-full max-sm:bg-muted max-sm:px-2.5">
+                      {uiText("webHomeLanding:sign_in")}
+                    </span>
+                  </Link>
+                </Button>
               )
             )}
           </nav>
