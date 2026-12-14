@@ -51,6 +51,11 @@ function AudioPlayback({
     url: string;
     expires: number;
   } | null>(null);
+  const practiceUrl = useRef<string | null>(null);
+  const releasePracticeAudio = useCallback(() => {
+    if (practiceUrl.current) URL.revokeObjectURL(practiceUrl.current);
+    practiceUrl.current = null;
+  }, []);
   const stopPlayback = useCallback(() => {
     request.current?.abort();
     request.current = null;
@@ -61,7 +66,8 @@ function AudioPlayback({
       element.onended = null;
       element.pause();
     }
-  }, []);
+    releasePracticeAudio();
+  }, [releasePracticeAudio]);
   useLayoutEffect(() => {
     return () => {
       stopPlayback();
@@ -114,25 +120,46 @@ function AudioPlayback({
             }
           : null;
       }
-      const element = new Audio(signed.url);
+      let url = signed.url;
+      if (url.startsWith("/me/learning-runs/")) {
+        cached.current = null;
+        const blob = await authRuntime.api.learning.practiceAudio(
+          url,
+          controller.signal
+        );
+        if (
+          controller.signal.aborted ||
+          authRuntime.tokens.getSessionGeneration() !== session
+        )
+          return;
+        url = URL.createObjectURL(blob);
+        practiceUrl.current = url;
+      }
+      const element = new Audio(url);
       player.current = element;
       element.onerror = () => {
         if (!controller.signal.aborted && player.current === element) {
+          releasePracticeAudio();
           cached.current = null;
           setPlaying(false);
           setError(true);
         }
       };
-      if (showPlaybackStatus) {
+      if (showPlaybackStatus || practiceUrl.current) {
         element.onended = () => {
-          if (player.current === element) setPlaying(false);
+          if (player.current !== element) return;
+          releasePracticeAudio();
+          setPlaying(false);
         };
       }
       await element.play();
       if (showPlaybackStatus && !controller.signal.aborted && !element.ended)
         setPlaying(true);
     } catch {
-      if (!controller.signal.aborted) setError(true);
+      if (!controller.signal.aborted) {
+        releasePracticeAudio();
+        setError(true);
+      }
     } finally {
       if (!controller.signal.aborted) setBusy(false);
       if (request.current === controller) request.current = null;

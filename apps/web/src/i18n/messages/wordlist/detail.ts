@@ -15,6 +15,11 @@ export const webWordlistDetail = /* @__PURE__ */ defineWebMessages(
       "語音未完成，已退款",
       "Audio incomplete; refunded"
     ],
+    practice_until: [
+      "仅限本人练习，截止 {{v0}}",
+      "僅限本人練習，截止 {{v0}}",
+      "Personal practice until {{v0}}"
+    ],
     private_draft: ["私密草稿", "私密草稿", "Private draft"],
     pending_review: ["待审核", "待審核", "Pending review"],
     published: ["已公开", "已公開", "Published"],

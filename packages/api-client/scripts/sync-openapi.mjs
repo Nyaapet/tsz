@@ -189,6 +189,7 @@ const RUNTIME_SCHEMA_ROOTS = [
   "AdminWordlistPage",
   "WordlistDeleteImpact",
   "Wordlist",
+  "MyWordlistDetail",
   "WordlistPage",
   "WordlistItems",
   "WordlistAvailability",

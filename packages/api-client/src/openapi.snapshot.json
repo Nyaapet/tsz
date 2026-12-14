@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED from backend docs/openapi.json via `pnpm --filter @tsz/api-client sync:openapi`. 勿手改。",
   "_source": "/Users/darwish/.codex/worktrees/class-campus-field/tsz-rust/docs/openapi.json",
-  "_generatedAt": "2026-12-14T07:36:56.243Z",
+  "_generatedAt": "2026-12-14T07:51:31.576Z",
   "paths": {
     "/admin/admins": ["get", "post"],
     "/admin/admins/create-code": ["post"],
@@ -67,6 +67,8 @@
     "/admin/lexicon-next/sentences/by-referencing-entry/{entry_id}": ["get"],
     "/admin/lexicon-next/sentences/{id}": ["get", "put"],
     "/admin/lexicon-next/test-fixtures/dialect-pair": ["post"],
+    "/admin/lexicon-next/test-resources/copy-draft": ["post"],
+    "/admin/lexicon-next/test-resources/practice": ["post"],
     "/admin/lexicon-next/test-resources/purge": ["post"],
     "/admin/lexicon-next/workspace/commands": ["post"],
     "/admin/lexicon-next/workspace/creators": ["get"],
@@ -294,6 +296,9 @@
       "put"
     ],
     "/me/learning-runs/{run_id}/questions/{question_id}/follow-along/audio": [
+      "get"
+    ],
+    "/me/learning-runs/{run_id}/questions/{question_id}/practice-audio/{kind}": [
       "get"
     ],
     "/me/learning-settings": ["put"],
@@ -1071,6 +1076,22 @@
       }
     ],
     "post /admin/lexicon-next/test-fixtures/dialect-pair": [
+      {
+        "name": "X-TSZ-Test-Run",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string" }
+      }
+    ],
+    "post /admin/lexicon-next/test-resources/copy-draft": [
+      {
+        "name": "X-TSZ-Test-Run",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string" }
+      }
+    ],
+    "post /admin/lexicon-next/test-resources/practice": [
       {
         "name": "X-TSZ-Test-Run",
         "in": "header",
@@ -4455,6 +4476,30 @@
         "401": { "$ref": "#/components/schemas/ProblemDetails" },
         "403": { "$ref": "#/components/schemas/ProblemDetails" },
         "503": { "$ref": "#/components/schemas/ProblemDetails" }
+      }
+    },
+    "post /admin/lexicon-next/test-resources/copy-draft": {
+      "request": { "$ref": "#/components/schemas/CopyPracticeDraft" },
+      "responses": {
+        "200": { "$ref": "#/components/schemas/PracticeDraftCopy" },
+        "400": { "$ref": "#/components/schemas/ProblemDetails" },
+        "401": { "$ref": "#/components/schemas/ProblemDetails" },
+        "403": { "$ref": "#/components/schemas/ProblemDetails" },
+        "404": { "$ref": "#/components/schemas/ProblemDetails" },
+        "409": { "$ref": "#/components/schemas/ProblemDetails" },
+        "422": { "$ref": "#/components/schemas/ProblemDetails" }
+      }
+    },
+    "post /admin/lexicon-next/test-resources/practice": {
+      "request": { "$ref": "#/components/schemas/PracticeCommand" },
+      "responses": {
+        "200": { "$ref": "#/components/schemas/PracticeReceipt" },
+        "400": { "$ref": "#/components/schemas/ProblemDetails" },
+        "401": { "$ref": "#/components/schemas/ProblemDetails" },
+        "403": { "$ref": "#/components/schemas/ProblemDetails" },
+        "404": { "$ref": "#/components/schemas/ProblemDetails" },
+        "409": { "$ref": "#/components/schemas/ProblemDetails" },
+        "422": { "$ref": "#/components/schemas/ProblemDetails" }
       }
     },
     "post /admin/lexicon-next/test-resources/purge": {
@@ -9267,6 +9312,26 @@
       },
       "additionalProperties": false
     },
+    "CopyPracticeDraft": {
+      "type": "object",
+      "required": [
+        "entry_id",
+        "revision",
+        "lifecycle_revision",
+        "sentence_revisions"
+      ],
+      "properties": {
+        "entry_id": { "type": "string", "format": "uuid" },
+        "lifecycle_revision": { "type": "integer", "format": "int64" },
+        "revision": { "type": "integer", "format": "int64" },
+        "sentence_revisions": {
+          "type": "object",
+          "additionalProperties": { "type": "integer", "format": "int64" },
+          "propertyNames": { "type": "string", "format": "uuid" }
+        }
+      },
+      "additionalProperties": false
+    },
     "CreateAudioUploadRequest": {
       "type": "object",
       "required": ["content_type", "size"],
@@ -11240,6 +11305,42 @@
         }
       ],
       "discriminator": { "propertyName": "state" }
+    },
+    "PracticeCommand": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "student_id",
+            "wordlist_id",
+            "publication_ids",
+            "expires_at",
+            "name",
+            "action"
+          ],
+          "properties": {
+            "action": { "type": "string", "enum": ["open"] },
+            "expires_at": { "type": "string", "format": "date-time" },
+            "name": { "type": "string" },
+            "publication_ids": {
+              "type": "array",
+              "items": { "type": "string", "format": "uuid" },
+              "maxItems": 100,
+              "minItems": 1
+            },
+            "student_id": { "type": "string", "format": "uuid" },
+            "wordlist_id": { "type": "string", "format": "uuid" }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["wordlist_id", "action"],
+          "properties": {
+            "action": { "type": "string", "enum": ["stop"] },
+            "wordlist_id": { "type": "string", "format": "uuid" }
+          }
+        }
+      ]
     },
     "PreviewLearningCycle": {
       "type": "object",

@@ -31,6 +31,7 @@
     "get /api/v1/me/learning-runs/{id}/questions",
     "get /api/v1/me/learning-runs/{id}/questions/{question_id}/audio",
     "get /api/v1/me/learning-runs/{run_id}/questions/{question_id}/follow-along/audio",
+    "get /api/v1/me/learning-runs/{run_id}/questions/{question_id}/practice-audio/{kind}",
     "get /api/v1/me/learning-tasks",
     "get /api/v1/me/learning-tasks/{id}",
     "get /api/v1/me/learning-tasks/{id}/runs",

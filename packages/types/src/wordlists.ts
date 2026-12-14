@@ -13,6 +13,9 @@ export interface Wordlist {
   created_at: string;
   updated_at: string;
 }
+export interface MyWordlistDetail extends Wordlist {
+  practice_expires_at?: string;
+}
 export interface WordlistPage {
   items: Wordlist[];
   pagination: CoinEntryPage["pagination"];
