@@ -315,8 +315,8 @@ function Library({ userId }: { userId: string }) {
           mobileAction={
             compactDetail ? (
               <>
-                {activeItem?.wordlist &&
-                  activeItem.name !== activeItem.wordlist.name && (
+                {activeItem &&
+                  activeItem.name !== activeItem.wordlist?.name && (
                     <span className="min-w-0 truncate text-xs text-foreground-muted">
                       {activeItem.name}
                     </span>
