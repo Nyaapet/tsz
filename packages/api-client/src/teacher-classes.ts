@@ -18,7 +18,6 @@ import type {
   ClassTurn,
   ClassWork,
   ClassAnswer,
-  CampusList,
   ClassSearch,
   CreateTeacherClass,
   TeacherClass,
@@ -44,7 +43,6 @@ type Responses = {
   ClassMembers: ClassPage<ClassMember>;
   ClassTasks: ClassPage<ClassTask>;
   ClassWorks: ClassPage<ClassWork>;
-  CampusList: CampusList;
   TeacherClass: TeacherClass;
   TeacherClassList: TeacherClassList;
 };
@@ -164,13 +162,13 @@ export function createTeacherClassEndpoints(http: HttpClient) {
       http
         .get<unknown>("/teacher/classes" + search(query), opts)
         .then((value) => decode("TeacherClassList", value)),
-    campuses: (query: ClassSearch = {}, opts?: Options) =>
-      http
-        .get<unknown>("/teacher/campuses" + search(query), opts)
-        .then((value) => decode("CampusList", value)),
     detail: (id: string, opts?: Options) =>
       http
         .get<unknown>(classPath(id), opts)
+        .then((value) => decode("TeacherClass", value)),
+    updateCampus: (id: string, campus_name: string | null) =>
+      http
+        .patch<unknown>(classPath(id), { campus_name })
         .then((value) => decode("TeacherClass", value)),
     create: (input: CreateTeacherClass) =>
       http

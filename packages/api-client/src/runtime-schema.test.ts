@@ -174,7 +174,6 @@ const ROOTS = [
   "WordlistReview",
   "WordlistReviews",
   "AdminWordlistReviews",
-  "CampusList",
   "TeacherClass",
   "TeacherClassList",
   "JoinInfo",

@@ -12,7 +12,7 @@ export interface ClassCounts {
 export interface JoinInfo {
   class_id: string;
   class_name: string;
-  campus_name: string;
+  campus_name: string | null;
   teacher_name: string;
   status: string;
 }

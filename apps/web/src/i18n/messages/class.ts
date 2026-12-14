@@ -15,27 +15,22 @@ export const webClass = /* @__PURE__ */ defineWebMessages("webClass", {
   cancel: ["取消", "取消", "Cancel"],
   name: ["班级名称", "班級名稱", "Class name"],
   example: ["例如 四年级一班", "例如 四年級一班", "e.g. Year 4, Class A"],
-  campus: ["校区名称", "校區名稱", "Campus name"],
-  campus_query: [
-    "输入关键词，选择所在校区",
-    "輸入關鍵字，選擇所在校區",
-    "Search and select a campus"
+  campus_optional: [
+    "校区名称（选填）",
+    "校區名稱（選填）",
+    "Campus name (optional)"
   ],
-  selected: ["已选择校区", "已選擇校區", "Campus selected"],
-  campus_empty: [
-    "没有可选校区，请联系管理员添加或启用。",
-    "沒有可選校區，請聯絡管理員新增或啟用。",
-    "Ask an administrator to add or enable a campus."
+  edit_campus: ["编辑校区", "編輯校區", "Edit campus"],
+  save_campus: ["保存", "儲存", "Save"],
+  campus_length_error: [
+    "校区名称最多 50 个字符。",
+    "校區名稱最多 50 個字元。",
+    "Use up to 50 characters for the campus name."
   ],
-  campus_missing: [
-    "没找到校区，换个关键词试试，或联系管理员添加。",
-    "找不到校區，請變更關鍵字或聯絡管理員新增。",
-    "Try a different search or ask an administrator to add your campus."
-  ],
-  unavailable: [
-    "该校区已不可用，请重新选择。",
-    "此校區已無法使用，請重新選擇。",
-    "This campus is unavailable. Choose another campus."
+  campus_save_error: [
+    "校区保存失败，请重试。",
+    "校區儲存失敗，請重試。",
+    "Could not save the campus name. Try again."
   ],
   code: ["班级码", "班級碼", "Class code"],
   copy: ["复制班级码", "複製班級碼", "Copy class code"],

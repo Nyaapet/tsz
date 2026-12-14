@@ -134,8 +134,8 @@ export const webHomeLanding = /* @__PURE__ */ defineWebMessages(
     ],
     class_management: ["班级管理", "班級管理", "Class management"],
     classes_are_coming_later_teachers_can_organise_teaching_word_lists_now: [
-      "选择校区创建班级，按名称、班级码或校区查找。",
-      "選擇校區建立班級，依名稱、班級碼或校區查找。",
+      "创建班级时可填写校区，按名称、班级码或校区查找。",
+      "建立班級時可填寫校區，依名稱、班級碼或校區查找。",
       "Create a class and find it by name, code or campus."
     ],
     rewards: ["天生币激励", "天生币激勵", "天生币 rewards"],
