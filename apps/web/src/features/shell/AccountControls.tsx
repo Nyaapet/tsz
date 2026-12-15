@@ -50,7 +50,7 @@ export function AccountControls({
           <AccountMenu
             open={panel === "account"}
             onOpenChange={setAccountOpen}
-            disableHover={panel === "navigation" || panel === "settings"}
+            otherPanelOpen={panel === "navigation" || panel === "settings"}
             preferences={
               studying ? (
                 <LearningPreferences userId={user.id} />

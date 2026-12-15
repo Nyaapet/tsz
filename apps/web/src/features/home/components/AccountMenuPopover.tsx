@@ -90,7 +90,7 @@ export interface AccountMenuPopoverProps {
   restoreTriggerFocus?: boolean;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
-  disableHover?: boolean;
+  otherPanelOpen?: boolean;
   preferences?: ReactNode;
 }
 
@@ -101,7 +101,7 @@ export function AccountMenuPopover({
   restoreTriggerFocus = false,
   open: controlledOpen,
   onOpenChange,
-  disableHover = false,
+  otherPanelOpen = false,
   preferences
 }: AccountMenuPopoverProps = {}) {
   const uiText = useWebText(webHome);
@@ -201,13 +201,13 @@ export function AccountMenuPopover({
   );
 
   useEffect(() => {
-    if (!open || disableHover) {
+    if (!open || otherPanelOpen) {
       if (openTimer.current !== null) window.clearTimeout(openTimer.current);
       if (closeTimer.current !== null) window.clearTimeout(closeTimer.current);
       openTimer.current = null;
       closeTimer.current = null;
     }
-  }, [open, disableHover]);
+  }, [open, otherPanelOpen]);
 
   if (!user) return null;
 
@@ -219,7 +219,7 @@ export function AccountMenuPopover({
     closeTimer.current = null;
   }
   function openOnHover(event: PointerEvent<HTMLElement>) {
-    if (event.pointerType !== "mouse" || disableHover) return;
+    if (event.pointerType !== "mouse") return;
     clearHoverTimers();
     if (open || busy) return;
     openTimer.current = window.setTimeout(() => {
@@ -368,7 +368,7 @@ export function AccountMenuPopover({
           setOpen(false);
         }}
         onCloseAutoFocus={(event) => {
-          if (disableHover || tabExiting.current || openedByHover.current) {
+          if (otherPanelOpen || tabExiting.current || openedByHover.current) {
             event.preventDefault();
             tabExiting.current = false;
           }

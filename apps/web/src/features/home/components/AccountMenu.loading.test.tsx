@@ -50,7 +50,7 @@ afterEach(() => {
 async function mount(
   props: Pick<
     AccountMenuPopoverProps,
-    "open" | "onOpenChange" | "disableHover"
+    "open" | "onOpenChange" | "otherPanelOpen"
   > = {}
 ) {
   const { useUserStore } = await import("@/stores/user");
@@ -184,7 +184,7 @@ it("父级切换到其他面板时取消下载中的展开意图", async () => {
   const trigger = screen.getByRole("button", { name: "账户菜单" });
   fireEvent.click(trigger, { detail: 0 });
   await waitFor(() => expect(loader.called).toHaveBeenCalledOnce());
-  view.rerender(<AccountMenu open={false} disableHover />);
+  view.rerender(<AccountMenu open={false} otherPanelOpen />);
   await act(async () => loader.resolve?.({ AccountMenuPopover: LoadedMenu }));
   expect(screen.queryByRole("menu")).not.toBeInTheDocument();
 });
