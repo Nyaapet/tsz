@@ -15,7 +15,7 @@ export * from "./admin-permissions";
 export * from "./admin-role";
 export * from "./admin-dashboard";
 export * from "./ai-ledger";
-export * from "./opencode";
+export * from "./ai-models";
 export * from "./chatgpt";
 export * from "./part-of-speech";
 export * from "./rich-text";
