@@ -11,6 +11,7 @@ import { useWebText } from "@/i18n/client";
 import { webAuthCertification as webAuth } from "@/i18n/messages/auth/certification";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { HttpError } from "@tsz/api-client";
 import type {
   CertificationFile,
   CertificationFileKind,
@@ -52,6 +53,17 @@ const groups: {
 ];
 const inputClass =
   "mt-2 min-h-12 w-full rounded-full border border-border bg-surface px-5 py-3 text-sm font-normal text-foreground outline-hidden transition-shadow placeholder:text-foreground-subtle focus:border-primary/50 focus:ring-4 focus:ring-primary/15";
+
+function uploadErrorText(error: unknown): WebNotice {
+  if (error instanceof HttpError && error.status === 413)
+    return localText(webAuth, "webAuthCertification:image_too_large");
+  const fallback = localText(
+    webAuth,
+    "webAuthCertification:upload_failed_try_again_2"
+  );
+  if (error instanceof Error && !error.message.trim()) return fallback;
+  return webErrorText(error, fallback);
+}
 
 export function ApplyTeacherForm() {
   const uiText = useWebText(webAuth);
@@ -168,7 +180,10 @@ function ApplicationEditor({
   const [files, setFiles] = useState(initial.files);
   const [pendingCleanup, setPendingCleanup] = useState<CertificationFile[]>([]);
   const [uploading, setUploading] = useState(false);
-  const [fileError, setFileError] = useState<WebNotice>("");
+  const [uploadErrors, setUploadErrors] = useState<
+    Partial<Record<CertificationFileKind, WebNotice>>
+  >({});
+  const [removeError, setRemoveError] = useState<WebNotice>("");
   const temporary = useRef(new Set<string>());
   const reason =
     initial.application?.revoke_reason ?? initial.application?.review_reason;
@@ -206,6 +221,10 @@ function ApplicationEditor({
     !uploading &&
     !mutation.isPending;
 
+  function setUploadError(kind: CertificationFileKind, message: WebNotice) {
+    setUploadErrors((current) => ({ ...current, [kind]: message }));
+  }
+
   async function upload(
     kind: CertificationFileKind,
     selected: FileList | null
@@ -214,7 +233,8 @@ function ApplicationEditor({
     const group = groups.find((value) => value.kind === kind)!;
     const previous = files.filter((file) => file.kind === kind);
     if (group.limit > 1 && previous.length + selected.length > group.limit) {
-      setFileError(
+      setUploadError(
+        kind,
         localText(
           webAuth,
           "webAuthCertification:upload_up_to_v1_images_for_v0",
@@ -227,7 +247,8 @@ function ApplicationEditor({
       return;
     }
     setUploading(true);
-    setFileError("");
+    setUploadError(kind, "");
+    setRemoveError("");
     try {
       for (const file of Array.from(selected)) {
         if (
@@ -262,19 +283,14 @@ function ApplicationEditor({
         }
       }
     } catch (error) {
-      setFileError(
-        webErrorText(
-          error,
-          localText(webAuth, "webAuthCertification:upload_failed_try_again_2")
-        )
-      );
+      setUploadError(kind, uploadErrorText(error));
     } finally {
       setUploading(false);
     }
   }
 
   async function remove(file: CertificationFile) {
-    setFileError("");
+    setRemoveError("");
     setUploading(true);
     try {
       if (temporary.current.has(file.id)) {
@@ -282,11 +298,12 @@ function ApplicationEditor({
         temporary.current.delete(file.id);
       }
       setFiles((current) => current.filter((item) => item.id !== file.id));
+      setUploadError(file.kind, "");
       setPendingCleanup((current) =>
         current.filter((item) => item.id !== file.id)
       );
     } catch (error) {
-      setFileError(
+      setRemoveError(
         webErrorText(
           error,
           localText(webAuth, "webAuthCertification:could_not_remove_try_again")
@@ -414,6 +431,8 @@ function ApplicationEditor({
                 (file) => file.kind === group.kind
               );
               const multiple = group.limit > 1;
+              const uploadError = uploadErrors[group.kind];
+              const inputId = `cert-${group.kind}`;
               const picker = (
                 <label
                   title={
@@ -436,14 +455,21 @@ function ApplicationEditor({
                         : "mt-3 flex min-h-20 rounded-2xl border-dashed bg-muted/50 px-3 py-4 text-primary",
                     uploading || mutation.isPending
                       ? "cursor-not-allowed opacity-50"
-                      : "cursor-pointer hover:border-primary/50 hover:bg-muted"
+                      : "cursor-pointer hover:border-primary/50 hover:bg-muted",
+                    uploadError &&
+                      "border-danger hover:border-danger focus-within:border-danger focus-within:ring-danger/15"
                   )}
                 >
                   <input
-                    id={`cert-${group.kind}`}
+                    id={inputId}
                     aria-label={uiText(group.label)}
+                    aria-invalid={!!uploadError}
                     aria-describedby={
-                      group.limit > 1 ? `cert-${group.kind}-hint` : undefined
+                      uploadError
+                        ? `${inputId}-message`
+                        : multiple
+                          ? `${inputId}-hint`
+                          : undefined
                     }
                     type="file"
                     accept="image/jpeg,image/png,image/webp"
@@ -488,7 +514,7 @@ function ApplicationEditor({
                         : uiText("webAuthCertification:add_photo")}
                   </span>
                   {multiple && (
-                    <span id={`cert-${group.kind}-hint`} className="sr-only">
+                    <span id={`${inputId}-hint`} className="sr-only">
                       {uiText("webAuthCertification:up_to_v0_images", {
                         v0: group.limit
                       })}
@@ -565,6 +591,15 @@ function ApplicationEditor({
                     </div>
                   )}
                   {!multiple && groupFiles.length === 0 && picker}
+                  {uploadError && (
+                    <p
+                      id={`${inputId}-message`}
+                      role="alert"
+                      className="mt-2 text-sm leading-6 text-danger"
+                    >
+                      {uiText(uploadError)}
+                    </p>
+                  )}
                 </section>
               );
             })}
@@ -636,9 +671,9 @@ function ApplicationEditor({
             ))}
           </div>
         )}
-        {fileError && (
+        {removeError && (
           <p role="alert" className="text-sm text-danger">
-            {uiText(fileError)}
+            {uiText(removeError)}
           </p>
         )}
         {mutation.error && (

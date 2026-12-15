@@ -46,6 +46,11 @@ export const webAuthCertification = /* @__PURE__ */ defineWebMessages(
       "請選擇 JPG、PNG 或 WebP 圖片，每張不超過 10MB",
       "Choose JPG, PNG or WebP images, up to 10 MB each"
     ],
+    image_too_large: [
+      "图片超过服务器的大小限制，请压缩后重试。",
+      "圖片超過伺服器的大小限制，請壓縮後重試。",
+      "The image exceeds the server’s size limit. Compress it and try again."
+    ],
     upload_failed_try_again_2: [
       "上传失败，请重试",
       "上傳失敗，請重試",
