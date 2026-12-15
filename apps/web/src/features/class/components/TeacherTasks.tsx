@@ -21,6 +21,7 @@ import {
   type Filters,
   ClassAccess,
   Search,
+  ClassEmptyState,
   Load,
   Blank,
   Choice,
@@ -53,10 +54,12 @@ const size = 12;
 export function TaskList({
   userId,
   classId,
+  classTaskCount,
   filters: f
 }: {
   userId: string;
   classId?: string;
+  classTaskCount?: number;
   filters: Filters;
 }) {
   const t = useWebText(webClass);
@@ -69,30 +72,46 @@ export function TaskList({
       ),
     ...loadOptions,
     enabled: !f.waiting,
-    gcTime: 0
+    ...(!classId && { gcTime: 0 })
   });
   const { data } = query;
   const suffix = classId ? "?class_id=" + encodeURIComponent(classId) : "";
+  const empty =
+    !!classId &&
+    !f.waiting &&
+    (!f.q || classTaskCount === 0) &&
+    query.isSuccess &&
+    query.data.total === 0;
+  const loadingEmpty =
+    query.isPending && !f.waiting && !f.q && classTaskCount === 0;
+  const assign = (
+    <Button asChild size={empty ? "default" : "sm"}>
+      <Link href={"/teacher/tasks/new" + suffix} onClick={f.remember}>
+        <Plus className="size-4" aria-hidden />
+        {t("webClass:assign")}
+      </Link>
+    </Button>
+  );
   const { restore } = f;
   useEffect(() => {
     if (data) restore();
   }, [data, restore]);
   return (
     <>
-      <Search
-        filters={f}
-        label={t("webClass:task_query")}
-        actions={
-          <Button asChild size="sm">
-            <Link href={"/teacher/tasks/new" + suffix} onClick={f.remember}>
-              <Plus className="size-4" aria-hidden />
-              {t("webClass:assign")}
-            </Link>
-          </Button>
-        }
-      />
+      {!empty && !loadingEmpty && (
+        <Search filters={f} label={t("webClass:task_query")} actions={assign} />
+      )}
       {f.waiting || query.isError || !data ? (
-        <Load classScope query={query} waiting={f.waiting} />
+        <Load
+          classScope
+          query={query}
+          waiting={f.waiting}
+          compact={!!classId && !f.waiting}
+        />
+      ) : empty ? (
+        <ClassEmptyState title={t("webClass:no_tasks")}>
+          {assign}
+        </ClassEmptyState>
       ) : (
         <>
           {!data.items.length ? (

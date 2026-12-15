@@ -1,8 +1,8 @@
 "use client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { HttpError } from "@tsz/api-client";
-import { CheckCircle2, UserPlus } from "lucide-react";
-import { useState, useEffect } from "react";
+import { CheckCircle2, Ellipsis, UserPlus } from "lucide-react";
+import { useState, useEffect, useRef } from "react";
 import {
   PageHeader,
   PageNotice,
@@ -17,7 +17,15 @@ import { useUserStore } from "@/stores/user";
 import { ClassCode, useCurrentSession } from "./shared";
 import { CampusNameField, campusNameTooLong } from "./CampusNameField";
 
-import { Button } from "@tsz/ui/components";
+import {
+  Button,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger
+} from "@tsz/ui/components";
 import {
   DialogScrollBody,
   LibraryDialog
@@ -45,6 +53,8 @@ function Detail({
     initialTab === "sources" || initialTab === "tasks" ? initialTab : "members"
   );
   const [dialog, open] = useState(applications ? "applications" : "");
+  const moreMenu = useRef<HTMLButtonElement>(null);
+  const editAfterMenu = useRef(false);
   const members = useFilters(userId, id + "-members");
   const sources = useFilters(userId, id + "-sources");
   const tasks = useFilters(userId, id + "-tasks");
@@ -82,39 +92,82 @@ function Detail({
   const error = denied ?? query.error;
   const missing =
     error instanceof HttpError && [400, 403, 404].includes(error.status);
+  const createdDate = data && (
+    <>
+      {t("webClass:created_at")}{" "}
+      <time dateTime={data.created_at}>
+        {new Date(data.created_at).toLocaleDateString(locale)}
+      </time>
+    </>
+  );
   return (
     <PageShell size="lg">
       <PageHeader
         back={{ href: "/teacher/classes", label: t("webClass:title") }}
         actions={
           data && !error ? (
-            <>
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => open("campus")}
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={() => open("campus")}
+            >
+              {t("webClass:edit_campus")}
+            </Button>
+          ) : undefined
+        }
+        mobileActions={
+          data && !error ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  type="button"
+                  ref={moreMenu}
+                  variant="ghost"
+                  size="icon"
+                  className="size-11"
+                  aria-label={t("webClass:more")}
+                >
+                  <Ellipsis aria-hidden />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                align="end"
+                onCloseAutoFocus={(event) => {
+                  if (!editAfterMenu.current) return;
+                  editAfterMenu.current = false;
+                  event.preventDefault();
+                  moreMenu.current?.focus();
+                  open("campus");
+                }}
               >
-                {t("webClass:edit_campus")}
-              </Button>
-              <Button type="button" onClick={() => open("invite")}>
-                <UserPlus aria-hidden className="size-4" />
-                {t("webClass:invite")}
-              </Button>
-            </>
+                <DropdownMenuLabel className="font-normal text-foreground-muted">
+                  {createdDate}
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  className="min-h-11"
+                  onSelect={() => {
+                    editAfterMenu.current = true;
+                  }}
+                >
+                  {t("webClass:edit_campus")}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           ) : undefined
         }
         description={
           data && !error ? (
             <>
-              {data.campus_name && <>{data.campus_name} · </>}
-              {t("webClass:created_at")}{" "}
-              <time dateTime={data.created_at}>
-                {new Date(data.created_at).toLocaleDateString(locale)}
-              </time>
+              {data.campus_name}
+              <span className="hidden sm:inline">
+                {data.campus_name && " · "}
+                {createdDate}
+              </span>
             </>
           ) : undefined
         }
-        eyebrow={data && !error ? t("webClass:detail") : undefined}
         title={data && !error ? data.name : t("webClass:detail")}
       />
       {created && (
@@ -157,8 +210,20 @@ function Detail({
         <Load query={query} />
       ) : (
         <ClassAccess value={setDenied}>
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-            <ClassCode code={data.code} />
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 sm:mb-6">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+              <ClassCode code={data.code} />
+              <Button
+                type="button"
+                size="sm"
+                variant={tab === "members" ? "default" : "ghost"}
+                className="min-h-11 sm:min-h-8"
+                onClick={() => open("invite")}
+              >
+                <UserPlus aria-hidden className="size-4" />
+                {t("webClass:invite")}
+              </Button>
+            </div>
             {data.pending_count > 0 && (
               <Button
                 type="button"
@@ -170,7 +235,7 @@ function Detail({
               </Button>
             )}
           </div>
-          <div className="mb-5">
+          <div className="mb-3 sm:mb-5">
             <Segmented
               label={t("webClass:detail")}
               value={tab}
@@ -194,16 +259,16 @@ function Detail({
             />
           </div>
           {tab === "members" ? (
-            <Members
-              filters={members}
-              room={data}
-              userId={userId}
-              invite={() => open("invite")}
-            />
+            <Members filters={members} room={data} userId={userId} />
           ) : tab === "sources" ? (
             <Sources filters={sources} room={data} userId={userId} />
           ) : (
-            <TaskList filters={tasks} userId={userId} classId={id} />
+            <TaskList
+              filters={tasks}
+              userId={userId}
+              classId={id}
+              classTaskCount={data.task_count}
+            />
           )}
           {dialog === "campus" && (
             <EditCampus room={data} userId={userId} close={() => open("")} />

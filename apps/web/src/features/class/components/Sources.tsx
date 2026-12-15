@@ -1,5 +1,5 @@
 "use client";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import type {
   ClassSource,
@@ -23,6 +23,7 @@ import {
   useDrilldownAccess,
   type Filters,
   Search,
+  ClassEmptyState,
   Load,
   Blank,
   Problem,
@@ -94,10 +95,15 @@ export function Sources({
   const query = useQuery({
     queryKey: ["teacher-classes", userId, "sources", room.id],
     queryFn: ({ signal }) => api.teacherClasses.sources(room.id, { signal }),
-    ...loadOptions,
-    gcTime: 0
+    ...loadOptions
   });
   const { data } = query;
+  const empty = query.isSuccess && query.data.items.length === 0;
+  const loadingEmpty = query.isPending && room.wordlist_count === 0;
+  const { page, setPage } = f;
+  useEffect(() => {
+    if (empty && page > 1) setPage(1);
+  }, [empty, page, setPage]);
   const found =
     data?.items.filter((w) =>
       w.name.toLocaleLowerCase().includes(f.q.toLocaleLowerCase())
@@ -131,7 +137,7 @@ export function Sources({
   const add = (
     <Button
       type="button"
-      size="sm"
+      className={cn("max-w-full", !empty && "ml-auto")}
       disabled={!data || query.isError || data.items.length >= 100}
       onClick={() => pick(data)}
     >
@@ -141,28 +147,47 @@ export function Sources({
   );
   return (
     <>
-      <Search filters={f} label={t("webClass:source_query")} actions={add} />
+      {!empty && !loadingEmpty && (
+        <Search
+          filters={f}
+          label={t("webClass:source_query")}
+          actions={add}
+          compact
+        />
+      )}
       {!query.isError && data && data.items.length >= 100 && (
         <p className={hint}>{t("webClass:max_sources")}</p>
       )}
       {query.isError || !data || f.waiting ? (
-        <Load classScope query={query} waiting={f.waiting} />
+        <Load
+          classScope
+          query={query}
+          waiting={f.waiting}
+          compact={!f.waiting}
+        />
       ) : (
         <>
-          {!current.length ? (
+          {empty ? (
+            <ClassEmptyState title={t("webClass:no_sources")}>
+              {add}
+            </ClassEmptyState>
+          ) : !current.length ? (
             <Blank filters={f} label={t("webClass:no_sources")} />
           ) : (
-            <ul className="grid gap-4 md:grid-cols-2">
+            <ul className="grid gap-3 md:grid-cols-2">
               {current.map((w) => (
                 <li
                   key={w.id}
-                  className={cn(panelClass, "flex min-w-0 flex-col gap-4")}
+                  className={cn(
+                    panelClass,
+                    "flex min-w-0 flex-col gap-2 p-4 sm:gap-3 sm:p-6"
+                  )}
                 >
                   <div>
-                    <h3 className="break-words text-xl font-semibold tracking-tight">
+                    <h3 className="break-words text-lg font-semibold tracking-tight sm:text-xl">
                       {w.name}
                     </h3>
-                    <p className="mt-1 flex flex-wrap items-center gap-2 break-words text-sm text-foreground-muted">
+                    <p className="mt-1 flex flex-wrap items-center gap-1.5 break-words text-xs text-foreground-muted">
                       <span className="min-w-0">{w.author_name}</span>
                       {w.is_private ? (
                         <LockKeyhole className="size-3.5" aria-hidden />
@@ -172,30 +197,6 @@ export function Sources({
                       {t(w.is_private ? "webClass:private" : "webClass:public")}
                     </p>
                   </div>
-                  <p className={hint}>
-                    {t("webClass:words")} {w.item_count} ·{" "}
-                    {t("webClass:custom")} {w.custom_count} ·{" "}
-                    <Range min={w.min_questions} max={w.max_questions} />
-                  </p>
-                  {!w.is_private && (
-                    <div className="flex flex-wrap items-center gap-2 text-sm tabular-nums text-foreground-muted">
-                      <Heart
-                        className="size-4"
-                        aria-label={t("webClass:likes")}
-                      />
-                      {w.like_count}
-                      <Coins
-                        className="ml-3 size-4"
-                        aria-label={t("webClass:coins")}
-                      />
-                      {w.tip_amount}
-                      <Bookmark
-                        className="ml-3 size-4"
-                        aria-label={t("webClass:favourites")}
-                      />
-                      {w.favorite_count}
-                    </div>
-                  )}
                   {!w.available ? (
                     <p className="text-sm text-danger">
                       {t("webClass:unavailable_source")}
@@ -205,11 +206,17 @@ export function Sources({
                       <p className={hint}>{t("webClass:sync_notice")}</p>
                     )
                   )}
+                  <p className={hint}>
+                    {t("webClass:words")} {w.item_count} ·{" "}
+                    {t("webClass:custom")} {w.custom_count} ·{" "}
+                    <Range min={w.min_questions} max={w.max_questions} />
+                  </p>
                   <div className="mt-auto flex flex-wrap gap-2">
                     <Button
                       type="button"
                       variant="outline"
                       size="sm"
+                      className="min-h-11 sm:min-h-8"
                       onClick={() => open(w)}
                     >
                       {t("webClass:view_source")}
@@ -219,6 +226,7 @@ export function Sources({
                         size="sm"
                         type="button"
                         variant="secondary"
+                        className="min-h-11 sm:min-h-8"
                         onClick={() => update(data, [], undefined, w)}
                       >
                         {t("webClass:sync")}
@@ -228,7 +236,7 @@ export function Sources({
                       type="button"
                       size="sm"
                       variant="ghost"
-                      className="ml-auto"
+                      className="ml-auto min-h-11 sm:min-h-8"
                       onClick={() => update(data, [], w)}
                     >
                       {t("webClass:drop")}
@@ -238,11 +246,13 @@ export function Sources({
               ))}
             </ul>
           )}
-          <Pager
-            page={f.page}
-            total={Math.ceil(found.length / size)}
-            onChange={f.setPage}
-          />
+          {!empty && (
+            <Pager
+              page={page}
+              total={Math.ceil(found.length / size)}
+              onChange={setPage}
+            />
+          )}
           {picker && (
             <ChooseSources
               userId={userId}
@@ -286,6 +296,7 @@ function SourceView({
   source,
   close
 }: ClassContext & { source: ClassSource; close: () => void }) {
+  const t = useWebText(webClass);
   const q = useQuery({
     queryKey: ["teacher-classes", userId, "source", room.id, source.id],
     queryFn: ({ signal }) =>
@@ -296,7 +307,32 @@ function SourceView({
   useDrilldownAccess(q.error, userId, room.id, close);
   return (
     <LibraryDialog title={source.name} onClose={close}>
-      {q.isError || !q.data ? <Load query={q} /> : <Units list={q.data} />}
+      {q.isError || !q.data ? (
+        <Load query={q} />
+      ) : (
+        <>
+          {!q.data.source.is_private && (
+            <ul className="flex flex-wrap gap-x-4 gap-y-2 text-sm tabular-nums text-foreground-muted">
+              <li className="flex items-center gap-1.5">
+                <Heart className="size-4" aria-label={t("webClass:likes")} />
+                {q.data.source.like_count}
+              </li>
+              <li className="flex items-center gap-1.5">
+                <Coins className="size-4" aria-label={t("webClass:coins")} />
+                {q.data.source.tip_amount}
+              </li>
+              <li className="flex items-center gap-1.5">
+                <Bookmark
+                  className="size-4"
+                  aria-label={t("webClass:favourites")}
+                />
+                {q.data.source.favorite_count}
+              </li>
+            </ul>
+          )}
+          <Units list={q.data} />
+        </>
+      )}
     </LibraryDialog>
   );
 }
