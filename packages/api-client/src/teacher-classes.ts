@@ -24,6 +24,7 @@ import type {
   ClassWork,
   ClassAnswer,
   ClassSearch,
+  ClassTaskSearch,
   ClassNameSuggestionQuery,
   ClassNameSuggestions,
   CreateTeacherClass,
@@ -73,7 +74,7 @@ function decode<K extends keyof Responses>(
 
 type Options = { signal?: AbortSignal };
 function search(
-  query: ClassSearch & {
+  query: ClassTaskSearch & {
     task_id?: string;
     class_id?: string;
     sort?: ClassSort;
@@ -179,7 +180,10 @@ export function createTeacherClassEndpoints(http: HttpClient) {
         .then((value) => decode("SourcePreview", value)),
     saveSources: (id: string, input: SourceEdit & ClassConfirmation) =>
       http.put<void>(classPath(id) + "/wordlists", input),
-    tasks: (query: ClassSearch & { class_id?: string } = {}, opts?: Options) =>
+    tasks: (
+      query: ClassTaskSearch & { class_id?: string } = {},
+      opts?: Options
+    ) =>
       http
         .get<unknown>("/teacher/tasks" + search(query), opts)
         .then((value) => decode("ClassTasks", value)),
@@ -198,7 +202,7 @@ export function createTeacherClassEndpoints(http: HttpClient) {
       http
         .post<unknown>("/teacher/tasks", input)
         .then((value) => decode("ClassTask", value)),
-    work: (opts?: Options, query: ClassSearch = {}) =>
+    work: (opts?: Options, query: ClassTaskSearch = {}) =>
       http
         .get<unknown>("/me/class-tasks" + search(query), opts)
         .then((value) => decode("ClassWorks", value)),

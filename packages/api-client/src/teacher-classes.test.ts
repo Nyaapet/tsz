@@ -166,16 +166,22 @@ it("班级任务响应缺少进度时明确拒绝，避免误报空列表", asyn
   }
 });
 
-it("学生班级任务分页保留页码和每页数量", async () => {
-  const fetch = vi
-    .fn()
-    .mockResolvedValue(Response.json({ items: [], total: 0 }));
+it("班级任务分页保留页码、每页数量和可选历史筛选", async () => {
+  const fetch = vi.fn(async () => Response.json({ items: [], total: 0 }));
   vi.stubGlobal("fetch", fetch);
   try {
     const api = createEndpoints(createHttpClient({ baseUrl: "/api/v1" }));
     await api.teacherClasses.work(undefined, { page: 2, page_size: 8 });
     expect(fetch.mock.calls[0]![0]).toBe(
       "/api/v1/me/class-tasks?page=2&page_size=8"
+    );
+    await api.teacherClasses.work(undefined, { history: false });
+    expect(fetch.mock.calls[1]![0]).toBe(
+      "/api/v1/me/class-tasks?history=false"
+    );
+    await api.teacherClasses.tasks({ history: true, page: 1 });
+    expect(fetch.mock.calls[2]![0]).toBe(
+      "/api/v1/teacher/tasks?history=true&page=1"
     );
   } finally {
     vi.unstubAllGlobals();

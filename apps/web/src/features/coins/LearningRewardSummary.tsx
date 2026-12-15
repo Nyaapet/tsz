@@ -58,6 +58,13 @@ export function LearningRewardSummary({
       ? Math.min(100, Math.round((d.qualifying_units / d.minimum_units) * 100))
       : 0;
   const Heading = embedded ? "h3" : "h2";
+  const compactProgress = taskList && !q.isError && d?.status === "in_progress";
+  const progressText =
+    d &&
+    uiText("webCoinsRewards:reward_progress_v0_v1", {
+      v0: d.qualifying_units,
+      v1: String(d.minimum_units)
+    });
   const rules = d && d.status !== "reward_disabled" && (
     <p className="text-xs leading-5 text-foreground-muted">
       {uiText(
@@ -70,12 +77,20 @@ export function LearningRewardSummary({
     <section
       aria-label={uiText("webCoinsRewards:daily_learning_reward")}
       className={
-        embedded ? "space-y-3" : "glass space-y-4 rounded-3xl p-5 sm:p-6"
+        embedded
+          ? "space-y-3"
+          : taskList
+            ? "glass space-y-2 rounded-3xl px-4 py-3 sm:px-5"
+            : "glass space-y-4 rounded-3xl p-5 sm:p-6"
       }
     >
       <div
         className={
-          embedded ? "flex items-center gap-2" : "flex items-center gap-3"
+          embedded
+            ? "flex items-center gap-2"
+            : taskList
+              ? "flex flex-wrap items-center gap-x-2.5 gap-y-1"
+              : "flex items-center gap-3"
         }
       >
         {embedded ? (
@@ -100,13 +115,18 @@ export function LearningRewardSummary({
           }
         >
           {uiText("webCoinsRewards:daily_learning_reward")}
-          {d && !q.isError && (
+          {!taskList && d && !q.isError && (
             <span className="ml-2 text-sm font-normal tabular-nums text-foreground-muted">
               <span className="sr-only"> · </span>
               {d.business_day}
             </span>
           )}
         </Heading>
+        {compactProgress && (
+          <p className="ml-auto text-sm font-medium tabular-nums text-foreground">
+            {progressText}
+          </p>
+        )}
       </div>
       {q.isError ? (
         <p role="alert" className="text-sm text-foreground-muted">
@@ -174,19 +194,19 @@ export function LearningRewardSummary({
                   style={{ width: `${progress}%` }}
                 />
               </div>
-              <p className="text-sm font-medium tabular-nums text-foreground">
-                {uiText("webCoinsRewards:reward_progress_v0_v1", {
-                  v0: d.qualifying_units,
-                  v1: String(d.minimum_units)
-                })}
-                {d.status === "threshold_not_met"
-                  ? uiText(
-                      "webCoinsRewards:this_day_s_threshold_was_not_reached"
-                    )
-                  : uiText(
-                      "webCoinsRewards:the_reward_settles_automatically_when_you_qualify"
-                    )}
-              </p>
+              {!compactProgress && (
+                <p className="text-sm font-medium tabular-nums text-foreground">
+                  {progressText}
+                  {d.status === "threshold_not_met"
+                    ? uiText(
+                        "webCoinsRewards:this_day_s_threshold_was_not_reached"
+                      )
+                    : !taskList &&
+                      uiText(
+                        "webCoinsRewards:the_reward_settles_automatically_when_you_qualify"
+                      )}
+                </p>
+              )}
             </div>
           )}
           {embedded || taskList ? (

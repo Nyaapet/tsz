@@ -19,9 +19,10 @@ import {
   SelectContent,
   SelectItem
 } from "@tsz/ui/components";
-import { PageNotice } from "@/features/shell/Page";
+import { PageNotice, Segmented } from "@/features/shell/Page";
 import { SearchField } from "@/features/shell/SearchField";
 import { LearningProgressBar } from "@/features/task/components/LearningProgressBar";
+import { TaskStatusBadge } from "@/features/task/components/TaskStatusBadge";
 import { useWebText } from "@/i18n/client";
 import { webClass } from "@/i18n/messages/class";
 import { useSearch } from "./shared";
@@ -306,6 +307,39 @@ export function Metrics({ stats }: { stats: [string, ReactNode][] }) {
     </dl>
   );
 }
+
+export function TaskHistorySwitch({
+  history,
+  onChange
+}: {
+  history: boolean;
+  onChange: (history: boolean) => void;
+}) {
+  const t = useWebText(webClass);
+  return (
+    <Segmented
+      label={t("webClass:task_period")}
+      value={history}
+      options={[
+        { value: false, label: t("webClass:current_tasks") },
+        { value: true, label: t("webClass:history_tasks") }
+      ]}
+      onChange={onChange}
+    />
+  );
+}
+
+export function TaskListDetails({ children }: { children: ReactNode }) {
+  const t = useWebText(webClass);
+  return (
+    <details className="min-w-0 text-xs leading-5 text-foreground-muted">
+      <summary className="w-fit cursor-pointer rounded-sm py-1.5 hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary">
+        {t("webClass:task_information")}
+      </summary>
+      <div className="space-y-1 break-words pb-1 pt-0.5">{children}</div>
+    </details>
+  );
+}
 export function Progress({ p }: { p: ClassProgress }) {
   const t = useWebText(webClass);
   return (
@@ -379,10 +413,11 @@ export function TaskStatus({
     today_completed: t("webClass:done_today")
   };
   return (
-    <span className="inline-flex flex-wrap items-center gap-2 text-sm">
-      <span className="rounded-full bg-muted px-3 py-1">
-        {labels[status] ?? "—"}
-      </span>
+    <span className="inline-flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-5">
+      <TaskStatusBadge
+        label={labels[status] ?? "—"}
+        state={status === "expired" ? "invalidated" : status}
+      />
       {status === "expired" && (
         <span className="text-foreground-muted">
           {t("webClass:expired_hint")}
