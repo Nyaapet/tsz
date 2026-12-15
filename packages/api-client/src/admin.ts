@@ -1,6 +1,7 @@
 import { createLexiconTaxonomyEndpoints } from "./lexicon-taxonomies";
 import { validateRuntimeSchema } from "./runtime-schema";
 import { createLexiconNextEndpoints } from "./lexicon-next";
+import { createLexiconStudioEndpoints } from "./lexicon-studio";
 import {
   createDubbingGroupsV3Endpoints,
   decodeDubbingGroupsV3
@@ -277,6 +278,7 @@ export function createAdminEndpoints(
     aiLedger: createAiLedgerEndpoints(http),
     lexiconAssistant: createLexiconAssistantEndpoints(http),
     lexiconNext: createLexiconNextEndpoints(http),
+    lexiconStudio: createLexiconStudioEndpoints(http),
     opencode: createOpenCodeEndpoints(http),
     chatgpt: createChatGPTEndpoints(http),
     dashboard: {

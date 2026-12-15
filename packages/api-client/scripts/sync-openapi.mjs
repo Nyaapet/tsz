@@ -81,6 +81,9 @@ const RUNTIME_SCHEMA_ROOTS = [
   "NextPublicationBase",
   "NextPublishInput",
   "NextPublicationState",
+  "NextStudioDocument",
+  "NextStudioChatInput",
+  "NextStudioEvent",
   "NextAgentInput",
   "NextAgentResult",
   "NextAgentSource",
@@ -792,6 +795,7 @@ for (const [rawPath, item] of Object.entries(spec.paths)) {
           .map(([status, response]) => [
             status,
             response?.content?.["application/json"]?.schema ??
+              response?.content?.["application/x-ndjson"]?.schema ??
               response?.content?.["application/problem+json"]?.schema ??
               null
           ])

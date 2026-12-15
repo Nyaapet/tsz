@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED from backend docs/openapi.json via `pnpm --filter @tsz/api-client sync:openapi`. 勿手改。",
-  "_source": "/Users/darwish/.codex/worktrees/list-meaning-coverage/tsz-rust/docs/openapi.json",
-  "_generatedAt": "2026-12-14T15:42:19.874Z",
+  "_source": "/Users/darwish/.codex/worktrees/lexicon-ai-studio/tsz/../tsz-rust/docs/openapi.json",
+  "_generatedAt": "2026-12-15T01:27:47.198Z",
   "paths": {
     "/admin/admins": ["get", "post"],
     "/admin/admins/create-code": ["post"],
@@ -66,6 +66,8 @@
     "/admin/lexicon-next/sentences/by-referencing-entry": ["get"],
     "/admin/lexicon-next/sentences/by-referencing-entry/{entry_id}": ["get"],
     "/admin/lexicon-next/sentences/{id}": ["get", "put"],
+    "/admin/lexicon-next/studio": ["get", "put"],
+    "/admin/lexicon-next/studio/chat": ["post"],
     "/admin/lexicon-next/test-fixtures/dialect-pair": ["post"],
     "/admin/lexicon-next/test-resources/copy-draft": ["post"],
     "/admin/lexicon-next/test-resources/multi-select-reviews": ["post"],
@@ -4492,6 +4494,38 @@
         "422": { "$ref": "#/components/schemas/ProblemDetails" }
       }
     },
+    "get /admin/lexicon-next/studio": {
+      "request": null,
+      "responses": {
+        "200": { "$ref": "#/components/schemas/NextStudioDocument" },
+        "401": { "$ref": "#/components/schemas/ProblemDetails" },
+        "403": { "$ref": "#/components/schemas/ProblemDetails" }
+      }
+    },
+    "put /admin/lexicon-next/studio": {
+      "request": { "$ref": "#/components/schemas/NextStudioDocument" },
+      "responses": {
+        "200": { "$ref": "#/components/schemas/NextStudioDocument" },
+        "401": { "$ref": "#/components/schemas/ProblemDetails" },
+        "403": { "$ref": "#/components/schemas/ProblemDetails" },
+        "409": { "$ref": "#/components/schemas/ProblemDetails" },
+        "413": { "$ref": "#/components/schemas/ProblemDetails" },
+        "422": { "$ref": "#/components/schemas/ProblemDetails" }
+      }
+    },
+    "post /admin/lexicon-next/studio/chat": {
+      "request": { "$ref": "#/components/schemas/NextStudioChatInput" },
+      "responses": {
+        "200": { "$ref": "#/components/schemas/NextStudioEvent" },
+        "401": { "$ref": "#/components/schemas/ProblemDetails" },
+        "403": { "$ref": "#/components/schemas/ProblemDetails" },
+        "409": { "$ref": "#/components/schemas/ProblemDetails" },
+        "413": { "$ref": "#/components/schemas/ProblemDetails" },
+        "422": { "$ref": "#/components/schemas/ProblemDetails" },
+        "429": { "$ref": "#/components/schemas/ProblemDetails" },
+        "503": { "$ref": "#/components/schemas/ProblemDetails" }
+      }
+    },
     "post /admin/lexicon-next/test-fixtures/dialect-pair": {
       "request": { "$ref": "#/components/schemas/DialectPairFixtureRequest" },
       "responses": {
@@ -4667,7 +4701,7 @@
     "post /admin/lexicon/assistant/stream": {
       "request": { "$ref": "#/components/schemas/LexiconAssistantInput" },
       "responses": {
-        "200": null,
+        "200": { "$ref": "#/components/schemas/LexiconAssistantEvent" },
         "401": { "$ref": "#/components/schemas/ProblemDetails" },
         "403": { "$ref": "#/components/schemas/ProblemDetails" },
         "404": { "$ref": "#/components/schemas/ProblemDetails" },
@@ -10398,6 +10432,12 @@
           "items": { "$ref": "#/components/schemas/NextAgentSenseContext" }
         },
         "snapshot_id": { "type": "string" },
+        "studio_instructions": {
+          "type": "string",
+          "description": "Private editor instructions. Together with the actor and snapshot they scope candidate reuse.",
+          "maxLength": 4000,
+          "minLength": 1
+        },
         "target": { "type": "string" }
       },
       "additionalProperties": false
@@ -11262,6 +11302,110 @@
           "items": { "$ref": "#/components/schemas/NextSentenceTranslation" }
         },
         "voice_profile": { "$ref": "#/components/schemas/VoiceProfileV3" }
+      },
+      "additionalProperties": false
+    },
+    "NextStudioChatInput": {
+      "type": "object",
+      "required": [
+        "request_id",
+        "question",
+        "history",
+        "instructions",
+        "references",
+        "mode"
+      ],
+      "properties": {
+        "context_report": {
+          "type": "boolean",
+          "description": "Opt in to an initial context usage event. Omitted or false retains the original stream."
+        },
+        "continuation": {
+          "type": "string",
+          "description": "Verbatim prefix. Each new response has an independent 32,000-character limit in all modes.",
+          "maxLength": 32000,
+          "minLength": 1
+        },
+        "graded": {
+          "type": "boolean",
+          "description": "Request a six-level structured preview. True is only valid in preview mode."
+        },
+        "history": {
+          "type": "array",
+          "items": { "$ref": "#/components/schemas/NextStudioMessage" },
+          "maxItems": 8192
+        },
+        "images": {
+          "type": "array",
+          "items": { "$ref": "#/components/schemas/NextStudioImage" },
+          "description": "Current request only. Up to 16 MiB combined after decoding.",
+          "maxItems": 8
+        },
+        "instructions": { "type": "string", "maxLength": 4000 },
+        "mode": { "$ref": "#/components/schemas/NextStudioMode" },
+        "question": { "type": "string", "maxLength": 4000, "minLength": 1 },
+        "references": {
+          "type": "array",
+          "items": { "$ref": "#/components/schemas/NextStudioReference" },
+          "description": "Combined reference text may contain up to 24,000 characters.",
+          "maxItems": 8
+        },
+        "request_id": { "type": "string", "format": "uuid" },
+        "requirements": {
+          "type": "array",
+          "items": { "type": "string", "maxLength": 4000, "minLength": 1 },
+          "description": "Editor requirements retained beyond recent history, up to 1,048,576 characters combined.",
+          "maxItems": 4096
+        }
+      },
+      "additionalProperties": false
+    },
+    "NextStudioDocument": {
+      "type": "object",
+      "required": ["revision", "document"],
+      "properties": {
+        "document": {
+          "type": "string",
+          "description": "Exact JSON text, up to 32 MiB in UTF-8. Empty only on an initial GET.",
+          "maxLength": 33554432
+        },
+        "revision": { "type": "integer", "format": "int64", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "NextStudioImage": {
+      "type": "object",
+      "required": ["name", "data_url"],
+      "properties": {
+        "data_url": {
+          "type": "string",
+          "description": "Original inline image, up to 10 MiB after strict standard base64 decoding.",
+          "maxLength": 13981039,
+          "pattern": "^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$"
+        },
+        "name": { "type": "string", "maxLength": 160, "minLength": 1 }
+      },
+      "additionalProperties": false
+    },
+    "NextStudioMessage": {
+      "type": "object",
+      "required": ["role", "content"],
+      "properties": {
+        "content": { "type": "string", "maxLength": 64000, "minLength": 1 },
+        "role": { "$ref": "#/components/schemas/AssistantHistoryRole" }
+      },
+      "additionalProperties": false
+    },
+    "NextStudioMode": {
+      "type": "string",
+      "enum": ["chat", "template", "preview"]
+    },
+    "NextStudioReference": {
+      "type": "object",
+      "required": ["name", "text"],
+      "properties": {
+        "name": { "type": "string", "maxLength": 160, "minLength": 1 },
+        "text": { "type": "string", "maxLength": 12000, "minLength": 1 }
       },
       "additionalProperties": false
     },

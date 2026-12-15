@@ -52,6 +52,9 @@ const ROOTS = [
   "NextPublicationBase",
   "NextPublishInput",
   "NextPublicationState",
+  "NextStudioDocument",
+  "NextStudioChatInput",
+  "NextStudioEvent",
   "NextAgentInput",
   "NextAgentResult",
   "NextAgentSource",
@@ -344,6 +347,19 @@ beforeAll(async () => {
 });
 
 describe("OpenAPI generated runtime schema", () => {
+  it("允许旧的生成请求，选用工作台规则时要求 1 至 4000 个字符", () => {
+    const input = validFixture("NextAgentInput") as Record<string, unknown>;
+    expect(validateRuntimeSchema("NextAgentInput", input).valid).toBe(true);
+    const accepts = (studio_instructions: unknown) =>
+      validateRuntimeSchema("NextAgentInput", { ...input, studio_instructions })
+        .valid;
+    expect(accepts("词")).toBe(true);
+    expect(accepts("🙂".repeat(4000))).toBe(true);
+    expect(accepts("")).toBe(false);
+    expect(accepts("词".repeat(4001))).toBe(false);
+    expect(accepts(null)).toBe(false);
+    expect(accepts(1)).toBe(false);
+  });
   it("例句偏好按需传入，等级、数量和能力开关严格校验", () => {
     const input = validFixture("NextAgentInput") as Record<string, unknown>;
     const prefs = {

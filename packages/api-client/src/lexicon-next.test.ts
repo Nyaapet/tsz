@@ -467,6 +467,20 @@ describe("lexicon-next authoritative wire contract", () => {
         code: "invalid_request_body"
       });
       expect(fetch).toHaveBeenCalledTimes(2);
+
+      // 无法区分旧服务拒绝规则还是译词时，禁止降级重发私有请求。
+      const privateInput: NextAgentInput = {
+        ...input,
+        studio_instructions: "仅生成课程范围内的译词"
+      };
+      fetch.mockClear().mockResolvedValueOnce(rejected());
+      await expect(
+        api[operation](entry.id, privateInput)
+      ).rejects.toMatchObject({
+        code: "invalid_request_body"
+      });
+      expect(fetch).toHaveBeenCalledOnce();
+      expect(JSON.parse(fetch.mock.calls[0]![1].body)).toEqual(privateInput);
     }
   );
 

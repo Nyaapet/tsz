@@ -29,6 +29,7 @@ export interface NextExampleOptions {
 }
 
 export interface NextAgentInput {
+  studio_instructions?: string;
   example_options?: NextExampleOptions;
   run_id: string;
   base_revision: number;

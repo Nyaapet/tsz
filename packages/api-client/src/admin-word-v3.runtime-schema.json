@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
-  "_source": "/Users/darwish/.codex/worktrees/list-meaning-coverage/tsz-rust/docs/openapi.json",
-  "_source_sha256": "9e9f52636c2325f72f18b2542ae3f856a54972c03c3b601e84ba9678e55f6bb9",
+  "_source": "/Users/darwish/.codex/worktrees/lexicon-ai-studio/tsz/../tsz-rust/docs/openapi.json",
+  "_source_sha256": "3b068e29d618d24861952cdf507ac40e2800064571cbedb7cea46006e3894910",
   "roots": [
     "LexiconTaxonomy",
     "LexiconTaxonomyKind",
@@ -20,6 +20,9 @@
     "NextPublicationBase",
     "NextPublishInput",
     "NextPublicationState",
+    "NextStudioDocument",
+    "NextStudioChatInput",
+    "NextStudioEvent",
     "NextAgentInput",
     "NextAgentResult",
     "NextAgentSource",
@@ -855,6 +858,7 @@
       },
       "additionalProperties": false
     },
+    "AssistantHistoryRole": { "type": "string", "enum": ["user", "assistant"] },
     "AssistantSourceKind": {
       "type": "string",
       "enum": ["smart_lexicon", "builtin_dictionary", "filling_rules"]
@@ -4582,6 +4586,11 @@
           "items": { "$ref": "#/$defs/NextAgentSenseContext" }
         },
         "snapshot_id": { "type": "string" },
+        "studio_instructions": {
+          "type": "string",
+          "maxLength": 4000,
+          "minLength": 1
+        },
         "target": { "type": "string" }
       },
       "additionalProperties": false
@@ -6118,6 +6127,134 @@
           "items": { "$ref": "#/$defs/NextSentenceTranslation" }
         },
         "voice_profile": { "$ref": "#/$defs/VoiceProfileV3" }
+      },
+      "additionalProperties": false
+    },
+    "NextStudioChatInput": {
+      "type": "object",
+      "required": [
+        "request_id",
+        "question",
+        "history",
+        "instructions",
+        "references",
+        "mode"
+      ],
+      "properties": {
+        "context_report": { "type": "boolean" },
+        "continuation": {
+          "type": "string",
+          "maxLength": 32000,
+          "minLength": 1
+        },
+        "graded": { "type": "boolean" },
+        "history": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/NextStudioMessage" },
+          "maxItems": 8192
+        },
+        "images": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/NextStudioImage" },
+          "maxItems": 8
+        },
+        "instructions": { "type": "string", "maxLength": 4000 },
+        "mode": { "$ref": "#/$defs/NextStudioMode" },
+        "question": { "type": "string", "maxLength": 4000, "minLength": 1 },
+        "references": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/NextStudioReference" },
+          "maxItems": 8
+        },
+        "request_id": { "type": "string", "format": "uuid" },
+        "requirements": {
+          "type": "array",
+          "items": { "type": "string", "maxLength": 4000, "minLength": 1 },
+          "maxItems": 4096
+        }
+      },
+      "additionalProperties": false
+    },
+    "NextStudioDocument": {
+      "type": "object",
+      "required": ["revision", "document"],
+      "properties": {
+        "document": { "type": "string", "maxLength": 33554432 },
+        "revision": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "NextStudioEvent": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["input_tokens", "sent_tokens", "compressed", "type"],
+          "properties": {
+            "compressed": { "type": "boolean" },
+            "input_tokens": { "type": "integer", "minimum": 0 },
+            "sent_tokens": {
+              "type": "integer",
+              "maximum": 1040384,
+              "minimum": 0
+            },
+            "type": { "type": "string", "enum": ["context"] }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["text", "type"],
+          "properties": {
+            "text": { "type": "string" },
+            "type": { "type": "string", "enum": ["delta"] }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["type"],
+          "properties": { "type": { "type": "string", "enum": ["done"] } }
+        },
+        {
+          "type": "object",
+          "required": ["code", "type"],
+          "properties": {
+            "code": { "type": "string" },
+            "type": { "type": "string", "enum": ["error"] }
+          }
+        }
+      ]
+    },
+    "NextStudioImage": {
+      "type": "object",
+      "required": ["name", "data_url"],
+      "properties": {
+        "data_url": {
+          "type": "string",
+          "maxLength": 13981039,
+          "pattern": "^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$"
+        },
+        "name": { "type": "string", "maxLength": 160, "minLength": 1 }
+      },
+      "additionalProperties": false
+    },
+    "NextStudioMessage": {
+      "type": "object",
+      "required": ["role", "content"],
+      "properties": {
+        "content": { "type": "string", "maxLength": 64000, "minLength": 1 },
+        "role": { "$ref": "#/$defs/AssistantHistoryRole" }
+      },
+      "additionalProperties": false
+    },
+    "NextStudioMode": {
+      "type": "string",
+      "enum": ["chat", "template", "preview"]
+    },
+    "NextStudioReference": {
+      "type": "object",
+      "required": ["name", "text"],
+      "properties": {
+        "name": { "type": "string", "maxLength": 160, "minLength": 1 },
+        "text": { "type": "string", "maxLength": 12000, "minLength": 1 }
       },
       "additionalProperties": false
     },
