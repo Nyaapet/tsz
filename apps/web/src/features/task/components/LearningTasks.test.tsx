@@ -152,6 +152,39 @@ beforeEach(() => {
     pagination: { total_pages: 1 }
   });
 });
+it.each([false, true])(
+  "每日任务详情显示计划题量且保留学习说明（翻译=%s）",
+  async (translation) => {
+    const plan = sourceRepairPlan();
+    plan.task.task_type = "daily";
+    plan.task.daily_question_count = 5;
+    plan.today_available_count = 2;
+    plan.schedule = { start_date: "2026-12-15", end_date: "2026-12-21" };
+    plan.task.ends_at = "2026-12-21T20:00:00Z";
+    if (translation) plan.question_types = ["translation_zh_to_en"];
+    mocks.plansDetail.mockResolvedValue(plan);
+    renderWithProviders(<LearningTaskPage id="task" />);
+    const description = await screen.findByText(
+      translation ? /翻译题可在反馈后改写/ : /按单词掌握情况安排/
+    );
+    expect(description).toHaveTextContent(/每日 5 题.*04:00/);
+    expect(description).toHaveTextContent(/2026\/12\/15.*2026\/12\/21/);
+    expect(description).toHaveTextContent(/2026\/12\/22 04:00/);
+    expect(screen.queryAllByText(/30 题/)).toHaveLength(translation ? 0 : 1);
+  }
+);
+it.each(["daily", "longterm"] as const)(
+  "未设置每日题量时，%s 详情不显示空题量",
+  async (kind) => {
+    const plan = sourceRepairPlan();
+    plan.task.task_type = kind;
+    mocks.plansDetail.mockResolvedValue(plan);
+    renderWithProviders(<LearningTaskPage id="task" />);
+    expect(await screen.findByText(/按单词掌握情况安排/)).not.toHaveTextContent(
+      /每日 .*题/
+    );
+  }
+);
 it.each(["list", "detail"])(
   "shows persisted combined question types in the %s view",
   async (view) => {

@@ -187,7 +187,7 @@ async function choose() {
 function openDates() {
   fireEvent.click(
     screen.getByRole("button", {
-      name: /(?:不限日期|[0-9]{4}\/).*?(?:设置|更改)/
+      name: /选择起止日期|[0-9]{4}\/.*更改/
     })
   );
   return screen.getByRole("dialog", { name: "选择起止日期" });
@@ -216,6 +216,91 @@ function selectDates(start: string, end: string) {
   go(end);
   fireEvent.click(within(dialog).getByRole("button", { name: "应用日期" }));
 }
+const defaultSchedule = { start_date: "2026-11-02", end_date: "2026-11-05" };
+async function waitForDates() {
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: "选择起止日期" })).toBeEnabled()
+  );
+}
+async function applySchedule() {
+  await waitForDates();
+  selectDates(defaultSchedule.start_date, defaultSchedule.end_date);
+  await waitFor(() =>
+    expect(
+      screen.getByRole("button", { name: /2026\/11\/02 .*更改/ })
+    ).toBeEnabled()
+  );
+}
+it("每日任务依赖有效预览，未选日期不能提交，无预计天数也可安排日期", async () => {
+  mocks.preview.mockResolvedValue({
+    ...preview,
+    estimated_learning_days: null
+  });
+  renderWithProviders(<LearningPlanCreator userId="learner" />);
+  const dates = screen.getByRole("button", { name: "选择起止日期" });
+  expect(dates).toBeDisabled();
+  await choose();
+  expect(dates).toBeEnabled();
+  const count = screen.getByLabelText("每日题量");
+  fireEvent.submit(count.closest("form")!);
+  expect(mocks.create).not.toHaveBeenCalled();
+  fireEvent.change(count, { target: { value: "0" } });
+  expect(dates).toBeDisabled();
+  fireEvent.change(count, { target: { value: "10" } });
+  await applySchedule();
+  fireEvent.click(screen.getByRole("button", { name: "创建任务" }));
+  await waitFor(() =>
+    expect(mocks.create.mock.lastCall?.[0]).toMatchObject({
+      schedule: defaultSchedule
+    })
+  );
+});
+it("预计天数增加后保留原日期，要求重新选择足够长的时间", async () => {
+  renderWithProviders(<LearningPlanCreator userId="learner" />);
+  await choose();
+  await applySchedule();
+  mocks.preview.mockResolvedValue({
+    ...preview,
+    estimated_learning_days: 8,
+    can_create: false
+  });
+  fireEvent.change(screen.getByLabelText("每日题量"), {
+    target: { value: "5" }
+  });
+  await screen.findByText(/预计 8 个学习日/);
+  expect(screen.getByRole("button", { name: "创建任务" })).toBeDisabled();
+  const dialog = openDates();
+  expect(
+    within(dialog).getByRole("button", { name: "应用日期" })
+  ).toBeDisabled();
+  expect(
+    within(dialog).getByRole("button", { name: "未来 7 天" })
+  ).toBeDisabled();
+  expect(
+    within(dialog).getByRole("button", { name: "2026年11月1日" })
+  ).toBeDisabled();
+  fireEvent.click(
+    within(dialog).getByRole("button", { name: "2026年11月2日" })
+  );
+  expect(
+    within(dialog).getByRole("button", { name: "2026年11月8日" })
+  ).toBeDisabled();
+  expect(
+    within(dialog).getByRole("button", { name: "2026年11月9日" })
+  ).toBeEnabled();
+  mocks.preview.mockResolvedValue({ ...preview, estimated_learning_days: 8 });
+  fireEvent.click(
+    within(dialog).getByRole("button", { name: "2026年11月9日" })
+  );
+  fireEvent.click(within(dialog).getByRole("button", { name: "应用日期" }));
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: "创建任务" })).toBeEnabled()
+  );
+  expect(mocks.preview.mock.lastCall?.[0].schedule).toEqual({
+    start_date: "2026-11-02",
+    end_date: "2026-11-09"
+  });
+});
 it("fills a task name from the first selected source without replacing a learner's draft", async () => {
   renderWithProviders(<LearningPlanCreator userId="learner" />);
   await choose();
@@ -317,6 +402,7 @@ it("an old backend keeps single-type tasks available but does not accept an unsu
   fireEvent.click(
     screen.getByRole("checkbox", { name: "拼写 看中文，写英文" })
   );
+  await applySchedule();
   await waitFor(() =>
     expect(screen.getByRole("button", { name: "创建任务" })).toBeEnabled()
   );
@@ -519,6 +605,7 @@ it("creates a task with choice, spelling and read-aloud selected together", asyn
   fireEvent.click(screen.getByRole("checkbox", { name: /^单选 看英文/ }));
   fireEvent.click(screen.getByRole("checkbox", { name: /^跟读 / }));
   expect(screen.getByRole("checkbox", { name: /^拼写 / })).toBeChecked();
+  await applySchedule();
   const submit = screen.getByRole("button", { name: "创建任务" });
   await waitFor(() => expect(submit).toBeEnabled());
   const selection = {
@@ -612,6 +699,7 @@ it("preserves the multi-select fallback policy when read-aloud is also selected"
   await waitFor(() =>
     expect(mocks.preview.mock.lastCall?.[0]).toMatchObject(selection)
   );
+  await applySchedule();
   fireEvent.click(screen.getByRole("button", { name: "创建任务" }));
   await waitFor(() =>
     expect(mocks.create.mock.lastCall?.[0]).toMatchObject(selection)
@@ -630,6 +718,7 @@ it("clears cached capabilities on a legacy 404 and lets the learner remove an un
   fireEvent.click(
     screen.getByRole("checkbox", { name: "单选 看中文，选英文" })
   );
+  await applySchedule();
   await waitFor(() =>
     expect(screen.getByRole("button", { name: "创建任务" })).toBeEnabled()
   );
@@ -675,6 +764,7 @@ it.each([false, true])(
     expect(mocks.preview).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "重新加载练习选项" }));
     await screen.findByText("可练习 35 项内容");
+    if (!directPractice) await applySchedule();
     expect(
       screen.getByRole("button", {
         name: directPractice ? "开始练习" : "创建任务"
@@ -1095,6 +1185,7 @@ it.each(["direct", "daily", "longterm"] as const)(
     fireEvent.click(
       screen.getByRole("checkbox", { name: "拼写 看中文，写英文" })
     );
+    if (kind === "daily") await applySchedule();
     await waitFor(() =>
       expect(screen.getByRole("button", { name: submitLabel })).toBeEnabled()
     );
@@ -1125,6 +1216,7 @@ it.each(["daily", "longterm"] as const)(
       fireEvent.click(screen.getByRole("button", { name: "长期任务" }));
     expect(spelling).toBeChecked();
     expect(choice).toBeChecked();
+    if (kind === "daily") await applySchedule();
     await waitFor(() =>
       expect(screen.getByRole("button", { name: "创建任务" })).toBeEnabled()
     );
@@ -1132,7 +1224,7 @@ it.each(["daily", "longterm"] as const)(
       task_type: kind,
       wordlist_ids: ["list"],
       daily_question_count: kind === "daily" ? 15 : null,
-      schedule: null,
+      schedule: kind === "daily" ? defaultSchedule : null,
       question_type: "choice_zh_to_en"
     };
     expect(mocks.preview.mock.lastCall![0]).toMatchObject(expected);
@@ -1171,6 +1263,7 @@ it.each([false, true])(
       expect.objectContaining({ wordlist_ids: ["list"] }),
       { signal: expect.any(AbortSignal), includeReadiness: true }
     );
+    await applySchedule();
     fireEvent.click(screen.getByRole("button", { name: "创建任务" }));
     await waitFor(() => expect(mocks.create).toHaveBeenCalledOnce());
     expect(mocks.create.mock.calls[0]![0]).toMatchObject({
@@ -1210,7 +1303,8 @@ it("preserves the draft through a failed source refresh and retry, blocking crea
   fireEvent.click(
     screen.getByRole("checkbox", { name: "单选 看中文，选英文" })
   );
-  selectDates("2026-11-01", "2026-11-10");
+  await waitForDates();
+  selectDates("2026-11-02", "2026-11-10");
   await waitFor(() =>
     expect(screen.getByRole("button", { name: "创建任务" })).toBeEnabled()
   );
@@ -1225,7 +1319,7 @@ it("preserves the draft through a failed source refresh and retry, blocking crea
     screen.getByRole("checkbox", { name: "单选 看中文，选英文" })
   ).toBeChecked();
   expect(
-    screen.getByRole("button", { name: /2026\/11\/01 — 2026\/11\/10 更改/ })
+    screen.getByRole("button", { name: /2026\/11\/02 — 2026\/11\/10 更改/ })
   ).toBeInTheDocument();
   expect(
     screen.getByRole("button", { name: "更换词表（1/5）" })
@@ -1259,7 +1353,7 @@ it("preserves the draft through a failed source refresh and retry, blocking crea
     wordlist_ids: ["list"],
     daily_question_count: 15,
     question_type: "choice_zh_to_en",
-    schedule: { start_date: "2026-11-01", end_date: "2026-11-10" }
+    schedule: { start_date: "2026-11-02", end_date: "2026-11-10" }
   });
 });
 it("blocks an inaccessible preselected wordlist and allows retry without creating a task", async () => {
@@ -1313,6 +1407,7 @@ it("allows replacing an unavailable source without discarding the draft", async 
     pagination: { total_pages: 1 }
   });
   await choose();
+  await applySchedule();
   fireEvent.click(screen.getByRole("button", { name: "创建任务" }));
   await waitFor(() => expect(mocks.create).toHaveBeenCalledOnce());
   expect(mocks.create.mock.calls[0]![0]).toMatchObject({
@@ -1331,6 +1426,7 @@ it("retains an uncertain creation request through a source refresh failure", asy
     </QueryClientProvider>
   );
   await screen.findByText("可练习 35 项内容");
+  await applySchedule();
   fireEvent.click(screen.getByRole("button", { name: "创建任务" }));
   await screen.findByRole("button", { name: "重试原创建请求" });
   const original = mocks.create.mock.calls[0]![0];
@@ -1401,6 +1497,7 @@ it("submitted name and source errors clear as corrected and focus the next inval
   expect(sources).toHaveAttribute("aria-invalid", "false");
   expect(sources).not.toHaveAttribute("aria-describedby");
   expect(screen.queryByText("请选择 1–5 份词表。")).not.toBeInTheDocument();
+  await applySchedule();
   fireEvent.click(screen.getByRole("button", { name: "创建任务" }));
   await waitFor(() =>
     expect(mocks.push).toHaveBeenCalledWith("/student/tasks/created")
@@ -1475,6 +1572,12 @@ it.each(["clear dates", "longterm"])(
         expect.anything()
       )
     );
+    if (action === "clear dates") {
+      expect(screen.getByRole("button", { name: "创建任务" })).toBeDisabled();
+      fireEvent.submit(screen.getByLabelText("每日题量").closest("form")!);
+      expect(mocks.create).not.toHaveBeenCalled();
+      return;
+    }
     await waitFor(() =>
       expect(screen.getByRole("button", { name: "创建任务" })).toBeEnabled()
     );
@@ -1482,7 +1585,7 @@ it.each(["clear dates", "longterm"])(
     await waitFor(() => expect(mocks.create).toHaveBeenCalledOnce());
     expect(mocks.create.mock.calls[0]![0]).toMatchObject({
       schedule: null,
-      daily_question_count: action === "longterm" ? null : 10
+      daily_question_count: null
     });
   }
 );
@@ -1493,6 +1596,7 @@ it("unknown creation freezes the original intent and retains its key on retry", 
     target: { value: "每日拼写" }
   });
   await choose();
+  await applySchedule();
   fireEvent.click(screen.getByRole("button", { name: "创建任务" }));
   await screen.findByRole("button", { name: "重试原创建请求" });
   expect(screen.getByLabelText("任务名称")).toBeDisabled();
@@ -1504,7 +1608,7 @@ it("unknown creation freezes the original intent and retains its key on retry", 
 it("switching to longterm omits daily quota and scheduled draft dates", async () => {
   renderWithProviders(<LearningPlanCreator userId="learner" />);
   await choose();
-  selectDates("2026-10-20", "2026-11-20");
+  selectDates("2026-11-03", "2026-11-20");
   fireEvent.click(screen.getByRole("button", { name: "长期任务" }));
   await waitFor(() =>
     expect(mocks.preview).toHaveBeenLastCalledWith(
@@ -1521,14 +1625,14 @@ it("switching to longterm omits daily quota and scheduled draft dates", async ()
   fireEvent.click(screen.getByRole("button", { name: "每日任务" }));
   expect(screen.getByLabelText("每日题量")).toHaveValue(10);
   expect(
-    screen.getByRole("button", { name: /2026\/10\/20 — 2026\/11\/20 更改/ })
+    screen.getByRole("button", { name: /2026\/11\/03 — 2026\/11\/20 更改/ })
   ).toBeInTheDocument();
   await waitFor(() =>
     expect(mocks.preview).toHaveBeenLastCalledWith(
       expect.objectContaining({
         task_type: "daily",
         daily_question_count: 10,
-        schedule: { start_date: "2026-10-20", end_date: "2026-11-20" }
+        schedule: { start_date: "2026-11-03", end_date: "2026-11-20" }
       }),
       expect.anything()
     )
@@ -1561,6 +1665,7 @@ it("late preview cannot replace the latest quota calculation and missing name fo
   fireEvent.change(screen.getByLabelText("任务名称"), {
     target: { value: "" }
   });
+  await applySchedule();
   fireEvent.click(screen.getByRole("button", { name: "创建任务" }));
   await screen.findByText("请输入 1–50 字的任务名称。");
   await waitFor(() => expect(screen.getByLabelText("任务名称")).toHaveFocus());
@@ -1584,6 +1689,7 @@ it("choice creation previews the selected type and preserves it through the crea
   expect(mocks.preview.mock.calls.at(-1)![0]).toMatchObject({
     question_type: "choice_zh_to_en"
   });
+  await applySchedule();
   fireEvent.click(screen.getByRole("button", { name: "创建任务" }));
   await waitFor(() => expect(mocks.create).toHaveBeenCalledOnce());
   expect(mocks.create.mock.calls[0]![0]).toMatchObject({
@@ -1623,6 +1729,7 @@ it("requires explicit confirmation of the unavailable scope before creating a st
     screen.getByRole("checkbox", { name: "拼写 看中文，写英文" })
   );
   await screen.findByText("可练习 1 项内容");
+  await applySchedule();
   fireEvent.change(screen.getByLabelText("任务名称"), {
     target: { value: "单选范围确认" }
   });

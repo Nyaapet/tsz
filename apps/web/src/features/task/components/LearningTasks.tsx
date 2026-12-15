@@ -642,6 +642,12 @@ function TaskDetail({ userId, id }: { userId: string; id: string }) {
       </PageShell>
     );
   const { task, current_run: r } = q.data;
+  const dailySchedule =
+    task.task_type === "daily" && task.daily_question_count != null
+      ? uiText("webTask:v0_questions_daily_day_changes_at_04_00_beijing_time", {
+          v0: task.daily_question_count
+        })
+      : null;
   return (
     <PageShell>
       <PageHeader
@@ -650,32 +656,44 @@ function TaskDetail({ userId, id }: { userId: string; id: string }) {
         title={task.name}
         description={
           <>
+            {dailySchedule && (
+              <span className="block font-medium text-foreground tabular-nums">
+                {dailySchedule}
+              </span>
+            )}
+            {task.task_type === "daily" &&
+              q.data.mastery &&
+              q.data.schedule && (
+                <span className="block tabular-nums">
+                  {uiText("webTask:learning_dates", {
+                    v0: q.data.schedule.start_date.replaceAll("-", "/"),
+                    v1: q.data.schedule.end_date.replaceAll("-", "/")
+                  })}
+                </span>
+              )}
+            {task.ends_at && (
+              <span className="block">
+                {uiText("webTask:ends")}
+                {new Date(task.ends_at).toLocaleString(locale, {
+                  timeZone: "Asia/Shanghai",
+                  year: "numeric",
+                  month: "2-digit",
+                  day: "2-digit",
+                  hour: "2-digit",
+                  minute: "2-digit",
+                  hourCycle: "h23"
+                })}
+                {uiText("webTask:beijing_time")}
+              </span>
+            )}
             {q.data.mastery
               ? q.data.question_types?.includes("translation_zh_to_en")
                 ? uiText("webTask:translation_review_schedule")
-                : uiText(
-                    "webTask:new_words_and_due_reviews_follow_your_mastery_with_up_to_30_questions_in"
-                  )
-              : task.task_type === "daily"
-                ? uiText(
-                    "webTask:v0_questions_daily_day_changes_at_04_00_beijing_time",
-                    {
-                      v0: task.daily_question_count!
-                    }
-                  )
-                : uiText(
-                    "webTask:long_term_task_each_cycle_covers_all_eligible_content"
-                  )}
-            {task.ends_at && (
-              <>
-                <br />
-                {uiText("webTask:ends")}
-                {new Date(task.ends_at).toLocaleString(locale, {
-                  timeZone: "Asia/Shanghai"
-                })}
-                {uiText("webTask:beijing_time")}
-              </>
-            )}
+                : uiText("webTask:mastery_schedule_summary")
+              : task.task_type === "longterm" &&
+                uiText(
+                  "webTask:long_term_task_each_cycle_covers_all_eligible_content"
+                )}
           </>
         }
       />

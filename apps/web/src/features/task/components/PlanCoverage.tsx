@@ -337,24 +337,28 @@ export function PlanCoverage({
             )}
           </p>
         )}
-        <Button
-          type="button"
-          variant="outline"
-          disabled={busy || unknown}
-          onClick={() => void refresh()}
-        >
-          {uiText("webTask:refresh_learning_schedule")}
-        </Button>
-        {plan.task.state === "active" && plan.status !== "schedule_ended" && (
+        <div className="flex flex-wrap gap-2">
           <Button
             type="button"
             variant="outline"
-            disabled={busy || unknown || !c}
-            onClick={() => void inspect("refresh_sources")}
+            size="sm"
+            disabled={busy || unknown}
+            onClick={() => void refresh()}
           >
-            {uiText("webTask:reconfirm_sources")}
+            {uiText("webTask:refresh_learning_schedule")}
           </Button>
-        )}
+          {plan.task.state === "active" && plan.status !== "schedule_ended" && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={busy || unknown || !c}
+              onClick={() => void inspect("refresh_sources")}
+            >
+              {uiText("webTask:reconfirm_sources")}
+            </Button>
+          )}
+        </div>
         {error && !preview && (
           <p role="alert" className="text-sm text-danger">
             {uiText(error)}

@@ -18,7 +18,7 @@ beforeEach(() => {
 it("starts a new range for an earlier second date and permits a single learning day", () => {
   const change = vi.fn();
   render(<PlanDateRange value={null} disabled={false} onChange={change} />);
-  fireEvent.click(screen.getByRole("button", { name: /不限日期/ }));
+  fireEvent.click(screen.getByRole("button", { name: /选择起止日期/ }));
   const dialog = screen.getByRole("dialog");
   const day = (date: number) =>
     within(dialog).getByRole("button", { name: `2026年11月${date}日` });
@@ -85,7 +85,7 @@ it("counts shortcut dates inclusively using the Beijing 04:00 boundary and suppo
     );
   }
   render(<Form />);
-  fireEvent.click(screen.getByRole("button", { name: /不限日期/ }));
+  fireEvent.click(screen.getByRole("button", { name: /选择起止日期/ }));
   fireEvent.click(screen.getByRole("button", { name: "未来 7 天" }));
   expect(change).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "应用日期" }));
@@ -95,5 +95,34 @@ it("counts shortcut dates inclusively using the Beijing 04:00 boundary and suppo
   });
   fireEvent.click(screen.getByRole("button", { name: "清除日期" }));
   expect(change).toHaveBeenLastCalledWith(null);
-  expect(screen.getByRole("button", { name: /不限日期/ })).toBeInTheDocument();
+  expect(
+    screen.getByRole("button", { name: /选择起止日期/ })
+  ).toBeInTheDocument();
+});
+
+it("按服务端学习日跨月定位最早结束日，并可重选开始日", () => {
+  const change = vi.fn();
+  render(
+    <PlanDateRange
+      value={null}
+      today="2026-11-29"
+      minimumDays={4}
+      disabled={false}
+      onChange={change}
+    />
+  );
+  fireEvent.click(screen.getByRole("button", { name: "选择起止日期" }));
+  const day = (name: string) => screen.getByRole("button", { name });
+  expect(day("2026年11月28日")).toBeDisabled();
+  fireEvent.click(day("2026年11月29日"));
+  expect(day("2026年12月2日")).toHaveFocus();
+  fireEvent.click(day("重选开始日期"));
+  expect(day("2026年11月29日")).toHaveFocus();
+  fireEvent.click(day("2026年11月30日"));
+  fireEvent.click(day("2026年12月3日"));
+  fireEvent.click(day("应用日期"));
+  expect(change).toHaveBeenCalledExactlyOnceWith({
+    start_date: "2026-11-30",
+    end_date: "2026-12-03"
+  });
 });
