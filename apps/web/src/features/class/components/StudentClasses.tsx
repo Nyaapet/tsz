@@ -1,6 +1,6 @@
 "use client";
 import { studentClassPath } from "../student-membership";
-import { useState } from "react";
+import { useState, type MouseEventHandler } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button, Input, Label, EmptyState } from "@tsz/ui/components";
@@ -34,10 +34,12 @@ import {
 } from "./classroom-ui";
 
 const WORK_PAGE_SIZE = 8;
-export function StudentClasses({ userId }: { userId: string }) {
-  const t = useWebText(webClass);
-  const [page, setPage] = useState(1);
-  const [history, setHistory] = useState(false);
+export function useStudentClassList(
+  userId: string,
+  initial?: { page: number; history: boolean }
+) {
+  const [page, setPage] = useState(initial?.page ?? 1);
+  const [history, setHistory] = useState(initial?.history ?? false);
   const client = useQueryClient();
   const refresh = () =>
     void client.invalidateQueries({ queryKey: ["class-student", userId] });
@@ -51,6 +53,18 @@ export function StudentClasses({ userId }: { userId: string }) {
     ...loadOptions,
     gcTime: 0
   });
+  return { page, setPage, history, setHistory, refresh, work };
+}
+
+export function StudentClasses({
+  list,
+  onTaskOpen
+}: {
+  list: ReturnType<typeof useStudentClassList>;
+  onTaskOpen?: MouseEventHandler<HTMLAnchorElement>;
+}) {
+  const t = useWebText(webClass);
+  const { page, setPage, history, setHistory, refresh, work } = list;
   const empty = !work.isError && work.data?.items.length === 0;
   return (
     <section className="space-y-2" aria-label={t("webClass:class_tasks")}>
@@ -92,7 +106,7 @@ export function StudentClasses({ userId }: { userId: string }) {
       ) : work.data.items.length > 0 ? (
         <ul className="space-y-3">
           {work.data.items.map((w) => (
-            <ClassWorkCard key={w.id} work={w} />
+            <ClassWorkCard key={w.id} work={w} onTaskOpen={onTaskOpen} />
           ))}
         </ul>
       ) : null}
@@ -106,7 +120,13 @@ export function StudentClasses({ userId }: { userId: string }) {
     </section>
   );
 }
-function ClassWorkCard({ work: w }: { work: ClassWork }) {
+function ClassWorkCard({
+  work: w,
+  onTaskOpen
+}: {
+  work: ClassWork;
+  onTaskOpen?: MouseEventHandler<HTMLAnchorElement>;
+}) {
   const t = useWebText(webClass);
   const names = Array.from(new Set(w.class_names));
   const daily =
@@ -175,7 +195,7 @@ function ClassWorkCard({ work: w }: { work: ClassWork }) {
         </TaskListDetails>
         {w.status === "ready" && w.progress.total > 0 && (
           <Button asChild size="sm" className="min-h-11 shrink-0 sm:min-h-8">
-            <Link href={"/student/class-tasks/" + w.id}>
+            <Link href={"/student/class-tasks/" + w.id} onClick={onTaskOpen}>
               {t(w.progress.answered ? "webClass:resume" : "webClass:start")}
             </Link>
           </Button>
