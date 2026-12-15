@@ -8,7 +8,7 @@ import {
 } from "./dubbing-groups-v3";
 import { createAiLedgerEndpoints } from "./ai-ledger";
 import { createLexiconAssistantEndpoints } from "./lexicon-assistant";
-import { createOpenCodeEndpoints } from "./opencode";
+import { createAiModelEndpoints } from "./ai-models";
 import { createChatGPTEndpoints } from "./chatgpt";
 import { createPublicationAudioEndpoints } from "./publication-audio";
 import { createRelatedSuggestionEndpoints } from "./related-suggestions";
@@ -279,7 +279,7 @@ export function createAdminEndpoints(
     lexiconAssistant: createLexiconAssistantEndpoints(http),
     lexiconNext: createLexiconNextEndpoints(http),
     lexiconStudio: createLexiconStudioEndpoints(http),
-    opencode: createOpenCodeEndpoints(http),
+    aiModels: createAiModelEndpoints(http),
     chatgpt: createChatGPTEndpoints(http),
     dashboard: {
       /** GET /admin/dashboard/overview — 管理端首页聚合统计。 */

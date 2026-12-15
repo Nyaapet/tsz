@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED from backend docs/openapi.json via `pnpm --filter @tsz/api-client sync:openapi`. 勿手改。",
-  "_source": "/Users/darwish/.codex/worktrees/zentao-297/tsz-rust/docs/openapi.json",
-  "_generatedAt": "2026-12-15T02:49:16.727Z",
+  "_source": "/Users/darwish/.codex/worktrees/retire-opencode/tsz-rust/docs/openapi.json",
+  "_generatedAt": "2026-12-15T04:49:03.136Z",
   "paths": {
     "/admin/admins": ["get", "post"],
     "/admin/admins/create-code": ["post"],
@@ -14,6 +14,8 @@
     "/admin/ai-ledger/cost-overview": ["get"],
     "/admin/ai-ledger/costs": ["get"],
     "/admin/ai-ledger/deepseek-balance": ["get"],
+    "/admin/ai-models/model": ["get", "put"],
+    "/admin/ai-models/probes": ["get", "post"],
     "/admin/auth/activity": ["post"],
     "/admin/auth/change-password": ["post"],
     "/admin/auth/login": ["post"],
@@ -146,21 +148,6 @@
     "/admin/lexicon/taxonomies/{kind}/{id}": ["delete", "patch"],
     "/admin/me/coins/entries": ["get"],
     "/admin/me/coins/wallet": ["get"],
-    "/admin/opencode": ["get"],
-    "/admin/opencode/connections": ["get"],
-    "/admin/opencode/keys": ["post"],
-    "/admin/opencode/login": ["post"],
-    "/admin/opencode/login/{attempt_id}": ["delete", "get"],
-    "/admin/opencode/model": ["get", "put"],
-    "/admin/opencode/models": ["get"],
-    "/admin/opencode/probes": ["get", "post"],
-    "/admin/opencode/providers": ["get"],
-    "/admin/opencode/providers/{provider_id}/connections/{connection_id}": [
-      "delete"
-    ],
-    "/admin/opencode/providers/{provider_id}/connections/{connection_id}/activate": [
-      "post"
-    ],
     "/admin/permission-audits": ["get"],
     "/admin/permission-changes": ["post"],
     "/admin/permission-changes/preview": ["post"],

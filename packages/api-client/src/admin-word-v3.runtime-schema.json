@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
-  "_source": "/Users/darwish/.codex/worktrees/zentao-297/tsz-rust/docs/openapi.json",
-  "_source_sha256": "57210d3f081b8791d8938e1f77ece6e7439f040cb14af0959246199d2861dd73",
+  "_source": "/Users/darwish/.codex/worktrees/retire-opencode/tsz-rust/docs/openapi.json",
+  "_source_sha256": "89b29be11045d86acdcc5a7813509b3657247c36f521c69eb8ad970a277ccfa3",
   "roots": [
     "LexiconTaxonomy",
     "LexiconTaxonomyKind",
@@ -67,19 +67,13 @@
     "AiLedgerPage",
     "AiCostLedgerPage",
     "AiCostOverview",
-    "OpenCodeModelProbeReport",
-    "OpenCodeModelList",
-    "OpenCodeProviderList",
-    "OpenCodeConnectedProviderList",
-    "OpenCodeModelSelection",
-    "OpenCodeConnection",
+    "AiModelProbeReport",
+    "AiModelSelection",
     "ChatGPTSetup",
     "ChatGPTAccounts",
     "ChatGPTLogin",
     "ChatGPTLoginStatus",
     "ChatGPTLogout",
-    "OpenCodeLogin",
-    "OpenCodeLoginStatus",
     "MemoryOverview",
     "MemoryPage",
     "MemoryItem",
@@ -814,7 +808,80 @@
       },
       "additionalProperties": false
     },
+    "AiModelProbe": {
+      "type": "object",
+      "required": [
+        "source",
+        "provider_id",
+        "model_id",
+        "name",
+        "enabled",
+        "status"
+      ],
+      "properties": {
+        "checked_at": { "type": ["string", "null"], "format": "date-time" },
+        "cost": { "type": ["string", "null"] },
+        "duration_ms": { "type": ["number", "null"] },
+        "enabled": { "type": "boolean" },
+        "error": {
+          "oneOf": [{ "$ref": "#/$defs/AiProbeError" }, { "type": "null" }]
+        },
+        "http_status": { "type": ["integer", "null"], "minimum": 0 },
+        "model_id": { "type": "string" },
+        "name": { "type": "string" },
+        "provider_id": { "type": "string" },
+        "source": { "$ref": "#/$defs/AiModelSource" },
+        "status": { "$ref": "#/$defs/AiProbeStatus" }
+      },
+      "additionalProperties": false
+    },
+    "AiModelProbeReport": {
+      "type": "object",
+      "required": ["state", "models"],
+      "properties": {
+        "batch_id": { "type": ["string", "null"], "format": "uuid" },
+        "finished_at": { "type": ["string", "null"], "format": "date-time" },
+        "models": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/AiModelProbe" }
+        },
+        "started_at": { "type": ["string", "null"], "format": "date-time" },
+        "state": { "$ref": "#/$defs/AiProbeState" }
+      },
+      "additionalProperties": false
+    },
+    "AiModelSelection": {
+      "type": "object",
+      "required": ["source", "provider_id", "model_id"],
+      "properties": {
+        "model_id": { "type": "string" },
+        "provider_id": { "type": "string" },
+        "source": { "$ref": "#/$defs/AiModelSource" }
+      },
+      "additionalProperties": false
+    },
+    "AiModelSource": { "type": "string", "enum": ["direct", "chatgpt"] },
     "AiPricingTariff": { "type": "string", "enum": ["peak", "off_peak"] },
+    "AiProbeError": {
+      "type": "string",
+      "enum": [
+        "disabled",
+        "not_configured",
+        "timeout",
+        "request_failed",
+        "invalid_response",
+        "interrupted",
+        "runtime_failed"
+      ]
+    },
+    "AiProbeState": {
+      "type": "string",
+      "enum": ["idle", "running", "completed", "interrupted"]
+    },
+    "AiProbeStatus": {
+      "type": "string",
+      "enum": ["unverified", "checking", "available", "unavailable"]
+    },
     "AiPurposeCosts": {
       "type": "object",
       "required": ["purpose", "total"],
@@ -6351,200 +6418,6 @@
     "NextWorkspaceStatus": {
       "type": "string",
       "enum": ["draft", "published", "archived"]
-    },
-    "OpenCodeConnectedProvider": {
-      "type": "object",
-      "required": ["id", "name", "connections"],
-      "properties": {
-        "connections": {
-          "type": "array",
-          "items": { "$ref": "#/$defs/OpenCodeProviderConnection" }
-        },
-        "id": { "type": "string" },
-        "name": { "type": "string" }
-      },
-      "additionalProperties": false
-    },
-    "OpenCodeConnectedProviderList": {
-      "type": "object",
-      "required": ["providers"],
-      "properties": {
-        "providers": {
-          "type": "array",
-          "items": { "$ref": "#/$defs/OpenCodeConnectedProvider" }
-        }
-      },
-      "additionalProperties": false
-    },
-    "OpenCodeConnection": {
-      "type": "object",
-      "required": ["configured", "connected", "login_available"],
-      "properties": {
-        "configured": { "type": "boolean" },
-        "connected": { "type": "boolean" },
-        "login_available": { "type": "boolean" }
-      },
-      "additionalProperties": false
-    },
-    "OpenCodeConnectionMethod": {
-      "type": "string",
-      "enum": ["oauth", "key", "external", "env"]
-    },
-    "OpenCodeLogin": {
-      "type": "object",
-      "required": ["attempt_id", "authorization_url", "expires_at"],
-      "properties": {
-        "attempt_id": { "type": "string" },
-        "authorization_url": { "type": "string" },
-        "expires_at": { "type": "string", "format": "date-time" }
-      },
-      "additionalProperties": false
-    },
-    "OpenCodeLoginState": {
-      "type": "string",
-      "enum": ["pending", "complete", "failed", "expired"]
-    },
-    "OpenCodeLoginStatus": {
-      "type": "object",
-      "required": ["status", "expires_at"],
-      "properties": {
-        "expires_at": { "type": "string", "format": "date-time" },
-        "status": { "$ref": "#/$defs/OpenCodeLoginState" }
-      },
-      "additionalProperties": false
-    },
-    "OpenCodeModel": {
-      "type": "object",
-      "required": ["provider_id", "model_id", "name", "enabled"],
-      "properties": {
-        "enabled": { "type": "boolean" },
-        "model_id": { "type": "string" },
-        "name": { "type": "string" },
-        "provider_id": { "type": "string" }
-      },
-      "additionalProperties": false
-    },
-    "OpenCodeModelList": {
-      "type": "object",
-      "required": ["models"],
-      "properties": {
-        "models": {
-          "type": "array",
-          "items": { "$ref": "#/$defs/OpenCodeModel" }
-        }
-      },
-      "additionalProperties": false
-    },
-    "OpenCodeModelProbe": {
-      "type": "object",
-      "required": [
-        "source",
-        "provider_id",
-        "model_id",
-        "name",
-        "enabled",
-        "status"
-      ],
-      "properties": {
-        "checked_at": { "type": ["string", "null"], "format": "date-time" },
-        "cost": { "type": ["string", "null"] },
-        "duration_ms": { "type": ["number", "null"] },
-        "enabled": { "type": "boolean" },
-        "error": {
-          "oneOf": [
-            { "$ref": "#/$defs/OpenCodeProbeError" },
-            { "type": "null" }
-          ]
-        },
-        "http_status": { "type": ["integer", "null"], "minimum": 0 },
-        "model_id": { "type": "string" },
-        "name": { "type": "string" },
-        "provider_id": { "type": "string" },
-        "source": { "$ref": "#/$defs/OpenCodeModelSource" },
-        "status": { "$ref": "#/$defs/OpenCodeProbeStatus" }
-      },
-      "additionalProperties": false
-    },
-    "OpenCodeModelProbeReport": {
-      "type": "object",
-      "required": ["state", "models"],
-      "properties": {
-        "batch_id": { "type": ["string", "null"], "format": "uuid" },
-        "finished_at": { "type": ["string", "null"], "format": "date-time" },
-        "models": {
-          "type": "array",
-          "items": { "$ref": "#/$defs/OpenCodeModelProbe" }
-        },
-        "started_at": { "type": ["string", "null"], "format": "date-time" },
-        "state": { "$ref": "#/$defs/OpenCodeProbeState" }
-      },
-      "additionalProperties": false
-    },
-    "OpenCodeModelSelection": {
-      "type": "object",
-      "required": ["source", "provider_id", "model_id"],
-      "properties": {
-        "model_id": { "type": "string" },
-        "provider_id": { "type": "string" },
-        "source": { "$ref": "#/$defs/OpenCodeModelSource" }
-      },
-      "additionalProperties": false
-    },
-    "OpenCodeModelSource": {
-      "type": "string",
-      "enum": ["direct", "opencode", "chatgpt"]
-    },
-    "OpenCodeProbeError": {
-      "type": "string",
-      "enum": [
-        "disabled",
-        "not_configured",
-        "timeout",
-        "request_failed",
-        "invalid_response",
-        "interrupted",
-        "runtime_failed"
-      ]
-    },
-    "OpenCodeProbeState": {
-      "type": "string",
-      "enum": ["idle", "running", "completed", "interrupted"]
-    },
-    "OpenCodeProbeStatus": {
-      "type": "string",
-      "enum": ["unverified", "checking", "available", "unavailable"]
-    },
-    "OpenCodeProvider": {
-      "type": "object",
-      "required": ["id", "name", "connected"],
-      "properties": {
-        "connected": { "type": "boolean" },
-        "id": { "type": "string" },
-        "name": { "type": "string" }
-      },
-      "additionalProperties": false
-    },
-    "OpenCodeProviderConnection": {
-      "type": "object",
-      "required": ["method", "label", "active"],
-      "properties": {
-        "active": { "type": "boolean" },
-        "id": { "type": ["string", "null"] },
-        "label": { "type": "string" },
-        "method": { "$ref": "#/$defs/OpenCodeConnectionMethod" }
-      },
-      "additionalProperties": false
-    },
-    "OpenCodeProviderList": {
-      "type": "object",
-      "required": ["providers"],
-      "properties": {
-        "providers": {
-          "type": "array",
-          "items": { "$ref": "#/$defs/OpenCodeProvider" }
-        }
-      },
-      "additionalProperties": false
     },
     "OperationKind": {
       "type": "string",
