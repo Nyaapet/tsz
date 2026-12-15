@@ -3,13 +3,22 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
 import { renderWithProviders } from "@/test/render";
-import { StudentClasses, StudentExercise } from "./StudentClasses";
+import {
+  StudentClasses as ClassTaskPanel,
+  StudentExercise,
+  useStudentClassList
+} from "./StudentClasses";
 import { StudentClassList } from "./StudentRoom";
 import { HttpError } from "@tsz/api-client";
 import { TaskManager, TeacherTaskDetail } from "./TeacherTasks";
 import type { ClassTask } from "@tsz/types";
 import { ClassDetail } from "./ClassDetail";
 import { ChooseSources } from "./Sources";
+function StudentClasses({ userId }: { userId: string }) {
+  const list = useStudentClassList(userId);
+  return <ClassTaskPanel list={list} />;
+}
+
 const c = vi.hoisted(() => ({
   mine: vi.fn(),
   work: vi.fn(),

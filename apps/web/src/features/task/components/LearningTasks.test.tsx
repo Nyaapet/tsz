@@ -28,6 +28,7 @@ const mocks = vi.hoisted(() => ({
   audio: vi.fn(),
   list: vi.fn(),
   plansList: vi.fn(),
+  classWork: vi.fn(),
   plansDetail: vi.fn(),
   plansHistory: vi.fn(),
   cyclePreview: vi.fn(),
@@ -39,7 +40,7 @@ vi.mock("@/lib/request", () => ({
   api: {
     teacherClasses: {
       mine: async () => ({ items: [], total: 0 }),
-      work: async () => ({ items: [], total: 0 })
+      work: mocks.classWork
     },
     learning: mocks,
     learningPlans: {
@@ -130,6 +131,7 @@ beforeEach(() => {
   mocks.cyclePreview.mockReset();
   mocks.cycleCreate.mockReset();
   mocks.cycles.mockReset();
+  mocks.classWork.mockReset().mockResolvedValue({ items: [], total: 0 });
   mocks.plansList.mockRejectedValue(new HttpError(404, "API missing"));
   mocks.plansDetail.mockRejectedValue(new HttpError(404, "API missing"));
   mocks.plansHistory.mockResolvedValue({
@@ -1119,6 +1121,81 @@ it("个人任务保留进度和查看入口，归档空态不提示创建任务"
     { page: 1, state: "archived" },
     expect.anything()
   );
+});
+
+it("从个人任务详情返回后恢复两个列表的筛选、页码和滚动位置", async () => {
+  const plan = sourceRepairPlan();
+  const archived = {
+    ...plan,
+    status: "archived",
+    task: { ...plan.task, state: "archived" }
+  };
+  mocks.plansList.mockImplementation(async ({ state, page }) => ({
+    items: state === "archived" && page === 2 ? [archived] : [],
+    pagination: { total_pages: 2 }
+  }));
+  mocks.plansDetail.mockResolvedValue(archived);
+  vi.stubGlobal("scrollY", 640);
+  const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+  const wrap = (detail: boolean) => (
+    <div onClick={(event) => event.preventDefault()}>
+      {detail ? <LearningTaskPage id="task" /> : <LearningTaskList />}
+    </div>
+  );
+  try {
+    const view = renderWithProviders(wrap(false));
+    fireEvent.click(await screen.findByRole("button", { name: "历史任务" }));
+    fireEvent.click(screen.getByRole("button", { name: "已归档" }));
+    fireEvent.click(await screen.findByRole("button", { name: "下一页" }));
+    fireEvent.click(
+      await screen.findByRole("link", { name: "查看任务：来源恢复" })
+    );
+    view.rerender(wrap(true));
+    fireEvent.click(await screen.findByRole("link", { name: "我的任务" }));
+
+    let resolveClassWork!: (value: { items: []; total: number }) => void;
+    mocks.classWork
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveClassWork = resolve;
+          })
+      );
+    view.rerender(wrap(false));
+    expect(screen.getByRole("button", { name: "历史任务" })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+    expect(screen.getByRole("button", { name: "已归档" })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+    await screen.findByRole("link", { name: "查看任务：来源恢复" });
+    expect(mocks.plansList).toHaveBeenLastCalledWith(
+      { page: 2, state: "archived" },
+      expect.anything()
+    );
+    expect(mocks.classWork).toHaveBeenLastCalledWith(expect.anything(), {
+      page: 1,
+      page_size: 8,
+      history: true
+    });
+    const retry = await screen.findByRole("button", { name: "重试" });
+    await act(async () => {
+      await new Promise<void>((resolve) =>
+        window.requestAnimationFrame(() => resolve())
+      );
+    });
+    expect(scrollTo).not.toHaveBeenCalled();
+    fireEvent.click(retry);
+    await act(async () => resolveClassWork({ items: [], total: 0 }));
+    await waitFor(() => expect(scrollTo).toHaveBeenCalledWith(0, 640));
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+  } finally {
+    scrollTo.mockRestore();
+    vi.unstubAllGlobals();
+  }
 });
 
 it.each([true, false])(

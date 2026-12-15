@@ -1,7 +1,10 @@
 "use client";
 
 import { webClass } from "@/i18n/messages/class";
-import { StudentClasses } from "@/features/class/components/StudentClasses";
+import {
+  StudentClasses,
+  useStudentClassList
+} from "@/features/class/components/StudentClasses";
 import { TaskListDetails } from "@/features/class/components/classroom-ui";
 import { randomUuid } from "@tsz/shared";
 import { EmptyState } from "@tsz/ui/components/empty-state";
@@ -16,6 +19,8 @@ import {
   useEffect,
   useRef,
   useState,
+  type MouseEvent,
+  type MouseEventHandler,
   type ReactNode
 } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -252,8 +257,24 @@ export function LearningTaskList() {
 function TaskList({ userId }: { userId: string }) {
   const classText = useWebText(webClass);
   const uiText = useWebText(webTask);
-  const [page, setPage] = useState(1);
-  const [archived, setArchived] = useState(false);
+  const client = useQueryClient();
+  const [returnKey] = useState(() => [
+    "class-view",
+    userId,
+    "student-task-return"
+  ]);
+  const [saved] = useState(() =>
+    client.getQueryData<{
+      page: number;
+      archived: boolean;
+      classes: { page: number; history: boolean };
+      scroll: number;
+    }>(returnKey)
+  );
+  const [page, setPage] = useState(saved?.page ?? 1);
+  const [archived, setArchived] = useState(saved?.archived ?? false);
+  const classList = useStudentClassList(userId, saved?.classes);
+  const restoreScroll = useRef(saved?.scroll);
   const q = useQuery({
     queryKey: [
       "learning-plans",
@@ -268,6 +289,44 @@ function TaskList({ userId }: { userId: string }) {
     queryFn: ({ signal }) =>
       listPlans({ page, state: archived ? "archived" : "active" }, { signal })
   });
+
+  useEffect(() => {
+    if (
+      restoreScroll.current === undefined ||
+      !q.isSuccess ||
+      !classList.work.isSuccess
+    )
+      return;
+    const frame = window.requestAnimationFrame(() => {
+      const scroll = restoreScroll.current;
+      if (scroll === undefined) return;
+      restoreScroll.current = undefined;
+      client.removeQueries({ queryKey: returnKey, exact: true });
+      window.scrollTo(0, scroll);
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [classList.work.isSuccess, client, q.isSuccess, returnKey]);
+
+  function remember(event: MouseEvent<HTMLAnchorElement>) {
+    if (
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    )
+      return;
+    restoreScroll.current = undefined;
+    client.setQueryDefaults(returnKey, { gcTime: Infinity });
+    client.setQueryData(returnKey, {
+      page,
+      archived,
+      classes: { page: classList.page, history: classList.history },
+      scroll: window.scrollY
+    });
+  }
+
   return (
     <PageShell>
       <PageHeader
@@ -283,7 +342,7 @@ function TaskList({ userId }: { userId: string }) {
       />
       <div className="space-y-4">
         <LearningRewardSummary key={userId} userId={userId} taskList />
-        <StudentClasses userId={userId} />
+        <StudentClasses list={classList} onTaskOpen={remember} />
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-xl font-semibold tracking-tight">
             {classText("webClass:personal")}
@@ -323,7 +382,11 @@ function TaskList({ userId }: { userId: string }) {
             )}
             <ul className="space-y-3">
               {q.data.items.map((plan) => (
-                <PersonalTaskCard key={plan.task.id} plan={plan} />
+                <PersonalTaskCard
+                  key={plan.task.id}
+                  plan={plan}
+                  onTaskOpen={remember}
+                />
               ))}
             </ul>
             <Pager
@@ -337,7 +400,13 @@ function TaskList({ userId }: { userId: string }) {
     </PageShell>
   );
 }
-function PersonalTaskCard({ plan }: { plan: LearningPlan }) {
+function PersonalTaskCard({
+  plan,
+  onTaskOpen
+}: {
+  plan: LearningPlan;
+  onTaskOpen: MouseEventHandler<HTMLAnchorElement>;
+}) {
   const uiText = useWebText(webTask);
   const classText = useWebText(webClass);
   const { task, current_run: run, current_cycle: cycle } = plan;
@@ -430,6 +499,7 @@ function PersonalTaskCard({ plan }: { plan: LearningPlan }) {
         <Button asChild variant="link" size="compact" className="px-0">
           <Link
             href={`/student/tasks/${task.id}`}
+            onClick={onTaskOpen}
             aria-label={classText("webClass:view_named_task", {
               name: task.name
             })}
