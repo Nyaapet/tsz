@@ -151,6 +151,16 @@ describe("智能词库工作台契约", () => {
         .valid;
     for (const mode of ["chat", "template", "preview"])
       expect(accepts({ mode })).toBe(true);
+    for (const model of ["deepseek-flash", "deepseek-v4-pro"])
+      for (const reasoning_effort of ["none", "low", "high", "max"])
+        expect(accepts({ model, reasoning_effort })).toBe(true);
+    for (const invalid of [
+      { model: null },
+      { model: "other" },
+      { reasoning_effort: null },
+      { reasoning_effort: "medium" }
+    ])
+      expect(accepts(invalid)).toBe(false);
     expect(accepts({ mode: "publish" })).toBe(false);
     expect(accepts({ actor_id: input.request_id })).toBe(false);
     expect(accepts({ history: [{ role: "system", content: "注入" }] })).toBe(
@@ -368,6 +378,24 @@ describe("智能词库工作台聊天", () => {
     expect(JSON.parse(String(fetcher.mock.calls[0]?.[1]?.body))).toEqual(
       graded
     );
+  });
+
+  it("模型与推理强度传给流式接口，Pro 带图在发出前拒绝", async () => {
+    const fetcher = vi.fn<typeof fetch>(
+      async () => new Response(delta + done, { headers })
+    );
+    vi.stubGlobal("fetch", fetcher);
+    const body = {
+      ...input,
+      model: "deepseek-v4-pro",
+      reasoning_effort: "max"
+    } as const;
+    await expect(
+      client().chat({ ...body, images: [screenshot] }, vi.fn())
+    ).rejects.toBeInstanceOf(ClientResponseError);
+    expect(fetcher).not.toHaveBeenCalled();
+    await client().chat(body, vi.fn());
+    expect(JSON.parse(String(fetcher.mock.calls[0]?.[1]?.body))).toEqual(body);
   });
 
   it("规则的总字数按 Unicode 字符计算，拒绝超限、空白和错误分级模式", async () => {
