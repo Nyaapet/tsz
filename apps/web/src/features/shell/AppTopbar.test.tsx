@@ -255,6 +255,38 @@ function hoverAccount() {
   fireEvent(screen.getByRole("button", { name: "账户菜单" }), event);
 }
 
+it.each([false, true])(
+  "学习菜单展开时，悬停头像切换到账户菜单（模块已加载：%s）",
+  async (menuLoaded) => {
+    route.pathname = "/student/home";
+    useUserStore.setState({ user: student, hydrated: true });
+    const actions = userEvent.setup();
+    renderWithProviders(<AppTopbar />);
+
+    if (menuLoaded) {
+      fireEvent.keyDown(screen.getByRole("button", { name: "账户菜单" }), {
+        key: "ArrowDown"
+      });
+      await screen.findByRole("menu");
+      await actions.keyboard("{Escape}");
+      await waitFor(() =>
+        expect(screen.queryByRole("menu")).not.toBeInTheDocument()
+      );
+    }
+
+    await actions.click(screen.getByRole("button", { name: "学习菜单" }));
+    expect(
+      screen.getByRole("dialog", { name: "学习菜单" })
+    ).toBeInTheDocument();
+    hoverAccount();
+
+    expect(await screen.findByRole("menu")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("dialog", { name: "学习菜单" })
+    ).not.toBeInTheDocument();
+  }
+);
+
 it("偏好作为账户二级面板展开，Esc 关闭整体并返回头像", async () => {
   route.pathname = "/student/home";
   useUserStore.setState({ user: student, hydrated: true });

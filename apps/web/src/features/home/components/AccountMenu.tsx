@@ -23,11 +23,11 @@ function loadMenu() {
 export function AccountMenu({
   open: controlledOpen,
   onOpenChange,
-  disableHover = false,
+  otherPanelOpen = false,
   preferences
 }: Pick<
   AccountMenuPopoverProps,
-  "open" | "onOpenChange" | "disableHover" | "preferences"
+  "open" | "onOpenChange" | "otherPanelOpen" | "preferences"
 > = {}) {
   const uiText = useWebText(webHome);
   const user = useUserStore((s) => s.user);
@@ -58,11 +58,11 @@ export function AccountMenu({
     onOpenChange?.(false);
   }, [onOpenChange]);
   useEffect(() => {
-    if (controlledOpen === false || disableHover) {
+    if (controlledOpen === false || otherPanelOpen) {
       request.current++;
       clearTimeout(timer.current);
     }
-  }, [controlledOpen, disableHover]);
+  }, [controlledOpen, otherPanelOpen]);
   useEffect(() => {
     if (!user || loadingUser !== user.id || controlledOpen === false) return;
     const outside = (event: PointerEvent) => {
@@ -84,7 +84,7 @@ export function AccountMenu({
     });
   }
   async function open(hover: boolean, keyboard = false) {
-    if (!user || (hover && disableHover)) return;
+    if (!user) return;
     clearTimeout(timer.current);
     onOpenChange?.(true);
     mode.current = hover ? "hover" : "direct";
@@ -129,7 +129,7 @@ export function AccountMenu({
         {...view.props}
         open={controlledOpen}
         onOpenChange={onOpenChange}
-        disableHover={disableHover}
+        otherPanelOpen={otherPanelOpen}
         preferences={preferences}
       />
     );
@@ -144,7 +144,7 @@ export function AccountMenu({
       onFocus={preload}
       onBlur={cancel}
       onPointerEnter={(event) => {
-        if (event.pointerType !== "mouse" || disableHover) return;
+        if (event.pointerType !== "mouse") return;
         cancel();
         mode.current = "hover";
         preload();
