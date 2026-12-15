@@ -126,3 +126,23 @@ it("按服务端学习日跨月定位最早结束日，并可重选开始日", (
     end_date: "2026-12-03"
   });
 });
+
+it("切换月份时可以往返跳过整月不可选的日期", () => {
+  render(
+    <PlanDateRange
+      value={null}
+      today="2026-11-02"
+      minimumDays={90}
+      disabled={false}
+      onChange={vi.fn()}
+    />
+  );
+  const button = (name: string) => screen.getByRole("button", { name });
+  fireEvent.click(button("选择起止日期"));
+  fireEvent.click(button("2026年11月3日"));
+  expect(button("2027年1月31日")).toHaveFocus();
+  fireEvent.click(button("上个月"));
+  expect(button("2026年11月2日")).toHaveFocus();
+  fireEvent.click(button("下个月"));
+  expect(button("2027年1月31日")).toHaveFocus();
+});

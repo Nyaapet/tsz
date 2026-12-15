@@ -143,8 +143,12 @@ function RangeCalendar({
     date.setUTCMonth(date.getUTCMonth() + offset);
     const next = date.toISOString().slice(0, 10);
     const firstDay = next < today ? today : next;
-    if (unavailable(firstDay) && earliest.slice(0, 7) > next.slice(0, 7)) {
-      if (offset < 0 && start > today) focusDate(shift(start, -1));
+    if (
+      offset < 0 &&
+      unavailable(firstDay) &&
+      earliest.slice(0, 7) > next.slice(0, 7)
+    ) {
+      if (start > today) focusDate(shift(start, -1));
       return;
     }
     focusDate(unavailable(firstDay) ? earliest : firstDay);
