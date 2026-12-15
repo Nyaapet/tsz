@@ -33,6 +33,9 @@ export interface LiaisonBowl {
   apex_pct?: number;
   left_tip_pct?: number;
   right_tip_pct?: number;
+  /** 两端各自相对锚点中心的水平行程百分比，负值向左。 */
+  left_tip_x_pct?: number;
+  right_tip_x_pct?: number;
 }
 
 export type RichTextAnnotation =
