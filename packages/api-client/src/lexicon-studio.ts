@@ -35,6 +35,18 @@ export function validateStudioChatOptions(input: NextStudioChatInput) {
     context_report = false,
     mode
   } = input;
+  if (
+    input.model !== undefined &&
+    !["deepseek-flash", "deepseek-v4-pro"].includes(input.model)
+  )
+    throw new ClientResponseError("工作台模型无效");
+  if (
+    input.reasoning_effort !== undefined &&
+    !["none", "low", "high", "max"].includes(input.reasoning_effort)
+  )
+    throw new ClientResponseError("推理强度无效");
+  if (input.model === "deepseek-v4-pro" && input.images?.length)
+    throw new ClientResponseError("带图请使用 DeepSeek Flash 或移除图片");
   if (typeof context_report !== "boolean")
     throw new ClientResponseError("上下文报告开关无效");
   if (typeof graded !== "boolean" || (graded && mode !== "preview"))

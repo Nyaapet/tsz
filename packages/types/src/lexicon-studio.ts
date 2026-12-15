@@ -23,6 +23,10 @@ export interface NextStudioImage {
 }
 
 export interface NextStudioChatInput {
+  /** 默认 deepseek-flash。V4 Pro 仅支持文字。 */
+  model?: "deepseek-flash" | "deepseek-v4-pro";
+  /** 默认关闭推理。 */
+  reasoning_effort?: "none" | "low" | "high" | "max";
   request_id: string;
   question: string;
   /** 最多 8192 条，每条最多 64000 字。 */

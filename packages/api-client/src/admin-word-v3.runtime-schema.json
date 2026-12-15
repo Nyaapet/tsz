@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
-  "_source": "../../../../backend/class-task-history/docs/openapi.json",
-  "_source_sha256": "f473ace8dd4a2d0ef4cf7e2948165b06a5fde8a74b3b6ec5752a6331c47f3b6b",
+  "_source": "/Users/darwish/.codex/worktrees/studio-model-controls/tsz-rust/docs/openapi.json",
+  "_source_sha256": "017983dd093a16988970b62083de6eaa2fcd36b175bbe1cebd475374c70b6ec4",
   "roots": [
     "LexiconTaxonomy",
     "LexiconTaxonomyKind",
@@ -6272,7 +6272,9 @@
         },
         "instructions": { "type": "string", "maxLength": 4000 },
         "mode": { "$ref": "#/$defs/NextStudioMode" },
+        "model": { "$ref": "#/$defs/NextStudioModel" },
         "question": { "type": "string", "maxLength": 4000, "minLength": 1 },
+        "reasoning_effort": { "$ref": "#/$defs/NextStudioReasoningEffort" },
         "references": {
           "type": "array",
           "items": { "$ref": "#/$defs/NextStudioReference" },
@@ -6397,6 +6399,14 @@
     "NextStudioMode": {
       "type": "string",
       "enum": ["chat", "template", "preview"]
+    },
+    "NextStudioModel": {
+      "type": "string",
+      "enum": ["deepseek-flash", "deepseek-v4-pro"]
+    },
+    "NextStudioReasoningEffort": {
+      "type": "string",
+      "enum": ["none", "low", "high", "max"]
     },
     "NextStudioReceipt": {
       "type": "object",
