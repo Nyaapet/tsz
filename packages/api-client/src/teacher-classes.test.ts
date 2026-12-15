@@ -167,7 +167,9 @@ it("班级任务响应缺少进度时明确拒绝，避免误报空列表", asyn
 });
 
 it("班级任务分页保留页码、每页数量和可选历史筛选", async () => {
-  const fetch = vi.fn(async () => Response.json({ items: [], total: 0 }));
+  const fetch = vi.fn<typeof globalThis.fetch>(async () =>
+    Response.json({ items: [], total: 0 })
+  );
   vi.stubGlobal("fetch", fetch);
   try {
     const api = createEndpoints(createHttpClient({ baseUrl: "/api/v1" }));
