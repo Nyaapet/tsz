@@ -28,7 +28,7 @@ const row = (rowNumber: number, word = "apple") => ({
   invalidFields: {}
 });
 beforeEach(() => {
-  vi.clearAllMocks();
+  vi.resetAllMocks();
 });
 async function upload() {
   fireEvent.change(screen.getByLabelText("选择 Excel 文件"), {
@@ -205,7 +205,8 @@ it("按 100 行分批，失败重试只请求未完成批次且保留已匹配�
     target: { files: [new File(["data"], "大词表.xlsx")] }
   });
   fireEvent.click(await screen.findByRole("button", { name: "匹配词条" }));
-  expect(await screen.findByRole("alert")).toHaveFocus();
+  const alert = await screen.findByRole("alert");
+  await waitFor(() => expect(alert).toHaveFocus());
   expect(
     vi
       .mocked(api.wordList.matchImport)
