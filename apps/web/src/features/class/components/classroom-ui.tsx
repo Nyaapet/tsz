@@ -165,26 +165,29 @@ export function useFilters(userId: string, key: string) {
       input: string;
       page: number;
       sort: ClassSort;
+      history?: boolean;
       scroll: number;
     }>(cacheKey)
   );
   const search = useSearch(saved);
   const [sort, setSort] = useState<ClassSort>(saved?.sort ?? "progress");
+  const [history, setHistory] = useState(saved?.history ?? false);
   const { input, page } = search;
   useEffect(() => {
-    // 班级列表每个账号仅一份，跨多层详情保留到会话结束，切换账号时由 Providers 清理。
-    if (key === "classes" || key.startsWith("student-"))
+    // 列表筛选按账号保留到会话结束，切换账号时由 Providers 清理。
+    if (key === "classes" || key === "tasks" || key.startsWith("student-"))
       client.setQueryDefaults(cacheKey, { gcTime: Infinity });
   }, [client, cacheKey, key]);
   useEffect(() => {
-    client.setQueryData(cacheKey, { input, page, sort, scroll: 0 });
-  }, [client, cacheKey, input, page, sort]);
+    client.setQueryData(cacheKey, { input, page, sort, history, scroll: 0 });
+  }, [client, cacheKey, input, page, sort, history]);
   const [scroll, setScroll] = useState(saved?.scroll ?? 0);
   function remember() {
     client.setQueryData(cacheKey, {
       input,
       page,
       sort,
+      history,
       scroll: window.scrollY
     });
   }
@@ -199,7 +202,16 @@ export function useFilters(userId: string, key: string) {
     setScroll(0);
     client.removeQueries({ queryKey: cacheKey, exact: true });
   }
-  return { ...search, sort, setSort, remember, restore, reset };
+  return {
+    ...search,
+    sort,
+    setSort,
+    history,
+    setHistory,
+    remember,
+    restore,
+    reset
+  };
 }
 export type Filters = ReturnType<typeof useFilters>;
 export function Search({

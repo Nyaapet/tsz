@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState, type ReactNode } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import type { ClassTask } from "@tsz/types";
 import { Button, EmptyState } from "@tsz/ui/components";
 import { cn } from "@tsz/ui/lib/cn";
@@ -41,11 +41,7 @@ export function TaskManager() {
 function AllTasks({ userId }: { userId: string }) {
   const t = useWebText(webClass);
   const filters = useFilters(userId, "tasks");
-  const client = useQueryClient();
-  const historyKey = ["class-view", userId, "tasks-history"];
-  const [history, setHistory] = useState(
-    () => client.getQueryData<boolean>(historyKey) ?? false
-  );
+  const { history, setHistory } = filters;
   return (
     <PageShell size="lg">
       <PageHeader
@@ -58,7 +54,6 @@ function AllTasks({ userId }: { userId: string }) {
           history={history}
           onChange={(value) => {
             if (value === history) return;
-            client.setQueryData(historyKey, value);
             setHistory(value);
             filters.setPage(1);
           }}

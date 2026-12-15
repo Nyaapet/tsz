@@ -1,4 +1,5 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
 import { renderWithProviders } from "@/test/render";
@@ -374,6 +375,39 @@ it("教学任务页头仅有一个布置入口，列表显示完成与参与人�
     expect.objectContaining({ history: true, page: 1 }),
     expect.anything()
   );
+});
+
+it("老师长时间保持在历史列表后返回仍恢复历史筛选和搜索词", async () => {
+  c.tasks.mockResolvedValue({ items: [], total: 0 });
+  const client = new QueryClient({
+    defaultOptions: { queries: { gcTime: 0, retry: false } }
+  });
+  const actor = userEvent.setup();
+  const view = (list: boolean) => (
+    <QueryClientProvider client={client}>
+      {list && <TaskManager />}
+    </QueryClientProvider>
+  );
+  const rendered = render(view(true));
+  await actor.click(screen.getByRole("button", { name: "历史任务" }));
+  await actor.type(screen.getByRole("searchbox"), "复习");
+  await waitFor(() =>
+    expect(c.tasks).toHaveBeenLastCalledWith(
+      expect.objectContaining({ history: true, q: "复习" }),
+      expect.anything()
+    )
+  );
+
+  rendered.rerender(view(false));
+  await waitFor(() =>
+    expect(client.getQueriesData({ queryKey: ["teacher-classes"] })).toEqual([])
+  );
+  rendered.rerender(view(true));
+  expect(screen.getByRole("button", { name: "历史任务" })).toHaveAttribute(
+    "aria-pressed",
+    "true"
+  );
+  expect(screen.getByRole("searchbox")).toHaveValue("复习");
 });
 
 it("班级任务搜索无匹配时保留查询和清除入口", async () => {
