@@ -208,6 +208,41 @@ for (const port of [80, 8081]) {
     }
   }
 }
+// 认证材料单张上限 10 MiB。允许的请求应到达 API fixture（未登录返回 401）。
+const uploadPath = "/api/v1/me/teacher-certification/files?kind=id_front";
+const maxImageBytes = 10 * 1024 * 1024;
+for (const [path, bytes, status] of [
+  [uploadPath, maxImageBytes, "401"],
+  [uploadPath, maxImageBytes + 1, "413"],
+  ["/api/v1/me/teacher-certification/applications", 2 * 1024 * 1024, "413"]
+]) {
+  const response = spawnSync(
+    "curl",
+    [
+      "--noproxy",
+      "*",
+      "-sS",
+      "-m",
+      "10",
+      "--http2",
+      "--resolve",
+      "test.tianshengzhi.com:443:127.0.0.1",
+      "-H",
+      "Content-Type: image/png",
+      "--data-binary",
+      "@-",
+      "-o",
+      "/dev/null",
+      "-w",
+      "%{http_code}",
+      `https://test.tianshengzhi.com${path}`
+    ],
+    { input: Buffer.alloc(bytes), encoding: "utf8" }
+  );
+  assert.equal(response.status, 0, response.stderr);
+  assert.equal(response.stdout, status, `${path} (${bytes} bytes)`);
+}
+
 // Preserve shared Nginx protocol, cache and retained Admin asset checks.
 function adminHttps(path, protocol = "--http2") {
   const response = spawnSync(

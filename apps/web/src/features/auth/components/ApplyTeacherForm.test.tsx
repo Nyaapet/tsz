@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { HttpError } from "@tsz/api-client";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
@@ -38,7 +39,7 @@ const renderForm = () =>
   );
 
 beforeEach(() => {
-  vi.clearAllMocks();
+  vi.resetAllMocks();
   vi.mocked(api.teacherCertification.mine).mockResolvedValue({
     teacher_verified: false,
     application: null,
@@ -73,6 +74,54 @@ it("does not allow submission with text but without the required evidence", asyn
   await user.type(screen.getByLabelText("认证说明"), "申请成为老师");
   expect(screen.getByRole("button", { name: "提交申请" })).toBeDisabled();
   expect(api.teacherCertification.submit).not.toHaveBeenCalled();
+});
+
+it("explains a proxy 413 at the failed picker and clears it on a successful retry", async () => {
+  const user = userEvent.setup();
+  const image = new File([new Uint8Array(1_559_042)], "front.png", {
+    type: "image/png"
+  });
+  const rejection = new HttpError(413, "");
+  rejection.requestLocale = "unknown";
+  vi.mocked(api.teacherCertification.upload)
+    .mockRejectedValueOnce(rejection)
+    .mockResolvedValueOnce({
+      id: "front",
+      kind: "id_front",
+      content_type: image.type,
+      size_bytes: image.size
+    });
+  renderForm();
+  const front = await screen.findByLabelText("身份证人像面");
+  await user.upload(front, image);
+  const alert = await screen.findByRole("alert");
+  expect(alert).toHaveTextContent(/大小.*压缩/);
+  expect(front).toHaveAccessibleDescription(alert.textContent!);
+  expect(front).toBeInvalid();
+  expect(screen.getByLabelText("身份证国徽面")).toBeValid();
+  expect(screen.getByRole("button", { name: "提交申请" })).toBeDisabled();
+
+  await user.upload(front, image);
+  expect(
+    await screen.findByRole("button", { name: "移除身份证人像面" })
+  ).toBeEnabled();
+  expect(screen.getByLabelText("身份证人像面")).toBeValid();
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+});
+
+it("keeps upload failures visible when the server provides no message", async () => {
+  const user = userEvent.setup();
+  vi.mocked(api.teacherCertification.upload).mockRejectedValueOnce(
+    new HttpError(502, "")
+  );
+  renderForm();
+  const education = await screen.findByLabelText("学历证书");
+  await user.upload(
+    education,
+    new File(["test"], "a.png", { type: "image/png" })
+  );
+  expect(await screen.findByRole("alert")).toHaveTextContent(/上传失败.*重试/);
+  expect(education).toHaveAccessibleDescription(/上传失败/);
 });
 
 it("shows a pending application without editable fields or a second submit", async () => {
