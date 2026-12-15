@@ -1,0 +1,26 @@
+.content {
+  display: contents;
+}
+
+@supports (container-type: size) {
+  .dialog {
+    container: source-picker / size;
+  }
+
+  .content {
+    display: flex;
+    min-height: 0;
+    flex: 1;
+    flex-direction: column;
+  }
+}
+
+/* Safari 的工具栏和键盘都会压缩弹窗；空间不足时合并中间的滚动区。 */
+@container source-picker (max-height: 16rem) {
+  .content {
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    padding-inline: 0.25rem;
+    margin-inline: -0.25rem;
+  }
+}

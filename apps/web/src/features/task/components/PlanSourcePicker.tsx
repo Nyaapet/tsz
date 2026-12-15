@@ -25,6 +25,7 @@ import {
   LibraryDialog
 } from "@/features/wordlist/components/LibraryDialog";
 import { PageNotice, Pager, Segmented } from "@/features/shell/Page";
+import styles from "./plan-source-picker.module.css";
 export interface SelectedSource {
   wordlist: Wordlist;
   personalName?: string;
@@ -166,14 +167,8 @@ export function PlanSourcePicker({
       if (current()) setBusy(false);
     }
   }
-  return (
-    <LibraryDialog
-      fitKeyboard
-      className={teaching ? "h-[32rem] sm:h-[40rem]" : undefined}
-      title={uiText("webTask:choose_word_lists")}
-      busy={busy}
-      onClose={onClose}
-    >
+  const content = (
+    <div className={teaching ? styles.content : "contents"}>
       {teaching && (
         <div className="shrink-0 space-y-2 pb-2">
           <SearchField
@@ -234,7 +229,11 @@ export function PlanSourcePicker({
       )}
       <DialogScrollBody
         key={teaching ? (parent ?? "root") : undefined}
-        className={teaching ? "min-h-12 flex-1 overscroll-contain" : undefined}
+        className={
+          teaching
+            ? "min-h-12 flex-1 overscroll-contain [@container_source-picker_(max-height:16rem)]:min-h-0 [@container_source-picker_(max-height:16rem)]:flex-none [@container_source-picker_(max-height:16rem)]:overflow-visible"
+            : undefined
+        }
         label={uiText("webTask:choose_word_lists")}
       >
         {!teaching && (
@@ -544,6 +543,24 @@ export function PlanSourcePicker({
           </p>
         )}
       </DialogScrollBody>
+    </div>
+  );
+  return (
+    <LibraryDialog
+      fitKeyboard
+      className={
+        teaching
+          ? cn(
+              "h-[32rem] sm:h-[40rem] [@media(max-height:360px)]:p-3",
+              styles.dialog
+            )
+          : undefined
+      }
+      title={uiText("webTask:choose_word_lists")}
+      busy={busy}
+      onClose={onClose}
+    >
+      {content}
       <div
         className={cn(
           "flex shrink-0 flex-wrap items-center gap-3 pt-3",
