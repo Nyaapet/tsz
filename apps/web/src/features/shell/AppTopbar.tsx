@@ -32,8 +32,7 @@ import { useUserStore } from "@/stores/user";
 import { useTeacherIdentity } from "@/features/teacher-certification/TeacherIdentityProvider";
 import {
   useStudentMembership,
-  studentClassesPath,
-  studentClassPath
+  studentClassesPath
 } from "@/features/class/student-membership";
 import { BrandMark } from "@/features/home/components/BrandMark";
 import { AccountControls, type TopbarPanel } from "./AccountControls";
@@ -44,58 +43,52 @@ type NavItem = {
   icon: LucideIcon;
 };
 
-function studentNav(classesHref?: string): NavItem[][] {
-  return [
-    [
-      {
-        href: "/account/wordlists",
-        label: localText(webShell, "webShell:my_word_lists"),
-        icon: BookOpen
-      },
-      {
-        href: "/student/practice",
-        label: localText(webShell, "webShell:my_tasks"),
-        icon: ClipboardList
-      },
-      ...(classesHref
-        ? [
-            {
-              href: classesHref,
-              label: localText(webShell, "webShell:my_classes"),
-              icon: Users
-            }
-          ]
-        : []),
-      {
-        href: "/dictionary",
-        label: localText(webShell, "webShell:dictionary"),
-        icon: BookSearch
-      },
-      {
-        href: "/wordlists",
-        label: localText(webShell, "webShell:word_list_library"),
-        icon: Globe
-      }
-    ],
-    [
-      {
-        href: "/student/home",
-        label: localText(webShell, "webShell:learning_home"),
-        icon: LayoutGrid
-      },
-      {
-        href: "/account/coins",
-        label: localText(webShell, "webShell:coins"),
-        icon: Wallet
-      },
-      {
-        href: "/account/profile",
-        label: localText(webShell, "webShell:profile"),
-        icon: UserRound
-      }
-    ]
-  ];
-}
+const STUDENT_NAV: NavItem[][] = [
+  [
+    {
+      href: "/account/wordlists",
+      label: localText(webShell, "webShell:my_word_lists"),
+      icon: BookOpen
+    },
+    {
+      href: "/student/practice",
+      label: localText(webShell, "webShell:my_tasks"),
+      icon: ClipboardList
+    },
+    {
+      href: studentClassesPath,
+      label: localText(webShell, "webShell:my_classes"),
+      icon: Users
+    },
+    {
+      href: "/dictionary",
+      label: localText(webShell, "webShell:dictionary"),
+      icon: BookSearch
+    },
+    {
+      href: "/wordlists",
+      label: localText(webShell, "webShell:word_list_library"),
+      icon: Globe
+    }
+  ],
+  [
+    {
+      href: "/student/home",
+      label: localText(webShell, "webShell:learning_home"),
+      icon: LayoutGrid
+    },
+    {
+      href: "/account/coins",
+      label: localText(webShell, "webShell:coins"),
+      icon: Wallet
+    },
+    {
+      href: "/account/profile",
+      label: localText(webShell, "webShell:profile"),
+      icon: UserRound
+    }
+  ]
+];
 
 const TEACHER_NAV: NavItem[][] = [
   [
@@ -231,26 +224,21 @@ function TopbarPanels({ hydrated }: { hydrated: boolean }) {
       ? !identity.ready || identity.verified
       : identity.ready && identity.verified && identity.identity === "teacher");
   const studying = !!user && !teaching && user.roles.includes("student");
-  const membership = useStudentMembership(
+  // Recheck access when the menu opens over a student class page.
+  useStudentMembership(
     user?.id ?? "",
-    hydrated && studying && !!user?.phone && panel === "navigation"
+    hydrated &&
+      studying &&
+      !!user?.phone &&
+      panel === "navigation" &&
+      isActive(pathname, studentClassesPath)
   );
-  const joined =
-    membership.isSuccess && !membership.isFetching
-      ? membership.data.items.filter((item) => item.status === "approved")
-      : [];
-  const classesHref =
-    joined.length === 1
-      ? studentClassPath(joined[0]!.class_id)
-      : joined.length > 1
-        ? studentClassesPath
-        : undefined;
   const navigation = !user
     ? GUEST_NAV
     : teaching
       ? TEACHER_NAV
       : studying
-        ? studentNav(classesHref)
+        ? STUDENT_NAV
         : ACCOUNT_NAV;
   const menuTitle = uiText(
     teaching

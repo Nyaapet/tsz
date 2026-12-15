@@ -300,38 +300,33 @@ it("点击菜单链接后浮层关闭", async () => {
   ).not.toBeInTheDocument();
 });
 
-it("学习菜单只按已加入班级显示入口，一个直达，多个选班", async () => {
+it("学生没有班级时，学习菜单仍指向班级列表", async () => {
   route.pathname = "/student/home";
   useUserStore.setState({ user: student, hydrated: true });
+  mine.mockResolvedValue({ items: [], total: 0 });
   const actions = userEvent.setup();
-  const pending = { status: "pending", class_id: "x" };
-  const current = { status: "approved", class_id: "c" };
-  mine
-    .mockResolvedValueOnce({
-      items: [pending, { status: "removed", class_id: "r" }],
-      total: 2
-    })
-    .mockResolvedValueOnce({ items: [pending, current], total: 2 })
-    .mockResolvedValueOnce({
-      items: [current, { ...current, class_id: "b" }],
-      total: 2
-    });
   renderWithProviders(<AppTopbar />);
-  const menu = screen.getByRole("button", { name: "学习菜单" });
-  await actions.click(menu);
-  expect(screen.queryByRole("link", { name: "我的班级" })).toBeNull();
-  await actions.keyboard("{Escape}");
-  await actions.click(menu);
-  expect(await screen.findByRole("link", { name: "我的班级" })).toHaveAttribute(
+  await actions.click(screen.getByRole("button", { name: "学习菜单" }));
+  expect(screen.getByRole("link", { name: "我的班级" })).toHaveAttribute(
     "href",
-    "/student/classes/c"
+    "/student/classes"
   );
-  await actions.keyboard("{Escape}");
-  await actions.click(menu);
-  await waitFor(() =>
-    expect(screen.getByRole("link", { name: "我的班级" })).toHaveAttribute(
-      "href",
-      "/student/classes"
-    )
+});
+
+it("在班级详情打开学习菜单时复核成员资格，入口仍指向列表", async () => {
+  route.pathname = "/student/classes/c";
+  useUserStore.setState({ user: student, hydrated: true });
+  mine.mockClear().mockResolvedValue({
+    items: [{ status: "approved", class_id: "c" }],
+    total: 1
+  });
+  const actions = userEvent.setup();
+  renderWithProviders(<AppTopbar />);
+  expect(mine).not.toHaveBeenCalled();
+  await actions.click(screen.getByRole("button", { name: "学习菜单" }));
+  await waitFor(() => expect(mine).toHaveBeenCalledTimes(1));
+  expect(screen.getByRole("link", { name: "我的班级" })).toHaveAttribute(
+    "href",
+    "/student/classes"
   );
 });

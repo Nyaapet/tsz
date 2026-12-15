@@ -68,9 +68,9 @@ export const webClass = /* @__PURE__ */ defineWebMessages("webClass", {
   invite: ["邀请学生", "邀請學生", "Invite students"],
   copy_invite: ["复制邀请信息", "複製邀請資訊", "Copy invitation"],
   invitation: [
-    "请在学生工作台的「我的任务」中点「加入班级」，输入班级码 {{code}}。",
-    "請在學生工作臺的「我的任務」中點「加入班級」，輸入班級碼 {{code}}。",
-    "In My tasks, choose Join class and enter {{code}}."
+    "请在学生工作台的「我的班级」中点「加入班级」，输入班级码 {{code}}。",
+    "請在學生工作臺的「我的班級」中點「加入班級」，輸入班級碼 {{code}}。",
+    "In My classes, choose Join class and enter {{code}}."
   ],
   pending_count: [
     "{{n}} 份入班申请待处理",

@@ -15,7 +15,7 @@ import {
   useQueryClient,
   type QueryClient
 } from "@tanstack/react-query";
-import { ChevronRight, Ellipsis, LogOut } from "lucide-react";
+import { ChevronRight, Ellipsis, LogOut, Plus } from "lucide-react";
 import {
   Button,
   DropdownMenu,
@@ -53,6 +53,7 @@ import {
   hint,
   Problem
 } from "./classroom-ui";
+import { JoinClassDialog, MembershipStatus } from "./JoinClassDialog";
 import { ClassTasks, ClassTaskSummary } from "./StudentTasks";
 import { ClassLists, ClassReading } from "./StudentSources";
 import { ClassRanking } from "./StudentRanking";
@@ -80,7 +81,11 @@ export function StudentClassList() {
 }
 function List({ userId }: { userId: string }) {
   const t = useWebText(webClass);
+  const [joinOpen, setJoinOpen] = useState(false);
+  const client = useQueryClient();
   const mine = useStudentMembership(userId);
+  const applications =
+    mine.data?.items.filter((item) => item.status !== "approved") ?? [];
   const approved =
     mine.data?.items
       .filter((item) => item.status === "approved")
@@ -101,17 +106,21 @@ function List({ userId }: { userId: string }) {
       <PageHeader
         title={t("webClass:title")}
         back={{ href: "/student/practice", label: t("webClass:my_tasks") }}
+        actions={
+          <Button type="button" size="sm" onClick={() => setJoinOpen(true)}>
+            <Plus className="size-4" aria-hidden />
+            {t("webClass:join")}
+          </Button>
+        }
       />
       {!mine.isSuccess ? (
         <Load query={mine} />
       ) : approved.length > 0 && !q.isSuccess ? (
         <Load query={q} />
       ) : items.length === 0 ? (
-        <EmptyState description={t("webClass:empty")}>
-          <Button asChild>
-            <Link href="/student/practice">{t("webClass:join")}</Link>
-          </Button>
-        </EmptyState>
+        applications.length === 0 && (
+          <EmptyState description={t("webClass:empty")} />
+        )
       ) : (
         <ul className="grid gap-4 md:grid-cols-2">
           {items.map((room) => (
@@ -153,6 +162,33 @@ function List({ userId }: { userId: string }) {
             </li>
           ))}
         </ul>
+      )}
+      {mine.isSuccess && applications.length > 0 && (
+        <ul className="mt-4 divide-y divide-border/60 rounded-2xl bg-muted/70 px-4">
+          {applications.map((item) => (
+            <li
+              key={item.class_id}
+              className="flex flex-wrap items-center justify-between gap-2 py-3"
+            >
+              <span className="min-w-0 break-words text-sm">
+                {[item.class_name, item.campus_name, item.teacher_name]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </span>
+              <MembershipStatus status={item.status} />
+            </li>
+          ))}
+        </ul>
+      )}
+      {joinOpen && (
+        <JoinClassDialog
+          close={() => setJoinOpen(false)}
+          refresh={() =>
+            void client.invalidateQueries({
+              queryKey: ["class-student", userId]
+            })
+          }
+        />
       )}
     </>
   );
@@ -228,17 +264,13 @@ function Room({ id, tab, task, source, userId }: Props & { userId: string }) {
   useEffect(() => {
     if (lost) clearStudentRoom(client, userId, id, member);
   }, [lost, client, userId, id, member]);
-  const tasks = { href: "/student/practice", label: t("webClass:my_tasks") };
-  const back =
-    joined && joined.length > 1
-      ? { href: studentClassesPath, label: t("webClass:title") }
-      : tasks;
+  const back = { href: studentClassesPath, label: t("webClass:title") };
   if (exited)
     return (
       <PageNotice>
         {t("webClass:removed")}{" "}
-        <Link href={tasks.href} className="text-primary">
-          {tasks.label}
+        <Link href={back.href} className="text-primary">
+          {back.label}
         </Link>
       </PageNotice>
     );
@@ -246,7 +278,7 @@ function Room({ id, tab, task, source, userId }: Props & { userId: string }) {
   if (lost || !room.data || error)
     return (
       <>
-        <PageHeader back={tasks} title={t("webClass:detail")} />
+        <PageHeader back={back} title={t("webClass:detail")} />
         {lost || [403, 404].includes(httpStatus(error)) ? (
           <PageNotice tone="error">{t("webClass:not_found")}</PageNotice>
         ) : (
@@ -414,15 +446,7 @@ function StudentRoomHeader({
       clearStudentRoom(client, userId, room.id, room.membership_id);
       await client.invalidateQueries({ queryKey: key });
       if (useUserStore.getState().user?.id !== userId) return;
-      const result = client.getQueryState<
-        Awaited<ReturnType<typeof api.teacherClasses.mine>>
-      >([...key, "membership"]);
-      router.replace(
-        result?.status === "success" &&
-          result.data?.items.some((c) => c.status === "approved")
-          ? studentClassesPath
-          : "/student/practice"
-      );
+      router.replace(studentClassesPath);
     }
   });
   function show(trigger: HTMLButtonElement | null) {

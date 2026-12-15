@@ -1,5 +1,5 @@
 "use client";
-import { useStudentMembership, studentClassPath } from "../student-membership";
+import { studentClassPath } from "../student-membership";
 import { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -7,7 +7,7 @@ import { Button, Input, Label, EmptyState } from "@tsz/ui/components";
 import { cn } from "@tsz/ui/lib/cn";
 import { randomUuid } from "@tsz/shared";
 import type { ClassAnswer, ClassExercise, ClassWork } from "@tsz/types";
-import { RefreshCw, Plus } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import {
   PageShell,
   PageHeader,
@@ -15,7 +15,6 @@ import {
   Pager,
   panelClass
 } from "@/features/shell/Page";
-import { LibraryDialog } from "@/features/wordlist/components/LibraryDialog";
 import { useWebText } from "@/i18n/client";
 import { webClass } from "@/i18n/messages/class";
 import { useUserStore } from "@/stores/user";
@@ -31,136 +30,13 @@ import {
   httpStatus
 } from "./classroom-ui";
 
-function Membership({ status }: { status: string }) {
-  const t = useWebText(webClass);
-  if (status === "none") return null;
-  return (
-    <span className="text-sm font-medium text-primary">
-      {t(
-        status === "approved"
-          ? "webClass:approved"
-          : status === "rejected"
-            ? "webClass:rejected"
-            : status === "removed"
-              ? "webClass:removed"
-              : "webClass:pending"
-      )}
-    </span>
-  );
-}
-function Join({ close, refresh }: { close: () => void; refresh: () => void }) {
-  const t = useWebText(webClass);
-  const [code, set] = useState("");
-  const lookup = useMutation({
-    mutationFn: (value: string) => api.teacherClasses.lookup(value)
-  });
-  const apply = useMutation({
-    mutationFn: (value: string) => api.teacherClasses.apply(value),
-    onSettled: refresh
-  });
-  const info = apply.data ?? lookup.data;
-  const canApply =
-    info && ["none", "rejected", "removed"].includes(info.status);
-  const busy = lookup.isPending || apply.isPending;
-  const valid = /^[A-Z0-9]{6}$/.test(code);
-  return (
-    <LibraryDialog
-      title={t("webClass:join")}
-      busy={busy}
-      onClose={close}
-      fitKeyboard
-    >
-      <form
-        className="space-y-5"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (valid && !busy && !info) lookup.mutate(code);
-        }}
-      >
-        <div className="space-y-2">
-          <Label htmlFor="join-code">{t("webClass:code")}</Label>
-          <Input
-            id="join-code"
-            autoComplete="off"
-            value={code}
-            className="text-base tracking-widest"
-            aria-describedby="join-code-help"
-            autoCapitalize="characters"
-            spellCheck={false}
-            disabled={busy}
-            maxLength={6}
-            onChange={(e) => {
-              set(e.currentTarget.value.trim().toUpperCase());
-              lookup.reset();
-              apply.reset();
-            }}
-          />
-          <p id="join-code-help" className={hint}>
-            {t("webClass:code_help")}
-          </p>
-        </div>
-        {info && (
-          <div
-            className="space-y-2 break-words rounded-2xl bg-muted/70 p-4"
-            aria-live="polite"
-          >
-            <h3 className="text-lg font-semibold">{info.class_name}</h3>
-            <p className={hint}>
-              {[info.campus_name, info.teacher_name]
-                .filter(Boolean)
-                .join(" · ")}
-            </p>
-            <Membership status={info.status} />
-          </div>
-        )}
-        {canApply && (
-          <p className={hint}>
-            {t("webClass:privacy")} {t("webClass:classmates")}
-          </p>
-        )}
-        <Problem error={lookup.error ?? apply.error} code />
-        <div className="flex justify-end">
-          {!info ? (
-            <Button type="submit" disabled={!valid || busy}>
-              {t(busy ? "webClass:loading" : "webClass:verify")}
-            </Button>
-          ) : canApply ? (
-            <Button
-              type="button"
-              disabled={busy}
-              onClick={() => apply.mutate(code)}
-            >
-              {t(busy ? "webClass:posting" : "webClass:apply")}
-            </Button>
-          ) : (
-            info.status === "approved" && (
-              <Button asChild>
-                <Link
-                  href={studentClassPath(info.class_id)}
-                  onClick={() => {
-                    refresh();
-                    close();
-                  }}
-                >
-                  {t("webClass:enter_class")}
-                </Link>
-              </Button>
-            )
-          )}
-        </div>
-      </form>
-    </LibraryDialog>
-  );
-}
 const WORK_PAGE_SIZE = 8;
 export function StudentClasses({ userId }: { userId: string }) {
   const t = useWebText(webClass);
-  const [open, set] = useState(false);
   const [page, setPage] = useState(1);
   const client = useQueryClient();
   const refresh = () =>
     void client.invalidateQueries({ queryKey: ["class-student", userId] });
-  const mine = useStudentMembership(userId);
   const work = useQuery({
     queryKey: ["class-student", userId, "work", page],
     queryFn: ({ signal }) =>
@@ -174,58 +50,17 @@ export function StudentClasses({ userId }: { userId: string }) {
         <h2 className="text-xl font-bold tracking-tight">
           {t("webClass:class_tasks")}
         </h2>
-        <div className="flex gap-1">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            aria-label={t("webClass:refresh")}
-            disabled={mine.isFetching || work.isFetching}
-            onClick={refresh}
-          >
-            <RefreshCw aria-hidden className="size-4" />
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => set(true)}
-          >
-            <Plus className="size-4" aria-hidden />
-            {t("webClass:join")}
-          </Button>
-        </div>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          aria-label={t("webClass:refresh")}
+          disabled={work.isFetching}
+          onClick={refresh}
+        >
+          <RefreshCw aria-hidden className="size-4" />
+        </Button>
       </div>
-      {mine.isError || !mine.data ? (
-        <Load query={mine} />
-      ) : (
-        mine.data.items.length > 0 && (
-          <ul className="divide-y divide-border/60 rounded-2xl bg-muted/70 px-4">
-            {mine.data.items.map((c) => (
-              <li
-                key={c.class_id}
-                className="flex flex-wrap items-center justify-between gap-2 py-3"
-              >
-                <span className="min-w-0 break-words text-sm">
-                  {[c.class_name, c.campus_name, c.teacher_name]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </span>
-                {c.status === "approved" ? (
-                  <Link
-                    className="text-sm font-medium text-primary hover:underline"
-                    href={studentClassPath(c.class_id)}
-                  >
-                    {t("webClass:enter_class")}
-                  </Link>
-                ) : (
-                  <Membership status={c.status} />
-                )}
-              </li>
-            ))}
-          </ul>
-        )
-      )}
       {work.isError || !work.data ? (
         <Load query={work} />
       ) : work.data.items.length > 0 ? (
@@ -246,9 +81,7 @@ export function StudentClasses({ userId }: { userId: string }) {
           ))}
         </ul>
       ) : (
-        mine.data?.items.some((c) => c.status === "approved") && (
-          <EmptyState description={t("webClass:no_tasks")} />
-        )
+        <EmptyState description={t("webClass:no_tasks")} />
       )}
       {work.isSuccess && (
         <Pager
@@ -257,7 +90,6 @@ export function StudentClasses({ userId }: { userId: string }) {
           onChange={setPage}
         />
       )}
-      {open && <Join close={() => set(false)} refresh={refresh} />}
     </section>
   );
 }

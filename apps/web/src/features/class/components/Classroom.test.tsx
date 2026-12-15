@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
 import { renderWithProviders } from "@/test/render";
 import { StudentClasses, StudentExercise } from "./StudentClasses";
+import { StudentClassList } from "./StudentRoom";
 import { HttpError } from "@tsz/api-client";
 import { TeacherTaskDetail } from "./TeacherTasks";
 import { ClassDetail } from "./ClassDetail";
@@ -39,7 +40,7 @@ vi.mock("@/stores/user", () => ({
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 const progress = { total: 1, covered: 0, correct: 0, graded: 0, answered: 0 };
-it("核对后才申请，改码使旧核对结果失效", async () => {
+it("在我的班级核对班级码后提交申请，并在列表显示审核状态", async () => {
   const item = {
     class_id: "c",
     class_name: "一班",
@@ -47,12 +48,15 @@ it("核对后才申请，改码使旧核对结果失效", async () => {
     teacher_name: "于老师",
     status: "none"
   };
-  c.mine.mockResolvedValue({ items: [], total: 0 });
-  c.work.mockResolvedValue({ items: [], total: 0 });
+  const pending = { ...item, status: "pending" };
+  c.mine
+    .mockResolvedValueOnce({ items: [], total: 0 })
+    .mockResolvedValueOnce({ items: [pending], total: 1 });
   c.lookup.mockResolvedValue(item);
-  c.apply.mockResolvedValue({ ...item, status: "pending" });
+  c.apply.mockResolvedValue(pending);
   const actor = userEvent.setup();
-  renderWithProviders(<StudentClasses userId="u" />);
+  renderWithProviders(<StudentClassList />);
+  expect(await screen.findByText("还没有班级")).toBeVisible();
   await actor.click(screen.getByRole("button", { name: "加入班级" }));
   const modal = within(await screen.findByRole("dialog"));
   const code = modal.getByLabelText("班级码");
@@ -70,6 +74,10 @@ it("核对后才申请，改码使旧核对结果失效", async () => {
   await actor.click(await modal.findByRole("button", { name: "提交申请" }));
   await waitFor(() => expect(c.apply).toHaveBeenCalledWith("DEF345"));
   expect(await modal.findByText("等待审核")).toBeVisible();
+  await actor.click(modal.getByRole("button", { name: "关闭" }));
+  expect(await screen.findByText("等待审核")).toBeVisible();
+  expect(screen.getByText(/一班.*北校区.*于老师/)).toBeVisible();
+  expect(screen.queryByText("还没有班级")).toBeNull();
 });
 it("提交网络失败后复用作答凭据，按服务端判定展示答案", async () => {
   c.next.mockResolvedValue({
@@ -361,7 +369,6 @@ it("班级单选发送所选文本，失权时清除题目与先前的词表信�
   expect(screen.queryByRole("button", { name: "提交答案" })).toBeNull();
 });
 it("学生端区分今日已完成、整轮完成和无可练目标，只有进行中的任务可进入", async () => {
-  c.mine.mockResolvedValue({ items: [], total: 0 });
   const items = [
     "ready",
     "completed",
@@ -384,6 +391,7 @@ it("学生端区分今日已完成、整轮完成和无可练目标，只有进�
   expect(await screen.findByText("已完成今日学习")).toBeVisible();
   expect(screen.getByText("已完成")).toBeVisible();
   expect(screen.getByText(/当前没有可练目标/)).toBeVisible();
+  expect(screen.queryByRole("button", { name: "加入班级" })).toBeNull();
   const launch = screen.getByRole("link");
   expect(launch).toHaveAttribute("href", "/student/class-tasks/ready");
 });
@@ -453,8 +461,14 @@ it("单个成员已移除时重新请求班级及名单，保留仍可访问的�
   expect(screen.queryByText(/小林/)).toBeNull();
 });
 
+it("没有班级任务时展示空状态，不再引导从任务页加入班级", async () => {
+  c.work.mockResolvedValue({ items: [], total: 0 });
+  renderWithProviders(<StudentClasses userId="u" />);
+  expect(await screen.findByText("还没有任务")).toBeVisible();
+  expect(screen.queryByRole("button", { name: "加入班级" })).toBeNull();
+});
+
 it("学生班级任务和个人练习独立分页，每页请求八项", async () => {
-  c.mine.mockResolvedValue({ items: [], total: 0 });
   const work = {
     name: "第一页",
     id: "1",
@@ -742,7 +756,6 @@ it("只移除一份词表时无需再次授权未改动的私密词表", async (
 });
 
 it("跨同名班作业显示班级数，同名不重复排列", async () => {
-  c.mine.mockResolvedValue({ items: [], total: 0 });
   c.work.mockResolvedValue({
     items: [
       {
