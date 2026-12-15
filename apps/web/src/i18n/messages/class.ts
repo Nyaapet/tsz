@@ -113,6 +113,11 @@ export const webClass = /* @__PURE__ */ defineWebMessages("webClass", {
   source_query: ["搜索词表名称", "搜尋詞表名稱", "Search by list name"],
   task_query: ["搜索任务名称", "搜尋任務名稱", "Search by task name"],
   no_members: ["还没有成员", "還沒有成員", "No members yet"],
+  join_with_class_code: [
+    "学生可以用班级码申请加入。",
+    "學生可以用班級碼申請加入。",
+    "Students can request to join with the class code."
+  ],
   offline_leave: [
     "当前离线，未发送退班请求。请联网后重试。",
     "目前離線，未傳送退班請求。請連線後重試。",

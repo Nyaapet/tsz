@@ -7,6 +7,7 @@ import { StudentClassList } from "./StudentRoom";
 import { HttpError } from "@tsz/api-client";
 import { TeacherTaskDetail } from "./TeacherTasks";
 import { ClassDetail } from "./ClassDetail";
+import { ChooseSources } from "./Sources";
 const c = vi.hoisted(() => ({
   mine: vi.fn(),
   work: vi.fn(),
@@ -25,6 +26,7 @@ const c = vi.hoisted(() => ({
   applications: vi.fn(),
   review: vi.fn(),
   removeMember: vi.fn(),
+  tasks: vi.fn(),
   task: vi.fn(),
   study: vi.fn()
 }));
@@ -157,6 +159,128 @@ const room = {
   code: "ABC123",
   created_at: "2026-01-01"
 };
+it("空班级的三个标签收起无用筛选，各自保留一个可用入口", async () => {
+  c.detail.mockResolvedValue({
+    ...room,
+    member_count: 0,
+    wordlist_count: 0,
+    task_count: 0,
+    pending_count: 0
+  });
+  c.members.mockResolvedValue({ items: [], total: 0 });
+  c.sources.mockResolvedValue({ items: [], revision: 1 });
+  c.tasks.mockResolvedValue({ items: [], total: 0 });
+  c.library.mockResolvedValue({
+    version: "v1",
+    ancestors: [],
+    items: [],
+    pagination: { total_pages: 1 }
+  });
+  const actor = userEvent.setup();
+  renderWithProviders(<ClassDetail id="c" />);
+  await screen.findByText("还没有成员");
+  expect(screen.queryByRole("searchbox")).toBeNull();
+  expect(screen.queryByRole("combobox", { name: "成员排序" })).toBeNull();
+  expect(screen.queryByText("未添加班级词表")).toBeNull();
+  await actor.click(screen.getByRole("button", { name: "邀请学生" }));
+  const invite = within(
+    await screen.findByRole("dialog", { name: "邀请学生" })
+  );
+  await actor.click(invite.getByRole("button", { name: "关闭" }));
+
+  await actor.click(screen.getByRole("button", { name: "词表 0" }));
+  await screen.findByText("未添加班级词表");
+  expect(screen.queryByRole("searchbox")).toBeNull();
+  await actor.click(screen.getByRole("button", { name: "添加词表" }));
+  const picker = within(
+    await screen.findByRole("dialog", { name: "选择词表" })
+  );
+  await actor.click(picker.getByRole("button", { name: "取消" }));
+
+  await actor.click(screen.getByRole("button", { name: "任务 0" }));
+  await screen.findByText("还没有任务");
+  expect(screen.queryByRole("searchbox")).toBeNull();
+  expect(screen.getByRole("link", { name: "布置任务" })).toHaveAttribute(
+    "href",
+    "/teacher/tasks/new?class_id=c"
+  );
+});
+
+it("首次打开空任务标签时，等待响应期间不闪现搜索工具栏", async () => {
+  c.detail.mockResolvedValue({ ...room, task_count: 0 });
+  let finish!: (data: { items: []; total: number }) => void;
+  c.tasks.mockImplementation(
+    () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      })
+  );
+  renderWithProviders(<ClassDetail id="c" initialTab="tasks" />);
+  await screen.findByRole("button", { name: "任务 0" });
+  expect(await screen.findByText("正在加载…")).toBeVisible();
+  expect(screen.queryByRole("searchbox")).toBeNull();
+  expect(screen.queryByText("还没有任务")).toBeNull();
+  finish({ items: [], total: 0 });
+  expect(await screen.findByText("还没有任务")).toBeVisible();
+});
+
+it("切回词表标签立即显示上次结果，同时仍重新验证权限", async () => {
+  c.detail.mockResolvedValue(room);
+  c.members.mockResolvedValue({ items: [], total: 0 });
+  let deny!: (error: HttpError) => void;
+  c.sources
+    .mockReset()
+    .mockResolvedValueOnce({
+      items: [{ id: "w", name: "班级词汇", available: true }],
+      revision: 1
+    })
+    .mockImplementationOnce(
+      () =>
+        new Promise((_, reject) => {
+          deny = reject;
+        })
+    );
+  const actor = userEvent.setup();
+  renderWithProviders(<ClassDetail id="c" initialTab="sources" />);
+  await screen.findByText("班级词汇");
+  await actor.click(screen.getByRole("button", { name: "成员 1" }));
+  await screen.findByText("还没有成员");
+  await actor.click(screen.getByRole("button", { name: "词表 1" }));
+  await waitFor(() => expect(c.sources).toHaveBeenCalledTimes(2));
+  expect(screen.getByText("班级词汇")).toBeVisible();
+  expect(screen.queryByText("正在加载…")).toBeNull();
+  deny(new HttpError(403, "forbidden"));
+  await screen.findByRole("alert");
+  expect(screen.queryByText("班级词汇")).toBeNull();
+  expect(screen.queryByText("ABC123")).toBeNull();
+});
+
+it("班级任务搜索无匹配时保留查询和清除入口", async () => {
+  const task = {
+    id: "t",
+    name: "课后练习",
+    kind: "daily",
+    question_type: "spelling",
+    classes: [],
+    status: "active"
+  };
+  c.detail.mockResolvedValue({ ...room, task_count: 1 });
+  c.tasks.mockImplementation(async ({ q }) =>
+    q ? { items: [], total: 0 } : { items: [task], total: 1 }
+  );
+  const actor = userEvent.setup();
+  renderWithProviders(<ClassDetail id="c" initialTab="tasks" />);
+  await screen.findByText("课后练习");
+  await actor.type(
+    screen.getByRole("searchbox", { name: "搜索任务名称" }),
+    "找不到"
+  );
+  await screen.findByText("没有匹配的结果");
+  expect(screen.getByRole("searchbox")).toHaveValue("找不到");
+  await actor.keyboard("{Escape}");
+  expect(await screen.findByText("课后练习")).toBeVisible();
+});
+
 it("清空校区后关闭编辑并显示最新班级详情", async () => {
   const original = { ...room, campus_name: "北校区" };
   const saved = { ...room, campus_name: null };
@@ -183,6 +307,129 @@ const member = {
   cefr_level: "A1",
   progress
 };
+it("搜索后移出最后一位成员时显示班级空状态", async () => {
+  let removed = false;
+  c.detail.mockImplementation(async () => ({
+    ...room,
+    member_count: removed ? 0 : 1
+  }));
+  c.members.mockImplementation(async () =>
+    removed ? { items: [], total: 0 } : { items: [member], total: 1 }
+  );
+  c.removeMember.mockImplementation(async () => {
+    removed = true;
+  });
+  const actor = userEvent.setup();
+  renderWithProviders(<ClassDetail id="c" />);
+  await actor.type(await screen.findByRole("searchbox"), member.student_name);
+  await actor.click(await screen.findByRole("button", { name: "移出班级" }));
+  const dialog = within(
+    await screen.findByRole("dialog", { name: "移出班级" })
+  );
+  await actor.click(dialog.getByRole("button", { name: "移出班级" }));
+  expect(await screen.findByText("还没有成员")).toBeVisible();
+  expect(screen.queryByRole("searchbox")).toBeNull();
+  expect(screen.queryByText("没有匹配的结果")).toBeNull();
+});
+
+it("词表集合变空时清除旧分页", async () => {
+  const list = (n: number) => ({
+    id: `w${n}`,
+    name: `课堂词表 ${n}`,
+    available: true
+  });
+  c.detail.mockResolvedValue({ ...room, wordlist_count: 13 });
+  c.members.mockResolvedValue({ items: [], total: 0 });
+  c.sources
+    .mockReset()
+    .mockResolvedValueOnce({
+      items: Array.from({ length: 13 }, (_, i) => list(i + 1)),
+      revision: 1
+    })
+    .mockResolvedValueOnce({ items: [], revision: 2 })
+    .mockResolvedValueOnce({ items: [list(1)], revision: 3 });
+  const actor = userEvent.setup();
+  renderWithProviders(<ClassDetail id="c" initialTab="sources" />);
+  await actor.click(await screen.findByRole("button", { name: "下一页" }));
+  await screen.findByText("课堂词表 13");
+  await actor.click(screen.getByRole("button", { name: "成员 1" }));
+  await screen.findByText("还没有成员");
+  await actor.click(screen.getByRole("button", { name: "词表 13" }));
+  await screen.findByText("未添加班级词表");
+  expect(screen.queryByRole("navigation", { name: "分页" })).toBeNull();
+  await actor.click(screen.getByRole("button", { name: "成员 1" }));
+  await actor.click(screen.getByRole("button", { name: "词表 13" }));
+  expect(await screen.findByText("课堂词表 1", { exact: true })).toBeVisible();
+});
+
+it("教师从自建目录搜索文件夹并返回根目录时保留跨目录选中的词表", async () => {
+  const folder = { id: "folder", name: "第一单元" };
+  const nested = { id: "nested", name: "单元复习" };
+  const folderItem = {
+    ...nested,
+    path: [folder],
+    wordlist_id: null,
+    wordlist: null
+  };
+  const listItem = (id: string, name: string) => ({
+    id,
+    name,
+    wordlist_id: id,
+    path: id === "review" ? [folder, nested] : [],
+    wordlist: { id, name, owner_user_id: "u", item_count: 2, state: "draft" }
+  });
+  c.library.mockImplementation(async (_space, { parent_id, q }) => ({
+    version: "v1",
+    ancestors: parent_id === nested.id ? [folder, nested] : [],
+    items: q
+      ? [folderItem]
+      : parent_id === nested.id
+        ? [listItem("review", "复习词表")]
+        : [listItem("root", "基础词表")],
+    pagination: { total_pages: 1 }
+  }));
+  const confirm = vi.fn();
+  const actor = userEvent.setup();
+  renderWithProviders(
+    <ChooseSources
+      userId="u"
+      existing={[]}
+      limit={2}
+      close={vi.fn()}
+      confirm={confirm}
+    />
+  );
+  const dialog = within(await screen.findByRole("dialog"));
+  expect(dialog.queryByRole("button", { name: "我收藏的" })).toBeNull();
+  expect(dialog.queryByRole("button", { name: "公开词表" })).toBeNull();
+  await actor.click(await dialog.findByRole("checkbox", { name: /基础词表/ }));
+  const search = dialog.getByRole("searchbox");
+  await actor.type(search, "复习");
+  const result = await dialog.findByRole("button", { name: /单元复习/ });
+  expect(result).toHaveTextContent("我创建的 / 第一单元");
+  await actor.click(result);
+  expect(search).toHaveValue("");
+  const navigation = dialog.getByRole("navigation", { name: "词表目录" });
+  expect(navigation).toHaveFocus();
+  expect(within(navigation).getByText(nested.name)).toHaveAttribute(
+    "aria-current",
+    "location"
+  );
+  await actor.click(await dialog.findByRole("checkbox", { name: /复习词表/ }));
+  await actor.click(
+    within(navigation).getByRole("button", { name: "我创建的" })
+  );
+  expect(
+    await dialog.findByRole("checkbox", { name: /基础词表/ })
+  ).toBeChecked();
+  await actor.click(dialog.getByRole("button", { name: "确认选择" }));
+  expect(confirm).toHaveBeenCalledWith([
+    { id: "root", name: "基础词表" },
+    { id: "review", name: "复习词表" }
+  ]);
+  expect(c.library.mock.calls.every(([space]) => space === "owned")).toBe(true);
+});
+
 it("添加八份词表时排除已添加和他人私密来源，保留原版本，在确认私密授权后才保存", async () => {
   c.detail.mockResolvedValue(room);
   c.sources.mockResolvedValue({
@@ -263,7 +510,7 @@ it("审批后刷新全班成员和申请数，搜索姓名不进入 URL，移出
   c.members
     .mockResolvedValueOnce({ items: [], total: 0 })
     .mockResolvedValue({ items: [member], total: 1 });
-  c.removeMember.mockRejectedValueOnce(new Error("offline"));
+  c.removeMember.mockReset().mockRejectedValueOnce(new Error("offline"));
   const actor = userEvent.setup();
   renderWithProviders(<ClassDetail id="c" />);
   await actor.click(
@@ -501,6 +748,41 @@ it("学生班级任务和个人练习独立分页，每页请求八项", async (
     { page: 2, page_size: 8 }
   );
   expect(screen.queryByText("第一页")).toBeNull();
+});
+
+it("班级词表卡片保留词汇和出题数，公开互动统计仅在详情显示", async () => {
+  const source = {
+    id: "w",
+    name: "课堂词汇",
+    author_name: "作者",
+    is_private: false,
+    available: true,
+    changed: false,
+    item_count: 30,
+    custom_count: 2,
+    min_questions: 16,
+    max_questions: 20,
+    like_count: 8,
+    favorite_count: 5,
+    tip_amount: "3",
+    other_task_count: 0
+  };
+  c.detail.mockResolvedValue(room);
+  c.sources.mockResolvedValue({ items: [source], revision: 1 });
+  c.source.mockResolvedValue({ source, progress, units: [] });
+  const actor = userEvent.setup();
+  renderWithProviders(<ClassDetail id="c" initialTab="sources" />);
+  const card = within(await screen.findByRole("listitem"));
+  expect(card.getByText(/词汇数 30/)).toBeVisible();
+  expect(card.getByText(/可出题数 16/)).toBeVisible();
+  expect(card.queryByLabelText("点赞")).toBeNull();
+  await actor.click(card.getByRole("button", { name: "查看词表" }));
+  const detail = within(
+    await screen.findByRole("dialog", { name: "课堂词汇" })
+  );
+  expect(await detail.findByLabelText("点赞")).toBeVisible();
+  expect(detail.getByLabelText("投币")).toBeVisible();
+  expect(detail.getByLabelText("收藏")).toBeVisible();
 });
 
 it("词表下钻返回 404 时重读班级范围并清除已移除的名称", async () => {
