@@ -249,6 +249,33 @@ it("相邻短音标贴字后仍能向两个方向微调整弧", () => {
   );
 });
 
+it.each([
+  { pair: "uu", span: 17, top: 40, otherTop: 40, contactY: 50.02 },
+  { pair: "do", span: 16.5, top: 37.125, otherTop: 44.78, contactY: 43.77 }
+])(
+  "拼写 $pair 贴字并调至最平时，弧肩仍跨过较高的竖笔",
+  ({ span, top, otherTop, contactY }) => {
+    // 28 px Andika Bold。u 的触点在凹槽底部，d 的触点低于右侧竖笔。
+    const pose = prepareBowl(
+      { x: 0, tipY: top - 3.78, contactY },
+      { x: span, tipY: otherTop - 3.78, contactY },
+      28,
+      26.6,
+      [],
+      3.78,
+      1.96
+    );
+    const { d, view } = pose({ ...touching, curve_pct: -100 });
+    expect(view.left.touching && view.right.touching).toBe(true);
+    const p = d.match(/-?\d+(?:\.\d+)?/g)!.map(Number);
+    // 每半段 t=0.5 处距端点约 2.5 px，连同半个笔画也应位于竖笔上方。
+    for (const i of [1, 7]) {
+      const y = (p[i]! + 3 * p[i + 2]! + 3 * p[i + 4]! + p[i + 6]!) / 8;
+      expect(y + 0.98).toBeLessThan(i === 1 ? top : otherTop);
+    }
+  }
+);
+
 it("多字符锚点横移后只避让落点前方的同组上标", () => {
   const pose = prepareBowl(
     { x: 15, tipY: 60, travelX: 12 },

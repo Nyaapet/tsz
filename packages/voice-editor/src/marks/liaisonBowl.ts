@@ -310,7 +310,11 @@ function prepareAt(left: Anchor, right: Anchor, limits: BowlLimits) {
     const start = tips[0]!,
       end = tips[1]!;
     const higher = Math.min(start.y, end.y);
-    const minimum = midY - higher + clamp(span * 0.075, em * 0.11, em * 0.36);
+    // 拼写贴到凹槽底部时仍需越过两侧竖笔。音标已限制下移深度，按实际端点计高。
+    const baseline = phonetic
+      ? higher
+      : Math.min(higher, left.tipY, right.tipY);
+    const minimum = midY - baseline + clamp(span * 0.075, em * 0.11, em * 0.36);
     function requiredRise(points: Obstacle[][]) {
       let floor = minimum;
       for (const [side, pts] of points.entries()) {
