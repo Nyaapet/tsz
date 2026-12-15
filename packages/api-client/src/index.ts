@@ -19,4 +19,8 @@ export {
 export { ClientResponseError } from "./client-response-error";
 
 export * from "./lexicon-next";
-export * from "./lexicon-studio";
+export {
+  createLexiconStudioEndpoints,
+  LexiconStudioStreamError
+} from "./lexicon-studio";
+export * from "./studio-scale";
