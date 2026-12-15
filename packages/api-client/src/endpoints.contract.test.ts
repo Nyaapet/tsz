@@ -7,6 +7,7 @@ import {
   type ChangePasswordRequest
 } from "@tsz/types";
 import { createAdminEndpoints } from "./admin";
+import { createStudioScaleEndpoints } from "./studio-scale";
 import runtimeSchemaBundle from "./admin-word-v3.runtime-schema.json";
 import { createEndpoints } from "./endpoints";
 import snapshot from "./openapi.snapshot.json";
@@ -195,10 +196,34 @@ function normalize(call: { method: string; path: string }) {
   return { method: call.method, path, key: `${call.method} ${path}` };
 }
 
+// 增量工厂需携带有效的参数，才能越过发送前的校验进入请求记录器。
+const studioScaleCalls = collectCalls((http) => {
+  const studio = createStudioScaleEndpoints(http);
+  const request_id = "00000000-0000-4000-8000-000000000001";
+  return {
+    threads: () => studio.threads({ page: 1, page_size: 30 }),
+    thread: () => studio.thread(SENTINEL),
+    catalog: () => studio.catalog(),
+    changes: () =>
+      studio.changes({ upserts: [], deletes: [{ id: SENTINEL, revision: 1 }] }),
+    estimate: () =>
+      studio.estimate({
+        request_id,
+        mode: "chat",
+        question: SENTINEL,
+        history: [],
+        instructions: "",
+        references: []
+      }),
+    receipt: () => studio.receipt({ request_id })
+  };
+}, "/admin");
+
 // admin 端点绑定在 baseUrl=/api/v1/admin 上,相对路径须补回 /admin 前缀才能对上快照。
 const calls = [
   ...collectCalls((http) => createEndpoints(http)),
-  ...collectCalls((http) => createAdminEndpoints(http), "/admin")
+  ...collectCalls((http) => createAdminEndpoints(http), "/admin"),
+  ...studioScaleCalls
 ];
 const matchers = specMatchers();
 
@@ -869,7 +894,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
     // canary：把生成输入（后端 docs/openapi.json 的 sha256）钉成常量，后端 spec 变了就必须重新
     // sync 并显式改这里。每次契约同步后记得同步该值。
     expect(runtimeSchemaBundle._source_sha256).toBe(
-      "930609bfd72f5d591abce551ac7c8cd17a91276aacbec2a72777ccc44be55f0e"
+      "4aa9577ea2e7e56b94b8dc7fb4583f9d7807e267fea2403b1d243a89cbb8481c"
     );
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3");
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3Envelope");
@@ -2419,6 +2444,7 @@ describe("consumer release inventories", () => {
         ...byFactory(
           collectCalls((http) => createAdminEndpoints(http), "/admin")
         ),
+        ...byFactory(studioScaleCalls),
         "head /api/v1/admin/auth/refresh",
         "get /api/v1/admin/lexicon-next/sentence-referencing-entries",
         "get /api/v1/admin/lexicon-next/sentences/by-referencing-entry",

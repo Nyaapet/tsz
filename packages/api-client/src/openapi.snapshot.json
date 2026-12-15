@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED from backend docs/openapi.json via `pnpm --filter @tsz/api-client sync:openapi`. 勿手改。",
-  "_source": "/Users/darwish/.codex/worktrees/retire-opencode/tsz-rust/docs/openapi.json",
-  "_generatedAt": "2026-12-15T04:49:03.136Z",
+  "_source": "/Users/darwish/Dev/tsz-core/.worktrees/backend/studio-scale/docs/openapi.json",
+  "_generatedAt": "2026-12-15T05:45:44.355Z",
   "paths": {
     "/admin/admins": ["get", "post"],
     "/admin/admins/create-code": ["post"],
@@ -69,7 +69,13 @@
     "/admin/lexicon-next/sentences/by-referencing-entry/{entry_id}": ["get"],
     "/admin/lexicon-next/sentences/{id}": ["get", "put"],
     "/admin/lexicon-next/studio": ["get", "put"],
+    "/admin/lexicon-next/studio/catalog": ["get"],
+    "/admin/lexicon-next/studio/changes": ["post"],
     "/admin/lexicon-next/studio/chat": ["post"],
+    "/admin/lexicon-next/studio/estimate": ["post"],
+    "/admin/lexicon-next/studio/receipt": ["post"],
+    "/admin/lexicon-next/studio/threads": ["get"],
+    "/admin/lexicon-next/studio/threads/{id}": ["get"],
     "/admin/lexicon-next/test-fixtures/dialect-pair": ["post"],
     "/admin/lexicon-next/test-resources/copy-draft": ["post"],
     "/admin/lexicon-next/test-resources/multi-select-reviews": ["post"],
@@ -3091,6 +3097,36 @@
         "schema": { "type": "string" }
       }
     ],
+    "get /admin/lexicon-next/studio/threads": [
+      {
+        "name": "page",
+        "in": "query",
+        "required": true,
+        "schema": {
+          "type": "integer",
+          "format": "int32",
+          "maximum": 2147483647,
+          "minimum": 1
+        }
+      },
+      {
+        "name": "page_size",
+        "in": "query",
+        "required": true,
+        "schema": {
+          "type": "integer",
+          "format": "int32",
+          "maximum": 100,
+          "minimum": 1
+        }
+      },
+      {
+        "name": "q",
+        "in": "query",
+        "required": false,
+        "schema": { "type": "string" }
+      }
+    ],
     "get /admin/lexicon-next/workspace/creators": [
       {
         "name": "created_by",
@@ -4500,6 +4536,26 @@
         "422": { "$ref": "#/components/schemas/ProblemDetails" }
       }
     },
+    "get /admin/lexicon-next/studio/catalog": {
+      "request": null,
+      "responses": {
+        "200": { "$ref": "#/components/schemas/NextStudioDocument" },
+        "401": { "$ref": "#/components/schemas/ProblemDetails" },
+        "403": { "$ref": "#/components/schemas/ProblemDetails" },
+        "422": { "$ref": "#/components/schemas/ProblemDetails" }
+      }
+    },
+    "post /admin/lexicon-next/studio/changes": {
+      "request": { "$ref": "#/components/schemas/NextStudioChanges" },
+      "responses": {
+        "200": { "$ref": "#/components/schemas/NextStudioChangeResult" },
+        "401": { "$ref": "#/components/schemas/ProblemDetails" },
+        "403": { "$ref": "#/components/schemas/ProblemDetails" },
+        "409": { "$ref": "#/components/schemas/ProblemDetails" },
+        "413": { "$ref": "#/components/schemas/ProblemDetails" },
+        "422": { "$ref": "#/components/schemas/ProblemDetails" }
+      }
+    },
     "post /admin/lexicon-next/studio/chat": {
       "request": { "$ref": "#/components/schemas/NextStudioChatInput" },
       "responses": {
@@ -4511,6 +4567,50 @@
         "422": { "$ref": "#/components/schemas/ProblemDetails" },
         "429": { "$ref": "#/components/schemas/ProblemDetails" },
         "503": { "$ref": "#/components/schemas/ProblemDetails" }
+      }
+    },
+    "post /admin/lexicon-next/studio/estimate": {
+      "request": { "$ref": "#/components/schemas/NextStudioChatInput" },
+      "responses": {
+        "200": { "$ref": "#/components/schemas/NextStudioEstimate" },
+        "401": { "$ref": "#/components/schemas/ProblemDetails" },
+        "403": { "$ref": "#/components/schemas/ProblemDetails" },
+        "413": { "$ref": "#/components/schemas/ProblemDetails" },
+        "422": { "$ref": "#/components/schemas/ProblemDetails" },
+        "429": { "$ref": "#/components/schemas/ProblemDetails" },
+        "503": { "$ref": "#/components/schemas/ProblemDetails" }
+      }
+    },
+    "post /admin/lexicon-next/studio/receipt": {
+      "request": { "$ref": "#/components/schemas/NextStudioReceiptInput" },
+      "responses": {
+        "200": { "$ref": "#/components/schemas/NextStudioReceipt" },
+        "401": { "$ref": "#/components/schemas/ProblemDetails" },
+        "403": { "$ref": "#/components/schemas/ProblemDetails" },
+        "404": { "$ref": "#/components/schemas/ProblemDetails" },
+        "422": { "$ref": "#/components/schemas/ProblemDetails" },
+        "429": { "$ref": "#/components/schemas/ProblemDetails" },
+        "503": { "$ref": "#/components/schemas/ProblemDetails" }
+      }
+    },
+    "get /admin/lexicon-next/studio/threads": {
+      "request": null,
+      "responses": {
+        "200": { "$ref": "#/components/schemas/NextStudioThreadPage" },
+        "400": { "$ref": "#/components/schemas/ProblemDetails" },
+        "401": { "$ref": "#/components/schemas/ProblemDetails" },
+        "403": { "$ref": "#/components/schemas/ProblemDetails" },
+        "422": { "$ref": "#/components/schemas/ProblemDetails" }
+      }
+    },
+    "get /admin/lexicon-next/studio/threads/{id}": {
+      "request": null,
+      "responses": {
+        "200": { "$ref": "#/components/schemas/NextStudioDocument" },
+        "401": { "$ref": "#/components/schemas/ProblemDetails" },
+        "403": { "$ref": "#/components/schemas/ProblemDetails" },
+        "404": { "$ref": "#/components/schemas/ProblemDetails" },
+        "422": { "$ref": "#/components/schemas/ProblemDetails" }
       }
     },
     "post /admin/lexicon-next/test-fixtures/dialect-pair": {
@@ -11308,6 +11408,26 @@
       },
       "additionalProperties": false
     },
+    "NextStudioChanges": {
+      "type": "object",
+      "required": ["upserts", "deletes"],
+      "properties": {
+        "catalog": {
+          "$ref": "#/components/schemas/NextStudioDocument",
+          "description": "JSON object containing only format, templates and library."
+        },
+        "deletes": {
+          "type": "array",
+          "items": { "$ref": "#/components/schemas/NextStudioDeletion" }
+        },
+        "upserts": {
+          "type": "array",
+          "items": { "$ref": "#/components/schemas/NextStudioDocument" },
+          "description": "Thread JSON, revision zero creates a new thread."
+        }
+      },
+      "additionalProperties": false
+    },
     "NextStudioChatInput": {
       "type": "object",
       "required": [
@@ -11363,6 +11483,15 @@
       },
       "additionalProperties": false
     },
+    "NextStudioDeletion": {
+      "type": "object",
+      "required": ["id", "revision"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "revision": { "type": "integer", "format": "int64", "minimum": 1 }
+      },
+      "additionalProperties": false
+    },
     "NextStudioDocument": {
       "type": "object",
       "required": ["revision", "document"],
@@ -11402,6 +11531,12 @@
     "NextStudioMode": {
       "type": "string",
       "enum": ["chat", "template", "preview"]
+    },
+    "NextStudioReceiptInput": {
+      "type": "object",
+      "required": ["request_id"],
+      "properties": { "request_id": { "type": "string", "format": "uuid" } },
+      "additionalProperties": false
     },
     "NextStudioReference": {
       "type": "object",

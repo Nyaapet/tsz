@@ -224,4 +224,12 @@ printf 'proxy_pass http://127.0.0.1:18384;\n' > "$api_upstream"
 install_nginx_configs "$build" || fail "N09 reinstallation should succeed"
 [[ "$(cat "$api_upstream")" == 'proxy_pass http://127.0.0.1:18384;' ]] || fail "N09 frontend must preserve the active backend slot"
 
+# N10 预估与增量写入按各自 Rust 请求上限放行，其他管理路由沿用默认值。
+for limit in 'changes 193m' 'estimate 40m'; do
+  read -r endpoint size <<<"$limit"
+  location="$(sed -n "\|location = /api/v1/admin/lexicon-next/studio/$endpoint {|,/}/p" "$domains_conf")"
+  [[ "$location" == *"client_max_body_size $size;"* ]] || fail "N10 $endpoint body limit must match upstream"
+  [[ "$location" == *"include /etc/nginx/tsz-api-upstream.inc;"* ]] || fail "N10 $endpoint must use the active upstream"
+done
+
 printf 'deploy-nginx tests: PASS\n'

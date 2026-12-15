@@ -26,7 +26,7 @@ export class LexiconStudioStreamError extends Error {
   }
 }
 
-function validateChatOptions(input: NextStudioChatInput) {
+export function validateStudioChatOptions(input: NextStudioChatInput) {
   const {
     requirements = [],
     history = [],
@@ -235,7 +235,7 @@ export function createLexiconStudioEndpoints(http: HttpClient) {
       signal?: AbortSignal,
       onContext?: (context: NextStudioContext) => void
     ) => {
-      validateChatOptions(input);
+      validateStudioChatOptions(input);
       const report = input.context_report === true;
       return http.postStream<string>(
         `${path}/chat`,

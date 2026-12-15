@@ -82,6 +82,7 @@ export * from "./learning-memory";
 export * from "./lexicon-next";
 export * from "./lexicon-generation";
 export * from "./lexicon-studio";
+export * from "./studio-scale";
 
 export * from "./lexicon-taxonomies";
 export * from "./teacher-classes";
