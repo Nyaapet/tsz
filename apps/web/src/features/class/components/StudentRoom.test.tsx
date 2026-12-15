@@ -217,7 +217,7 @@ it("成员请求失权时撤下整个班级内容", async () => {
   await waitFor(() => expect(c.studentMembers).toHaveBeenCalled());
   await waitFor(() => expect(screen.queryByText("ABC123")).toBeNull());
 });
-it("取消后不退班，确认退出最后一个班级回我的任务", async () => {
+it("取消后不退班，确认退出最后一个班级回我的班级", async () => {
   c.leave.mockResolvedValue(undefined);
   c.mine
     .mockResolvedValueOnce({
@@ -231,6 +231,10 @@ it("取消后不退班，确认退出最后一个班级回我的任务", async (
   const user = userEvent.setup();
   renderWithProviders(<StudentRoom id="c" />);
   const leave = await screen.findByRole("button", { name: "退出班级" });
+  expect(screen.getByRole("link", { name: "我的班级" })).toHaveAttribute(
+    "href",
+    "/student/classes"
+  );
   await user.click(leave);
   const cancel = within(await screen.findByRole("dialog")).getByRole("button", {
     name: "取消"
@@ -245,7 +249,7 @@ it("取消后不退班，确认退出最后一个班级回我的任务", async (
     })
   );
   await waitFor(() =>
-    expect(c.replace).toHaveBeenCalledWith("/student/practice")
+    expect(c.replace).toHaveBeenCalledWith("/student/classes")
   );
   expect(c.leave).toHaveBeenCalledWith("c", "m");
 });

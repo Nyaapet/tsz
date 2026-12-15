@@ -300,38 +300,18 @@ it("点击菜单链接后浮层关闭", async () => {
   ).not.toBeInTheDocument();
 });
 
-it("学习菜单只按已加入班级显示入口，一个直达，多个选班", async () => {
+it.each([
+  { count: 0, items: [] },
+  { count: 1, items: [{ status: "approved", class_id: "c" }] }
+])("学生有 $count 个班级时，学习菜单都指向班级列表", async ({ items }) => {
   route.pathname = "/student/home";
   useUserStore.setState({ user: student, hydrated: true });
+  mine.mockResolvedValue({ items, total: items.length });
   const actions = userEvent.setup();
-  const pending = { status: "pending", class_id: "x" };
-  const current = { status: "approved", class_id: "c" };
-  mine
-    .mockResolvedValueOnce({
-      items: [pending, { status: "removed", class_id: "r" }],
-      total: 2
-    })
-    .mockResolvedValueOnce({ items: [pending, current], total: 2 })
-    .mockResolvedValueOnce({
-      items: [current, { ...current, class_id: "b" }],
-      total: 2
-    });
   renderWithProviders(<AppTopbar />);
-  const menu = screen.getByRole("button", { name: "学习菜单" });
-  await actions.click(menu);
-  expect(screen.queryByRole("link", { name: "我的班级" })).toBeNull();
-  await actions.keyboard("{Escape}");
-  await actions.click(menu);
+  await actions.click(screen.getByRole("button", { name: "学习菜单" }));
   expect(await screen.findByRole("link", { name: "我的班级" })).toHaveAttribute(
     "href",
-    "/student/classes/c"
-  );
-  await actions.keyboard("{Escape}");
-  await actions.click(menu);
-  await waitFor(() =>
-    expect(screen.getByRole("link", { name: "我的班级" })).toHaveAttribute(
-      "href",
-      "/student/classes"
-    )
+    "/student/classes"
   );
 });
