@@ -25,6 +25,7 @@ import {
   Progress,
   Totals,
   Search,
+  ClassEmptyState,
   Choice,
   Load,
   Blank,
@@ -122,9 +123,8 @@ export function Applications({
 export function Members({
   userId,
   room,
-  filters: f,
-  invite
-}: ClassContext & { filters: Filters; invite: () => void }) {
+  filters: f
+}: ClassContext & { filters: Filters }) {
   const t = useWebText(webClass);
   const [target, setTarget] = useState<ClassMember>();
   const [removed, setRemoved] = useState("");
@@ -146,8 +146,7 @@ export function Members({
         { signal }
       ),
     enabled: !f.waiting,
-    ...loadOptions,
-    gcTime: 0
+    ...loadOptions
   });
   const remove = useMutation({
     mutationFn: (m: ClassMember) =>
@@ -176,20 +175,31 @@ export function Members({
     />
   );
   const { data } = query;
+  const empty =
+    !f.waiting &&
+    (!f.q || room.member_count === 0) &&
+    query.isSuccess &&
+    query.data.total === 0;
+  const loadingEmpty =
+    query.isPending && !f.waiting && !f.q && room.member_count === 0;
   return (
     <>
-      <Search
-        filters={f}
-        label={t("webClass:member_query")}
-        actions={controls}
-      />
-      {room.wordlist_count === 0 && (
-        <p className={cn(hint, "mb-3")}>{t("webClass:no_sources")}</p>
-      )}
-      {room.missing_settings > 0 && (
-        <p className={cn(hint, "mb-3")}>
-          {t("webClass:missing_count", { n: room.missing_settings })}
-        </p>
+      {!empty && !loadingEmpty && (
+        <>
+          <Search
+            filters={f}
+            label={t("webClass:member_query")}
+            actions={controls}
+          />
+          {room.wordlist_count === 0 && (
+            <p className={cn(hint, "mb-3")}>{t("webClass:no_sources")}</p>
+          )}
+          {room.missing_settings > 0 && (
+            <p className={cn(hint, "mb-3")}>
+              {t("webClass:missing_count", { n: room.missing_settings })}
+            </p>
+          )}
+        </>
       )}
       {removed && (
         <p role="status" className="mb-3 text-sm text-success">
@@ -197,7 +207,16 @@ export function Members({
         </p>
       )}
       {f.waiting || query.isError || !data ? (
-        <Load classScope waiting={f.waiting} query={query} />
+        <Load
+          classScope
+          waiting={f.waiting}
+          query={query}
+          compact={!f.waiting}
+        />
+      ) : empty ? (
+        <ClassEmptyState title={t("webClass:no_members")}>
+          <p>{t("webClass:join_with_class_code")}</p>
+        </ClassEmptyState>
       ) : (
         <>
           {data.items.length ? (
@@ -211,15 +230,7 @@ export function Members({
               }}
             />
           ) : (
-            <Blank
-              filters={f}
-              label={t("webClass:no_members")}
-              action={
-                <Button type="button" variant="link" onClick={invite}>
-                  {t("webClass:invite")}
-                </Button>
-              }
-            />
+            <Blank filters={f} label={t("webClass:no_members")} />
           )}
           <Pager
             page={f.page}

@@ -27,6 +27,8 @@ import { webClass } from "@/i18n/messages/class";
 import { useSearch } from "./shared";
 
 export const hint = "text-sm leading-6 text-foreground-muted";
+const classTabStateClass =
+  "rounded-2xl border border-border/60 bg-surface/70 px-4 py-6 text-center sm:px-6 sm:py-8";
 export const loadOptions = {
   retry: false,
   refetchOnMount: "always",
@@ -108,11 +110,13 @@ export function Load({
   classScope = false,
   query,
   waiting = false,
+  compact = false,
   label
 }: {
   classScope?: boolean;
   query: { error: unknown; refetch: () => Promise<unknown> };
   waiting?: boolean;
+  compact?: boolean;
   label?: string;
 }) {
   const t = useWebText(webClass);
@@ -132,6 +136,14 @@ export function Load({
         >
           {t("webClass:retry")}
         </Button>
+      </div>
+    );
+  if (compact)
+    return (
+      <div
+        className={`${classTabStateClass} grid min-h-28 place-items-center text-sm text-foreground-muted`}
+      >
+        <span role="status">{label ?? t("webClass:loading")}</span>
       </div>
     );
   return (
@@ -192,44 +204,61 @@ export type Filters = ReturnType<typeof useFilters>;
 export function Search({
   filters,
   label,
-  actions
+  actions,
+  compact = false
 }: {
   filters: Filters;
   label: string;
   actions?: ReactNode;
+  compact?: boolean;
 }) {
   return (
-    <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+    <div
+      className={
+        compact
+          ? "mb-3 flex flex-wrap items-center justify-between gap-2"
+          : "mb-5 flex flex-wrap items-center justify-between gap-3"
+      }
+    >
       <SearchField
+        compact={compact}
         maxLength={100}
         placeholder={label}
         aria-label={label}
         value={filters.input}
         onValueChange={filters.change}
-        className="min-w-[min(16rem,100%)] flex-1 [&_input]:text-base"
+        className={
+          compact
+            ? "min-w-[min(10rem,100%)] flex-1"
+            : "min-w-[min(16rem,100%)] flex-1 [&_input]:text-base"
+        }
       />
       {actions}
     </div>
   );
 }
-export function Blank({
-  filters,
-  label,
-  action
+export function ClassEmptyState({
+  title,
+  children
 }: {
-  filters: Filters;
-  label: string;
-  action?: ReactNode;
+  title: string;
+  children: ReactNode;
 }) {
+  return (
+    <EmptyState className={`${classTabStateClass} space-y-3`}>
+      <h2 className="text-base font-semibold text-foreground">{title}</h2>
+      {children}
+    </EmptyState>
+  );
+}
+export function Blank({ filters, label }: { filters: Filters; label: string }) {
   const t = useWebText(webClass);
   return (
     <EmptyState description={filters.q ? t("webClass:no_match") : label}>
-      {filters.q ? (
+      {filters.q && (
         <Button type="button" variant="link" onClick={() => filters.change("")}>
           {t("webClass:clear")}
         </Button>
-      ) : (
-        action
       )}
     </EmptyState>
   );
