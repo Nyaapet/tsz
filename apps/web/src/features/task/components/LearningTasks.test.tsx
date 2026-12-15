@@ -1154,12 +1154,14 @@ it("从个人任务详情返回后恢复两个列表的筛选、页码和滚动�
     fireEvent.click(await screen.findByRole("link", { name: "我的任务" }));
 
     let resolveClassWork!: (value: { items: []; total: number }) => void;
-    mocks.classWork.mockImplementationOnce(
-      () =>
-        new Promise((resolve) => {
-          resolveClassWork = resolve;
-        })
-    );
+    mocks.classWork
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveClassWork = resolve;
+          })
+      );
     view.rerender(wrap(false));
     expect(screen.getByRole("button", { name: "历史任务" })).toHaveAttribute(
       "aria-pressed",
@@ -1179,7 +1181,14 @@ it("从个人任务详情返回后恢复两个列表的筛选、页码和滚动�
       page_size: 8,
       history: true
     });
+    const retry = await screen.findByRole("button", { name: "重试" });
+    await act(async () => {
+      await new Promise<void>((resolve) =>
+        window.requestAnimationFrame(() => resolve())
+      );
+    });
     expect(scrollTo).not.toHaveBeenCalled();
+    fireEvent.click(retry);
     await act(async () => resolveClassWork({ items: [], total: 0 }));
     await waitFor(() => expect(scrollTo).toHaveBeenCalledWith(0, 640));
     expect(scrollTo).toHaveBeenCalledTimes(1);

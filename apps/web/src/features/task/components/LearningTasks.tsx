@@ -293,8 +293,8 @@ function TaskList({ userId }: { userId: string }) {
   useEffect(() => {
     if (
       restoreScroll.current === undefined ||
-      q.isPending ||
-      classList.work.isPending
+      !q.isSuccess ||
+      !classList.work.isSuccess
     )
       return;
     const frame = window.requestAnimationFrame(() => {
@@ -305,7 +305,7 @@ function TaskList({ userId }: { userId: string }) {
       window.scrollTo(0, scroll);
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [classList.work.isPending, client, q.isPending, returnKey]);
+  }, [classList.work.isSuccess, client, q.isSuccess, returnKey]);
 
   function remember(event: MouseEvent<HTMLAnchorElement>) {
     if (
