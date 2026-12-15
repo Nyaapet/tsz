@@ -22,29 +22,166 @@ export interface InkZone {
   left: number;
   right: number;
   maxY: number;
+  stress?: boolean;
+  /** 多字素锚点内，只有跨过的字素才需要避让。 */
+  anchor?: { left: number; right: number };
 }
 interface Anchor extends LiaisonAnchorGeometry {
   contactY?: number;
   travelX?: number;
   contactAt?: (x: number) => number | undefined;
+  tipYAt?: (x: number) => number | undefined;
 }
 
-const CROWN = 0.64,
-  SIDE = 0.58,
-  MAX_SIDE = 0.78;
+// 四分之一圆的三次贝塞尔控制杆。障碍物限制下，允许两肩向外撑开。
+const QUARTER = (4 * (Math.SQRT2 - 1)) / 3;
+const MAX_CROWN = 0.82;
+const MAX_SIDE = 0.78;
 const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
 
-// Invert the quarter oval's x(t) so each ink box is tested at its real x.
-function weights(u: number) {
+function parameter(value: number, coordinate: (t: number) => number) {
+  if (value <= 0) return 0;
+  if (value >= 1) return 1;
   let lo = 0,
     hi = 1;
   for (let i = 0; i < 20; i++) {
-    const t = (lo + hi) / 2;
-    if (t * t * (3 * (1 - t) * (1 - CROWN) + t) < u) lo = t;
-    else hi = t;
+    const mid = (lo + hi) / 2;
+    if (coordinate(mid) < value) lo = mid;
+    else hi = mid;
   }
-  const t = u === 0 ? 0 : u === 1 ? 1 : hi;
-  return { s: 3 * (1 - t) ** 2 * t, p: t * t * (3 - 2 * t) };
+  return (lo + hi) / 2;
+}
+
+const blend = (t: number) => t * t * (3 - 2 * t);
+const sideWeight = (t: number) => 3 * t * (1 - t) ** 2;
+const crownWeight = (t: number) => 3 * t * t * (1 - t);
+
+interface Obstacle {
+  distance: number;
+  maxY: number;
+  side: number;
+  base: number;
+}
+
+// 每半弧从端点走向顶点，高度和横坐标都单调，检查墨迹靠端点的边界即可。
+function obstacles(zones: InkZone[], tipX: number, center: number): Obstacle[] {
+  const width = Math.abs(center - tipX);
+  const left = tipX < center;
+  const result: Obstacle[] = [];
+  for (const zone of zones) {
+    if (
+      left
+        ? zone.right <= tipX || zone.left >= center
+        : zone.left >= tipX || zone.right <= center
+    )
+      continue;
+    const distance = Math.max(0, left ? zone.left - tipX : tipX - zone.right);
+    const t = parameter(
+      distance / width,
+      (t) => blend(t) - MAX_CROWN * crownWeight(t)
+    );
+    result.push({
+      distance,
+      maxY: zone.maxY,
+      side: sideWeight(t),
+      base: blend(t)
+    });
+  }
+  return result;
+}
+
+function shoulder(
+  tip: BowlTip,
+  width: number,
+  peakY: number,
+  bias: number,
+  points: Obstacle[]
+) {
+  const height = Math.max(0, tip.y - peakY);
+  let side = QUARTER + bias;
+  // 先保证最大水平控制杆足以避字，再反求实际所需的最短控制杆。
+  for (const o of points) {
+    if (o.side > 0 && height > 0)
+      side = Math.max(side, ((tip.y - o.maxY) / height - o.base) / o.side);
+  }
+  side = Math.min(side, MAX_SIDE);
+  let required = 0;
+  for (const o of points) {
+    if (o.maxY >= tip.y || !height) continue;
+    const t = parameter(
+      (tip.y - o.maxY) / height,
+      (t) => blend(t) + side * sideWeight(t)
+    );
+    if (t > 0 && t < 1)
+      required = Math.max(
+        required,
+        (width * blend(t) - o.distance) / crownWeight(t)
+      );
+  }
+  return {
+    y: tip.y - side * height,
+    weight: Math.sqrt((1 - side) * height),
+    min: Math.min(required, MAX_CROWN * width),
+    max: MAX_CROWN * width
+  };
+}
+
+function point(x: number, y: number) {
+  const round = (n: number) => Math.round(n * 1e4) / 1e4;
+  return `${round(x)} ${round(y)}`;
+}
+
+// 上一行与当前墨迹之间连一个笔画都放不下时，留出中段。两端仍能点选、删除。
+function interruptedPath(
+  left: BowlTip,
+  right: BowlTip,
+  y: number,
+  zones: InkZone[],
+  radius: number
+) {
+  const x1 = Math.max(left.x, Math.min(...zones.map((z) => z.left)) - radius);
+  const x2 = Math.min(right.x, Math.max(...zones.map((z) => z.right)) + radius);
+  const start = point(left.x, left.y);
+  const end = point(right.x, right.y);
+  const lift = (tip: BowlTip) => point(tip.x, tip.y - QUARTER * (tip.y - y));
+  const l = point(x1 - QUARTER * (x1 - left.x), y);
+  const r = point(x2 + QUARTER * (right.x - x2), y);
+  return `M ${start} C ${lift(left)}, ${l}, ${point(x1, y)} M ${point(x2, y)} C ${r}, ${lift(right)}, ${end}`;
+}
+
+function roundedPath(
+  left: BowlTip,
+  right: BowlTip,
+  x: number,
+  y: number,
+  points: Obstacle[][]
+) {
+  const span = right.x - left.x;
+  const totalHeight = left.y + right.y - 2 * y;
+  const bias = totalHeight > 0 ? (0.12 * (right.y - left.y)) / totalHeight : 0;
+  const l = shoulder(left, x - left.x, y, bias, points[0]!);
+  const r = shoulder(right, right.x - x, y, -bias, points[1]!);
+  // 顶点曲率 = 2/3 × (控制点高差 / 水平杆长²)。共用比例即可让两侧曲率相等。
+  const ratio = (a: number, b: number) => (b > 0 ? a / b : 0);
+  const scale = clamp(
+    ratio(QUARTER * span, l.weight + r.weight),
+    Math.max(ratio(l.min, l.weight), ratio(r.min, r.weight)),
+    Math.min(l.max / l.weight, r.max / r.weight)
+  );
+  const length = (s: typeof l) =>
+    s.weight ? clamp(scale * s.weight, s.min, s.max) : s.max * QUARTER;
+  const leftLength = length(l),
+    rightLength = length(r);
+  // 两边水平杆的可用区间不相交时，只把曲率较大的一侧肩部抬高。
+  // 这样既不侵入已留出的字形空间，又能在同一个水平顶点圆滑衔接。
+  const curvature = Math.min(
+    (l.y - y) / leftLength ** 2,
+    (r.y - y) / rightLength ** 2
+  );
+  const leftY = y + curvature * leftLength ** 2;
+  const rightY = y + curvature * rightLength ** 2;
+
+  return `M ${point(left.x, left.y)} C ${point(left.x, leftY)}, ${point(x - leftLength, y)}, ${point(x, y)} C ${point(x + rightLength, y)}, ${point(right.x, rightY)}, ${point(right.x, right.y)}`;
 }
 
 /** 用当前落点重测字形，另一端移动或调高度时复用已有测量。 */
@@ -56,11 +193,9 @@ function movableAnchor(anchor: Anchor, travelX: number, gap: number) {
     const x = anchor.x + travelX * (pct / 100);
     if (x !== last.x) {
       const contactY = anchor.contactAt?.(x);
-      // 多字符锚点移到较高的笔画时，先抬高基准再换算纵向位移。
-      const tipY =
-        contactY === undefined
-          ? anchor.tipY
-          : Math.min(anchor.tipY, contactY - gap);
+      // 切换字素后按该字素的上沿换算纵向行程，兼顾伸出字框的邻接笔画。
+      const top = anchor.tipYAt?.(x) ?? anchor.tipY;
+      const tipY = contactY === undefined ? top : Math.min(top, contactY - gap);
       last = { x, tipY, contactY, travelX };
     }
     return last;
@@ -75,7 +210,8 @@ export function prepareBowl(
   cap: number,
   zones: InkZone[],
   gap: number,
-  stroke: number
+  stroke: number,
+  phonetic = false
 ) {
   const span = right.x - left.x;
   // 单端最多移动半个跨度。两端共用固定缩放系数，极限内移仍保留 20% 跨度。
@@ -86,7 +222,16 @@ export function prepareBowl(
   const leftAt = movableAnchor(left, leftTravel * scale, gap - stroke / 2);
   const rightAt = movableAnchor(right, rightTravel * scale, gap - stroke / 2);
   const up = Math.min(em * 0.4, span * 0.45, cap * 0.5);
-  const limits = { em, cap, zones, gap, stroke, up };
+  const limits = {
+    em,
+    cap,
+    zones,
+    gap,
+    stroke,
+    up,
+    phonetic,
+    top: Math.min(left.tipY, right.tipY) - cap
+  };
   const centered = prepareAt(leftAt(), rightAt(), limits);
   let last: { left: Anchor; right: Anchor; pose: typeof centered } | undefined;
   return (bowl: LiaisonBowl) => {
@@ -101,6 +246,8 @@ export function prepareBowl(
 }
 
 interface BowlLimits {
+  top: number;
+  phonetic: boolean;
   em: number;
   cap: number;
   zones: InkZone[];
@@ -110,44 +257,35 @@ interface BowlLimits {
 }
 
 function prepareAt(left: Anchor, right: Anchor, limits: BowlLimits) {
-  const { em, cap, zones, gap, stroke, up } = limits;
+  const { em, gap, stroke, up, phonetic } = limits;
+  const zones = limits.zones.filter(
+    (z) => !z.anchor || (z.anchor.left >= left.x && z.anchor.right <= right.x)
+  );
   const span = right.x - left.x,
     midpoint = (left.x + right.x) / 2;
-  // 两侧各留至少 20% 的跨度，避免极值处一侧曲线退化。
   const travel = span * 0.3;
-  const base = (x: number) =>
-    left.tipY + ((right.tipY - left.tipY) * (x - left.x)) / span;
-  const midY = base(midpoint);
-  // 原居中弧沿两端连线起拱。偏移后以水平线为基准，使两段在弧顶水平相切。
-  const pointsAt = (center: number, horizontal = true) =>
-    [left, right].map((_, side) =>
-      zones.flatMap((zone) => {
-        const lo = Math.max(zone.left, side ? center : left.x),
-          hi = Math.min(zone.right, side ? right.x : center);
-        if (hi <= lo) return [];
-        const u = side
-          ? (right.x - hi) / (right.x - center)
-          : (lo - left.x) / (center - left.x);
-        return [
-          {
-            ...weights(clamp(u, 0, 1)),
-            rise: (horizontal ? midY : Math.max(base(lo), base(hi))) - zone.maxY
-          }
-        ];
-      })
-    );
-  // 端点的可调范围固定在居中时，横移弧顶不能带动端点。
-  const centered = pointsAt(midpoint, false);
+  const midY = (left.tipY + right.tipY) / 2;
+  const ceiling = Math.max(limits.top, midY - limits.cap);
+  const cap = midY - ceiling;
+  const pointsAt = (x: number) => [
+    obstacles(zones, left.x, x),
+    obstacles(zones, right.x, x)
+  ];
+  const centered = pointsAt(midpoint);
   const bounds = [left, right].map((tip, i) => {
     const contact = Math.max(
       0,
       tip.contactY === undefined ? gap - stroke / 2 : tip.contactY - tip.tipY
     );
-    let down = contact;
+    // 音标中心可能是 ʊ 的凹槽。保存的居中值仍有效，但线帽最多落到字形上沿。
+    let down = phonetic ? Math.min(contact, gap) : contact;
     for (const o of centered[i]!) {
-      const w = o.p + MAX_SIDE * o.s;
+      const w = o.base + MAX_SIDE * o.side;
       if (w < 1)
-        down = Math.min(down, Math.max(0, (cap * w - o.rise) / (1 - w)));
+        down = Math.min(
+          down,
+          Math.max(0, (o.maxY - ceiling * w) / (1 - w) - tip.tipY)
+        );
     }
     return {
       down,
@@ -169,43 +307,60 @@ function prepareAt(left: Anchor, right: Anchor, limits: BowlLimits) {
         touching: value === -100 && range.touchesInk
       };
     });
-    const minimum =
-      Math.max(0, ...tips.map((t) => t.delta)) +
-      clamp(span * 0.075, em * 0.11, em * 0.36);
-    const shifts = tips.map((t) => midY - t.y);
-    function requiredRise(points: typeof centered, deltas: number[]) {
-      let floor = Math.max(minimum, ...deltas);
-      for (const [side, pts] of points.entries())
+    const start = tips[0]!,
+      end = tips[1]!;
+    const higher = Math.min(start.y, end.y);
+    // 拼写贴到凹槽底部时仍需越过两侧竖笔。音标已限制下移深度，按实际端点计高。
+    const baseline = phonetic
+      ? higher
+      : Math.min(higher, left.tipY, right.tipY);
+    const minimum = midY - baseline + clamp(span * 0.075, em * 0.11, em * 0.36);
+    function requiredRise(points: Obstacle[][]) {
+      let floor = minimum;
+      for (const [side, pts] of points.entries()) {
+        const tipY = tips[side]!.y;
         for (const o of pts) {
-          const w = o.p + MAX_SIDE * o.s,
-            shift = deltas[side]!;
-          if (w > 0) floor = Math.max(floor, (o.rise - shift * (1 - w)) / w);
-          else if (o.rise > shift) floor = Infinity;
+          if (tipY <= o.maxY) continue;
+          const w = o.base + MAX_SIDE * o.side;
+          floor = Math.max(floor, midY - tipY + (tipY - o.maxY) / w);
         }
+      }
       return floor;
     }
-    // 用居中布局确定整弧高度，横移只改变可用行程和两侧的弯曲程度。
-    const original = tips.map((t) => t.delta);
-    const floor = requiredRise(centered, original);
-    const flat = Math.min(cap, floor),
-      high = Math.min(cap, Math.max(flat + em * 0.34, em * 0.24 + span * 0.62)),
-      room = high - flat;
+    const floor = requiredRise(centered);
+    const flat = Math.min(cap, floor);
+    const high = Math.min(
+      cap,
+      Math.max(flat + em * 0.34, em * 0.24 + span * 0.62)
+    );
+    const room = high - flat;
+    // 音标从实际落点计高，避免把端点下移量叠加到弧高。主重音上方额外留出圆肩的余量。
+    const stress = zones.some((z) => z.stress);
+    const natural = phonetic
+      ? Math.max(
+          midY -
+            (start.y + end.y) / 2 +
+            clamp(span * (stress ? 0.335 : 0.4), em * 0.145, em * 0.7),
+          ...zones.map(
+            (z) => midY - z.maxY + (z.stress ? (stroke * 2) / 3 : em * 0.008)
+          )
+        )
+      : clamp(em * 0.13 + span * 0.24, flat + room * 0.24, flat + room * 0.74);
+    // 为整弧的正负方向都保留可见行程，避免滑杆可动但路径不动。
+    const reserve = Math.min(room * 0.1, stroke * 0.35);
     const recommended = clamp(
-        em * 0.13 + span * 0.24,
-        flat + room * 0.24,
-        flat + room * 0.74
-      ),
-      amount = (bowl.curve_pct ?? 0) / 100;
+      Math.max(natural, midY - higher + Math.min(0.35 * span, 0.4 * em)),
+      flat + reserve,
+      high - reserve
+    );
+    const amount = (bowl.curve_pct ?? 0) / 100;
     const peak =
       recommended +
       amount * (amount < 0 ? recommended - flat : high - recommended);
-    const centerFits = requiredRise(pointsAt(midpoint), shifts) <= peak + 0.001;
-    // 分别求左右可用行程。百分比始终覆盖可用范围，碰到字形后反向拖动无需空走。
     function available(direction: number) {
+      if (floor > peak + 0.001) return 0;
       const fits = (distance: number) =>
-        requiredRise(pointsAt(midpoint + direction * distance), shifts) <=
-        peak + 0.001;
-      if (!centerFits) return 0;
+        requiredRise(pointsAt(midpoint + direction * distance)) <= peak + 0.001;
       if (fits(travel)) return travel;
       let lo = 0,
         hi = travel;
@@ -220,36 +375,29 @@ function prepareAt(left: Anchor, right: Anchor, limits: BowlLimits) {
       rightRoom = available(1);
     const pct = bowl.apex_pct ?? 0;
     const center = midpoint + (pct / 100) * (pct < 0 ? leftRoom : rightRoom);
-    const moved = center !== midpoint;
-    const points = moved ? pointsAt(center) : centered;
-    const deltas = moved ? shifts : original;
-    const shoulderBase = moved
-      ? Math.min(peak, requiredRise(points, deltas))
-      : flat;
-    const shoulders = deltas.map((delta, i) => {
-      let height = SIDE * (shoulderBase - delta);
-      for (const o of points[i]!)
-        if (o.s > 0)
-          height = Math.max(
-            height,
-            (o.rise - delta * (1 - o.p) - shoulderBase * o.p) / o.s
-          );
-      return (
-        delta +
-        Math.min(height, MAX_SIDE * (shoulderBase - delta)) +
-        SIDE * (peak - shoulderBase)
+    const peakY = Math.min(higher, midY - peak);
+    const interrupted =
+      floor > cap &&
+      centered.some((points, i) =>
+        points.some((o) => {
+          const w = o.base + MAX_SIDE * o.side;
+          return tips[i]!.y * (1 - w) + peakY * w > o.maxY + gap - stroke / 2;
+        })
       );
-    });
-    const round = (n: number) => Math.round(n * 100) / 100;
-    const at = (x: number, rise: number) =>
-      `${round(x)} ${round((moved ? midY : base(x)) - rise)}`;
-    const d = `M ${at(left.x, deltas[0]!)} C ${at(left.x, shoulders[0]!)}, ${at(center - CROWN * (center - left.x), peak)}, ${at(center, peak)} C ${at(center + CROWN * (right.x - center), peak)}, ${at(right.x, shoulders[1]!)}, ${at(right.x, deltas[1]!)}`;
     return {
-      d,
+      d: interrupted
+        ? interruptedPath(start, end, peakY, zones, stroke / 2)
+        : roundedPath(
+            start,
+            end,
+            center,
+            peakY,
+            center === midpoint ? centered : pointsAt(center)
+          ),
       view: {
-        left: tips[0]!,
-        right: tips[1]!,
-        apex: { x: center, y: midY - peak, left: leftRoom, right: rightRoom },
+        left: start,
+        right: end,
+        apex: { x: center, y: peakY, left: leftRoom, right: rightRoom },
         blocked: floor > cap + 0.01 || room < 0.35
       }
     };

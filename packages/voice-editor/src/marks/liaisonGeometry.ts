@@ -1,4 +1,9 @@
 import { contactOffset, prepareBowl, type InkZone } from "./liaisonBowl";
+import {
+  inkCandidates,
+  recommendTips,
+  type RecommendedTips
+} from "./liaisonTips";
 import type { LiaisonAdjustment } from "../core/liaison";
 import {
   liaisonHalfPaths,
@@ -70,6 +75,7 @@ export interface LiaisonArc {
   d: string;
   pose?: ReturnType<typeof prepareBowl>;
   poseKey?: string;
+  recommendedTips?: RecommendedTips;
   tips?: Record<"left" | "right", { x: number; y: number; touching?: boolean }>;
   split?: boolean;
 }
@@ -225,6 +231,7 @@ export function buildLiaisonArcs(
   const base = localBox(screenBase);
   const style = getComputedStyle(container);
   const fontSize = Number.parseFloat(style.fontSize);
+  const phonetic = style.fontFamily.includes("TSZ Phonetics");
   // 没有排版信息（jsdom）时什么都画不出来，也别把 NaN 写进 path。
   if (!Number.isFinite(fontSize) || fontSize <= 0) return EMPTY_LIAISON_LAYOUT;
 
@@ -307,28 +314,81 @@ export function buildLiaisonArcs(
   let mask: CanvasRenderingContext2D | null | undefined;
   const stroke = liaisonStrokeWidth(fontSize);
   type MeasuredAnchor = NonNullable<ReturnType<typeof geometryOf>>;
-  const contactAt = (anchor: MeasuredAnchor, x: number) => {
+  const getMask = () => {
+    if (mask === undefined)
+      mask =
+        typeof CanvasRenderingContext2D === "undefined"
+          ? null
+          : document
+              .createElement("canvas")
+              .getContext("2d", { willReadFrequently: true });
+    return mask;
+  };
+  const tipCandidates = (
+    anchor: MeasuredAnchor,
+    travelX: number,
+    left: boolean
+  ) => {
+    // ɪʲə、ʊʷə 等多字素锚点优先用朝向另一端的主体笔画，避免从上标背后穿过。
+    const separator = anchor.glyphs.findIndex(
+      (g) => g.text === "ʲ" || g.text === "ʷ"
+    );
+    const glyphs =
+      separator > 0 && separator < anchor.glyphs.length - 1
+        ? left
+          ? anchor.glyphs.slice(separator + 1)
+          : anchor.glyphs.slice(0, separator)
+        : anchor.glyphs;
+    const canvas = getMask();
+    const points = canvas
+      ? glyphs.flatMap((g) => {
+          if (
+            Math.abs(g.box.top - anchor.lineTop) >=
+            fontSize * SAME_LINE_TOLERANCE_EM
+          )
+            return [];
+          const metric =
+            anchor.glyphs.length === 1
+              ? anchor.metrics
+              : measure(g.text, g.element);
+          if (!metric?.font || metric.inkDescent === undefined) return [];
+          return inkCandidates(
+            canvas,
+            metric.font,
+            g.text,
+            g.box.left,
+            g.box.width,
+            g.box.top + metric.fontAscent,
+            metric.inkAscent,
+            metric.inkDescent
+          );
+        })
+      : [];
+    return { x: anchor.x, travelX, points };
+  };
+  const contactAt = (
+    anchor: MeasuredAnchor,
+    x: number,
+    tie?: MeasuredAnchor["glyphs"][number]
+  ) => {
     let contactY = Infinity;
-    for (const glyph of anchor.glyphs) {
+    for (const glyph of tie ? [tie, ...anchor.glyphs] : anchor.glyphs) {
       if (
         x < glyph.box.left - stroke / 2 ||
-        x > glyph.box.right + stroke / 2 ||
+        (x > glyph.box.right + stroke / 2 && !glyph.text.includes("͡")) ||
         Math.abs(glyph.box.top - anchor.lineTop) >=
           fontSize * SAME_LINE_TOLERANCE_EM
       )
         continue;
       const metric =
-        anchor.glyphs.length === 1
+        glyph !== tie && anchor.glyphs.length === 1
           ? anchor.metrics
           : measure(glyph.text, glyph.element);
       if (!metric?.font || metric.inkDescent === undefined) continue;
-      if (mask === undefined)
-        mask = document
-          .createElement("canvas")
-          .getContext("2d", { willReadFrequently: true });
-      if (!mask) break;
+      const canvas = getMask();
+      if (!canvas) break;
       const offset = contactOffset(
-        mask,
+        canvas,
         metric.font,
         glyph.text,
         x - glyph.box.left,
@@ -345,16 +405,43 @@ export function buildLiaisonArcs(
     return Number.isFinite(contactY) ? contactY : undefined;
   };
   const bowlAnchor = (anchor: MeasuredAnchor, measureContact: boolean) => {
+    // t͡ʃ、d͡ʒ 的连音符实际盖在后一个字形上，Range 却属于前一个字形。
+    const tie = phonetic
+      ? textGlyphs?.find(
+          (g) =>
+            g.text.includes("͡") &&
+            Math.abs(g.box.right - anchor.box.left) < 0.1 &&
+            Math.abs(g.box.top - anchor.lineTop) <
+              fontSize * SAME_LINE_TOLERANCE_EM
+        )
+      : undefined;
+    const contactY =
+      measureContact || tie ? contactAt(anchor, anchor.x, tie) : undefined;
     const m = anchor.metrics;
+    const tipY = m
+      ? anchor.box.top + m.fontAscent - m.inkAscent - clearance
+      : anchor.tipY;
     return {
       x: anchor.x,
-      tipY: m
-        ? anchor.box.top + m.fontAscent - m.inkAscent - clearance
-        : anchor.tipY,
-      contactY: measureContact ? contactAt(anchor, anchor.x) : undefined,
+      tipY:
+        tie && contactY !== undefined
+          ? Math.min(tipY, contactY - clearance + stroke / 2)
+          : tipY,
+      contactY,
       // 锚点左右各留一成字宽，避免拖到相邻音标。
       travelX: (anchor.box.right - anchor.box.left) * 0.4,
-      contactAt: (x: number) => contactAt(anchor, x)
+      contactAt: (x: number) => contactAt(anchor, x, tie),
+      tipYAt:
+        phonetic && anchor.glyphs.length > 1
+          ? (x: number) =>
+              textGlyphs?.find(
+                (g) =>
+                  g.box.left <= x &&
+                  x < g.box.right &&
+                  Math.abs(g.box.top - anchor.lineTop) <
+                    fontSize * SAME_LINE_TOLERANCE_EM
+              )?.maxY ?? undefined
+          : undefined
     };
   };
   const arcs: LiaisonArc[] = [];
@@ -371,7 +458,7 @@ export function buildLiaisonArcs(
       const bowlMode = link.bowl !== undefined || index === editingIndex;
       const zones: InkZone[] = [];
       if (bowlMode || left.box.right < right.box.left) {
-        // 仅避让两端之间的同一行正文；锚点端和停顿标签各有自己的规则。
+        // 避让同一行正文。音标组合内的笔画按实际落点决定是否经过。
         textGlyphs ??= collectLiaisonGlyphs(container)
           .filter(
             ({ element }) =>
@@ -384,15 +471,23 @@ export function buildLiaisonArcs(
         for (const glyph of textGlyphs) {
           const { box } = glyph;
           const x = (box.left + box.right) / 2;
+          const between = x > left.box.right && x < right.box.left;
+          const inGroup =
+            phonetic &&
+            bowlMode &&
+            ((left.glyphs.length > 1 &&
+              x >= left.box.left &&
+              x <= left.box.right) ||
+              (right.glyphs.length > 1 &&
+                x >= right.box.left &&
+                x <= right.box.right));
           if (
             box.width <= 0 ||
-            x <= left.box.right ||
-            x >= right.box.left ||
+            (!between && !inGroup) ||
             Math.abs(box.top - left.lineTop) >=
               fontSize * SAME_LINE_TOLERANCE_EM
-          ) {
+          )
             continue;
-          }
           // 重叠的连读在同一轮布局内复用墨迹，避免重复读取样式与量字。
           if (glyph.maxY === undefined) {
             const metrics = measure(glyph.text, glyph.element);
@@ -402,7 +497,7 @@ export function buildLiaisonArcs(
               : null;
           }
           if (glyph.maxY !== null) {
-            clearancePoints.push({ x, maxY: glyph.maxY });
+            if (between) clearancePoints.push({ x, maxY: glyph.maxY });
             if (bowlMode) {
               const ink = glyph.metrics;
               zones.push({
@@ -414,7 +509,14 @@ export function buildLiaisonArcs(
                   ink?.inkRight === undefined
                     ? box.right
                     : box.left + ink.inkRight,
-                maxY: glyph.maxY
+                stress: glyph.text === "ˈ",
+                ...(inGroup && {
+                  anchor: { left: box.left, right: box.right }
+                }),
+                maxY:
+                  inGroup && !/^[ˈˌːʲʷ]$/u.test(glyph.text)
+                    ? glyph.maxY + clearance - stroke / 2 - fontSize * 0.018
+                    : glyph.maxY
               });
             }
           }
@@ -453,7 +555,16 @@ export function buildLiaisonArcs(
             availableRise(l.x, r.x, right.lineTop, r.tipY)
           )
         );
-        const args = [l, r, fontSize, cap, zones, clearance, stroke] as const;
+        const args = [
+          l,
+          r,
+          fontSize,
+          cap,
+          zones,
+          clearance,
+          stroke,
+          phonetic
+        ] as const;
         const pose = prepareBowl(...args);
         if (link.bowl) {
           const shaped = pose(link.bowl);
@@ -462,7 +573,16 @@ export function buildLiaisonArcs(
         }
         if (index === editingIndex) {
           arc.pose = pose;
-          arc.poseKey = JSON.stringify(args);
+          if (phonetic) {
+            const { left: from, right: to } = pose({}).view;
+            arc.recommendedTips = recommendTips(
+              tipCandidates(left, from.travelX, true),
+              tipCandidates(right, to.travelX, false),
+              fontSize,
+              zones.filter((z) => !z.anchor)
+            );
+          }
+          arc.poseKey = JSON.stringify([...args, arc.recommendedTips]);
           arc.tips ??= {
             left: { x: left.x, y: left.tipY },
             right: { x: right.x, y: right.tipY }
