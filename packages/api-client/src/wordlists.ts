@@ -275,7 +275,10 @@ export function createWordlistEndpoints(http: HttpClient) {
       http
         .get<unknown>(`/me/wordlists/${id}/edit`, {
           ...o,
-          headers: WORDLIST_READING_HEADERS
+          headers: {
+            ...WORDLIST_READING_HEADERS,
+            "X-TSZ-Wordlist-Meanings": "v1"
+          }
         })
         .then((v) =>
           decodeWordlistResponse<WordlistEditSnapshot>(

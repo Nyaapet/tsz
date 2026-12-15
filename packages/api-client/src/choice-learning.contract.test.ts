@@ -56,7 +56,7 @@ it("choice capability is explicit and legacy spelling tasks remain valid", async
   expect(http.get).toHaveBeenCalledWith("/me/learning-capabilities", {
     headers: {
       "X-TSZ-Learning-Capabilities":
-        "choice-v1,mastery-v1,wordlist-spelling-v1,strict-choice-v1,practice-config-v1,handwriting-v1,choice-en-to-zh-v1,unified-spelling-v1,mixed-follow-along-v1,multi-select-v1,translation-v1"
+        "choice-v1,mastery-v1,wordlist-spelling-v1,strict-choice-v1,practice-config-v1,handwriting-v1,choice-en-to-zh-v1,unified-spelling-v1,mixed-follow-along-v1,multi-select-v1,translation-v1,wordlist-meanings-v1"
     }
   });
   const task = {
@@ -156,9 +156,14 @@ it("decodes the public structure and rejects a pre-answer multi-select key insid
     items: [question],
     pagination: { page: 1, page_size: 20, total: 1, total_pages: 1 }
   };
+  const scoped = {
+    ...page,
+    items: [{ ...question, multi_select: { ...multi, list_scoped: true } }]
+  };
   const get = vi
     .fn()
     .mockResolvedValueOnce(page)
+    .mockResolvedValueOnce(scoped)
     .mockResolvedValueOnce({
       ...page,
       items: [
@@ -172,5 +177,6 @@ it("decodes the public structure and rejects a pre-answer multi-select key insid
     get
   } as unknown as HttpClient);
   await expect(endpoint.questions(id)).resolves.toMatchObject(page);
+  await expect(endpoint.questions(id)).resolves.toMatchObject(scoped);
   await expect(endpoint.questions(id)).rejects.toThrow();
 });

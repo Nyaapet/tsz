@@ -1619,7 +1619,9 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                     <span className="rounded-full bg-primary-muted px-2.5 py-0.5 text-xs font-semibold text-foreground">
                       {uiText(
                         multi
-                          ? "webTask:choose_all_meanings"
+                          ? multi.list_scoped
+                            ? "webTask:choose_list_meanings"
+                            : "webTask:choose_all_meanings"
                           : meaningChoice
                             ? "webTask:choose_correct_meaning"
                             : choice

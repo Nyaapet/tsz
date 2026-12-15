@@ -2,6 +2,31 @@ import { defineWebMessages } from "../../catalog";
 export const webWordlistEditor = /* @__PURE__ */ defineWebMessages(
   "webWordlistEditor",
   {
+    check_selected_meanings: [
+      "保存失败，请检查词表内容。每个词最多选择 3 个独立、不重叠的练习释义。",
+      "儲存失敗，請檢查詞表內容。每個詞最多選擇 3 個獨立、不重疊的練習釋義。",
+      "Could not save. Check the list and choose up to three distinct, non-overlapping meanings per word."
+    ],
+    choose_meanings: [
+      "选择练习释义",
+      "選擇練習釋義",
+      "Choose meanings for practice"
+    ],
+    meanings_hint: [
+      "选 1 个义项可练单选，选 2–3 个还可练多选。每个义项保留一种表达。",
+      "選 1 個義項可練單選，選 2–3 個還可練多選。每個義項保留一種表達。",
+      "Pick one meaning for single choice or two to three for both modes. Choose one definition per sense."
+    ],
+    meanings_stale: [
+      "词条已更新，请重新选择释义。",
+      "詞條已更新，請重新選擇釋義。",
+      "This entry has changed. Choose meanings again."
+    ],
+    no_meanings: [
+      "暂无可选的中文释义，请刷新后重试。",
+      "暫無可選的中文釋義，請重新整理後再試。",
+      "No Chinese definitions available. Refresh to try again."
+    ],
     new_lexicon: ["新版词库", "新版詞庫", "New lexicon"],
     legacy_lexicon: ["旧版词库", "舊版詞庫", "Legacy lexicon"],
     pending_save_unreadable: [

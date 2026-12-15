@@ -14,6 +14,7 @@ import { WordListCreator } from "./WordListCreator";
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/lib/request", () => ({
   api: {
+    dictionary: { get: vi.fn() },
     wordList: {
       suggestions: vi.fn(),
       matchImport: vi.fn(),
@@ -1437,4 +1438,84 @@ it("界面切换保留词表草稿、焦点与选区且不隐式保存", async (
   expect([name.selectionStart, name.selectionEnd]).toEqual([1, 5]);
   expect(api.wordList.create).not.toHaveBeenCalled();
   expect(api.wordList.update).not.toHaveBeenCalled();
+});
+
+it("建表按需读取并保存两个独立的练习义项", async () => {
+  const bank = { ...candidate, label: "bank", glosses: ["银行", "河岸"] };
+  vi.mocked(api.wordList.suggestions).mockResolvedValue({ items: [bank] });
+  vi.mocked(api.wordList.create)
+    .mockRejectedValueOnce(
+      new HttpError(400, "invalid", [], "validation_failed")
+    )
+    .mockResolvedValue({ id: "created" } as never);
+  vi.mocked(api.dictionary.get).mockResolvedValue({
+    content: {
+      ...bank,
+      pos: [
+        {
+          pos: "noun",
+          senses: ["银行", "河岸"].map((text, i) => ({
+            id: "sense" + i,
+            definitions: [
+              {
+                id: "def" + i,
+                definition_mode: "zh_definition",
+                level: "A1",
+                texts: [{ content: { text } }]
+              }
+            ]
+          }))
+        }
+      ]
+    }
+  } as never);
+  renderWithProviders(<WordListCreator />);
+  fireEvent.change(screen.getByLabelText("词表名称"), {
+    target: { value: "我的练习" }
+  });
+  fireEvent.change(screen.getByPlaceholderText("输入单词或短语"), {
+    target: { value: "ban" }
+  });
+  fireEvent.click(await screen.findByRole("button", { name: /bank.*银行/ }));
+  expect(api.dictionary.get).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: /选择练习释义/ }));
+  fireEvent.click(await screen.findByRole("checkbox", { name: /河岸/ }));
+  fireEvent.click(screen.getAllByRole("checkbox", { name: /银行/ })[0]!);
+  fireEvent.click(screen.getByRole("button", { name: "保存" }));
+  expect(await screen.findByText(/独立.*释义/)).toBeVisible();
+  vi.mocked(api.wordList.suggestions).mockResolvedValueOnce({
+    items: [
+      { ...candidate, entry_id: "another-entry", publication_id: "other" }
+    ]
+  });
+  fireEvent.change(screen.getByPlaceholderText("输入单词或短语"), {
+    target: { value: "apple" }
+  });
+  fireEvent.click(await screen.findByRole("button", { name: /apple.*苹果/ }));
+  expect(
+    screen.queryByRole("button", { name: "选择练习释义 (2)" })
+  ).not.toBeInTheDocument();
+  fireEvent.change(screen.getByPlaceholderText("输入单词或短语"), {
+    target: { value: "bank " }
+  });
+  fireEvent.click(await screen.findByRole("button", { name: /bank.*银行/ }));
+  expect(
+    screen.getByRole("button", { name: "选择练习释义 (2)" })
+  ).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "保存" }));
+  await waitFor(() =>
+    expect(api.wordList.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        items: [
+          expect.objectContaining({
+            entry_id: candidate.entry_id,
+            meaning_selection: {
+              publication_id: candidate.publication_id,
+              definition_ids: ["def1", "def0"]
+            }
+          })
+        ]
+      })
+    )
+  );
 });

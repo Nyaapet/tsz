@@ -16,6 +16,7 @@ export type WordlistSave =
 export type WordlistSaveRow = {
   id: string;
   entryId: string | null;
+  meaningSelection?: WordlistContentItem["meaning_selection"];
   itemId?: string;
   customWord?: CustomWord;
   text?: string;
@@ -119,6 +120,8 @@ export function writePendingSave(
         source.item_id === item.item_id &&
         source.entry_id === item.entry_id &&
         source.author_note === item.author_note &&
+        JSON.stringify(source.meaning_selection) ===
+          JSON.stringify(item.meaning_selection) &&
         source.custom_word?.word === item.custom_word?.word &&
         source.custom_word?.definition === item.custom_word?.definition
         ? index

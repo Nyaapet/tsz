@@ -869,7 +869,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
     // canary：把生成输入（后端 docs/openapi.json 的 sha256）钉成常量，后端 spec 变了就必须重新
     // sync 并显式改这里。每次契约同步后记得同步该值。
     expect(runtimeSchemaBundle._source_sha256).toBe(
-      "67f2a9c442694d83071292f2d8ab03a67caf8ac10239a702f36d3e2fe58edc0a"
+      "9e9f52636c2325f72f18b2542ae3f856a54972c03c3b601e84ba9678e55f6bb9"
     );
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3");
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3Envelope");
@@ -1802,6 +1802,16 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
               ? [
                   {
                     name: "X-TSZ-Wordlist-Custom-Items",
+                    in: "header",
+                    required: false,
+                    schema: { type: ["string", "null"] }
+                  }
+                ]
+              : []),
+            ...(operation === "get /me/wordlists/{id}/edit"
+              ? [
+                  {
+                    name: "X-TSZ-Wordlist-Meanings",
                     in: "header",
                     required: false,
                     schema: { type: ["string", "null"] }

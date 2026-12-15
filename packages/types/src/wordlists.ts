@@ -35,7 +35,12 @@ export interface CustomWord {
   word: string;
   definition: string;
 }
+export interface WordlistMeaningSelection {
+  publication_id: string;
+  definition_ids: string[];
+}
 export interface WordlistContentItem {
+  meaning_selection?: WordlistMeaningSelection;
   item_id: string;
   entry_id?: string;
   custom_word?: CustomWord;
@@ -70,6 +75,7 @@ export interface CreateWordlist {
     entry_id?: string;
     item_id?: string;
     custom_word?: CustomWord;
+    meaning_selection?: WordlistMeaningSelection;
     private_note: string;
     author_note?: string;
   }[];

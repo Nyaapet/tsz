@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED from backend docs/openapi.json via `pnpm --filter @tsz/api-client sync:openapi`. 勿手改。",
-  "_source": "/Users/darwish/.codex/worktrees/private-multiselect-evidence/tsz-rust/docs/openapi.json",
-  "_generatedAt": "2026-12-14T11:33:25.781Z",
+  "_source": "/Users/darwish/.codex/worktrees/list-meaning-coverage/tsz-rust/docs/openapi.json",
+  "_generatedAt": "2026-12-14T15:42:19.874Z",
   "paths": {
     "/admin/admins": ["get", "post"],
     "/admin/admins/create-code": ["post"],
@@ -2726,6 +2726,12 @@
     "get /me/wordlists/{id}/edit": [
       {
         "name": "X-TSZ-Wordlist-Custom-Items",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
+        "name": "X-TSZ-Wordlist-Meanings",
         "in": "header",
         "required": false,
         "schema": { "type": ["string", "null"] }

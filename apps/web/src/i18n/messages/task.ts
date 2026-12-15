@@ -34,6 +34,11 @@ export const webTask = /* @__PURE__ */ defineWebMessages(
       "選出符合這個用法的所有釋義",
       "Select all meanings that fit this usage"
     ],
+    choose_list_meanings: [
+      "选出本词表为这个词选定的全部释义",
+      "選出本詞表為這個詞選定的全部釋義",
+      "Select all meanings chosen for this word in this list"
+    ],
     sense_multi: [
       "用法释义多选",
       "用法釋義多選",

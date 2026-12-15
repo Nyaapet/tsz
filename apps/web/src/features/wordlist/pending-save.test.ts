@@ -160,3 +160,49 @@ it.each(["create", "update", "notes-only"] as const)(
     );
   }
 );
+
+it("仅修改练习释义时恢复原始选择及待保存的新选择", () => {
+  const key = pendingSaveKey("one", "list");
+  const oldItem = {
+    item_id: "bank",
+    entry_id: "bank",
+    author_note: "",
+    meaning_selection: { publication_id: "v1", definition_ids: ["a"] }
+  };
+  const next = {
+    ...oldItem,
+    meaning_selection: { publication_id: "v1", definition_ids: ["a", "b"] }
+  };
+  const form = {
+    name: "练习",
+    rows: [
+      { id: "r1", entryId: "bank", meaningSelection: next.meaning_selection }
+    ],
+    initial: {
+      wordlist: {
+        id: "list",
+        owner_user_id: "one",
+        owner_name: "我",
+        name: "练习",
+        state: "draft" as const,
+        revision: 2,
+        item_count: 1,
+        created_at: "",
+        updated_at: ""
+      },
+      entry_ids: ["bank"],
+      items: [oldItem]
+    }
+  };
+  const request: WordlistSave = {
+    kind: "update",
+    id: "list",
+    body: {
+      expected_revision: 2,
+      content: { name: form.name, items: [next] },
+      note_updates: []
+    }
+  };
+  writePendingSave(key, request, form);
+  expect(readPendingSave(key)).toEqual({ request, form });
+});
