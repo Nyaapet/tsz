@@ -23,7 +23,9 @@ export const BOWL_FIELDS = [
   "curve_pct",
   "apex_pct",
   "left_tip_pct",
-  "right_tip_pct"
+  "right_tip_pct",
+  "left_tip_x_pct",
+  "right_tip_x_pct"
 ] as const satisfies readonly (keyof LiaisonBowl)[];
 
 export const LIAISON_ADJUSTMENT_LIMITS = {

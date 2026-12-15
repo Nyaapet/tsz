@@ -5,6 +5,7 @@ export type BowlTarget = keyof LiaisonBowl;
 export interface BowlTip {
   x: number;
   y: number;
+  travelX: number;
   delta: number;
   down: number;
   up: number;
@@ -24,6 +25,8 @@ export interface InkZone {
 }
 interface Anchor extends LiaisonAnchorGeometry {
   contactY?: number;
+  travelX?: number;
+  contactAt?: (x: number) => number | undefined;
 }
 
 const CROWN = 0.64,
@@ -44,7 +47,27 @@ function weights(u: number) {
   return { s: 3 * (1 - t) ** 2 * t, p: t * t * (3 - 2 * t) };
 }
 
-/** Precompute the fixed ink and row limits; a slider gesture only changes the pose. */
+/** 用当前落点重测字形，另一端移动或调高度时复用已有测量。 */
+function movableAnchor(anchor: Anchor, travelX: number, gap: number) {
+  const centered = { ...anchor, travelX };
+  let last = centered;
+  return (pct = 0) => {
+    if (!pct || !travelX) return centered;
+    const x = anchor.x + travelX * (pct / 100);
+    if (x !== last.x) {
+      const contactY = anchor.contactAt?.(x);
+      // 多字符锚点移到较高的笔画时，先抬高基准再换算纵向位移。
+      const tipY =
+        contactY === undefined
+          ? anchor.tipY
+          : Math.min(anchor.tipY, contactY - gap);
+      last = { x, tipY, contactY, travelX };
+    }
+    return last;
+  };
+}
+
+/** 横移改变跨度和落点。一次拖动中只有落点变化才重新测量字形和避让范围。 */
 export function prepareBowl(
   left: Anchor,
   right: Anchor,
@@ -54,6 +77,40 @@ export function prepareBowl(
   gap: number,
   stroke: number
 ) {
+  const span = right.x - left.x;
+  // 单端最多移动半个跨度。两端共用固定缩放系数，极限内移仍保留 20% 跨度。
+  const leftTravel = Math.min(left.travelX ?? 0, span / 2);
+  const rightTravel = Math.min(right.travelX ?? 0, span / 2);
+  const total = leftTravel + rightTravel;
+  const scale = total > span * 0.8 ? (span * 0.8) / total : 1;
+  const leftAt = movableAnchor(left, leftTravel * scale, gap - stroke / 2);
+  const rightAt = movableAnchor(right, rightTravel * scale, gap - stroke / 2);
+  const up = Math.min(em * 0.4, span * 0.45, cap * 0.5);
+  const limits = { em, cap, zones, gap, stroke, up };
+  const centered = prepareAt(leftAt(), rightAt(), limits);
+  let last: { left: Anchor; right: Anchor; pose: typeof centered } | undefined;
+  return (bowl: LiaisonBowl) => {
+    if (!bowl.left_tip_x_pct && !bowl.right_tip_x_pct) return centered(bowl);
+    const start = leftAt(bowl.left_tip_x_pct);
+    const end = rightAt(bowl.right_tip_x_pct);
+    if (last?.left !== start || last.right !== end) {
+      last = { left: start, right: end, pose: prepareAt(start, end, limits) };
+    }
+    return last.pose(bowl);
+  };
+}
+
+interface BowlLimits {
+  em: number;
+  cap: number;
+  zones: InkZone[];
+  gap: number;
+  stroke: number;
+  up: number;
+}
+
+function prepareAt(left: Anchor, right: Anchor, limits: BowlLimits) {
+  const { em, cap, zones, gap, stroke, up } = limits;
   const span = right.x - left.x,
     midpoint = (left.x + right.x) / 2;
   // 两侧各留至少 20% 的跨度，避免极值处一侧曲线退化。
@@ -94,7 +151,7 @@ export function prepareBowl(
     }
     return {
       down,
-      up: Math.min(em * 0.4, span * 0.45, cap * 0.5),
+      up,
       touchesInk: tip.contactY !== undefined && down === contact
     };
   });
@@ -106,6 +163,7 @@ export function prepareBowl(
       return {
         ...range,
         x: point.x,
+        travelX: point.travelX ?? 0,
         y: point.tipY - delta,
         delta,
         touching: value === -100 && range.touchesInk

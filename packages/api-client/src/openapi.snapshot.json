@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED from backend docs/openapi.json via `pnpm --filter @tsz/api-client sync:openapi`. 勿手改。",
-  "_source": "/Users/darwish/.codex/worktrees/lexicon-ai-studio/tsz/../tsz-rust/docs/openapi.json",
-  "_generatedAt": "2026-12-15T01:27:47.198Z",
+  "_source": "/Users/darwish/.codex/worktrees/zentao-297/tsz-rust/docs/openapi.json",
+  "_generatedAt": "2026-12-15T02:49:16.727Z",
   "paths": {
     "/admin/admins": ["get", "post"],
     "/admin/admins/create-code": ["post"],
@@ -10306,9 +10306,25 @@
           "maximum": 100,
           "minimum": -100
         },
+        "left_tip_x_pct": {
+          "type": "integer",
+          "format": "int32",
+          "description": "左端点在锚点内的水平行程百分比，负值向左，正值向右。",
+          "default": 0,
+          "maximum": 100,
+          "minimum": -100
+        },
         "right_tip_pct": {
           "type": "integer",
           "format": "int32",
+          "default": 0,
+          "maximum": 100,
+          "minimum": -100
+        },
+        "right_tip_x_pct": {
+          "type": "integer",
+          "format": "int32",
+          "description": "右端点在锚点内的水平行程百分比，负值向左，正值向右。",
           "default": 0,
           "maximum": 100,
           "minimum": -100
