@@ -40,7 +40,12 @@ import {
 import { PlanSourcePicker, type SelectedSource } from "./PlanSourcePicker";
 import { ChoiceUnavailableItems } from "./ChoiceScopePreview";
 import { PracticeReadinessPreview } from "./PracticeReadinessPreview";
-import { PlanDateRange, type PlanDates } from "./PlanDateRange";
+import {
+  currentLearningDay,
+  firstEndDate,
+  PlanDateRange,
+  type PlanDates
+} from "./PlanDateRange";
 import { missingPlans } from "./plan-api";
 export function LearningPlanCreator({
   userId,
@@ -424,6 +429,30 @@ function PlanForm({
     capabilitiesFailed ||
     debounced !== serialized ||
     preview.isFetching;
+  const dateInputsValid =
+    kind === "daily" &&
+    selected.length > 0 &&
+    !sourceUnavailable &&
+    validQuestionTypes &&
+    !unsupportedSelection &&
+    validCount;
+  const datePreview =
+    dateInputsValid && !pendingPreview && !preview.isError
+      ? preview.data
+      : undefined;
+  const today = preview.data?.business_day ?? currentLearningDay();
+  const estimate = datePreview?.estimated_learning_days;
+  const minimumDays = Math.max(1, estimate ?? 1);
+  let dateError: string | undefined;
+  if (kind === "daily") {
+    if (!dates) dateError = uiText("webTask:dates_needed");
+    else if (dates.start_date < today) dateError = uiText("webTask:dates_past");
+    else if (dates.end_date < firstEndDate(dates.start_date, minimumDays))
+      dateError = uiText("webTask:dates_short");
+  }
+  // A short or expired range must remain editable even when preview rejects it.
+  const canPickDates =
+    dateInputsValid && !pendingPreview && (datePreview?.can_create || !!dates);
   const locked = busy || unknown || !!createdPlan;
   const partialChoice = (preview.data?.choice?.unavailable_count ?? 0) > 0;
   const acceptedChoice = acceptedPreview === preview.data?.preview_fingerprint;
@@ -438,7 +467,9 @@ function PlanForm({
         !selected.length ||
         !validCount ||
         !validQuestionTypes ||
-        unsupportedSelection
+        unsupportedSelection ||
+        !!dateError ||
+        preview.isError
       ) {
         requestAnimationFrame(() =>
           form.current
@@ -1015,14 +1046,45 @@ function PlanForm({
                     {uiText("webTask:start_and_end_dates")}
                   </h2>
                   <span className="text-xs text-foreground-muted sm:mt-1 sm:block">
-                    {uiText("webTask:optional")}
+                    {uiText("webTask:required")}
                   </span>
                 </div>
-                <PlanDateRange
-                  value={dates}
-                  disabled={locked}
-                  onChange={setDates}
-                />
+                <div className="space-y-2">
+                  <PlanDateRange
+                    value={dates}
+                    disabled={locked || !canPickDates}
+                    minimumDays={minimumDays}
+                    today={today}
+                    invalid={!!dateError && (!!dates || submitted)}
+                    onChange={setDates}
+                  />
+                  <div
+                    id="plan-dates-message"
+                    aria-live="polite"
+                    className="space-y-1 text-xs text-foreground-muted"
+                  >
+                    {!dateInputsValid ? (
+                      <p>{uiText("webTask:dates_prerequisites")}</p>
+                    ) : (
+                      datePreview &&
+                      (datePreview.can_create || dates) && (
+                        <>
+                          <p>
+                            {estimate == null
+                              ? uiText("webTask:days_unknown")
+                              : uiText(
+                                  "webTask:at_the_planned_daily_rate_this_cycle_takes_about_v0_learning_days",
+                                  { v0: estimate }
+                                )}
+                          </p>
+                          {dateError && (dates || submitted) && (
+                            <p className="text-danger">{dateError}</p>
+                          )}
+                        </>
+                      )
+                    )}
+                  </div>
+                </div>
               </section>
             </>
           )}
@@ -1198,15 +1260,6 @@ function PlanForm({
                                       "webTask:cover_a_full_cycle_continue_across_days"
                                     )}
                             </p>
-                            {kind === "daily" &&
-                              preview.data.estimated_learning_days != null && (
-                                <p>
-                                  {uiText(
-                                    "webTask:at_the_planned_daily_rate_this_cycle_takes_about_v0_learning_days",
-                                    { v0: preview.data.estimated_learning_days }
-                                  )}
-                                </p>
-                              )}
                           </div>
                         </details>
                       </div>
@@ -1308,6 +1361,9 @@ function PlanForm({
                       pendingPreview ||
                       !validQuestionTypes ||
                       unsupportedSelection ||
+                      !!dateError ||
+                      preview.isError ||
+                      !validCount ||
                       !preview.data?.can_create ||
                       (partialChoice && !acceptedChoice)))
                 }

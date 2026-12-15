@@ -22,13 +22,26 @@ const dayLabel = (day: string, locale: string) =>
     timeZone: "UTC"
   }).format(new Date(`${day}T00:00:00Z`));
 
+export function firstEndDate(start: string, days: number) {
+  return shift(start, Math.max(days - 1, 0));
+}
+// 北京时间 04:00 换日，等价于 UTC 时间加四小时后取日期。
+export function currentLearningDay() {
+  return new Date(Date.now() + 4 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
 export function PlanDateRange({
   value,
   disabled,
+  today,
+  minimumDays = 1,
+  invalid,
   onChange
 }: {
   value: PlanDates | null;
   disabled: boolean;
+  today?: string;
+  minimumDays?: number;
+  invalid?: boolean;
   onChange: (value: PlanDates | null) => void;
 }) {
   const uiText = useWebText(webTask);
@@ -41,6 +54,8 @@ export function PlanDateRange({
           variant="outline"
           className="rounded-xl"
           disabled={disabled}
+          aria-invalid={invalid}
+          aria-describedby="plan-dates-message"
           aria-haspopup="dialog"
           aria-expanded={open}
           onClick={() => setOpen(true)}
@@ -48,10 +63,12 @@ export function PlanDateRange({
           <CalendarDays className="size-4 text-foreground-muted" aria-hidden />
           {value
             ? `${value.start_date.replaceAll("-", "/")} — ${value.end_date.replaceAll("-", "/")}`
-            : uiText("webTask:no_date_limit")}{" "}
-          <span className="text-xs text-foreground-muted">
-            {value ? uiText("webTask:change") : uiText("webTask:set")}
-          </span>
+            : uiText("webTask:choose_start_and_end_dates")}{" "}
+          {value && (
+            <span className="text-xs text-foreground-muted">
+              {uiText("webTask:change")}
+            </span>
+          )}
         </Button>
         {value && (
           <Button
@@ -67,6 +84,8 @@ export function PlanDateRange({
       </div>
       {open && (
         <RangeCalendar
+          today={today ?? currentLearningDay()}
+          minimumDays={minimumDays}
           value={value}
           onClose={() => setOpen(false)}
           onApply={(dates) => {
@@ -81,23 +100,35 @@ export function PlanDateRange({
 
 function RangeCalendar({
   value,
+  today,
+  minimumDays,
   onClose,
   onApply
 }: {
   value: PlanDates | null;
+  today: string;
+  minimumDays: number;
   onClose: () => void;
-  onApply: (value: PlanDates | null) => void;
+  onApply: (value: PlanDates) => void;
 }) {
   const uiText = useWebText(webTask);
   const locale = useWebLocale();
-  // 北京时间 04:00 换日，即 UTC 日期加四小时。
-  const [today] = useState(() =>
-    new Date(Date.now() + 4 * 60 * 60 * 1000).toISOString().slice(0, 10)
+  const initial = value && value.start_date >= today ? value : null;
+  const [start, setStart] = useState(initial?.start_date ?? "");
+  const [end, setEnd] = useState(initial?.end_date ?? "");
+  const [month, setMonth] = useState(
+    (initial?.start_date ?? today).slice(0, 7)
   );
-  const [start, setStart] = useState(value?.start_date ?? "");
-  const [end, setEnd] = useState(value?.end_date ?? "");
-  const [month, setMonth] = useState((value?.start_date ?? today).slice(0, 7));
-  const [focusDay, setFocusDay] = useState(value?.start_date ?? today);
+  const [focusDay, setFocusDay] = useState(initial?.start_date ?? today);
+  function focusDate(day: string) {
+    setMonth(day.slice(0, 7));
+    setFocusDay(day);
+  }
+  const earliest = start ? firstEndDate(start, minimumDays) : "";
+  const choosingEnd = Boolean(start && !end);
+  function unavailable(day: string) {
+    return day < today || (choosingEnd && day >= start && day < earliest);
+  }
   const grid = useRef<HTMLDivElement>(null);
   useEffect(() => {
     grid.current
@@ -111,8 +142,16 @@ function RangeCalendar({
     const date = new Date(`${first}T00:00:00Z`);
     date.setUTCMonth(date.getUTCMonth() + offset);
     const next = date.toISOString().slice(0, 10);
-    setMonth(next.slice(0, 7));
-    setFocusDay(next);
+    const firstDay = next < today ? today : next;
+    if (
+      offset < 0 &&
+      unavailable(firstDay) &&
+      earliest.slice(0, 7) > next.slice(0, 7)
+    ) {
+      if (start > today) focusDate(shift(start, -1));
+      return;
+    }
+    focusDate(unavailable(firstDay) ? earliest : firstDay);
   }
   return (
     <LibraryDialog
@@ -123,7 +162,11 @@ function RangeCalendar({
         {!start
           ? uiText("webTask:choose_the_start_date_first")
           : !end
-            ? uiText("webTask:then_choose_the_end_date")
+            ? minimumDays > 1
+              ? uiText("webTask:earliest_end_date", {
+                  v0: dayLabel(earliest, locale)
+                })
+              : uiText("webTask:then_choose_the_end_date")
             : `${dayLabel(start, locale)} — ${dayLabel(end, locale)}`}
       </p>
       <div className="mb-3 flex items-center justify-between gap-3">
@@ -141,6 +184,14 @@ function RangeCalendar({
               type="button"
               variant="ghost"
               size="icon"
+              disabled={
+                offset < 0 &&
+                month <=
+                  (choosingEnd && start === today ? earliest : today).slice(
+                    0,
+                    7
+                  )
+              }
               aria-label={
                 offset < 0
                   ? uiText("webTask:previous_month")
@@ -188,17 +239,21 @@ function RangeCalendar({
               key={day}
               type="button"
               data-day={day}
+              disabled={unavailable(day)}
               tabIndex={day === focusDay ? 0 : -1}
               aria-label={dayLabel(day, locale)}
               aria-pressed={boundary}
               aria-current={day === today ? "date" : undefined}
-              className={`min-h-11 rounded-lg text-sm tabular-nums outline-offset-[-2px] focus-visible:outline-2 focus-visible:outline-primary ${boundary ? "bg-primary text-primary-foreground" : inside ? "bg-primary-muted text-primary" : day.startsWith(month) ? "text-foreground hover:bg-muted" : "text-foreground-muted hover:bg-muted"}`}
+              className={`min-h-11 rounded-lg text-sm disabled:opacity-40 tabular-nums outline-offset-[-2px] focus-visible:outline-2 focus-visible:outline-primary ${boundary ? "bg-primary text-primary-foreground" : inside ? "bg-primary-muted text-primary" : day.startsWith(month) ? "text-foreground hover:bg-muted" : "text-foreground-muted hover:bg-muted"}`}
               onClick={() => {
-                setFocusDay(day);
                 if (!start || end || day < start) {
                   setStart(day);
                   setEnd("");
-                } else setEnd(day);
+                  focusDate(firstEndDate(day, minimumDays));
+                } else {
+                  setEnd(day);
+                  focusDate(day);
+                }
               }}
               onKeyDown={(event) => {
                 const offset = {
@@ -209,9 +264,11 @@ function RangeCalendar({
                 }[event.key];
                 if (offset) {
                   event.preventDefault();
-                  const next = shift(day, offset);
-                  setMonth(next.slice(0, 7));
-                  setFocusDay(next);
+                  let next = shift(day, offset);
+                  if (next < today) return;
+                  if (unavailable(next))
+                    next = offset > 0 ? earliest : shift(start, -1);
+                  if (next >= today) focusDate(next);
                 }
               }}
             >
@@ -221,30 +278,35 @@ function RangeCalendar({
         })}
       </div>
       <div className="mt-4 flex flex-wrap gap-1 border-t border-border pt-3">
+        {choosingEnd && (
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            onClick={() => {
+              setStart("");
+              focusDate(start);
+            }}
+          >
+            {uiText("webTask:restart_date_selection")}
+          </Button>
+        )}
         {[7, 14].map((days) => (
           <Button
             key={days}
+            disabled={days < minimumDays}
             type="button"
             size="sm"
             variant="ghost"
             onClick={() => {
               setStart(today);
               setEnd(shift(today, days - 1));
-              setMonth(today.slice(0, 7));
-              setFocusDay(today);
+              focusDate(today);
             }}
           >
             {uiText("webTask:next_v0_days", { v0: days })}
           </Button>
         ))}
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          onClick={() => onApply(null)}
-        >
-          {uiText("webTask:no_date_limit")}
-        </Button>
       </div>
       <p className="mt-2 text-xs text-foreground-muted">
         {uiText(
@@ -257,7 +319,7 @@ function RangeCalendar({
         </Button>
         <Button
           type="button"
-          disabled={!start || !end}
+          disabled={!start || start < today || !end || end < earliest}
           onClick={() => onApply({ start_date: start, end_date: end })}
         >
           {uiText("webTask:apply_dates")}

@@ -422,9 +422,42 @@ export const webTask = /* @__PURE__ */ defineWebMessages(
     public: ["公开", "公開", "Public"],
     private: ["非公开", "非公開", "Private"],
     entries: ["个词条", "個詞條", "entries"],
-    no_date_limit: ["不限日期", "不限日期", "No date limit"],
+    restart_date_selection: [
+      "重选开始日期",
+      "重選開始日期",
+      "Choose a different start date"
+    ],
+    earliest_end_date: [
+      "最早可选 {{v0}} 结束",
+      "最早可選 {{v0}} 結束",
+      "Earliest end date is {{v0}}"
+    ],
+    dates_needed: [
+      "请选择每日任务的起止日期。",
+      "請選擇每日任務的起止日期。",
+      "Select start and end dates for the daily task."
+    ],
+    dates_prerequisites: [
+      "先选择词表和题型，再填写有效的每日题量。",
+      "先選擇詞表和題型，再填寫有效的每日題量。",
+      "Choose word lists and question types, then enter a valid daily count."
+    ],
+    dates_short: [
+      "任务时间不足，请延长日期范围或调整每日题量。",
+      "任務時間不足，請延長日期範圍或調整每日題量。",
+      "Extend the date range or adjust the daily count."
+    ],
+    dates_past: [
+      "开始日期不能早于当前学习日。",
+      "開始日期不能早於目前學習日。",
+      "Choose a start date on or after the current learning day."
+    ],
+    days_unknown: [
+      "请按学习计划选择起止日期，含首尾两天。",
+      "請按學習計劃選擇起止日期，含首尾兩天。",
+      "Choose dates that fit your schedule. Both dates are included."
+    ],
     change: ["更改", "更改", "Change"],
-    set: ["设置", "設定", "Set"],
     clear_dates: ["清除日期", "清除日期", "Clear dates"],
     choose_start_and_end_dates: [
       "选择起止日期",
@@ -544,10 +577,15 @@ export const webTask = /* @__PURE__ */ defineWebMessages(
     ],
     daily: ["每日", "每日", "Daily"],
     my_tasks: ["我的任务", "我的任務", "My tasks"],
-    new_words_and_due_reviews_follow_your_mastery_with_up_to_30_questions_in: [
-      "按单词掌握情况安排新学与到期复习，每次含重练最多 30 题。",
-      "按單詞掌握情況安排新學與到期複習，每次含重練最多 30 題。",
-      "New words and due reviews follow your mastery, with up to 30 questions including retries per practice."
+    learning_dates: [
+      "学习日期：{{v0}} 至 {{v1}}",
+      "學習日期：{{v0}} 至 {{v1}}",
+      "Learning dates: {{v0}} to {{v1}}"
+    ],
+    mastery_schedule_summary: [
+      "按单词掌握情况安排新学与复习，错题重练另计。",
+      "按單詞掌握情況安排新學與複習，錯題重練另計。",
+      "New words and reviews follow your mastery. Retries are extra."
     ],
     v0_questions_daily_day_changes_at_04_00_beijing_time: [
       "每日 {{v0}} 题 · 北京时间 04:00 换日",
@@ -1167,7 +1205,7 @@ export const webTask = /* @__PURE__ */ defineWebMessages(
       "1–200 questions per day. If fewer remain in a cycle, complete only those."
     ],
     start_and_end_dates: ["起止日期", "起止日期", "Start and end dates"],
-    optional: ["可选", "可選", "Optional"],
+    required: ["必填", "必填", "Required"],
     task_name: ["任务名称", "任務名稱", "Task name"],
     enter_a_task_name: ["填写任务名称", "填寫任務名稱", "Enter a task name"],
     done: ["完成", "完成", "Done"],
