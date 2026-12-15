@@ -26,8 +26,17 @@ describe("liaisonAnchorSpans", () => {
   });
 });
 
-it("保留弧顶的水平偏移，居中时省略零值", () => {
-  const bowl = { curve_pct: 20, apex_pct: -60 };
+it("保留弧顶和两端的水平偏移，居中时省略零值", () => {
+  const bowl = {
+    curve_pct: 20,
+    apex_pct: -60,
+    left_tip_x_pct: -32,
+    right_tip_x_pct: 45
+  };
   expect(liaisonAdjustment({ bowl })).toEqual({ bowl });
-  expect(liaisonAdjustment({ bowl: { apex_pct: 0 } })).toEqual({ bowl: {} });
+  expect(
+    liaisonAdjustment({
+      bowl: { apex_pct: 0, left_tip_x_pct: 0, right_tip_x_pct: 0 }
+    })
+  ).toEqual({ bowl: {} });
 });

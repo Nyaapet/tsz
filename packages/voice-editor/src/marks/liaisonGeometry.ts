@@ -306,25 +306,21 @@ export function buildLiaisonArcs(
     | undefined;
   let mask: CanvasRenderingContext2D | null | undefined;
   const stroke = liaisonStrokeWidth(fontSize);
-  const bowlAnchor = (
-    anchor: NonNullable<ReturnType<typeof geometryOf>>,
-    measureContact: boolean
-  ) => {
-    const m = anchor.metrics;
-    const tipY = m
-      ? anchor.box.top + m.fontAscent - m.inkAscent - clearance
-      : anchor.tipY;
-    if (!measureContact) return { x: anchor.x, tipY, contactY: undefined };
+  type MeasuredAnchor = NonNullable<ReturnType<typeof geometryOf>>;
+  const contactAt = (anchor: MeasuredAnchor, x: number) => {
     let contactY = Infinity;
     for (const glyph of anchor.glyphs) {
       if (
-        anchor.x < glyph.box.left - stroke / 2 ||
-        anchor.x > glyph.box.right + stroke / 2 ||
+        x < glyph.box.left - stroke / 2 ||
+        x > glyph.box.right + stroke / 2 ||
         Math.abs(glyph.box.top - anchor.lineTop) >=
           fontSize * SAME_LINE_TOLERANCE_EM
       )
         continue;
-      const metric = measure(glyph.text, glyph.element);
+      const metric =
+        anchor.glyphs.length === 1
+          ? anchor.metrics
+          : measure(glyph.text, glyph.element);
       if (!metric?.font || metric.inkDescent === undefined) continue;
       if (mask === undefined)
         mask = document
@@ -335,7 +331,7 @@ export function buildLiaisonArcs(
         mask,
         metric.font,
         glyph.text,
-        anchor.x - glyph.box.left,
+        x - glyph.box.left,
         metric.inkAscent,
         metric.inkDescent,
         stroke / 2
@@ -346,10 +342,19 @@ export function buildLiaisonArcs(
           glyph.box.top + metric.fontAscent + offset
         );
     }
+    return Number.isFinite(contactY) ? contactY : undefined;
+  };
+  const bowlAnchor = (anchor: MeasuredAnchor, measureContact: boolean) => {
+    const m = anchor.metrics;
     return {
       x: anchor.x,
-      tipY,
-      contactY: Number.isFinite(contactY) ? contactY : undefined
+      tipY: m
+        ? anchor.box.top + m.fontAscent - m.inkAscent - clearance
+        : anchor.tipY,
+      contactY: measureContact ? contactAt(anchor, anchor.x) : undefined,
+      // 锚点左右各留一成字宽，避免拖到相邻音标。
+      travelX: (anchor.box.right - anchor.box.left) * 0.4,
+      contactAt: (x: number) => contactAt(anchor, x)
     };
   };
   const arcs: LiaisonArc[] = [];
@@ -418,13 +423,15 @@ export function buildLiaisonArcs(
       const arc: LiaisonArc = { key: `${index}`, index, d: "" };
       if (bowlMode) {
         const l = bowlAnchor(
-            left,
-            index === editingIndex || (link.bowl?.left_tip_pct ?? 0) < 0
-          ),
-          r = bowlAnchor(
-            right,
-            index === editingIndex || (link.bowl?.right_tip_pct ?? 0) < 0
-          );
+          left,
+          index === editingIndex ||
+            (!link.bowl?.left_tip_x_pct && (link.bowl?.left_tip_pct ?? 0) < 0)
+        );
+        const r = bowlAnchor(
+          right,
+          index === editingIndex ||
+            (!link.bowl?.right_tip_x_pct && (link.bowl?.right_tip_pct ?? 0) < 0)
+        );
         const previousBottom = Math.max(
           -Infinity,
           ...(textGlyphs ?? [])

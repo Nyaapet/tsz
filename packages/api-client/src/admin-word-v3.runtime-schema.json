@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
-  "_source": "/Users/darwish/.codex/worktrees/lexicon-ai-studio/tsz/../tsz-rust/docs/openapi.json",
-  "_source_sha256": "3b068e29d618d24861952cdf507ac40e2800064571cbedb7cea46006e3894910",
+  "_source": "/Users/darwish/.codex/worktrees/zentao-297/tsz-rust/docs/openapi.json",
+  "_source_sha256": "57210d3f081b8791d8938e1f77ece6e7439f040cb14af0959246199d2861dd73",
   "roots": [
     "LexiconTaxonomy",
     "LexiconTaxonomyKind",
@@ -4108,7 +4108,17 @@
         "apex_pct": { "type": "integer", "maximum": 100, "minimum": -100 },
         "curve_pct": { "type": "integer", "maximum": 100, "minimum": -100 },
         "left_tip_pct": { "type": "integer", "maximum": 100, "minimum": -100 },
-        "right_tip_pct": { "type": "integer", "maximum": 100, "minimum": -100 }
+        "left_tip_x_pct": {
+          "type": "integer",
+          "maximum": 100,
+          "minimum": -100
+        },
+        "right_tip_pct": { "type": "integer", "maximum": 100, "minimum": -100 },
+        "right_tip_x_pct": {
+          "type": "integer",
+          "maximum": 100,
+          "minimum": -100
+        }
       },
       "additionalProperties": false
     },
