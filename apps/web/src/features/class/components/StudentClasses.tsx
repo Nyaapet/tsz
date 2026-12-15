@@ -1,5 +1,5 @@
 "use client";
-import { useStudentMembership, studentClassPath } from "../student-membership";
+import { studentClassPath } from "../student-membership";
 import { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -37,7 +37,6 @@ export function StudentClasses({ userId }: { userId: string }) {
   const client = useQueryClient();
   const refresh = () =>
     void client.invalidateQueries({ queryKey: ["class-student", userId] });
-  const mine = useStudentMembership(userId);
   const work = useQuery({
     queryKey: ["class-student", userId, "work", page],
     queryFn: ({ signal }) =>
@@ -56,7 +55,7 @@ export function StudentClasses({ userId }: { userId: string }) {
           variant="ghost"
           size="icon"
           aria-label={t("webClass:refresh")}
-          disabled={mine.isFetching || work.isFetching}
+          disabled={work.isFetching}
           onClick={refresh}
         >
           <RefreshCw aria-hidden className="size-4" />
@@ -82,9 +81,7 @@ export function StudentClasses({ userId }: { userId: string }) {
           ))}
         </ul>
       ) : (
-        mine.data?.items.some((c) => c.status === "approved") && (
-          <EmptyState description={t("webClass:no_tasks")} />
-        )
+        <EmptyState description={t("webClass:no_tasks")} />
       )}
       {work.isSuccess && (
         <Pager

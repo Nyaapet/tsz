@@ -369,7 +369,6 @@ it("班级单选发送所选文本，失权时清除题目与先前的词表信�
   expect(screen.queryByRole("button", { name: "提交答案" })).toBeNull();
 });
 it("学生端区分今日已完成、整轮完成和无可练目标，只有进行中的任务可进入", async () => {
-  c.mine.mockResolvedValue({ items: [], total: 0 });
   const items = [
     "ready",
     "completed",
@@ -462,8 +461,14 @@ it("单个成员已移除时重新请求班级及名单，保留仍可访问的�
   expect(screen.queryByText(/小林/)).toBeNull();
 });
 
+it("没有班级任务时展示空状态，不再引导从任务页加入班级", async () => {
+  c.work.mockResolvedValue({ items: [], total: 0 });
+  renderWithProviders(<StudentClasses userId="u" />);
+  expect(await screen.findByText("还没有任务")).toBeVisible();
+  expect(screen.queryByRole("button", { name: "加入班级" })).toBeNull();
+});
+
 it("学生班级任务和个人练习独立分页，每页请求八项", async () => {
-  c.mine.mockResolvedValue({ items: [], total: 0 });
   const work = {
     name: "第一页",
     id: "1",
@@ -751,7 +756,6 @@ it("只移除一份词表时无需再次授权未改动的私密词表", async (
 });
 
 it("跨同名班作业显示班级数，同名不重复排列", async () => {
-  c.mine.mockResolvedValue({ items: [], total: 0 });
   c.work.mockResolvedValue({
     items: [
       {
