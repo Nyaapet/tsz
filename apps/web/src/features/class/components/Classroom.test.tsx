@@ -1,11 +1,13 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
 import { renderWithProviders } from "@/test/render";
 import { StudentClasses, StudentExercise } from "./StudentClasses";
 import { StudentClassList } from "./StudentRoom";
 import { HttpError } from "@tsz/api-client";
-import { TeacherTaskDetail } from "./TeacherTasks";
+import { TaskManager, TeacherTaskDetail } from "./TeacherTasks";
+import type { ClassTask } from "@tsz/types";
 import { ClassDetail } from "./ClassDetail";
 import { ChooseSources } from "./Sources";
 const c = vi.hoisted(() => ({
@@ -292,6 +294,120 @@ it("切回词表标签立即显示上次结果，同时仍重新验证权限", a
   await screen.findByRole("alert");
   expect(screen.queryByText("班级词汇")).toBeNull();
   expect(screen.queryByText("ABC123")).toBeNull();
+});
+
+it("教学任务页头仅有一个布置入口，列表显示完成与参与人数并保留搜索", async () => {
+  const task: ClassTask = {
+    id: "t",
+    name: "课后练习",
+    kind: "daily",
+    question_type: "spelling",
+    classes: [{ id: "c", name: "一班", member_count: 16 }],
+    item_count: 20,
+    wordlist_count: 2,
+    daily_count: 5,
+    start_date: null,
+    end_date: null,
+    status: "ready",
+    average: 38,
+    median: 25,
+    today: 52,
+    accuracy: 72,
+    completed: 3,
+    participating: 15,
+    started: 9,
+    excluded: 1,
+    blocked: false
+  };
+  const emptyTask: ClassTask = {
+    ...task,
+    id: "empty",
+    name: "未有人参与的任务",
+    status: "empty",
+    average: null,
+    median: null,
+    today: null,
+    accuracy: null,
+    completed: 0,
+    participating: 0,
+    started: 0,
+    excluded: 0
+  };
+  c.tasks.mockImplementation(async ({ q, history }) => {
+    if (q) return { items: [], total: 0 };
+    const items = history
+      ? [{ ...task, id: "old", name: "已结束的作业", status: "expired" }]
+      : [task, emptyTask];
+    return { items, total: items.length };
+  });
+  const actor = userEvent.setup();
+  renderWithProviders(<TaskManager />);
+
+  const header = screen.getByRole("heading", { level: 1 }).closest("header")!;
+  expect(
+    within(header).getByRole("link", { name: "布置任务" })
+  ).toHaveAttribute("href", "/teacher/tasks/new");
+  expect(screen.getAllByRole("link", { name: "布置任务" })).toHaveLength(1);
+  const row = within(
+    (await screen.findByRole("heading", { name: task.name })).closest("li")!
+  );
+  expect(row.getByText("一班")).toBeVisible();
+  expect(row.getByText("3 / 15 人完成")).toBeVisible();
+  expect(screen.getByText("0 / 0 人完成")).toBeVisible();
+  expect(row.queryByText("今日平均进度")).not.toBeInTheDocument();
+  expect(row.queryByText("每日题量")).not.toBeInTheDocument();
+  expect(row.getByRole("link", { name: "查看任务：课后练习" })).toHaveAttribute(
+    "href",
+    "/teacher/tasks/t"
+  );
+  await actor.type(screen.getByRole("searchbox"), "找不到");
+  expect(await screen.findByText("没有匹配的结果")).toBeVisible();
+  expect(screen.getByRole("link", { name: "布置任务" })).toBeVisible();
+  await actor.keyboard("{Escape}");
+  expect(await screen.findByText(task.name)).toBeVisible();
+  await actor.click(screen.getByRole("button", { name: "历史任务" }));
+  expect(await screen.findByText("已结束的作业")).toBeVisible();
+  expect(screen.queryByText(task.name)).not.toBeInTheDocument();
+  expect(
+    screen.getByRole("link", { name: "查看任务：已结束的作业" })
+  ).toBeVisible();
+  expect(c.tasks).toHaveBeenLastCalledWith(
+    expect.objectContaining({ history: true, page: 1 }),
+    expect.anything()
+  );
+});
+
+it("老师长时间保持在历史列表后返回仍恢复历史筛选和搜索词", async () => {
+  c.tasks.mockResolvedValue({ items: [], total: 0 });
+  const client = new QueryClient({
+    defaultOptions: { queries: { gcTime: 0, retry: false } }
+  });
+  const actor = userEvent.setup();
+  const view = (list: boolean) => (
+    <QueryClientProvider client={client}>
+      {list && <TaskManager />}
+    </QueryClientProvider>
+  );
+  const rendered = render(view(true));
+  await actor.click(screen.getByRole("button", { name: "历史任务" }));
+  await actor.type(screen.getByRole("searchbox"), "复习");
+  await waitFor(() =>
+    expect(c.tasks).toHaveBeenLastCalledWith(
+      expect.objectContaining({ history: true, q: "复习" }),
+      expect.anything()
+    )
+  );
+
+  rendered.rerender(view(false));
+  await waitFor(() =>
+    expect(client.getQueriesData({ queryKey: ["teacher-classes"] })).toEqual([])
+  );
+  rendered.rerender(view(true));
+  expect(screen.getByRole("button", { name: "历史任务" })).toHaveAttribute(
+    "aria-pressed",
+    "true"
+  );
+  expect(screen.getByRole("searchbox")).toHaveValue("复习");
 });
 
 it("班级任务搜索无匹配时保留查询和清除入口", async () => {
@@ -654,6 +770,44 @@ it("班级单选发送所选文本，失权时清除题目与先前的词表信�
   expect(await screen.findByText("已失效")).toBeVisible();
   expect(screen.queryByRole("button", { name: "提交答案" })).toBeNull();
 });
+it("班级每日任务优先显示今日进度，词表和总进度可原地展开", async () => {
+  c.work.mockResolvedValue({
+    total: 1,
+    items: [
+      {
+        id: "daily",
+        name: "课堂拼写",
+        status: "ready",
+        kind: "daily",
+        class_names: ["一班"],
+        wordlists: ["课堂词表"],
+        end_date: "2026-12-19",
+        progress: { ...progress, covered: 5, total: 20, answered: 2 },
+        today_answered: 2,
+        today_total: 5
+      }
+    ]
+  });
+  const actor = userEvent.setup();
+  renderWithProviders(<StudentClasses userId="u" />);
+  expect(
+    await screen.findByRole("heading", { name: "课堂拼写" })
+  ).toBeVisible();
+  expect(screen.getByRole("progressbar", { name: "今日进度" })).toHaveAttribute(
+    "aria-valuemax",
+    "5"
+  );
+  expect(screen.getByText("截止日期 2026-12-19")).toBeVisible();
+  expect(screen.getByText(/课堂词表/)).not.toBeVisible();
+  await actor.click(screen.getByText("任务信息"));
+  expect(screen.getByText(/课堂词表/)).toBeVisible();
+  expect(screen.getByText("总进度 5 / 20")).toBeVisible();
+  expect(screen.getByRole("link", { name: "继续学习" })).toHaveAttribute(
+    "href",
+    "/student/class-tasks/daily"
+  );
+});
+
 it("学生端区分今日已完成、整轮完成和无可练目标，只有进行中的任务可进入", async () => {
   const items = [
     "ready",
@@ -770,23 +924,36 @@ it("学生班级任务和个人练习独立分页，每页请求八项", async (
     .mockReset()
     .mockResolvedValueOnce({ items: [work], total: 9 })
     .mockResolvedValueOnce({
-      items: [{ ...work, id: "9", name: "第二页" }],
+      items: [{ ...work, id: "9", name: "第二页", status: "today_completed" }],
       total: 9
+    })
+    .mockResolvedValueOnce({
+      items: [{ ...work, id: "old", name: "旧班级任务", status: "expired" }],
+      total: 1
     });
   const actor = userEvent.setup();
   renderWithProviders(<StudentClasses userId="u" />);
   await screen.findByText("第一页");
   expect(c.work).toHaveBeenCalledWith(
     { signal: expect.anything() },
-    { page: 1, page_size: 8 }
+    { page: 1, page_size: 8, history: false }
   );
   await actor.click(screen.getByRole("button", { name: "下一页" }));
   expect(await screen.findByText("第二页")).toBeVisible();
+  expect(screen.getByText("已完成今日学习")).toBeVisible();
   expect(c.work).toHaveBeenLastCalledWith(
     { signal: expect.anything() },
-    { page: 2, page_size: 8 }
+    { page: 2, page_size: 8, history: false }
   );
   expect(screen.queryByText("第一页")).toBeNull();
+  await actor.click(screen.getByRole("button", { name: "历史任务" }));
+  expect(await screen.findByText("旧班级任务")).toBeVisible();
+  expect(c.work).toHaveBeenLastCalledWith(
+    { signal: expect.anything() },
+    { page: 1, page_size: 8, history: true }
+  );
+  expect(screen.queryByText("第二页")).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: /学习/ })).not.toBeInTheDocument();
 });
 
 it("班级词表卡片保留词汇和出题数，公开互动统计仅在详情显示", async () => {

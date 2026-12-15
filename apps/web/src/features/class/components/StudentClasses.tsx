@@ -19,11 +19,14 @@ import { useWebText } from "@/i18n/client";
 import { webClass } from "@/i18n/messages/class";
 import { useUserStore } from "@/stores/user";
 import { api } from "@/lib/request";
+import { LearningProgressBar } from "@/features/task/components/LearningProgressBar";
 import {
   Load,
   Problem,
   TaskStatus,
   TaskKind,
+  TaskHistorySwitch,
+  TaskListDetails,
   Progress,
   hint,
   loadOptions,
@@ -34,55 +37,65 @@ const WORK_PAGE_SIZE = 8;
 export function StudentClasses({ userId }: { userId: string }) {
   const t = useWebText(webClass);
   const [page, setPage] = useState(1);
+  const [history, setHistory] = useState(false);
   const client = useQueryClient();
   const refresh = () =>
     void client.invalidateQueries({ queryKey: ["class-student", userId] });
   const work = useQuery({
-    queryKey: ["class-student", userId, "work", page],
+    queryKey: ["class-student", userId, "work", history, page],
     queryFn: ({ signal }) =>
-      api.teacherClasses.work({ signal }, { page, page_size: WORK_PAGE_SIZE }),
+      api.teacherClasses.work(
+        { signal },
+        { page, page_size: WORK_PAGE_SIZE, history }
+      ),
     ...loadOptions,
     gcTime: 0
   });
+  const empty = !work.isError && work.data?.items.length === 0;
   return (
-    <section className="space-y-4" aria-label={t("webClass:class_tasks")}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-xl font-bold tracking-tight">
-          {t("webClass:class_tasks")}
-        </h2>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          aria-label={t("webClass:refresh")}
-          disabled={work.isFetching}
-          onClick={refresh}
-        >
-          <RefreshCw aria-hidden className="size-4" />
-        </Button>
+    <section className="space-y-2" aria-label={t("webClass:class_tasks")}>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        <div className="flex min-w-0 flex-wrap items-baseline gap-x-3">
+          <h2 className="text-xl font-semibold tracking-tight">
+            {t("webClass:class_tasks")}
+          </h2>
+          {empty && (
+            <EmptyState
+              description={t(
+                history ? "webClass:no_history_tasks" : "webClass:no_tasks"
+              )}
+            />
+          )}
+        </div>
+        <div className="flex flex-wrap items-center gap-1">
+          <TaskHistorySwitch
+            history={history}
+            onChange={(value) => {
+              setHistory(value);
+              setPage(1);
+            }}
+          />
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label={t("webClass:refresh")}
+            disabled={work.isFetching}
+            onClick={refresh}
+          >
+            <RefreshCw aria-hidden className="size-4" />
+          </Button>
+        </div>
       </div>
       {work.isError || !work.data ? (
         <Load query={work} />
       ) : work.data.items.length > 0 ? (
-        <ul className="space-y-4">
+        <ul className="space-y-3">
           {work.data.items.map((w) => (
-            <li key={w.id} className={cn(panelClass, "space-y-4")}>
-              <WorkInfo work={w} />
-              {w.status === "ready" && w.progress.total > 0 && (
-                <Button asChild size="sm">
-                  <Link href={"/student/class-tasks/" + w.id}>
-                    {t(
-                      w.progress.answered ? "webClass:resume" : "webClass:start"
-                    )}
-                  </Link>
-                </Button>
-              )}
-            </li>
+            <ClassWorkCard key={w.id} work={w} />
           ))}
         </ul>
-      ) : (
-        <EmptyState description={t("webClass:no_tasks")} />
-      )}
+      ) : null}
       {work.isSuccess && (
         <Pager
           page={page}
@@ -93,6 +106,85 @@ export function StudentClasses({ userId }: { userId: string }) {
     </section>
   );
 }
+function ClassWorkCard({ work: w }: { work: ClassWork }) {
+  const t = useWebText(webClass);
+  const names = Array.from(new Set(w.class_names));
+  const daily =
+    w.kind === "daily" && w.status !== "completed" && w.status !== "expired";
+  const value = daily ? w.today_answered : w.progress.covered;
+  const total = daily ? w.today_total : w.progress.total;
+  const label = t(daily ? "webClass:today" : "webClass:coverage");
+  return (
+    <li className={cn(panelClass, "space-y-2 p-4 sm:p-5")}>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <h3 className="min-w-0 break-words text-base font-semibold sm:text-lg">
+          {w.kind === "fixed" ? t("webClass:fixed") : w.name}
+        </h3>
+        <TaskStatus status={w.status} blocked={w.blocked} student />
+      </div>
+      {(names.length > 0 || w.end_date) && (
+        <p className="flex flex-wrap gap-x-3 text-xs leading-5 text-foreground-muted">
+          {names.length > 0 && (
+            <span className="min-w-0 break-words">
+              {names[0]}
+              {names.length < w.class_names.length
+                ? t("webClass:class_count", { n: w.class_names.length })
+                : names.length > 1 &&
+                  ` · ${t("webClass:other_classes", { n: names.length - 1 })}`}
+            </span>
+          )}
+          {w.end_date && (
+            <span>
+              {t("webClass:ends")} {w.end_date}
+            </span>
+          )}
+        </p>
+      )}
+      {total > 0 ? (
+        <div className="space-y-1.5">
+          <p className="text-sm font-medium tabular-nums">
+            {label} {value} / {total}
+          </p>
+          <LearningProgressBar value={value} max={total} label={label} />
+        </div>
+      ) : w.status === "ready" && !w.progress.total ? (
+        <p className={hint}>{t("webClass:no_goals")}</p>
+      ) : null}
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
+        <TaskListDetails>
+          <p>
+            <TaskKind kind={w.kind} />
+          </p>
+          {names.length > 1 && <p>{names.join(" · ")}</p>}
+          {daily && w.progress.total > 0 && (
+            <p>
+              {t("webClass:total_progress")} {w.progress.covered} /{" "}
+              {w.progress.total}
+            </p>
+          )}
+          {w.wordlists.length > 0 && (
+            <p>
+              {t("webClass:sources")} · {w.wordlists.join(" · ")}
+            </p>
+          )}
+          {w.revision > 1 && (w.added > 0 || w.removed > 0) && (
+            <p>
+              {t("webClass:updated", { added: w.added, removed: w.removed })}
+            </p>
+          )}
+        </TaskListDetails>
+        {w.status === "ready" && w.progress.total > 0 && (
+          <Button asChild size="sm" className="min-h-11 shrink-0 sm:min-h-8">
+            <Link href={"/student/class-tasks/" + w.id}>
+              {t(w.progress.answered ? "webClass:resume" : "webClass:start")}
+            </Link>
+          </Button>
+        )}
+      </div>
+    </li>
+  );
+}
+
 function WorkInfo({ work: w }: { work: ClassWork }) {
   const t = useWebText(webClass);
   const names = Array.from(new Set(w.class_names));

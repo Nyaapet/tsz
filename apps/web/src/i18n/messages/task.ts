@@ -496,12 +496,11 @@ export const webTask = /* @__PURE__ */ defineWebMessages(
       "需要學生身份才能使用學習任務。",
       "You need a student role to use learning tasks."
     ],
-    my_learning: ["我的学习", "我的學習", "My learning"],
     my_learning_tasks: ["我的学习任务", "我的學習任務", "My learning tasks"],
-    read_chinese_definitions_and_practise_spelling_or_choosing_english_answe: [
-      "练习拼写或单选。每题有效作答后计入进度，正确率单独统计。每日北京时间 04:00 换日。",
-      "練習拼寫或單選。每題有效作答後計入進度，正確率單獨統計。每日北京時間 04:00 換日。",
-      "Practise spelling or answering single-choice questions. Valid answers count towards progress; accuracy is tracked separately. The business day changes at 04:00 Beijing time."
+    task_list_progress_help: [
+      "有效作答计入进度，正确率单独统计。北京时间 04:00 换日。",
+      "有效作答計入進度，正確率單獨統計。北京時間 04:00 換日。",
+      "Valid answers count toward progress. Accuracy is tracked separately. The learning day resets at 04:00 Beijing time."
     ],
     create_task: ["创建任务", "建立任務", "Create task"],
     task_status: ["任务状态", "任務狀態", "Task status"],
@@ -511,6 +510,11 @@ export const webTask = /* @__PURE__ */ defineWebMessages(
       "暂无任务，先选择词表创建一个吧。",
       "暫無任務，先選擇詞表建立一個吧。",
       "No tasks yet. Choose a word list to create one."
+    ],
+    no_archived_tasks: [
+      "没有已归档的任务",
+      "沒有已歸檔的任務",
+      "No archived tasks"
     ],
     daily_task: ["每日任务", "每日任務", "Daily task"],
     long_term_task: ["长期任务", "長期任務", "Long-term task"],
@@ -1572,8 +1576,6 @@ export const webTask = /* @__PURE__ */ defineWebMessages(
     original_question_mode_existing_task_and_history_behaviour_is_preserved:
       "Original question mode · Existing task and history behavior is preserved.",
     cancelled: "Canceled",
-    read_chinese_definitions_and_practise_spelling_or_choosing_english_answe:
-      "Practice spelling or answering single-choice questions. Valid answers count towards progress; accuracy is tracked separately. The business day changes at 04:00 Beijing time.",
     practice_completed_correct_words_await_confirmation_on_later_days_unfini:
       "Practice completed. Correct words await confirmation on later days; unfinished retries are prioritized in later reviews.",
     check_unavailable_content_and_confirm_you_will_practise_only_available_c:

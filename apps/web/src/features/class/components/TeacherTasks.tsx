@@ -28,6 +28,7 @@ import {
   Metrics,
   TaskKind,
   TaskStatus,
+  TaskHistorySwitch,
   useFilters,
   hint,
   loadOptions
@@ -40,34 +41,77 @@ export function TaskManager() {
 function AllTasks({ userId }: { userId: string }) {
   const t = useWebText(webClass);
   const filters = useFilters(userId, "tasks");
+  const { history, setHistory } = filters;
   return (
     <PageShell size="lg">
       <PageHeader
         eyebrow={t("webClass:workspace")}
         title={t("webClass:teaching_tasks")}
+        actions={<AssignTaskLink remember={filters.remember} />}
       />
-      <TaskList userId={userId} filters={filters} />
+      <div className="mb-3">
+        <TaskHistorySwitch
+          history={history}
+          onChange={(value) => {
+            if (value === history) return;
+            setHistory(value);
+            filters.setPage(1);
+          }}
+        />
+      </div>
+      <TaskList userId={userId} filters={filters} history={history} />
     </PageShell>
   );
 }
+
+function AssignTaskLink({
+  suffix = "",
+  remember,
+  size = "sm"
+}: {
+  suffix?: string;
+  remember: () => void;
+  size?: "default" | "sm";
+}) {
+  const t = useWebText(webClass);
+  return (
+    <Button asChild size={size}>
+      <Link href={"/teacher/tasks/new" + suffix} onClick={remember}>
+        <Plus className="size-4" aria-hidden />
+        {t("webClass:assign")}
+      </Link>
+    </Button>
+  );
+}
+
 const size = 12;
 export function TaskList({
   userId,
   classId,
   classTaskCount,
-  filters: f
+  filters: f,
+  history
 }: {
   userId: string;
   classId?: string;
   classTaskCount?: number;
   filters: Filters;
+  history?: boolean;
 }) {
   const t = useWebText(webClass);
   const query = useQuery({
-    queryKey: ["teacher-classes", userId, "tasks", classId, f.q, f.page],
+    queryKey: [
+      "teacher-classes",
+      userId,
+      "tasks",
+      classId,
+      history,
+      f.q,
+      f.page
+    ],
     queryFn: ({ signal }) =>
       api.teacherClasses.tasks(
-        { class_id: classId, q: f.q, page: f.page, page_size: size },
+        { class_id: classId, q: f.q, page: f.page, page_size: size, history },
         { signal }
       ),
     ...loadOptions,
@@ -84,13 +128,12 @@ export function TaskList({
     query.data.total === 0;
   const loadingEmpty =
     query.isPending && !f.waiting && !f.q && classTaskCount === 0;
-  const assign = (
-    <Button asChild size={empty ? "default" : "sm"}>
-      <Link href={"/teacher/tasks/new" + suffix} onClick={f.remember}>
-        <Plus className="size-4" aria-hidden />
-        {t("webClass:assign")}
-      </Link>
-    </Button>
+  const assign = classId && (
+    <AssignTaskLink
+      suffix={suffix}
+      remember={f.remember}
+      size={empty ? "default" : "sm"}
+    />
   );
   const { restore } = f;
   useEffect(() => {
@@ -99,7 +142,12 @@ export function TaskList({
   return (
     <>
       {!empty && !loadingEmpty && (
-        <Search filters={f} label={t("webClass:task_query")} actions={assign} />
+        <Search
+          filters={f}
+          label={t("webClass:task_query")}
+          actions={assign}
+          compact={!classId}
+        />
       )}
       {f.waiting || query.isError || !data ? (
         <Load
@@ -115,9 +163,14 @@ export function TaskList({
       ) : (
         <>
           {!data.items.length ? (
-            <Blank filters={f} label={t("webClass:no_tasks")} />
+            <Blank
+              filters={f}
+              label={t(
+                history ? "webClass:no_history_tasks" : "webClass:no_tasks"
+              )}
+            />
           ) : (
-            <ul className="space-y-4">
+            <ul className={classId ? "space-y-4" : "space-y-3"}>
               {data.items.map((task) => (
                 <li key={task.id}>
                   <TaskCard
@@ -127,6 +180,16 @@ export function TaskList({
                       <Button asChild size="sm" variant="outline">
                         <Link
                           href={"/teacher/tasks/" + task.id + suffix}
+                          aria-label={
+                            classId
+                              ? undefined
+                              : t("webClass:view_named_task", {
+                                  name:
+                                    task.kind === "fixed"
+                                      ? t("webClass:fixed")
+                                      : task.name
+                                })
+                          }
                           onClick={f.remember}
                         >
                           {t("webClass:view_task")}
@@ -165,6 +228,44 @@ function TaskCard({
   const daily = a.kind === "daily";
   const first = a.classes.find((c) => c.id === classId) ?? a.classes[0];
   const others = a.classes.filter((c) => c.id !== first?.id);
+  const title = fixed ? t("webClass:fixed") : a.name;
+  if (!classId && link) {
+    return (
+      <section className={cn(panelClass, "space-y-2 p-4 sm:p-5")}>
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <h2 className="min-w-0 break-words text-lg font-semibold tracking-tight">
+            {title}
+          </h2>
+          <TaskStatus status={a.status} blocked={a.blocked} />
+        </div>
+        {(first || a.end_date) && (
+          <p className="flex flex-wrap gap-x-3 text-sm leading-6 text-foreground-muted">
+            {first && (
+              <span className="min-w-0 break-words">
+                {first.name}
+                {others.length > 0 &&
+                  ` · ${t("webClass:other_classes", { n: others.length })}`}
+              </span>
+            )}
+            {a.end_date && (
+              <span>
+                {t("webClass:ends")} {a.end_date}
+              </span>
+            )}
+          </p>
+        )}
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          <p className="text-sm font-semibold tabular-nums">
+            {t("webClass:completion_summary", {
+              completed: a.completed,
+              total: a.participating
+            })}
+          </p>
+          {link}
+        </div>
+      </section>
+    );
+  }
   return (
     <section
       className={cn(panelClass, "space-y-5", fixed && "border-primary/25")}
@@ -189,16 +290,16 @@ function TaskCard({
           </p>
           {link && (
             <h3 className="mt-2 break-words text-xl font-semibold tracking-tight">
-              {fixed ? t("webClass:fixed") : a.name}
+              {title}
             </h3>
           )}
         </div>
         <TaskStatus status={a.status} blocked={a.blocked} />
       </div>
       <div className={cn(hint, "flex flex-wrap gap-x-4 gap-y-2")}>
-        <span className="break-words">{first?.name}</span>
+        {first && <span className="min-w-0 break-words">{first.name}</span>}
         {others.length > 0 && (
-          <details>
+          <details className="min-w-0">
             <summary className="cursor-pointer text-primary">
               {t("webClass:other_classes", { n: others.length })}
             </summary>

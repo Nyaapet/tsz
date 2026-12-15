@@ -15,6 +15,10 @@ export interface ClassSearch {
   page?: number;
   page_size?: number;
 }
+export interface ClassTaskSearch extends ClassSearch {
+  /** true: completed and expired; false: all other statuses; omitted: unfiltered. */
+  history?: boolean;
+}
 export interface TeacherClassList {
   items: TeacherClass[];
   total: number;

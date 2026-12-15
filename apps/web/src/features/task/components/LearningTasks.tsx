@@ -2,6 +2,7 @@
 
 import { webClass } from "@/i18n/messages/class";
 import { StudentClasses } from "@/features/class/components/StudentClasses";
+import { TaskListDetails } from "@/features/class/components/classroom-ui";
 import { randomUuid } from "@tsz/shared";
 import { EmptyState } from "@tsz/ui/components/empty-state";
 import { localText, type WebNotice, webErrorText } from "@/i18n/catalog";
@@ -28,6 +29,7 @@ import {
   HttpError
 } from "@tsz/api-client";
 import type {
+  LearningPlan,
   LearningRunState,
   LearningQuestion,
   LearningQuestionType,
@@ -39,6 +41,7 @@ import type {
 import { api } from "@/lib/request";
 import { cn } from "@tsz/ui/lib/cn";
 import { LearningProgressBar as ProgressBar } from "./LearningProgressBar";
+import { TaskStatusBadge } from "./TaskStatusBadge";
 import { LearningPlanCreator } from "./LearningPlanCreator";
 import { ChoiceAnswerField } from "./ChoiceAnswerField";
 import { HandwritingAnswerField } from "./HandwritingAnswerField";
@@ -70,7 +73,6 @@ import {
   PageShell,
   Pager,
   Segmented,
-  listCardClass,
   panelClass
 } from "@/features/shell/Page";
 const field =
@@ -269,38 +271,36 @@ function TaskList({ userId }: { userId: string }) {
   return (
     <PageShell>
       <PageHeader
-        eyebrow={uiText("webTask:my_learning")}
         title={uiText("webTask:my_learning_tasks")}
-        description={uiText(
-          "webTask:read_chinese_definitions_and_practise_spelling_or_choosing_english_answe"
-        )}
+        description={uiText("webTask:task_list_progress_help")}
         actions={
-          <Link
-            className={cn(primaryButtonClass, "min-h-10 px-5")}
-            href="/student/tasks/new"
-          >
-            {uiText("webTask:create_task")}
-          </Link>
+          <Button asChild size="sm">
+            <Link href="/student/tasks/new">
+              {uiText("webTask:create_task")}
+            </Link>
+          </Button>
         }
       />
-      <div className="space-y-6">
+      <div className="space-y-4">
         <LearningRewardSummary key={userId} userId={userId} taskList />
         <StudentClasses userId={userId} />
-        <h2 className="text-xl font-bold tracking-tight">
-          {classText("webClass:personal")}
-        </h2>
-        <Segmented
-          label={uiText("webTask:task_status")}
-          value={archived}
-          options={[
-            { value: false, label: uiText("webTask:in_progress") },
-            { value: true, label: uiText("webTask:archived") }
-          ]}
-          onChange={(value) => {
-            setArchived(value);
-            setPage(1);
-          }}
-        />
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-xl font-semibold tracking-tight">
+            {classText("webClass:personal")}
+          </h2>
+          <Segmented
+            label={uiText("webTask:task_status")}
+            value={archived}
+            options={[
+              { value: false, label: uiText("webTask:in_progress") },
+              { value: true, label: uiText("webTask:archived") }
+            ]}
+            onChange={(value) => {
+              setArchived(value);
+              setPage(1);
+            }}
+          />
+        </div>
         {q.isError ? (
           <PageNotice tone="error">
             {uiText(learningError(q.error))}
@@ -315,112 +315,16 @@ function TaskList({ userId }: { userId: string }) {
             {q.data.items.length === 0 && (
               <EmptyState
                 description={uiText(
-                  "webTask:no_tasks_yet_choose_a_word_list_to_create_one"
+                  archived
+                    ? "webTask:no_archived_tasks"
+                    : "webTask:no_tasks_yet_choose_a_word_list_to_create_one"
                 )}
               />
             )}
-            <ul className="space-y-4">
-              {q.data.items.map((plan) => {
-                const { task, current_run: r, current_cycle: c } = plan;
-                return (
-                  <li key={task.id}>
-                    <Link
-                      className={`${listCardClass} group`}
-                      href={`/student/tasks/${task.id}`}
-                    >
-                      <div className="flex items-start justify-between gap-4">
-                        <div className="min-w-0">
-                          <p className="text-xs font-medium tracking-[0.2em] text-foreground-muted">
-                            {task.task_type === "daily"
-                              ? uiText("webTask:daily_task")
-                              : uiText("webTask:long_term_task")}
-                            {uiText("webTask:v0_v1_word_lists", {
-                              v0: uiText(
-                                questionTypeLabel(
-                                  task.question_type,
-                                  plan.question_types
-                                )
-                              ),
-                              v1: task.wordlist_ids.length
-                            })}
-                          </p>
-                          <h2 className="mt-2 truncate text-xl font-bold tracking-tight text-foreground transition-colors group-hover:text-primary">
-                            {task.name}
-                          </h2>
-                        </div>
-                        <span className="shrink-0 rounded-full bg-muted px-2.5 py-1 text-xs text-foreground-muted">
-                          {plan.mode !== "legacy_v1"
-                            ? uiText(planStatusLabels[plan.status])
-                            : r
-                              ? uiText(runLabels[r.state])
-                              : task.task_type === "daily"
-                                ? uiText("webTask:not_started_today")
-                                : uiText("webTask:not_started")}
-                        </span>
-                      </div>
-                      {c ? (
-                        <div className="mt-5 space-y-2">
-                          <ProgressBar
-                            value={c.covered_count}
-                            max={c.total_count}
-                            label={uiText(
-                              "webTask:v0_coverage_progress_this_cycle",
-                              {
-                                v0: task.name
-                              }
-                            )}
-                          />
-                          <p className="text-sm text-foreground-muted">
-                            {plan.mastery
-                              ? uiText("webTask:confirmed_across_days_3")
-                              : uiText("webTask:covered_this_cycle")}{" "}
-                            {c.covered_count}/{c.total_count}{" "}
-                            {plan.mastery
-                              ? uiText("webTask:meanings")
-                              : uiText("webTask:questions_2")}
-                            {c.blocked_count > 0 &&
-                              uiText("webTask:v0_unavailable_questions", {
-                                v0: c.blocked_count
-                              })}
-                          </p>
-                          {task.task_type === "daily" && r && (
-                            <p className="text-sm text-foreground-muted">
-                              {uiText("webTask:answered_today_v0_v1", {
-                                v0: r.answered_count,
-                                v1: r.target_count
-                              })}
-                            </p>
-                          )}
-                        </div>
-                      ) : r ? (
-                        <div className="mt-5 space-y-2">
-                          <ProgressBar
-                            value={r.answered_count}
-                            max={r.target_count}
-                            label={uiText("webTask:v0_progress_this_round", {
-                              v0: task.name
-                            })}
-                          />
-                          <p className="text-sm tabular-nums text-foreground-muted">
-                            {uiText("webTask:v0_v1_questions", {
-                              v0: r.answered_count,
-                              v1: r.target_count
-                            })}
-                          </p>
-                        </div>
-                      ) : (
-                        task.task_type === "daily" && (
-                          <p className="mt-5 text-sm text-foreground-muted">
-                            {uiText("webTask:daily_v0_questions", {
-                              v0: task.daily_question_count!
-                            })}
-                          </p>
-                        )
-                      )}
-                    </Link>
-                  </li>
-                );
-              })}
+            <ul className="space-y-3">
+              {q.data.items.map((plan) => (
+                <PersonalTaskCard key={plan.task.id} plan={plan} />
+              ))}
             </ul>
             <Pager
               page={page}
@@ -433,6 +337,112 @@ function TaskList({ userId }: { userId: string }) {
     </PageShell>
   );
 }
+function PersonalTaskCard({ plan }: { plan: LearningPlan }) {
+  const uiText = useWebText(webTask);
+  const classText = useWebText(webClass);
+  const { task, current_run: run, current_cycle: cycle } = plan;
+  const daily = task.task_type === "daily";
+  const round = !daily || run?.business_day === plan.business_day ? run : null;
+  const cycleSummary =
+    cycle &&
+    `${uiText(
+      plan.mastery
+        ? "webTask:confirmed_across_days_3"
+        : "webTask:covered_this_cycle"
+    )} ${cycle.covered_count}/${cycle.total_count} ${uiText(
+      plan.mastery ? "webTask:meanings" : "webTask:questions_2"
+    )}`;
+  const progress =
+    !daily && cycle
+      ? {
+          value: cycle.covered_count,
+          max: cycle.total_count,
+          label: uiText("webTask:v0_coverage_progress_this_cycle", {
+            v0: task.name
+          })
+        }
+      : round && {
+          value: round.answered_count,
+          max: round.target_count,
+          label: daily
+            ? classText("webClass:today")
+            : uiText("webTask:v0_progress_this_round", { v0: task.name })
+        };
+  const summary =
+    !daily && cycle
+      ? cycleSummary
+      : round
+        ? uiText(
+            daily ? "webTask:answered_today_v0_v1" : "webTask:v0_v1_questions",
+            {
+              v0: round.answered_count,
+              v1: round.target_count
+            }
+          )
+        : daily && task.daily_question_count != null
+          ? uiText("webTask:daily_v0_questions", {
+              v0: task.daily_question_count
+            })
+          : null;
+  return (
+    <li className={cn(panelClass, "space-y-2 p-4 sm:p-5")}>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <h3 className="min-w-0 break-words text-base font-semibold sm:text-lg">
+          {task.name}
+        </h3>
+        <TaskStatusBadge
+          state={plan.mode === "legacy_v1" ? round?.state : plan.status}
+          label={
+            plan.mode !== "legacy_v1"
+              ? uiText(planStatusLabels[plan.status])
+              : round
+                ? uiText(runLabels[round.state])
+                : uiText(
+                    daily ? "webTask:not_started_today" : "webTask:not_started"
+                  )
+          }
+        />
+      </div>
+      {(summary || progress) && (
+        <div className="space-y-1.5">
+          <p className="text-sm font-medium tabular-nums">
+            {summary}
+            {cycle &&
+              cycle.blocked_count > 0 &&
+              ` ${uiText("webTask:v0_unavailable_questions", { v0: cycle.blocked_count })}`}
+          </p>
+          {progress && <ProgressBar {...progress} />}
+        </div>
+      )}
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
+        <TaskListDetails>
+          <p>
+            {uiText(daily ? "webTask:daily_task" : "webTask:long_term_task")}
+            {uiText("webTask:v0_v1_word_lists", {
+              v0: uiText(
+                questionTypeLabel(task.question_type, plan.question_types)
+              ),
+              v1: task.wordlist_ids.length
+            })}
+          </p>
+          {daily && cycleSummary && <p>{cycleSummary}</p>}
+        </TaskListDetails>
+        <Button asChild variant="link" size="compact" className="px-0">
+          <Link
+            href={`/student/tasks/${task.id}`}
+            aria-label={classText("webClass:view_named_task", {
+              name: task.name
+            })}
+          >
+            {classText("webClass:view_task")}
+            <ChevronRight className="size-4 shrink-0" aria-hidden />
+          </Link>
+        </Button>
+      </div>
+    </li>
+  );
+}
+
 export function LearningTaskCreator({
   wordlistId,
   owned = false,

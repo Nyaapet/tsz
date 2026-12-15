@@ -1089,6 +1089,77 @@ it.each(["spelling", "choice"])(
   }
 );
 
+it("个人任务保留进度和查看入口，归档空态不提示创建任务", async () => {
+  const plan = sourceRepairPlan();
+  mocks.plansList
+    .mockResolvedValueOnce({ items: [plan], pagination: { total_pages: 1 } })
+    .mockResolvedValueOnce({ items: [], pagination: { total_pages: 1 } });
+  renderWithProviders(<LearningTaskList />);
+
+  const task = await screen.findByRole("link", { name: "查看任务：来源恢复" });
+  expect(task).toHaveAttribute("href", "/student/tasks/task");
+  const card = within(task.closest("li")!);
+  expect(card.getByRole("heading", { level: 3 })).toHaveTextContent(
+    plan.task.name
+  );
+  expect(card.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "1");
+  const info = card.getByText(/1 个词表/);
+  expect(info).not.toBeVisible();
+  fireEvent.click(card.getByText("任务信息"));
+  expect(info).toBeVisible();
+  expect(screen.getByRole("link", { name: "创建任务" })).toHaveAttribute(
+    "href",
+    "/student/tasks/new"
+  );
+
+  fireEvent.click(screen.getByRole("button", { name: "已归档" }));
+  expect(await screen.findByText("没有已归档的任务")).toBeVisible();
+  expect(screen.queryByText("来源恢复")).not.toBeInTheDocument();
+  expect(mocks.plansList).toHaveBeenLastCalledWith(
+    { page: 1, state: "archived" },
+    expect.anything()
+  );
+});
+
+it.each([true, false])(
+  "个人每日任务仅用当天轮次计算主进度（同日=%s）",
+  async (sameDay) => {
+    const plan = sourceRepairPlan();
+    mocks.plansList.mockResolvedValue({
+      items: [
+        {
+          ...plan,
+          task: { ...plan.task, task_type: "daily", daily_question_count: 5 },
+          current_run: {
+            ...run,
+            business_day: sameDay ? plan.business_day : "2026-10-29",
+            answered_count: 2,
+            target_count: 5
+          }
+        }
+      ],
+      pagination: { total_pages: 1 }
+    });
+    renderWithProviders(<LearningTaskList />);
+    await screen.findByRole("heading", { name: plan.task.name });
+    const cycle = screen.getByText(/已跨天确认 1\/4/);
+    expect(cycle).not.toBeVisible();
+    if (sameDay) {
+      expect(screen.getByText(/今日已答 2\/5/)).toBeVisible();
+      expect(
+        screen.getByRole("progressbar", { name: "今日进度" })
+      ).toHaveAttribute("aria-valuemax", "5");
+    } else {
+      expect(screen.getByText(/每日 5 题/)).toBeVisible();
+      expect(
+        screen.queryByRole("progressbar", { name: "今日进度" })
+      ).not.toBeInTheDocument();
+    }
+    fireEvent.click(screen.getByText("任务信息"));
+    expect(cycle).toBeVisible();
+  }
+);
+
 it("read failure never becomes an empty successful task list", async () => {
   mocks.list.mockRejectedValue(new Error("offline"));
   renderWithProviders(<LearningTaskList />);

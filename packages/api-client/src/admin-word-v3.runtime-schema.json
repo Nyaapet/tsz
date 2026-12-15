@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
-  "_source": "/Users/darwish/Dev/tsz-core/.worktrees/backend/studio-scale/docs/openapi.json",
-  "_source_sha256": "4aa9577ea2e7e56b94b8dc7fb4583f9d7807e267fea2403b1d243a89cbb8481c",
+  "_source": "../../../../backend/class-task-history/docs/openapi.json",
+  "_source_sha256": "f473ace8dd4a2d0ef4cf7e2948165b06a5fde8a74b3b6ec5752a6331c47f3b6b",
   "roots": [
     "LexiconTaxonomy",
     "LexiconTaxonomyKind",

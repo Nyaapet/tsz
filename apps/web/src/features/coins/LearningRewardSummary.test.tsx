@@ -58,7 +58,8 @@ it("任务列表保留奖励进度和可展开规则，不显示指回当前页�
       <LearningRewardSummary userId="a" taskList />
     </QueryClientProvider>
   );
-  expect(await screen.findByText(/奖励进度 0\/2/)).toBeVisible();
+  expect(await screen.findByText("奖励进度 0/2")).toBeVisible();
+  expect(screen.queryByText(awarded.business_day)).not.toBeInTheDocument();
   expect(
     screen.queryByRole("link", { name: /查看每日学习任务|去学习/ })
   ).not.toBeInTheDocument();

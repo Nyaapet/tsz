@@ -130,6 +130,14 @@ export const webClass = /* @__PURE__ */ defineWebMessages("webClass", {
   ],
   no_sources: ["未添加班级词表", "未新增班級詞表", "No class word lists yet"],
   no_tasks: ["还没有任务", "還沒有任務", "No tasks yet"],
+  task_period: ["任务范围", "任務範圍", "Task scope"],
+  current_tasks: ["当前任务", "目前任務", "Current tasks"],
+  history_tasks: ["历史任务", "歷史任務", "Task history"],
+  no_history_tasks: [
+    "还没有历史任务",
+    "還沒有歷史任務",
+    "No historical tasks yet"
+  ],
   sort: ["成员排序", "成員排序", "Sort members"],
   member_ranking: ["成员排名", "成員排名", "Member rankings"],
   sorting_members: ["正在更新排名…", "正在更新排名…", "Updating rankings…"],
@@ -251,11 +259,22 @@ export const webClass = /* @__PURE__ */ defineWebMessages("webClass", {
   today: ["今日进度", "今日進度", "Today"],
   today_mean: ["今日平均进度", "今日平均進度", "Mean today"],
   class_accuracy: ["班级正确率", "班級正確率", "Class accuracy"],
+  completion_summary: [
+    "{{completed}} / {{total}} 人完成",
+    "{{completed}} / {{total}} 人完成",
+    "{{completed}} / {{total}} completed"
+  ],
+  task_information: ["任务信息", "任務資訊", "Task information"],
   daily_count: ["每日题量", "每日題量", "Questions per day"],
   starts: ["开始日期", "開始日期", "Start date"],
   ends: ["截止日期", "截止日期", "End date"],
   other_classes: ["另 {{n}} 班", "另 {{n}} 班", "{{n}} more classes"],
   view_task: ["查看任务", "檢視任務", "View task"],
+  view_named_task: [
+    "查看任务：{{name}}",
+    "檢視任務：{{name}}",
+    "View task: {{name}}"
+  ],
   manage: ["管理词表", "管理詞表", "Manage lists"],
   assign: ["布置任务", "佈置任務", "Assign task"],
   task_name: ["任务名称", "任務名稱", "Task name"],
