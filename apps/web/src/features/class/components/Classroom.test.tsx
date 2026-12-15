@@ -81,6 +81,45 @@ it("在我的班级核对班级码后提交申请，并在列表显示审核状�
   expect(screen.getByText(/一班.*北校区.*于老师/)).toBeVisible();
   expect(screen.queryByText("还没有班级")).toBeNull();
 });
+it.each([-12, 98])(
+  "横屏软键盘仅剩 %i 像素可视空间时收起键盘并保留班级码",
+  async (height) => {
+    const viewport = Object.assign(new EventTarget(), {
+      height: 376,
+      offsetTop: 0,
+      scale: 1
+    });
+    vi.stubGlobal("visualViewport", viewport);
+    vi.stubGlobal("innerHeight", 714);
+    c.mine.mockResolvedValueOnce({ items: [], total: 0 });
+    const actor = userEvent.setup();
+    const view = renderWithProviders(<StudentClassList />);
+    try {
+      await actor.click(screen.getByRole("button", { name: "加入班级" }));
+      const dialog = await screen.findByRole("dialog", { name: "加入班级" });
+      const modal = within(dialog);
+      const code = modal.getByLabelText("班级码");
+      const close = modal.getByRole("button", { name: "关闭" });
+      code.getBoundingClientRect = () => new DOMRect(0, 155, 330, 42);
+      close.getBoundingClientRect = () => new DOMRect(0, 87, 36, 36);
+      await actor.type(code, "abc123");
+      expect(code).toHaveFocus();
+
+      vi.stubGlobal("innerHeight", 292);
+      viewport.height = height;
+      viewport.dispatchEvent(new Event("resize"));
+
+      await waitFor(() => expect(close).toHaveFocus());
+      expect(dialog).toBeVisible();
+      expect(code).toHaveValue("ABC123");
+      expect(modal.getByRole("button", { name: "核对班级" })).toBeEnabled();
+    } finally {
+      view.unmount();
+      vi.unstubAllGlobals();
+    }
+  }
+);
+
 it("提交网络失败后复用作答凭据，按服务端判定展示答案", async () => {
   c.next.mockResolvedValue({
     work: {
