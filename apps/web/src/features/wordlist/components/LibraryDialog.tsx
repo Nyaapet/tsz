@@ -15,6 +15,8 @@ import { Button } from "@tsz/ui/components";
 import { cn } from "@tsz/ui/lib/cn";
 import { modalInDocument, showModal } from "@/lib/show-modal";
 
+const keyboardViewportGutter = 32;
+
 // 只滚动弹窗内容，给聚焦的搜索框下方留出候选位置，不移动背景页。
 function revealField(dialog: HTMLDialogElement | null) {
   const body = dialog?.querySelector<HTMLElement>("[data-dialog-scroll]");
@@ -74,11 +76,26 @@ export function LibraryDialog({
   returnFocusRef?: RefObject<HTMLElement | null>;
 }) {
   const uiText = useWebText(webWordlist);
-  const keyboard = useWordlistKeyboard(fitKeyboard && "dialog");
+  const viewport = useWordlistKeyboard(fitKeyboard && "dialog");
+  const keyboard = viewport && viewport.height > 0 ? viewport : null;
   const ref = useRef<HTMLDialogElement>(null);
-  const height = keyboard?.height;
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const height = viewport?.height;
   useLayoutEffect(() => {
-    if (height) revealField(ref.current);
+    if (height === undefined) return;
+    const dialog = ref.current;
+    const field = dialog?.querySelector("input:focus, textarea:focus");
+    // iPhone 横屏键盘可能连关闭按钮和输入框都放不下，此时退回完整弹窗。
+    const closeHeight = closeRef.current?.getBoundingClientRect().height ?? 0;
+    if (
+      field &&
+      height - keyboardViewportGutter <
+        closeHeight + field.getBoundingClientRect().height
+    ) {
+      closeRef.current?.focus({ preventScroll: true });
+    } else if (height > 0) {
+      revealField(dialog);
+    }
   }, [height]);
   useEffect(() => {
     const dialog = ref.current;
@@ -92,7 +109,7 @@ export function LibraryDialog({
       const touch =
         fitKeyboard && window.matchMedia?.("(any-pointer: coarse)").matches;
       if (touch) {
-        dialog.querySelector("button")?.focus({ preventScroll: true });
+        closeRef.current?.focus({ preventScroll: true });
       } else {
         dialog.querySelector<HTMLInputElement>("input:not(:disabled)")?.focus();
       }
@@ -120,7 +137,7 @@ export function LibraryDialog({
               bottom: "auto",
               margin: 0,
               transform: "translate(-50%, -50%)",
-              maxHeight: Math.max(0, keyboard.height - 32)
+              maxHeight: Math.max(0, keyboard.height - keyboardViewportGutter)
             }
           : undefined
       }
@@ -158,6 +175,7 @@ export function LibraryDialog({
       >
         <h2 className="text-xl font-bold tracking-tight">{title}</h2>
         <Button
+          ref={closeRef}
           type="button"
           variant="ghost"
           size="icon"
