@@ -198,6 +198,7 @@ export function createLexiconNextEndpoints(http: HttpClient) {
         !(error instanceof HttpError) ||
         error.status !== 422 ||
         error.code !== "invalid_request_body" ||
+        input.studio_instructions !== undefined ||
         !input.senses.some((sense) => sense.equivalent_words !== undefined)
       )
         throw error;

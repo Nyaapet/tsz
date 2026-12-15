@@ -19,3 +19,4 @@ export {
 export { ClientResponseError } from "./client-response-error";
 
 export * from "./lexicon-next";
+export * from "./lexicon-studio";

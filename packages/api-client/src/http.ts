@@ -9,6 +9,12 @@ import type {
 import { createRequestDeadline } from "./deadline";
 import { validateRuntimeSchema } from "./runtime-schema";
 
+type StreamConsumer<T> = (
+  response: Response,
+  checkSession: () => void,
+  signal: AbortSignal
+) => Promise<T>;
+
 export interface HttpClientOptions {
   baseUrl: string;
   /** Already resolved against the surface capability directory; absent disables opt-in. */
@@ -184,7 +190,7 @@ export function createHttpClient({
     retryOnUnauthorized:
       boolean | ((code: string | undefined) => boolean) = true,
     responseType: "json" | "blob" = "json",
-    consumeStream?: (response: Response, checkSession: () => void) => Promise<T>
+    consumeStream?: StreamConsumer<T>
   ): Promise<T> {
     if (!retrying && !skipAuth && getTestResourceRun) {
       const run = getTestResourceRun();
@@ -294,7 +300,7 @@ export function createHttpClient({
     }
 
     if (consumeStream) {
-      const result = await consumeStream(res, checkSession);
+      const result = await consumeStream(res, checkSession, deadline.signal);
       checkSession();
       return result;
     }
@@ -320,7 +326,7 @@ export function createHttpClient({
     retryOnUnauthorized:
       boolean | ((code: string | undefined) => boolean) = true,
     responseType: "json" | "blob" = "json",
-    consumeStream?: (response: Response, checkSession: () => void) => Promise<T>
+    consumeStream?: StreamConsumer<T>
   ): Promise<T> {
     if (!retrying) {
       const locale = getInterfaceLocale?.();
@@ -332,6 +338,8 @@ export function createHttpClient({
       }
     }
     const method = init.method ?? "GET";
+    const studioChat =
+      method === "POST" && path === "/lexicon-next/studio/chat";
     const longOperation =
       init.body instanceof Blob ||
       /^\/lexicon-next\/entries\/[^/]+\/(generation|publication-preview)$/.test(
@@ -344,7 +352,7 @@ export function createHttpClient({
         path
       );
     const deadline = createRequestDeadline(
-      longOperation ? 90_000 : 30_000,
+      studioChat ? 180_000 : longOperation ? 90_000 : 30_000,
       method,
       init.signal
     );
@@ -370,15 +378,16 @@ export function createHttpClient({
     postStream: <T>(
       path: string,
       data: unknown,
-      consume: (response: Response, checkSession: () => void) => Promise<T>,
-      signal?: AbortSignal
+      consume: StreamConsumer<T>,
+      signal?: AbortSignal,
+      opts?: { retryOnUnauthorized?: boolean }
     ) =>
       request<T>(
         path,
         { method: "POST", body: JSON.stringify(data), signal },
         false,
         false,
-        true,
+        opts?.retryOnUnauthorized ?? true,
         "json",
         consume
       ),
@@ -403,11 +412,17 @@ export function createHttpClient({
       }),
     get: <T>(
       path: string,
-      opts?: { signal?: AbortSignal; headers?: HeadersInit; skipAuth?: boolean }
+      opts?: {
+        signal?: AbortSignal;
+        headers?: HeadersInit;
+        skipAuth?: boolean;
+        cache?: RequestCache;
+      }
     ) =>
       request<T>(
         path,
         {
+          ...(opts?.cache ? { cache: opts.cache } : {}),
           ...(opts?.signal ? { signal: opts.signal } : {}),
           ...(opts?.headers ? { headers: opts.headers } : {})
         },

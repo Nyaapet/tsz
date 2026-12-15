@@ -18,6 +18,9 @@ export const RUNTIME_SCHEMA_ROOTS = [
   "NextPublicationBase",
   "NextPublishInput",
   "NextPublicationState",
+  "NextStudioDocument",
+  "NextStudioChatInput",
+  "NextStudioEvent",
   "NextAgentInput",
   "NextAgentResult",
   "NextAgentSource",
@@ -467,12 +470,16 @@ function validateSchema(
         return failure(path, "invalid_schema", value);
       }
     }
-    const length = [...value].length;
-    if (schema.minLength !== undefined && length < schema.minLength) {
-      return failure(path, "too_short", value);
-    }
-    if (schema.maxLength !== undefined && length > schema.maxLength) {
-      return failure(path, "too_long", value);
+    // 一个 Unicode 码点占一到两个 UTF-16 单元。仅在边界不确定时逐码点计数，
+    // 避免将大文档或图片的整段字符串展开成数组。
+    const min = schema.minLength ?? 0;
+    const max = schema.maxLength ?? Infinity;
+    if (value.length < min * 2 || value.length > max) {
+      let length = 0;
+      for (const _char of value) {
+        if (++length > max) return failure(path, "too_long", value);
+      }
+      if (length < min) return failure(path, "too_short", value);
     }
     if (
       schema.format !== undefined &&
