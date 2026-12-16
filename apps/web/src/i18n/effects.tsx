@@ -64,6 +64,12 @@ export function WebLocaleEffects() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const hydrated = useUserStore((state) => state.hydrated);
+  // GuestGuard 已经决定离开认证页。Next 会把 replaceState 当成新的
+  // 路由恢复并取消尚未完成的回跳，等目标页提交后再同步 lang。
+  const leavingAuthPage =
+    useUserStore(
+      (state) => state.hydrated && !!state.user && state.onboarded !== null
+    ) && /^\/(login|register|forgot-password)\/?$/.test(pathname);
   const snapshot = useSyncExternalStore(
     interfacePreferences.subscribe,
     interfacePreferences.getSnapshot,
@@ -75,7 +81,7 @@ export function WebLocaleEffects() {
       document.documentElement.setAttribute("data-interface-locale-ready", "");
     } else
       document.documentElement.removeAttribute("data-interface-locale-ready");
-    if (ready) {
+    if (ready && !leavingAuthPage) {
       const url = new URL(window.location.href);
       if (url.searchParams.get("lang") !== locale) {
         url.searchParams.set("lang", locale);
@@ -144,7 +150,7 @@ export function WebLocaleEffects() {
       characterData: true
     });
     return () => observer.disconnect();
-  }, [locale, pathname, ready, searchParams, uiText]);
+  }, [locale, pathname, ready, searchParams, uiText, leavingAuthPage]);
   useEffect(() => {
     if (
       !hydrated ||
