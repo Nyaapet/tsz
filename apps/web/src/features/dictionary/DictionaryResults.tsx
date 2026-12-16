@@ -17,6 +17,7 @@ import { useMedia } from "@/features/wordlist/hooks/useMedia";
 import { selectTexts } from "@/features/wordlist/reading";
 import { Phonetic, TargetAudio, Texts } from "./Content";
 import { DictionaryDetail } from "./DictionaryDetail";
+import type { ReturnPosition } from "./history";
 import {
   baseForms,
   dictionaryDefinition,
@@ -25,12 +26,6 @@ import {
 } from "./reading";
 
 type Preferences = { level: CEFRLevel; variant: EnglishVariant | null };
-type ReturnPosition = {
-  query: string;
-  page: number;
-  pageCount: number;
-  scroll: number;
-};
 
 export function DictionaryResults({
   query,
@@ -153,6 +148,7 @@ export function DictionaryResults({
                 const key = ["dictionary", userId, "scroll"];
                 client.setQueryDefaults(key, { gcTime: Infinity });
                 client.setQueryData<ReturnPosition>(key, {
+                  entryId: id,
                   query,
                   page,
                   pageCount: pages.length,

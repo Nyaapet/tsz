@@ -1,6 +1,9 @@
 "use client";
+import { useEffect } from "react";
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { canGoBackToResults, type ReturnPosition } from "./history";
 import { ChevronLeft, VolumeX } from "lucide-react";
 import type {
   CEFRLevel,
@@ -103,7 +106,30 @@ export function DictionaryDetail({
   embedded?: boolean;
 }) {
   const uiText = useWebText(webDictionary);
+  const router = useRouter();
+  const client = useQueryClient();
   const userId = useUserStore((s) => s.user?.id);
+  useEffect(() => {
+    if (embedded || !userId) return;
+    // 列表恢复后会消费滚动缓存；浏览器前进或刷新详情时，从该条历史记录补回。
+    const key = ["dictionary", userId, "scroll"];
+    const saved = window.history.state?.tszDictionaryReturn;
+    const position: ReturnPosition | undefined =
+      saved?.userId === userId
+        ? saved.position
+        : client.getQueryData<ReturnPosition>(key);
+    if (position?.entryId !== id || !canGoBackToResults(back, id, position))
+      return;
+    if (saved?.userId === userId) {
+      client.setQueryDefaults(key, { gcTime: Infinity });
+      client.setQueryData(key, position);
+    } else {
+      window.history.replaceState(
+        { ...window.history.state, tszDictionaryReturn: { userId, position } },
+        ""
+      );
+    }
+  }, [back, client, embedded, id, userId]);
   const result = useQuery({
     queryKey: ["dictionary", userId, "entry", id],
     enabled: !!userId,
@@ -145,7 +171,20 @@ export function DictionaryDetail({
           size="compact"
           className="mb-3 -ml-2 min-h-11 gap-1 text-primary"
         >
-          <Link href={back} replace>
+          <Link
+            href={back}
+            replace
+            onNavigate={(event) => {
+              const position = client.getQueryData<ReturnPosition>([
+                "dictionary",
+                userId,
+                "scroll"
+              ]);
+              if (!canGoBackToResults(back, id, position)) return;
+              event.preventDefault();
+              router.back();
+            }}
+          >
             <ChevronLeft aria-hidden className="size-4" />
             {uiText("webDictionary:back_to_search_results")}
           </Link>

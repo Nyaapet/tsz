@@ -154,6 +154,53 @@ describe("词典页面", () => {
     expect(search.mock.calls.map(([, page]) => page)).toEqual([1, 2, 1, 2]);
   });
 
+  it("旧浏览器前进到同一详情后再返回，仍能恢复原列表位置", async () => {
+    vi.stubGlobal("navigation", undefined);
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } }
+    });
+    const scrollTo = vi.fn();
+    vi.stubGlobal("scrollTo", scrollTo);
+    vi.stubGlobal("scrollY", 640);
+    search.mockResolvedValue(response("storage"));
+    get.mockResolvedValue(response("storage").items[0]);
+    const show = (detail: boolean) =>
+      render(
+        <QueryClientProvider client={client}>
+          {detail ? (
+            <DictionaryDetail id="storage" back="/dictionary?q=age&page=1" />
+          ) : (
+            <Dictionary query="age" />
+          )}
+        </QueryClientProvider>
+      );
+    const originalState = window.history.state;
+    try {
+      const list = show(false);
+      const link = await screen.findByRole("link", {
+        name: /storage，查看词条详情/
+      });
+      link.addEventListener("click", (e) => e.preventDefault());
+      await userEvent.click(link);
+      list.unmount();
+      let detailState = null;
+      for (const attempt of [1, 2]) {
+        window.history.replaceState(detailState, "");
+        const detail = show(true);
+        await screen.findByRole("heading", { name: "storage" });
+        detailState = window.history.state;
+        detail.unmount();
+        window.history.replaceState(originalState, "");
+        const results = show(false);
+        await waitFor(() => expect(scrollTo).toHaveBeenCalledTimes(attempt));
+        expect(scrollTo).toHaveBeenLastCalledWith(0, 640);
+        results.unmount();
+      }
+    } finally {
+      window.history.replaceState(originalState, "");
+    }
+  });
+
   it("后台刷新失败保留已加载的词条，重试成功后更新结果", async () => {
     const user = userEvent.setup();
     search
