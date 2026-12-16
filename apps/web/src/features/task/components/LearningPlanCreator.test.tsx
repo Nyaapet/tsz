@@ -7,7 +7,12 @@ import {
   waitFor,
   within
 } from "@testing-library/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  focusManager,
+  onlineManager,
+  QueryClient,
+  QueryClientProvider
+} from "@tanstack/react-query";
 import { beforeEach, it, expect, vi } from "vitest";
 import { HttpError } from "@tsz/api-client";
 import { renderWithProviders } from "@/test/render";
@@ -880,6 +885,140 @@ it.each([
     expect(mocks.list).not.toHaveBeenCalled();
   }
 );
+it("does not request another direct-practice preview on window focus", async () => {
+  renderWithProviders(
+    <LearningTaskCreator wordlistId="list" owned directPractice />
+  );
+  await screen.findByText("可练习 35 项内容");
+  try {
+    await act(async () => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+    });
+    expect(mocks.preview).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("button", { name: "开始练习" })).toBeEnabled();
+  } finally {
+    focusManager.setFocused(undefined);
+  }
+});
+
+it("keeps the direct-practice preview usable when reopening while it refreshes", async () => {
+  const client = new QueryClient();
+  const practice = (
+    <LearningTaskCreator wordlistId="list" owned directPractice />
+  );
+  const view = render(
+    <QueryClientProvider client={client}>{practice}</QueryClientProvider>
+  );
+  await screen.findByText("可练习 35 项内容");
+  view.rerender(<QueryClientProvider client={client} />);
+
+  let finish!: (value: typeof preview) => void;
+  mocks.preview.mockImplementationOnce(
+    () => new Promise((resolve) => (finish = resolve))
+  );
+  view.rerender(
+    <QueryClientProvider client={client}>{practice}</QueryClientProvider>
+  );
+  await waitFor(() => expect(mocks.preview).toHaveBeenCalledTimes(2));
+  expect(screen.getByText("可练习 35 项内容")).toBeVisible();
+  expect(screen.getByRole("button", { name: "开始练习" })).toBeEnabled();
+
+  await act(async () => finish({ ...preview, eligible_count: 30 }));
+  await screen.findByText("可练习 30 项内容");
+});
+
+it.each(["online", "offline"])(
+  "waits for a fresh preview when switching back to a cached practice type (%s)",
+  async (network) => {
+    mocks.preview.mockImplementation(async (input) =>
+      input.question_type === "choice_zh_to_en"
+        ? { ...preview, eligible_count: 24, preview_fingerprint: "old-choice" }
+        : preview
+    );
+    const client = new QueryClient();
+    render(
+      <QueryClientProvider client={client}>
+        <LearningTaskCreator wordlistId="list" owned directPractice />
+      </QueryClientProvider>
+    );
+    await screen.findByText("可练习 35 项内容");
+    const choice = screen.getByRole("checkbox", { name: /^单选/ });
+    const spelling = screen.getByRole("checkbox", { name: /^拼写/ });
+    fireEvent.click(choice);
+    fireEvent.click(spelling);
+    await screen.findByText("24 个释义可练");
+    fireEvent.click(spelling);
+    fireEvent.click(choice);
+    await screen.findByText("可练习 35 项内容");
+
+    let finish!: (value: typeof preview) => void;
+    mocks.preview.mockImplementationOnce(
+      () => new Promise((resolve) => (finish = resolve))
+    );
+    const start = screen.getByRole("button", { name: "开始练习" });
+    try {
+      if (network === "offline") onlineManager.setOnline(false);
+      fireEvent.click(choice);
+      fireEvent.click(spelling);
+      if (network === "offline") {
+        await waitFor(() =>
+          expect(
+            client.getQueryCache().find({
+              queryKey: ["learning-plans", "learner", "v1", "preview"],
+              exact: false,
+              type: "active"
+            })?.state.fetchStatus
+          ).toBe("paused")
+        );
+        expect(start).toBeDisabled();
+        await act(async () => onlineManager.setOnline(true));
+      }
+      await waitFor(() => expect(finish).toBeDefined());
+      expect(start).toBeDisabled();
+      fireEvent.submit(start.closest("form")!);
+      expect(mocks.create).not.toHaveBeenCalled();
+
+      await act(async () =>
+        finish({
+          ...preview,
+          eligible_count: 23,
+          preview_fingerprint: "new-choice"
+        })
+      );
+      await screen.findByText("23 个释义可练");
+      fireEvent.click(start);
+      await waitFor(() => expect(mocks.start).toHaveBeenCalledOnce());
+      expect(mocks.create.mock.lastCall![0]).toMatchObject({
+        preview_fingerprint: "new-choice"
+      });
+    } finally {
+      onlineManager.setOnline(true);
+    }
+  }
+);
+
+it("rechecks an expired empty direct-practice preview on window focus", async () => {
+  mocks.preview
+    .mockResolvedValueOnce({ ...preview, eligible_count: 0, can_create: false })
+    .mockResolvedValue(preview);
+  renderWithProviders(
+    <LearningTaskCreator wordlistId="list" owned directPractice />
+  );
+  await screen.findByText("可练习 0 项内容");
+  expect(screen.getByRole("button", { name: "开始练习" })).toBeDisabled();
+  try {
+    await act(async () => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+    });
+    await screen.findByText("可练习 35 项内容");
+    expect(screen.getByRole("button", { name: "开始练习" })).toBeEnabled();
+  } finally {
+    focusManager.setFocused(undefined);
+  }
+});
+
 it("retries an uncertain direct-practice creation with the same request", async () => {
   mocks.create.mockRejectedValueOnce(new Error("network interrupted"));
   renderWithProviders(
@@ -1718,6 +1857,75 @@ const partialChoicePreview = {
     ]
   }
 };
+it.each([24, 0])(
+  "starts only available single-choice meanings directly from the wordlist dialog (%i eligible)",
+  async (eligibleCount) => {
+    sessionStorage.setItem(
+      "wordlist-practice-types:learner:list",
+      JSON.stringify(["choice_zh_to_en"])
+    );
+    mocks.capabilities.mockResolvedValue({
+      question_types: [
+        "choice_en_to_zh",
+        "choice_zh_to_en",
+        "spelling_zh_to_en"
+      ],
+      choice_policies: ["strict_tiered_v1", "mixed_tiered_v1"],
+      practice_features: ["mixed_types_v1", "resume_wordlist_v1"],
+      practice_modes: ["mastery_v1"]
+    });
+    mocks.preview.mockResolvedValue({
+      ...partialChoicePreview,
+      eligible_count: eligibleCount,
+      can_create: eligibleCount > 0,
+      choice: { ...partialChoicePreview.choice, total_count: eligibleCount + 1 }
+    });
+    renderWithProviders(
+      <LearningPlanCreator
+        userId="learner"
+        directPractice
+        dialog={{
+          list: {
+            ...wordlist,
+            owner_user_id: null,
+            state: "published",
+            revision: 1,
+            created_at: "",
+            updated_at: ""
+          },
+          onClose: vi.fn()
+        }}
+      />
+    );
+    const panel = within(
+      await screen.findByRole("dialog", { name: "选择题型" })
+    );
+    const enter = panel.getByRole("button", { name: "进入练习" });
+    if (!eligibleCount) {
+      await panel.findByText(/没有能出单选题的释义/);
+      expect(enter).toBeDisabled();
+      fireEvent.submit(enter.closest("form")!);
+      expect(mocks.create).not.toHaveBeenCalled();
+      return;
+    }
+    await waitFor(() => expect(enter).toBeEnabled());
+    expect(panel.queryByRole("checkbox", { name: /仅使用这/ })).toBeNull();
+    expect(panel.getByText(/24 个释义可练，首批最多 20 题/)).toBeVisible();
+    expect(panel.getByText(/会跳过，不会改成拼写题/)).toBeVisible();
+    fireEvent.click(panel.getByText("查看跳过的释义"));
+    expect(panel.getByText(/myword · 自定义释义/)).toBeVisible();
+    fireEvent.click(enter);
+    await waitFor(() =>
+      expect(mocks.push).toHaveBeenCalledWith("/student/practice/run")
+    );
+    expect(mocks.create.mock.lastCall![0]).toMatchObject({
+      question_type: "choice_en_to_zh",
+      choice_policy: "strict_tiered_v1",
+      accept_partial_choice: true,
+      preview_fingerprint: "fingerprint"
+    });
+  }
+);
 it("requires explicit confirmation of the unavailable scope before creating a strict choice task", async () => {
   renderWithProviders(<LearningPlanCreator userId="learner" />);
   await choose();
