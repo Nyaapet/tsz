@@ -3,7 +3,7 @@ import { useReloadProtection } from "@tsz/shared/recovery";
 import { useState } from "react";
 import Link from "next/link";
 import { useMutation } from "@tanstack/react-query";
-import { Button, Input, Label } from "@tsz/ui/components";
+import { Button, FormField, Input } from "@tsz/ui/components";
 import { LibraryDialog } from "@/features/wordlist/components/LibraryDialog";
 import { useWebText } from "@/i18n/client";
 import { webClass } from "@/i18n/messages/class";
@@ -64,22 +64,27 @@ export function JoinClassDialog({
       busy={busy}
       onClose={close}
       fitKeyboard
+      className="max-w-[25rem] px-5 pb-6 sm:px-6"
     >
       <form
-        className="space-y-5"
+        data-dialog-scroll
+        className="-mx-1 flex min-h-0 flex-col gap-5 overflow-y-auto overscroll-contain px-1 py-1 [&>*]:shrink-0"
         onSubmit={(e) => {
           e.preventDefault();
           if (valid && !busy && !info) lookup.mutate(code);
         }}
       >
-        <div className="space-y-2">
-          <Label htmlFor="join-code">{t("webClass:code")}</Label>
+        <FormField
+          htmlFor="join-code"
+          label={t("webClass:code")}
+          hint={t("webClass:code_help")}
+        >
           <Input
             id="join-code"
             autoComplete="off"
             value={code}
-            className="text-base tracking-widest"
-            aria-describedby="join-code-help"
+            className="min-h-12 text-base tracking-widest"
+            aria-describedby="join-code-message"
             autoCapitalize="characters"
             spellCheck={false}
             disabled={busy}
@@ -90,31 +95,31 @@ export function JoinClassDialog({
               apply.reset();
             }}
           />
-          <p id="join-code-help" className={hint}>
-            {t("webClass:code_help")}
-          </p>
-        </div>
+        </FormField>
         {info && (
           <div
-            className="space-y-2 break-words rounded-2xl bg-muted/70 p-4"
+            className="flex flex-col gap-1 break-words rounded-2xl bg-muted/70 p-4"
             aria-live="polite"
           >
             <h3 className="text-lg font-semibold">{info.class_name}</h3>
-            <p className={hint}>
-              {[info.campus_name, info.teacher_name]
-                .filter(Boolean)
-                .join(" · ")}
-            </p>
+            {(info.campus_name || info.teacher_name) && (
+              <p className={hint}>
+                {[info.campus_name, info.teacher_name]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </p>
+            )}
             <MembershipStatus status={info.status} />
           </div>
         )}
         {canApply && (
-          <p className={hint}>
-            {t("webClass:privacy")} {t("webClass:classmates")}
-          </p>
+          <div className="space-y-2 text-sm leading-6 text-foreground-muted">
+            <p>{t("webClass:privacy")}</p>
+            <p>{t("webClass:classmates")}</p>
+          </div>
         )}
         <Problem error={lookup.error ?? apply.error} code />
-        <div className="flex justify-end">
+        <div className="empty:hidden [&>*]:min-h-12 [&>*]:w-full">
           {!info ? (
             <Button type="submit" disabled={!valid || busy}>
               {t(busy ? "webClass:loading" : "webClass:verify")}

@@ -1,4 +1,5 @@
 "use client";
+import { ListSkeleton } from "@/features/shell/Loading";
 import {
   createContext,
   useContext,
@@ -12,14 +13,14 @@ import { HttpError } from "@tsz/api-client";
 import type { ClassProgress, ClassSort, TeacherClass } from "@tsz/types";
 import {
   Button,
-  EmptyState,
   Select,
   SelectTrigger,
   SelectValue,
   SelectContent,
   SelectItem
 } from "@tsz/ui/components";
-import { PageNotice, Segmented } from "@/features/shell/Page";
+import { ListEmpty } from "@/features/shell/ListEmpty";
+import { Segmented } from "@/features/shell/Page";
 import { SearchField } from "@/features/shell/SearchField";
 import { LearningProgressBar } from "@/features/task/components/LearningProgressBar";
 import { TaskStatusBadge } from "@/features/task/components/TaskStatusBadge";
@@ -28,8 +29,6 @@ import { webClass } from "@/i18n/messages/class";
 import { useSearch } from "./shared";
 
 export const hint = "text-sm leading-6 text-foreground-muted";
-const classTabStateClass =
-  "rounded-2xl border border-border/60 bg-surface/70 px-4 py-6 text-center sm:px-6 sm:py-8";
 export const loadOptions = {
   retry: false,
   refetchOnMount: "always",
@@ -139,22 +138,10 @@ export function Load({
         </Button>
       </div>
     );
-  if (compact)
-    return (
-      <div
-        className={`${classTabStateClass} grid min-h-28 place-items-center text-sm text-foreground-muted`}
-      >
-        <span role="status">{label ?? t("webClass:loading")}</span>
-      </div>
-    );
   return (
-    <PageNotice>
-      <span role="status">{label ?? t("webClass:loading")}</span>
-      <span
-        aria-hidden
-        className="mx-auto mt-3 block h-2 w-1/3 rounded-full bg-border motion-safe:animate-pulse"
-      />
-    </PageNotice>
+    <ListSkeleton rows={compact ? 1 : 3}>
+      {label ?? t("webClass:loading")}
+    </ListSkeleton>
   );
 }
 export function useFilters(userId: string, key: string) {
@@ -258,22 +245,22 @@ export function ClassEmptyState({
   children: ReactNode;
 }) {
   return (
-    <EmptyState className={`${classTabStateClass} space-y-3`}>
+    <ListEmpty>
       <h2 className="text-base font-semibold text-foreground">{title}</h2>
-      {children}
-    </EmptyState>
+      <div className="mt-3">{children}</div>
+    </ListEmpty>
   );
 }
 export function Blank({ filters, label }: { filters: Filters; label: string }) {
   const t = useWebText(webClass);
   return (
-    <EmptyState description={filters.q ? t("webClass:no_match") : label}>
+    <ListEmpty description={filters.q ? t("webClass:no_match") : label}>
       {filters.q && (
         <Button type="button" variant="link" onClick={() => filters.change("")}>
           {t("webClass:clear")}
         </Button>
       )}
-    </EmptyState>
+    </ListEmpty>
   );
 }
 export function Choice<T extends string>({

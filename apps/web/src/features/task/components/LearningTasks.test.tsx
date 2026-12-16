@@ -1124,6 +1124,20 @@ it.each(["spelling", "choice"])(
   }
 );
 
+it("个人任务为空时就近提供创建入口，归档区不显示该操作", async () => {
+  mocks.plansList.mockResolvedValue({
+    items: [],
+    pagination: { total_pages: 1 }
+  });
+  renderWithProviders(<LearningTaskList />);
+  const personal = within(screen.getByRole("region", { name: "个人任务" }));
+  expect(
+    await personal.findByRole("link", { name: "创建任务" })
+  ).toHaveAttribute("href", "/student/tasks/new");
+  fireEvent.click(personal.getByRole("button", { name: "已归档" }));
+  expect(await personal.findByText("没有已归档的任务")).toBeVisible();
+  expect(personal.queryByRole("link", { name: "创建任务" })).toBeNull();
+});
 it("个人任务保留进度和查看入口，归档空态不提示创建任务", async () => {
   const plan = sourceRepairPlan();
   mocks.plansList

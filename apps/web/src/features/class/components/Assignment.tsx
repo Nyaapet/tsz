@@ -1,10 +1,11 @@
 "use client";
+import { ListEmpty } from "@/features/shell/ListEmpty";
 import { useState, useRef } from "react";
 import { useReloadProtection } from "@tsz/shared/recovery";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Button, Input, Label, EmptyState } from "@tsz/ui/components";
+import { Button, Input, Label } from "@tsz/ui/components";
 import { cn } from "@tsz/ui/lib/cn";
 import { randomUuid } from "@tsz/shared";
 import type { TaskDraft } from "@tsz/types";
@@ -359,7 +360,8 @@ function Editor({ userId, classId }: Context) {
                   {choices?.length ? (
                     <div className="grid gap-2 sm:grid-cols-2">{choices}</div>
                   ) : (
-                    <EmptyState
+                    <ListEmpty
+                      variant="compact"
                       description={t(q ? "webClass:missing" : "webClass:empty")}
                     >
                       {!q && (
@@ -369,7 +371,7 @@ function Editor({ userId, classId }: Context) {
                           </Link>
                         </Button>
                       )}
-                    </EmptyState>
+                    </ListEmpty>
                   )}
                   <Pager
                     page={page}

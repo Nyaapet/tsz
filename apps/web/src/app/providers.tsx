@@ -1,4 +1,5 @@
 "use client";
+import { NavigationProgress } from "@/features/shell/NavigationProgress";
 
 import { WebLocaleBoundary, useWebLocaleReady } from "@/i18n/boot";
 import { WebLocaleEffects } from "@/i18n/effects";
@@ -9,7 +10,7 @@ import { InterfacePreferencesProvider } from "@tsz/shared/i18n/react";
 import type { InterfaceLocale } from "@tsz/shared/i18n";
 import { interfacePreferences } from "@/lib/interface-preferences";
 import dynamic from "next/dynamic";
-import { useEffect, useLayoutEffect } from "react";
+import { Suspense, useEffect, useLayoutEffect } from "react";
 import { getQueryClient } from "@/lib/query-client";
 import { subscribeTheme, syncThemeToDom } from "@/lib/theme";
 import { DailyLoginReward } from "@/features/coins/LoginReward";
@@ -150,6 +151,9 @@ export function Providers({
     >
       <QueryClientProvider client={queryClient}>
         <ThemeSync />
+        <Suspense fallback={null}>
+          <NavigationProgress />
+        </Suspense>
         <WebLocaleEffects />
         <SessionRestorer />
         <WebLocaleBoundary>

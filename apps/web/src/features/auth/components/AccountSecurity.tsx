@@ -1,5 +1,7 @@
 "use client";
 import { useReloadProtection } from "@tsz/shared/recovery";
+import { maskContact } from "@/lib/user";
+import { ListSkeleton } from "@/features/shell/Loading";
 import {
   passwordLengthError,
   WEB_PASSWORD_HINT as PASSWORD_HINT
@@ -40,6 +42,7 @@ const LABELS = {
   email: localText(webAuth, "webAuthSecurity:email")
 };
 const BUTTON = primaryButtonClass;
+const ACTION = cn(buttonClass, "min-h-11 min-w-20 px-3 sm:min-w-24 sm:px-4");
 const CODE_BUTTON =
   "min-h-12 shrink-0 rounded-full border border-border px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50";
 type ContactAction = { channel: ContactChannel; operation: "bind" | "unbind" };
@@ -113,11 +116,6 @@ export function AccountSecurity() {
                 label: uiText("webAuthSecurity:back_to_account")
               }
         }
-        eyebrow={
-          action
-            ? uiText("webAuthSecurity:account_security_v0", { v0: title })
-            : uiText("webAuthSecurity:account")
-        }
         title={title}
         description={
           action
@@ -145,100 +143,97 @@ export function AccountSecurity() {
         </PageNotice>
       ) : !user ? (
         <div role="status">
-          <PageNotice>{uiText("webAuthSecurity:loading_2")}</PageNotice>
+          <ListSkeleton>{uiText("webAuthSecurity:loading_2")}</ListSkeleton>
         </div>
       ) : (
-        <div className="glass rounded-3xl p-2">
-          <div className="rounded-[20px] bg-surface/70 p-6 sm:p-8">
-            {action === "password" ? (
-              <ChangePasswordForm onCancel={() => setAction(null)} />
-            ) : action ? (
-              <ContactForm
-                user={user}
-                action={action}
-                onCancel={() => setAction(null)}
-              />
-            ) : (
-              <div className="divide-y divide-border/60">
-                {(["phone", "email"] as const).map((channel) => (
-                  <section
-                    key={channel}
-                    className="flex flex-wrap items-center justify-between gap-4 py-6 first:pt-0"
-                  >
-                    <div className="min-w-0 flex-1 basis-32">
-                      <h2 className="text-sm font-medium text-foreground">
-                        {uiText(LABELS[channel])}
-                      </h2>
-                      <p className="mt-1 break-all text-sm text-foreground-muted">
-                        {user[channel] || uiText("webAuthSecurity:not_bound")}
-                      </p>
-                    </div>
-                    <div className="flex shrink-0 flex-wrap items-center gap-2">
-                      <button
-                        type="button"
-                        className={buttonClass}
-                        aria-label={contactActionTitle(
-                          user,
-                          { channel, operation: "bind" },
-                          uiText
-                        )}
-                        onClick={() =>
-                          setAction({ channel, operation: "bind" })
-                        }
-                      >
-                        {user[channel]
-                          ? uiText("webAuthSecurity:change")
-                          : uiText("webAuthSecurity:bind_v0", {
-                              v0: uiText(LABELS[channel]).toLowerCase()
-                            })}
-                      </button>
-                      {channel === "email" && user[channel] && (
-                        <button
-                          type="button"
-                          disabled={!user.phone || !user.email}
-                          className={cn(
-                            buttonClass,
-                            "text-danger hover:bg-danger-muted"
-                          )}
-                          aria-label={uiText("webAuthSecurity:unbind_v0", {
-                            v0: uiText(LABELS[channel]).toLowerCase()
-                          })}
-                          onClick={() =>
-                            setAction({ channel, operation: "unbind" })
-                          }
-                        >
-                          {uiText("webAuthSecurity:unbind")}
-                        </button>
-                      )}
-                    </div>
-                  </section>
-                ))}
-                <section className="flex flex-wrap items-center justify-between gap-4 pb-0 pt-6">
-                  <div className="min-w-0 flex-1 basis-32">
+        <div className="glass rounded-3xl p-5 sm:p-7">
+          {action === "password" ? (
+            <ChangePasswordForm onCancel={() => setAction(null)} />
+          ) : action ? (
+            <ContactForm
+              user={user}
+              action={action}
+              onCancel={() => setAction(null)}
+            />
+          ) : (
+            <div className="divide-y divide-border/60">
+              {(["phone", "email"] as const).map((channel) => (
+                <section
+                  key={channel}
+                  className="flex flex-wrap items-center justify-between gap-3 py-5 first:pt-0"
+                >
+                  <div className="min-w-0 flex-1 basis-28">
                     <h2 className="text-sm font-medium text-foreground">
-                      {uiText("webAuthSecurity:password")}
+                      {uiText(LABELS[channel])}
                     </h2>
-                    <p className="mt-1 text-sm text-foreground-muted">
-                      {uiText(
-                        "webAuthSecurity:used_to_sign_in_with_your_account_and_password"
-                      )}
+                    <p className="mt-1 break-all text-sm text-foreground-muted">
+                      {maskContact(user[channel]) ||
+                        uiText("webAuthSecurity:not_bound")}
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    className={cn(buttonClass, "shrink-0")}
-                    onClick={() => setAction("password")}
-                  >
-                    {uiText("webAuthSecurity:change_password")}
-                  </button>
+                  <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2">
+                    <button
+                      type="button"
+                      className={ACTION}
+                      aria-label={contactActionTitle(
+                        user,
+                        { channel, operation: "bind" },
+                        uiText
+                      )}
+                      onClick={() => setAction({ channel, operation: "bind" })}
+                    >
+                      {user[channel]
+                        ? uiText("webAuthSecurity:change")
+                        : uiText("webAuthSecurity:bind_v0", {
+                            v0: uiText(LABELS[channel]).toLowerCase()
+                          })}
+                    </button>
+                    {channel === "email" && user[channel] && (
+                      <button
+                        type="button"
+                        disabled={!user.phone || !user.email}
+                        className={cn(
+                          ACTION,
+                          "text-danger hover:bg-danger-muted"
+                        )}
+                        aria-label={uiText("webAuthSecurity:unbind_v0", {
+                          v0: uiText(LABELS[channel]).toLowerCase()
+                        })}
+                        onClick={() =>
+                          setAction({ channel, operation: "unbind" })
+                        }
+                      >
+                        {uiText("webAuthSecurity:unbind")}
+                      </button>
+                    )}
+                  </div>
                 </section>
-              </div>
-            )}
-          </div>
+              ))}
+              <section className="flex flex-wrap items-center justify-between gap-3 pb-0 pt-5">
+                <div className="min-w-0 flex-1 basis-28">
+                  <h2 className="text-sm font-medium text-foreground">
+                    {uiText("webAuthSecurity:password")}
+                  </h2>
+                  <p className="mt-1 text-sm text-foreground-muted">
+                    {uiText(
+                      "webAuthSecurity:used_to_sign_in_with_your_account_and_password"
+                    )}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className={cn(ACTION, "shrink-0")}
+                  onClick={() => setAction("password")}
+                >
+                  {uiText("webAuthSecurity:change_password")}
+                </button>
+              </section>
+            </div>
+          )}
         </div>
       )}
       {!action && (
-        <section className="mt-6 flex flex-col gap-4 rounded-3xl border border-border/60 bg-muted/50 p-6 sm:flex-row sm:items-center sm:justify-between">
+        <section className="mt-6 flex flex-col gap-4 rounded-3xl border border-border/60 bg-muted/50 p-5 sm:p-7 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="text-sm font-medium text-foreground">
               {uiText("webAuthSecurity:delete_account")}
@@ -252,7 +247,7 @@ export function AccountSecurity() {
           <Link
             href="/account/delete"
             className={cn(
-              buttonClass,
+              ACTION,
               "shrink-0 self-start text-danger hover:bg-danger-muted sm:self-auto"
             )}
           >
@@ -418,7 +413,9 @@ export function ContactForm({
       <fieldset disabled={busy} className="space-y-5 disabled:opacity-60">
         {unbind ? (
           <p className="break-all text-sm text-foreground-muted">
-            {uiText("webAuthSecurity:to_unbind_v0", { v0: target })}
+            {uiText("webAuthSecurity:to_unbind_v0", {
+              v0: maskContact(target)
+            })}
           </p>
         ) : (
           <label className="block space-y-2 text-sm">
@@ -428,7 +425,7 @@ export function ContactForm({
               })}
             </span>
             <input
-              className={AUTH_INPUT_CLASS}
+              className={cn(AUTH_INPUT_CLASS, "text-base")}
               type={action.channel === "phone" ? "tel" : "email"}
               autoComplete={action.channel === "phone" ? "tel" : "email"}
               placeholder={
@@ -463,7 +460,7 @@ export function ContactForm({
                 className={cn(AUTH_INPUT_CLASS, "flex items-center break-all")}
               >
                 {uiText(LABELS[verificationChannel])}：
-                {user[verificationChannel]}
+                {maskContact(user[verificationChannel])}
               </p>
             </>
           ) : (
@@ -490,7 +487,7 @@ export function ContactForm({
                 <SelectContent>
                   {availableChannels.map((channel) => (
                     <SelectItem key={channel} value={channel}>
-                      {uiText(LABELS[channel])}：{user[channel]}
+                      {uiText(LABELS[channel])}：{maskContact(user[channel])}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -510,7 +507,7 @@ export function ContactForm({
           <div className="flex gap-2">
             <input
               id="security-old-code"
-              className={cn(AUTH_INPUT_CLASS, "min-w-0 flex-1")}
+              className={cn(AUTH_INPUT_CLASS, "min-w-0 flex-1 text-base")}
               inputMode="numeric"
               autoComplete="one-time-code"
               placeholder={uiText("webAuthSecurity:enter_the_6_digit_code")}
@@ -550,7 +547,7 @@ export function ContactForm({
             <div className="flex gap-2">
               <input
                 id="security-new-code"
-                className={cn(AUTH_INPUT_CLASS, "min-w-0 flex-1")}
+                className={cn(AUTH_INPUT_CLASS, "min-w-0 flex-1 text-base")}
                 inputMode="numeric"
                 maxLength={6}
                 placeholder={uiText("webAuthSecurity:enter_the_6_digit_code")}
@@ -649,7 +646,7 @@ function SecurityPasswordField({
       <div className="relative">
         <input
           id={id}
-          className={cn(AUTH_INPUT_CLASS, "pr-14")}
+          className={cn(AUTH_INPUT_CLASS, "pr-14 text-base")}
           type={visible ? "text" : "password"}
           autoComplete={autoComplete}
           placeholder={placeholder}
@@ -662,7 +659,7 @@ function SecurityPasswordField({
           type="button"
           disabled={disabled}
           onClick={() => setVisible((shown) => !shown)}
-          className="absolute right-3 top-1/2 flex size-9 -translate-y-1/2 items-center justify-center rounded-full text-foreground-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-50"
+          className="absolute right-2 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-full text-foreground-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-50"
           aria-label={uiText(
             visible ? "webCommon:hide_field" : "webCommon:show_field",
             {

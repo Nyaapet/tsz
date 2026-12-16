@@ -70,7 +70,8 @@ it("在我的班级核对班级码后提交申请，并在列表显示审核状�
   const actor = userEvent.setup();
   renderWithProviders(<StudentClassList />);
   expect(await screen.findByText("还没有班级")).toBeVisible();
-  await actor.click(screen.getByRole("button", { name: "加入班级" }));
+  const empty = screen.getByRole("group", { name: "还没有班级" });
+  await actor.click(within(empty).getByRole("button", { name: "加入班级" }));
   const modal = within(await screen.findByRole("dialog"));
   const code = modal.getByLabelText("班级码");
   await actor.type(code, "abc");
@@ -91,6 +92,7 @@ it("在我的班级核对班级码后提交申请，并在列表显示审核状�
   expect(await screen.findByText("等待审核")).toBeVisible();
   expect(screen.getByText(/一班.*北校区.*于老师/)).toBeVisible();
   expect(screen.queryByText("还没有班级")).toBeNull();
+  expect(screen.getByRole("button", { name: "加入班级" })).toBeVisible();
 });
 it.each([-12, 98])(
   "横屏软键盘仅剩 %i 像素可视空间时收起键盘并保留班级码",
@@ -106,7 +108,10 @@ it.each([-12, 98])(
     const actor = userEvent.setup();
     const view = renderWithProviders(<StudentClassList />);
     try {
-      await actor.click(screen.getByRole("button", { name: "加入班级" }));
+      expect(screen.queryByRole("button", { name: "加入班级" })).toBeNull();
+      await actor.click(
+        await screen.findByRole("button", { name: "加入班级" })
+      );
       const dialog = await screen.findByRole("dialog", { name: "加入班级" });
       const modal = within(dialog);
       const code = modal.getByLabelText("班级码");

@@ -214,6 +214,7 @@ function TopbarPanels({ hydrated }: { hydrated: boolean }) {
   const user = useUserStore((s) => s.user);
   const identity = useTeacherIdentity();
   const pathname = usePathname() ?? "";
+  const [intent, setIntent] = useState<string>();
   const [panel, setPanel] = useState<TopbarPanel>(null);
 
   // /teacher/* 上不看工作台偏好：核验返回前内容已由 TeacherAccessGuard 拦住，核验通过后
@@ -296,6 +297,9 @@ function TopbarPanels({ hydrated }: { hydrated: boolean }) {
                       <li key={href}>
                         <Link
                           href={href}
+                          prefetch={intent === href ? true : null}
+                          onMouseEnter={() => setIntent(href)}
+                          onFocus={() => setIntent(href)}
                           aria-current={active ? "page" : undefined}
                           onClick={() => setPanel(null)}
                           className="flex min-h-11 items-center gap-2.5 rounded-xl px-3 text-sm text-foreground outline-hidden transition-colors hover:bg-primary-muted hover:text-primary focus-visible:bg-primary-muted focus-visible:outline-2 focus-visible:outline-primary aria-[current=page]:bg-primary-muted aria-[current=page]:font-medium aria-[current=page]:text-primary"

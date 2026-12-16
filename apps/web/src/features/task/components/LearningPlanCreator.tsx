@@ -1,5 +1,6 @@
 "use client";
 
+import { ListSkeleton } from "@/features/shell/Loading";
 import { LibraryDialog } from "@/features/wordlist/components/LibraryDialog";
 import { randomUuid } from "@tsz/shared";
 import {
@@ -136,7 +137,9 @@ function PreselectedPlan({
             </Button>
           </PageNotice>
         ) : (
-          <PageNotice>{uiText("webTask:loading_current_word_list")}</PageNotice>
+          <ListSkeleton>
+            {uiText("webTask:loading_current_word_list")}
+          </ListSkeleton>
         )}
       </PageShell>
     );

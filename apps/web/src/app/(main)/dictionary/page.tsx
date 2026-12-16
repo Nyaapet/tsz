@@ -30,7 +30,7 @@ export default async function DictionaryPage({
   );
   return (
     <RouteGuard>
-      <Dictionary key={`${query}:${page}`} query={query} page={page} />
+      <Dictionary key={query} query={query} page={page} />
     </RouteGuard>
   );
 }

@@ -40,6 +40,11 @@ export const webClass = /* @__PURE__ */ defineWebMessages("webClass", {
     "複製失敗，請手動複製班級碼。",
     "Select and copy the class code manually."
   ],
+  join_hint: [
+    "输入老师提供的班级码，即可申请加入。",
+    "輸入老師提供的班級碼，即可申請加入。",
+    "Use the class code from your teacher to request to join."
+  ],
   empty: ["还没有班级", "還沒有班級", "No classes yet"],
   missing: ["没有匹配的班级", "沒有符合的班級", "No matching classes"],
   clear: ["清除搜索", "清除搜尋", "Clear search"],
@@ -401,8 +406,8 @@ export const webClass = /* @__PURE__ */ defineWebMessages("webClass", {
     "No longer a member. You can reapply."
   ],
   code_help: [
-    "请输入 6 位英文字母或数字，字母不区分大小写。",
-    "請輸入 6 位英文字母或數字，字母不分大小寫。",
+    "6 位英文字母或数字，不区分大小写。",
+    "6 位英文字母或數字，不分大小寫。",
     "Enter 6 letters (A–Z) or digits. Letters are case-insensitive."
   ],
   bad_code: [

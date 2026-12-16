@@ -1,5 +1,9 @@
 "use client";
-import { EmptyState } from "@tsz/ui/components/empty-state";
+import { keepNonEmptyPage } from "@/lib/list-placeholder";
+import { ListEmpty } from "@/features/shell/ListEmpty";
+import { Bookmark } from "lucide-react";
+import { ListSkeleton, UpdatingList } from "@/features/shell/Loading";
+
 import { localText, type WebNotice } from "@/i18n/catalog";
 
 import { useWebText } from "@/i18n/client";
@@ -39,7 +43,8 @@ function Favorites({
   const result = useQuery({
     queryKey: [...wordListKeys.mine(userId), "favorites", page, q],
     refetchOnMount: "always",
-    queryFn: ({ signal }) => api.wordList.favorites({ page, q }, { signal })
+    queryFn: ({ signal }) => api.wordList.favorites({ page, q }, { signal }),
+    placeholderData: (data) => keepNonEmptyPage(data)
   });
   const interactions = useWordlistInteractions(
     result.data?.items.flatMap((item) =>
@@ -61,12 +66,16 @@ function Favorites({
     );
   if (result.isPending)
     return (
-      <PageNotice>{uiText("webWordlistBrowser:loading_favourites")}</PageNotice>
+      <ListSkeleton grid>
+        {uiText("webWordlistBrowser:loading_favourites")}
+      </ListSkeleton>
     );
   return (
-    <>
+    <UpdatingList busy={result.isPlaceholderData}>
       {!result.data.items.length ? (
-        <EmptyState
+        <ListEmpty
+          icon={Bookmark}
+          variant="page"
           description={
             q
               ? uiText("webWordlistBrowser:no_matching_favourites")
@@ -127,7 +136,7 @@ function Favorites({
         total={result.data.pagination.total_pages}
         onChange={onPageChange}
       />
-    </>
+    </UpdatingList>
   );
 }
 function UnavailableFavorite({ id, userId }: { id: string; userId: string }) {

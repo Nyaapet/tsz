@@ -109,6 +109,16 @@ export const webWordlistBrowser = /* @__PURE__ */ defineWebMessages(
       "沒有找到包含「{{v0}}」的詞表",
       "No word lists contain “{{v0}}”"
     ],
+    no_recommendations: [
+      "暂时没有推荐词表",
+      "暫時沒有推薦詞表",
+      "No recommended word lists yet"
+    ],
+    view_all_public: [
+      "查看全部公开词表",
+      "查看全部公開詞表",
+      "View all public word lists"
+    ],
     no_word_lists: ["暂无词表", "暫無詞表", "No word lists"],
     entries_2: ["个词条", "個詞條", "entries"],
     platform_v0: ["平台 · {{v0}}", "平臺 · {{v0}}", "Platform · {{v0}}"],

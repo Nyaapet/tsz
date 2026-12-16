@@ -10,3 +10,6 @@ import { restoreInitialSession } from "./lib/auth";
 void restoreInitialSession().catch(() => {
   // 连接错误已写入 store，SessionRestorer 保留提示和重试入口。
 });
+
+// 由 Next 派发，涵盖 Link、编程导航和浏览器前进后退。
+export { startNavigation as onRouterTransitionStart } from "./lib/navigation";

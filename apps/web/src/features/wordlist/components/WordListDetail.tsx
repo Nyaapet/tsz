@@ -1,5 +1,7 @@
 "use client";
-import { EmptyState } from "@tsz/ui/components/empty-state";
+import { ListEmpty } from "@/features/shell/ListEmpty";
+import { ListSkeleton } from "@/features/shell/Loading";
+
 import { localText, type WebNotice } from "@/i18n/catalog";
 
 import { useWebLocale, useWebText } from "@/i18n/client";
@@ -538,7 +540,9 @@ function Detail({
   if (!meta.data)
     return (
       <PageShell size="lg" embedded={embedded}>
-        <PageNotice>{uiText("webWordlistDetail:loading_word_list")}</PageNotice>
+        <ListSkeleton>
+          {uiText("webWordlistDetail:loading_word_list")}
+        </ListSkeleton>
       </PageShell>
     );
   const list = meta.data;
@@ -1042,9 +1046,9 @@ function Detail({
             )}
           </PageNotice>
         ) : (
-          <PageNotice>
+          <ListSkeleton>
             {uiText("webWordlistDetail:loading_reading_settings")}
-          </PageNotice>
+          </ListSkeleton>
         )
       ) : items.isError && loadedItems.length === 0 ? (
         <PageNotice tone="error">
@@ -1065,7 +1069,9 @@ function Detail({
           。
         </PageNotice>
       ) : !items.data ? (
-        <PageNotice>{uiText("webWordlistDetail:loading_entries")}</PageNotice>
+        <ListSkeleton>
+          {uiText("webWordlistDetail:loading_entries")}
+        </ListSkeleton>
       ) : (
         <>
           {(unavailableItems.length > 0 ||
@@ -1367,7 +1373,7 @@ function Detail({
           {!updatingSearch &&
             loadedItems.length > 0 &&
             loadedItems.every((item) => !item.entry && !item.custom_word) && (
-              <EmptyState
+              <ListEmpty
                 description={uiText(
                   "webWordlistDetail:all_loaded_entries_are_unavailable"
                 )}
@@ -1375,7 +1381,7 @@ function Detail({
             )}
           {loadedItems.length === 0 ? (
             !updatingSearch && (
-              <EmptyState>
+              <ListEmpty>
                 {q
                   ? uiText("webWordlistDetail:no_matching_entries")
                   : uiText("webWordlistDetail:no_entries_yet")}
@@ -1392,7 +1398,7 @@ function Detail({
                     {uiText("webWordlistDetail:clear_search")}
                   </Button>
                 )}
-              </EmptyState>
+              </ListEmpty>
             )
           ) : (
             <div

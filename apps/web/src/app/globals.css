@@ -395,3 +395,70 @@ body {
     opacity: 0;
   }
 }
+
+/* 功能页只淡入，避免每次导航重新播放首页的位移动画。 */
+@keyframes page-enter {
+  from {
+    opacity: 0.82;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes navigation-advance {
+  from {
+    transform: scaleX(0.08);
+  }
+  to {
+    transform: scaleX(0.92);
+  }
+}
+.navigation-progress,
+body:has([data-page-pending]):not(:has(.navigation-progress))::before {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 100;
+  height: 2px;
+  pointer-events: none;
+  background: var(--color-primary);
+  transform-origin: left;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .main-content .animate-in {
+    animation: page-enter 150ms ease-out;
+  }
+  .navigation-progress {
+    animation: navigation-advance 8s cubic-bezier(0.1, 0.75, 0.2, 1) both;
+  }
+}
+
+@keyframes show-progress {
+  from,
+  to {
+    opacity: 1;
+  }
+}
+body:has([data-page-pending]):not(:has(.navigation-progress))::before {
+  content: "";
+  opacity: 0;
+  animation: show-progress 0s 200ms forwards;
+}
+@media (prefers-reduced-motion: no-preference) {
+  body:has([data-page-pending]):not(:has(.navigation-progress))::before {
+    animation:
+      show-progress 0s 200ms forwards,
+      navigation-advance 8s 200ms cubic-bezier(0.1, 0.75, 0.2, 1) both;
+  }
+}
+
+/* 横屏平板也可能接有触控板，按触摸能力而非屏幕宽度判断。 */
+@media (any-pointer: coarse) {
+  .touch-target,
+  .page-actions > :is(a, button) {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  input[type="search"] {
+    font-size: max(1rem, 16px);
+  }
+}

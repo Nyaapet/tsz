@@ -1,4 +1,6 @@
 "use client";
+import { keepNonEmptyPage } from "@/lib/list-placeholder";
+import { UpdatingList } from "@/features/shell/Loading";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight, CalendarDays } from "lucide-react";
@@ -41,17 +43,24 @@ export function ClassTasks(ctx: StudentContext) {
         { signal }
       ),
     ...loadOptions,
+    placeholderData: (data, prev) =>
+      studentKey(ctx).every((key, index) => prev?.queryKey[index] === key)
+        ? keepNonEmptyPage(data)
+        : undefined,
     gcTime: 0,
     enabled: !f.waiting
   });
-  useRestore(query.isSuccess, f.restore);
+  useRestore(
+    !query.isPlaceholderData && !f.waiting && query.isSuccess,
+    f.restore
+  );
   return (
     <>
       <Search filters={f} label={t("webClass:task_query")} />
-      {f.waiting || !query.isSuccess ? (
+      {!query.isSuccess || (f.waiting && !query.data.items.length) ? (
         <Load classScope waiting={f.waiting} query={query} />
       ) : (
-        <>
+        <UpdatingList busy={f.waiting || query.isPlaceholderData}>
           {query.data.items.length === 0 ? (
             <Blank filters={f} label={t("webClass:no_tasks")} />
           ) : (
@@ -72,7 +81,7 @@ export function ClassTasks(ctx: StudentContext) {
             total={Math.ceil(query.data.total / size)}
             onChange={f.setPage}
           />
-        </>
+        </UpdatingList>
       )}
     </>
   );

@@ -28,7 +28,7 @@ export function PageShell({
       className={
         embedded
           ? "w-full"
-          : `animate-in mx-auto ${size === "xl" ? "relative left-1/2 w-screen -translate-x-1/2" : "w-full"} ${WIDTH[size]} px-6 pb-16 pt-8 sm:pt-12`
+          : `animate-in mx-auto ${size === "xl" ? "relative left-1/2 w-screen -translate-x-1/2" : "w-full"} ${WIDTH[size]} px-6 pb-16 pt-5 sm:pt-10`
       }
     >
       {children}
@@ -43,7 +43,8 @@ export function PageHeader({
   title,
   description,
   actions,
-  mobileActions
+  mobileActions,
+  descriptionBelow
 }: {
   back?: { href: string; label: string };
   eyebrow?: string;
@@ -51,18 +52,26 @@ export function PageHeader({
   description?: ReactNode;
   actions?: ReactNode;
   mobileActions?: ReactNode;
+  descriptionBelow?: boolean;
 }) {
+  const helpText = description && (
+    <p
+      className={`max-w-2xl break-words text-balance text-sm leading-6 text-foreground-muted ${mobileActions ? "mt-1.5 sm:mt-3" : "mt-2 sm:mt-3"}`}
+    >
+      {description}
+    </p>
+  );
   const backLink = back && (
     <Link
       href={back.href}
-      className={`-ml-3 inline-flex min-h-10 min-w-0 items-center gap-1.5 break-words rounded-full px-3 text-sm text-foreground-muted transition-colors hover:bg-surface/80 hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary ${mobileActions ? "" : "mb-5"}`}
+      className={`-ml-3 touch-target inline-flex min-h-10 min-w-0 items-center gap-1.5 break-words rounded-full px-3 text-sm text-foreground-muted transition-colors hover:bg-surface/80 hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary ${mobileActions ? "" : "mb-2 sm:mb-5"}`}
     >
       <ArrowLeft className="size-4 shrink-0" strokeWidth={1.8} aria-hidden />
       <span>{back.label}</span>
     </Link>
   );
   return (
-    <header className={mobileActions ? "mb-4 sm:mb-8" : "mb-8"}>
+    <header className={mobileActions ? "mb-4 sm:mb-8" : "mb-5 sm:mb-8"}>
       {mobileActions ? (
         <div className="mb-2 flex items-center justify-between gap-2 sm:mb-5">
           {backLink}
@@ -71,36 +80,31 @@ export function PageHeader({
       ) : (
         backLink
       )}
-      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-3 sm:gap-x-6">
         <div className="min-w-0">
           {eyebrow && (
             <p className="mb-3 text-xs font-medium tracking-[0.2em] text-foreground-muted">
               {eyebrow}
             </p>
           )}
-          <h1 className="break-words text-3xl font-bold tracking-tight text-foreground sm:text-[34px]">
+          <h1 className="break-words text-[26px] leading-tight font-bold tracking-tight text-foreground sm:text-[34px]">
             {title}
           </h1>
-          {description && (
-            <p
-              className={`max-w-xl break-words text-sm leading-6 text-foreground-muted ${mobileActions ? "mt-1.5 sm:mt-3" : "mt-3"}`}
-            >
-              {description}
-            </p>
-          )}
+          {!descriptionBelow && helpText}
         </div>
         {actions && (
           <div
             className={
               mobileActions
-                ? "hidden flex-wrap gap-2 sm:flex"
-                : "flex flex-wrap gap-2"
+                ? "page-actions hidden flex-wrap gap-2 sm:flex"
+                : "page-actions flex flex-wrap gap-2"
             }
           >
             {actions}
           </div>
         )}
       </div>
+      {descriptionBelow && helpText}
     </header>
   );
 }
@@ -167,7 +171,7 @@ export function Segmented<T extends string | boolean>({
           disabled={disabled}
           aria-pressed={option.value === value}
           onClick={() => onChange(option.value)}
-          className="inline-flex min-h-8 items-center justify-center rounded-full px-3.5 text-[13px] font-medium tracking-wide text-foreground-muted transition-[color,background-color,box-shadow] duration-200 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-50 aria-pressed:bg-surface aria-pressed:text-foreground aria-pressed:shadow-[0_1px_4px_rgb(0_0_0/0.06)]"
+          className="touch-target inline-flex min-h-8 items-center justify-center rounded-full px-3 sm:px-3.5 text-[13px] font-medium tracking-wide text-foreground-muted transition-[color,background-color,box-shadow] duration-200 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-50 aria-pressed:bg-surface aria-pressed:text-foreground aria-pressed:shadow-[0_1px_4px_rgb(0_0_0/0.06)]"
         >
           {option.label}
         </button>
@@ -192,7 +196,7 @@ export function Pager({
   const total = Math.max(totalPages, 1);
   if (total <= 1 && page <= 1) return null;
   const button =
-    "inline-flex min-h-8 items-center rounded-full border border-border bg-surface px-3.5 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-40";
+    "touch-target inline-flex min-h-8 items-center rounded-full border border-border bg-surface px-3.5 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-40";
   return (
     <nav
       className="mt-8 flex items-center justify-center gap-3"

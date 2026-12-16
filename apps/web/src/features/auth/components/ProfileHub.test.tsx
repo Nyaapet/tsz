@@ -1,4 +1,13 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { ReactElement } from "react";
+import { useUserStore } from "@/stores/user";
+import {
+  act,
+  fireEvent,
+  render as mount,
+  screen,
+  waitFor
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { MeResponse, User } from "@tsz/types";
@@ -7,11 +16,14 @@ import { useTeacherIdentity } from "@/features/teacher-certification/TeacherIden
 
 const mockBack = vi.fn();
 const mockReplace = vi.fn();
-const mockInvalidate = vi.fn().mockResolvedValue(undefined);
-
-vi.mock("@tanstack/react-query", () => ({
-  useQueryClient: () => ({ invalidateQueries: mockInvalidate })
-}));
+let client: QueryClient;
+function render(ui: ReactElement) {
+  return mount(ui, {
+    wrapper: ({ children }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    )
+  });
+}
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ back: mockBack, replace: mockReplace })
@@ -52,6 +64,8 @@ function meResponse(overrides: Partial<MeResponse> = {}): MeResponse {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  useUserStore.setState({ user: userWith() });
   mockBack.mockReset();
   mockReplace.mockReset();
   vi.mocked(useTeacherIdentity).mockReturnValue({
@@ -89,17 +103,21 @@ describe("ProfileHub — 渲染", () => {
     render(<ProfileHub />);
 
     expect(await screen.findByText("Along")).toBeInTheDocument();
-    expect(screen.getByText("18266668888")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        userWith().phone!.slice(0, 3) + "****" + userWith().phone!.slice(-4)
+      )
+    ).toBeVisible();
+    expect(screen.queryByText(userWith().phone!)).toBeNull();
     expect(screen.getByText("ID:u-123")).toBeInTheDocument();
     expect(screen.getByText("A1")).toBeInTheDocument();
     expect(screen.getByText("英式")).toBeInTheDocument();
     const editLink = screen.getByRole("link", { name: "编辑资料" });
     expect(editLink).toHaveAttribute("href", "/account/profile");
     expect(editLink).toHaveClass("rounded-full", "bg-primary");
-    expect(editLink.parentElement).toHaveClass("flex-col", "sm:flex-row");
   });
 
-  it("长昵称、邮箱和完整 ID 不使用单行截断", async () => {
+  it("保留长昵称，邮箱脱敏，手机可展开完整 ID", async () => {
     const displayName = "认真学英语的同学今天也要坚持练习";
     const email = "a-long-learning-account@example.com";
     const id = "01a0e092-58a0-79c3-a195-2449bc94ed78";
@@ -113,11 +131,25 @@ describe("ProfileHub — 渲染", () => {
         })
       })
     );
+    useUserStore.setState({ user: userWith({ id }) });
     render(<ProfileHub />);
 
     expect(await screen.findByText(displayName)).not.toHaveClass("truncate");
-    expect(screen.getByText(email)).not.toHaveClass("truncate");
-    expect(screen.getByText(`ID:${id}`)).not.toHaveClass("truncate");
+    expect(screen.queryByText(email)).toBeNull();
+    expect(screen.getByText("a***@example.com")).toBeVisible();
+    const toggle = screen.getByRole("button", { name: "查看完整 ID" });
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText }
+    });
+    fireEvent.click(screen.getByRole("button", { name: "复制 ID" }));
+    await screen.findByText("已复制");
+    expect(writeText).toHaveBeenCalledWith(id);
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(toggle).toHaveTextContent(`ID:${id}`);
   });
 
   it("learning_settings 为 null → 不渲染徽标", async () => {
@@ -172,7 +204,7 @@ describe("ProfileHub — 渲染", () => {
     );
     render(<ProfileHub />);
 
-    expect(await screen.findByText("along@example.com")).toBeInTheDocument();
+    expect(await screen.findByText("a***@example.com")).toBeInTheDocument();
   });
 
   it("手机与邮箱都没有时不渲染联系方式，页面照常可用", async () => {
@@ -185,10 +217,20 @@ describe("ProfileHub — 渲染", () => {
     expect(screen.queryByText("18266668888")).not.toBeInTheDocument();
   });
 
-  // ⚠️ 下面两条锁定的是「卸载后 settle 不炸」：成功路径不抛错，失败路径不会变成
-  // 未处理拒绝(vitest 会把它判为失败)。源码里的 `if (alive)` 守卫本身在 React 18 下
-  // 从外部不可观测(卸载后 setState 是 no-op 且不再告警)——删掉守卫这两条依旧全绿,
-  // 别把它们当成守卫的回归防线。
+  it("回访显示本人缓存并刷新，账号切换时不沿用旧资料", async () => {
+    client.setQueryData(
+      ["student-home", "u-123", "profile"],
+      meResponse({ user: userWith({ display_name: "旧昵称" }) })
+    );
+    const view = render(<ProfileHub />);
+    expect(screen.getByText("旧昵称")).toBeVisible();
+    await screen.findByText("Along");
+    mockMe.mockReturnValue(new Promise(() => {}));
+    act(() => useUserStore.setState({ user: userWith({ id: "second" }) }));
+    expect(screen.queryByText("Along")).toBeNull();
+    view.unmount();
+  });
+
   it("组件卸载后响应才到达：不抛错", async () => {
     let settle!: (value: MeResponse) => void;
     mockMe.mockReturnValue(
@@ -285,6 +327,7 @@ describe("ProfileHub — 交互", () => {
       error: true,
       select: vi.fn()
     });
+    const mockInvalidate = vi.spyOn(client, "invalidateQueries");
     const { rerender } = render(<ProfileHub />);
     await screen.findByText("Along");
     const user = userEvent.setup();

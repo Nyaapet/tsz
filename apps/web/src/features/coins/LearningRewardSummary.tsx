@@ -73,6 +73,62 @@ export function LearningRewardSummary({
       )}
     </p>
   );
+  if (taskList && q.isPending) {
+    return (
+      <div
+        className="glass flex min-h-14 items-center gap-3 rounded-2xl px-4"
+        role="status"
+      >
+        <span className="sr-only">
+          {uiText("webCoinsRewards:loading_reward_status")}
+        </span>
+        <span
+          aria-hidden
+          className="h-3 w-1/3 rounded-full bg-border motion-safe:animate-pulse"
+        />
+        <span aria-hidden className="h-1.5 flex-1 rounded-full bg-muted" />
+      </div>
+    );
+  }
+  if (compactProgress) {
+    return (
+      <section
+        aria-label={uiText("webCoinsRewards:daily_learning_reward")}
+        className="glass rounded-2xl px-4 py-1.5 sm:px-5"
+      >
+        <details className="group/learning-rules">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
+            <Coins
+              aria-hidden
+              className="size-5 shrink-0 text-primary"
+              strokeWidth={1.8}
+            />
+            <span className="text-sm font-semibold">
+              {uiText("webCoinsRewards:daily_learning_reward")}
+            </span>
+            <span
+              aria-hidden
+              className="mx-1 h-1.5 min-w-4 flex-1 overflow-hidden rounded-full bg-muted"
+            >
+              <span
+                className="block h-full rounded-full bg-primary motion-safe:transition-[width]"
+                style={{ width: `${progress}%` }}
+              />
+            </span>
+            <span className="text-sm tabular-nums">{progressText}</span>
+            <span className="sr-only">
+              {uiText("webCoinsRewards:learning_reward_rules")}
+            </span>
+            <ChevronDown
+              aria-hidden
+              className="size-4 shrink-0 text-foreground-muted group-open/learning-rules:rotate-180"
+            />
+          </summary>
+          <div className="pb-2 pt-1">{rules}</div>
+        </details>
+      </section>
+    );
+  }
   return (
     <section
       aria-label={uiText("webCoinsRewards:daily_learning_reward")}
@@ -122,11 +178,6 @@ export function LearningRewardSummary({
             </span>
           )}
         </Heading>
-        {compactProgress && (
-          <p className="ml-auto text-sm font-medium tabular-nums text-foreground">
-            {progressText}
-          </p>
-        )}
       </div>
       {q.isError ? (
         <p role="alert" className="text-sm text-foreground-muted">
@@ -194,24 +245,22 @@ export function LearningRewardSummary({
                   style={{ width: `${progress}%` }}
                 />
               </div>
-              {!compactProgress && (
-                <p className="text-sm font-medium tabular-nums text-foreground">
-                  {progressText}
-                  {d.status === "threshold_not_met"
-                    ? uiText(
-                        "webCoinsRewards:this_day_s_threshold_was_not_reached"
-                      )
-                    : !taskList &&
-                      uiText(
-                        "webCoinsRewards:the_reward_settles_automatically_when_you_qualify"
-                      )}
-                </p>
-              )}
+              <p className="text-sm font-medium tabular-nums text-foreground">
+                {progressText}
+                {d.status === "threshold_not_met"
+                  ? uiText(
+                      "webCoinsRewards:this_day_s_threshold_was_not_reached"
+                    )
+                  : !taskList &&
+                    uiText(
+                      "webCoinsRewards:the_reward_settles_automatically_when_you_qualify"
+                    )}
+              </p>
             </div>
           )}
           {embedded || taskList ? (
             <details className="group/learning-rules">
-              <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1 rounded-sm text-xs text-foreground-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary sm:min-h-8 [&::-webkit-details-marker]:hidden">
+              <summary className="touch-target inline-flex min-h-11 cursor-pointer list-none items-center gap-1 rounded-sm text-xs text-foreground-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary sm:min-h-8 [&::-webkit-details-marker]:hidden">
                 {uiText("webCoinsRewards:learning_reward_rules")}
                 <ChevronDown
                   className="size-3.5 group-open/learning-rules:rotate-180"

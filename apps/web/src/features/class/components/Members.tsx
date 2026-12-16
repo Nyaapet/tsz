@@ -1,4 +1,5 @@
 "use client";
+import { ListEmpty } from "@/features/shell/ListEmpty";
 import { useState } from "react";
 import { Avatar } from "./ClassAvatar";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -8,8 +9,7 @@ import {
   DropdownMenu,
   DropdownMenuTrigger,
   DropdownMenuContent,
-  DropdownMenuItem,
-  EmptyState
+  DropdownMenuItem
 } from "@tsz/ui/components";
 import { Ellipsis } from "lucide-react";
 import { cn } from "@tsz/ui/lib/cn";
@@ -77,7 +77,10 @@ export function Applications({
       ) : (
         <>
           {!list.data.items.length && (
-            <EmptyState description={t("webClass:no_requests")} />
+            <ListEmpty
+              variant="compact"
+              description={t("webClass:no_requests")}
+            />
           )}
           <ul className="divide-y divide-border/60">
             {list.data.items.map((m) => (

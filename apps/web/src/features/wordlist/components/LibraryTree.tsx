@@ -1,4 +1,5 @@
 "use client";
+import { ListSkeleton } from "@/features/shell/Loading";
 import { localText, webCommon } from "@/i18n/catalog";
 import { useWebText } from "@/i18n/client";
 import { webWordlistLibrary as webWordlist } from "@/i18n/messages/wordlist/library";
@@ -228,9 +229,9 @@ function TreeLevel(props: TreeProps & { parent?: string; depth: number }) {
     );
   if (!result.data)
     return (
-      <p className="px-6 py-2 text-xs text-foreground-subtle">
+      <ListSkeleton rows={1}>
         {uiText("webWordlistLibrary:loading_2")}
-      </p>
+      </ListSkeleton>
     );
   const lastPage = Math.max(1, result.data.pagination.total_pages);
   return (

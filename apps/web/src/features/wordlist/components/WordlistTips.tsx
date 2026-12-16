@@ -1,5 +1,8 @@
 "use client";
-import { EmptyState } from "@tsz/ui/components/empty-state";
+import { keepNonEmptyPage } from "@/lib/list-placeholder";
+import { ListEmpty } from "@/features/shell/ListEmpty";
+import { ListSkeleton, UpdatingList } from "@/features/shell/Loading";
+
 import { lookupWebNotice, localText, type WebNotice } from "@/i18n/catalog";
 import { useWebLocale, useWebText } from "@/i18n/client";
 
@@ -8,7 +11,7 @@ import { webWordlistInteractions as webWordlist } from "@/i18n/messages/wordlist
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Coins, Check } from "lucide-react";
+import { ReceiptText, Coins, Check } from "lucide-react";
 import { Button } from "@tsz/ui/components";
 import { HttpError } from "@tsz/api-client";
 import { formatCoins, randomUuid } from "@tsz/shared";
@@ -508,7 +511,8 @@ function TipHistory({ userId }: { userId: string }) {
   const query = useQuery({
     queryKey: [...wordListKeys.mine(userId), "tips", page],
     refetchOnMount: "always",
-    queryFn: ({ signal }) => api.wordList.tips({ page }, { signal })
+    queryFn: ({ signal }) => api.wordList.tips({ page }, { signal }),
+    placeholderData: (data) => keepNonEmptyPage(data)
   });
   return (
     <PageShell>
@@ -535,9 +539,9 @@ function TipHistory({ userId }: { userId: string }) {
           。
         </PageNotice>
       ) : query.isPending ? (
-        <PageNotice>{uiText("webWordlistInteractions:loading")}</PageNotice>
+        <ListSkeleton>{uiText("webWordlistInteractions:loading")}</ListSkeleton>
       ) : (
-        <>
+        <UpdatingList busy={query.isPlaceholderData}>
           {query.data.items.length ? (
             <ul className="space-y-3">
               {query.data.items.map((tip) => {
@@ -590,7 +594,9 @@ function TipHistory({ userId }: { userId: string }) {
               })}
             </ul>
           ) : (
-            <EmptyState
+            <ListEmpty
+              icon={ReceiptText}
+              variant="page"
               description={uiText("webWordlistInteractions:no_tip_records_yet")}
             />
           )}
@@ -599,7 +605,7 @@ function TipHistory({ userId }: { userId: string }) {
             total={query.data.pagination.total_pages}
             onChange={setPage}
           />
-        </>
+        </UpdatingList>
       )}
     </PageShell>
   );

@@ -1,4 +1,5 @@
 "use client";
+import { ListSkeleton } from "@/features/shell/Loading";
 import { localText, LocalWebError } from "@/i18n/catalog";
 
 import { useWebText } from "@/i18n/client";
@@ -200,13 +201,11 @@ export function TeacherAccessGuard({ children }: { children: ReactNode }) {
   if (!identity.ready || !identity.verified)
     return (
       <PageShell>
-        <div role="status">
-          <PageNotice>
-            {uiText(
-              "webTeacherCertificationIdentity:checking_teacher_qualification"
-            )}
-          </PageNotice>
-        </div>
+        <ListSkeleton>
+          {uiText(
+            "webTeacherCertificationIdentity:checking_teacher_qualification"
+          )}
+        </ListSkeleton>
       </PageShell>
     );
   return <>{children}</>;
