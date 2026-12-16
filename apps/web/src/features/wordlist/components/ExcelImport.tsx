@@ -18,6 +18,7 @@ import type {
   WordlistImportMatch
 } from "@tsz/types";
 import { Button, Input } from "@tsz/ui/components";
+import { useReloadProtection } from "@tsz/shared/recovery";
 import { cn } from "@tsz/ui/lib/cn";
 import {
   CheckCircle2,
@@ -71,6 +72,10 @@ export function ExcelImport({
   const [rows, setRows] = useState<PreviewRow[]>([]);
   const [error, setError] = useState<WebNotice>("");
   const [busy, setBusy] = useState<WebNotice>("");
+  useReloadProtection(
+    "wordlist-import",
+    rows.length || (busy && fileName) ? "dirty" : "clean"
+  );
   const [page, setPage] = useState(1);
   const [onlyProblems, setOnlyProblems] = useState(false);
   const controller = useRef<AbortController | null>(null);

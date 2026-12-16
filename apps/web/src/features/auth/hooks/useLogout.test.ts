@@ -2,6 +2,7 @@ import { renderHook, act } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useLogout } from "./useLogout";
 import { authRuntime } from "@/lib/auth";
+import { getReloadProtection, useReloadProtection } from "@tsz/shared/recovery";
 
 const mockAssign = vi.fn();
 
@@ -47,6 +48,7 @@ describe("useLogout + runtime + HTTP", () => {
         fetch.mockResolvedValue(new Response(null, { status: 204 }));
       else fetch.mockRejectedValue(new TypeError("network error"));
       mockAssign.mockImplementation(() => {
+        expect(getReloadProtection(window).getState()).toBe("clean");
         expect(authRuntime.tokens.getToken()).toBeUndefined();
         expect(authRuntime.store.getState()).toMatchObject({
           user: null,
@@ -56,7 +58,12 @@ describe("useLogout + runtime + HTTP", () => {
           connectionError: false
         });
       });
-      const { result } = renderHook(() => useLogout());
+      const { result } = renderHook(() => {
+        const user = authRuntime.store((state) => state.user);
+        useReloadProtection("signed-in-editor", user ? "dirty" : "clean");
+        return useLogout();
+      });
+      expect(getReloadProtection(window).getState()).toBe("dirty");
       await act(async () => {
         await expect(result.current()).resolves.toBeUndefined();
       });

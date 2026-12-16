@@ -1,4 +1,5 @@
 "use client";
+import { useReloadProtection } from "@tsz/shared/recovery";
 import { localText, type WebNotice, webErrorText } from "@/i18n/catalog";
 import { HttpError } from "@tsz/api-client";
 
@@ -76,6 +77,14 @@ function Library({ userId }: { userId: string }) {
   const [error, setError] = useState<WebNotice>("");
   const [notice, setNotice] = useState<WebNotice>("");
   const [busy, setBusy] = useState(false);
+  const nameChanged =
+    modal?.kind === "create"
+      ? !!name.trim()
+      : modal?.kind === "rename" && name.trim() !== modal.item.name;
+  useReloadProtection(
+    "wordlist-library",
+    busy ? "saving" : nameChanged ? "dirty" : "clean"
+  );
   useEffect(() => {
     if (
       error &&

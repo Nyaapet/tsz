@@ -1,4 +1,5 @@
 "use client";
+import { useReloadProtection } from "@tsz/shared/recovery";
 import {
   lookupWebNotice,
   webErrorText,
@@ -153,6 +154,10 @@ function AccountDeletionForm() {
     useState<AccountDeletionState | null>(null);
   const [loading, setLoading] = useState(true);
   const [consentChecked, setConsentChecked] = useState(false);
+  const clearProtection = useReloadProtection(
+    "account-deletion",
+    deleting || sending ? "saving" : code ? "transient" : "clean"
+  );
   const intentRef = useRef<{ value: string; key: string } | null>(null);
   useEffect(() => {
     let active = true;
@@ -231,6 +236,7 @@ function AccountDeletionForm() {
   }, [confirmOpen]);
 
   function expireSession() {
+    clearProtection();
     clearSession();
     window.location.replace("/login?session=expired");
   }

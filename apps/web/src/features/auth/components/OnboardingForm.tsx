@@ -1,4 +1,5 @@
 "use client";
+import { useReloadProtection } from "@tsz/shared/recovery";
 import { localText, type WebNotice } from "@/i18n/catalog";
 
 import { useWebText } from "@/i18n/client";
@@ -92,6 +93,14 @@ export function OnboardingForm({
   const [variant, setVariant] = useState<EnglishVariant | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [loading, setLoading] = useState(false);
+  useReloadProtection(
+    "onboarding",
+    loading
+      ? "saving"
+      : level !== (initialLevel ?? null) || variant !== null
+        ? "dirty"
+        : "clean"
+  );
   const [error, setError] = useState<WebNotice>("");
   const setOnboarded = useUserStore((s) => s.setOnboarded);
   const router = useRouter();

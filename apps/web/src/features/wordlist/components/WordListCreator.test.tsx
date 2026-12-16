@@ -40,6 +40,19 @@ const candidate = {
   label: "apple",
   glosses: ["苹果"]
 };
+
+it("改回原词表名称后解除离页保护", () => {
+  renderWithProviders(<WordListCreator />);
+  const name = screen.getByLabelText("词表名称");
+  fireEvent.change(name, { target: { value: "待保存的词表" } });
+  expect(
+    window.dispatchEvent(new Event("beforeunload", { cancelable: true }))
+  ).toBe(false);
+  fireEvent.change(name, { target: { value: "" } });
+  expect(
+    window.dispatchEvent(new Event("beforeunload", { cancelable: true }))
+  ).toBe(true);
+});
 it("局域网 HTTP 下可以在文件夹中创建并保存自定义词表", async () => {
   vi.stubGlobal("crypto", {
     getRandomValues: crypto.getRandomValues.bind(crypto)

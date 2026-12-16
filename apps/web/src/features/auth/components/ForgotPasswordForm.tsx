@@ -16,6 +16,7 @@ import {
   TabsContent
 } from "@tsz/ui/components";
 import { useEffect, useState, type FormEvent } from "react";
+import { useAuthReloadProtection } from "../hooks/useAuthReloadProtection";
 import { ArrowLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/request";
@@ -69,6 +70,10 @@ export function ForgotPasswordForm() {
     ? (passwordLengthError(password) ?? undefined)
     : undefined;
   const busy = sending || loading;
+  const canInteract = useAuthReloadProtection(
+    Boolean(account || code || password),
+    busy
+  );
   const canSendCode = accountValid && countdown === 0 && !busy;
   const canSubmit = accountValid && codeValid && passwordValid && !busy;
 
@@ -151,7 +156,15 @@ export function ForgotPasswordForm() {
         {/* 保留非激活面板，保证两个标签的 aria-controls 都有目标。 */}
         <TabsContent value={tab === "phone" ? "email" : "phone"} />
         <TabsContent value={tab}>
-          <form noValidate className="space-y-5" onSubmit={handleReset}>
+          <form
+            noValidate
+            className="space-y-5"
+            data-tsz-reload-pending={canInteract ? undefined : ""}
+            onSubmit={(event) => {
+              if (!canInteract) event.preventDefault();
+              else void handleReset(event);
+            }}
+          >
             {/* 账号 */}
             <FormField
               htmlFor="reset-account"
@@ -172,7 +185,7 @@ export function ForgotPasswordForm() {
                     : uiText("webAuthAccess:enter_your_email")
                 }
                 value={account}
-                disabled={busy}
+                disabled={!canInteract || busy}
                 onChange={(e) => {
                   const next = e.target.value;
                   const normalized =
@@ -205,7 +218,7 @@ export function ForgotPasswordForm() {
                   )}
                   value={code}
                   maxLength={6}
-                  disabled={busy}
+                  disabled={!canInteract || busy}
                   onChange={(e) => setCode(e.target.value)}
                   className="min-w-0 flex-1"
                 />
@@ -213,7 +226,7 @@ export function ForgotPasswordForm() {
                   type="button"
                   variant="outline"
                   onClick={handleSendCode}
-                  disabled={!canSendCode}
+                  disabled={!canInteract || !canSendCode}
                   className="shrink-0 px-4 font-medium"
                 >
                   {countdown > 0
@@ -238,7 +251,7 @@ export function ForgotPasswordForm() {
                   type={showPassword ? "text" : "password"}
                   placeholder={uiText("webAuthAccess:enter_a_new_password")}
                   value={password}
-                  disabled={busy}
+                  disabled={!canInteract || busy}
                   autoComplete="new-password"
                   onChange={(e) => setPassword(e.target.value)}
                   className="pr-14"
@@ -269,7 +282,11 @@ export function ForgotPasswordForm() {
               </p>
             )}
 
-            <Button type="submit" disabled={!canSubmit} className="w-full">
+            <Button
+              type="submit"
+              disabled={!canInteract || !canSubmit}
+              className="w-full"
+            >
               {loading
                 ? uiText("webAuthAccess:resetting")
                 : uiText("webAuthAccess:reset_password_2")}
