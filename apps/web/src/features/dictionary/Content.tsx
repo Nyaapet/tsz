@@ -5,26 +5,53 @@ import { webDictionary } from "@/i18n/messages/dictionary";
 import { RichTextReadOnly } from "@tsz/voice-editor/reader";
 import type { TextRole } from "@tsz/voice-editor/types";
 import { AudioButton as SignedAudioButton } from "@/features/audio/AudioButton";
-import type { DictionaryAudio, EnglishVariant, WordlistText } from "@tsz/types";
+import type {
+  DictionaryAudio,
+  EnglishVariant,
+  WordlistPronunciation,
+  WordlistText
+} from "@tsz/types";
 import { api } from "@/lib/request";
-import { selectTexts } from "@/features/wordlist/reading";
+import { phoneticDelimiters, selectTexts } from "@/features/wordlist/reading";
 import { speechAccentGroup, speechRegionLabel } from "@tsz/shared";
+import { emphasizeExample } from "./reading";
+
+export function Phonetic({
+  pronunciation
+}: {
+  pronunciation: WordlistPronunciation;
+}) {
+  const { dict_phonetic: text, dict_phonetic_rich: rich } = pronunciation;
+  if (!text) return null;
+  const [left, right] = phoneticDelimiters(text);
+  return (
+    <span className="tsz-phonetics [overflow-wrap:anywhere]">
+      {left}
+      {rich ? <RichTextReadOnly value={rich} /> : text}
+      {right}
+    </span>
+  );
+}
 
 export function Texts({
   texts,
   variant,
-  textRole = "body"
+  textRole = "body",
+  exampleWord
 }: {
   texts: WordlistText[];
   variant: EnglishVariant | null;
   textRole?: TextRole;
+  exampleWord?: string;
 }) {
   return (
     <div className="space-y-1 break-words">
       {selectTexts(texts, variant).map((t, i) => (
         <RichTextReadOnly
           key={`${t.dialect}:${i}`}
-          value={t.content}
+          value={
+            exampleWord ? emphasizeExample(t.content, exampleWord) : t.content
+          }
           textRole={textRole}
         />
       ))}
@@ -99,23 +126,17 @@ export function TargetAudio({
     ) &&
       sourceDialects &&
       !sourceDialects.includes("common") ? (
-      <span className="text-xs text-foreground-muted">
+      <span data-audio-warning className="text-xs text-foreground-muted">
         {uiText(
           "webDictionary:audio_provenance_for_this_content_is_unconfirmed_playback_is_unavailable"
         )}
       </span>
-    ) : (
-      <span className="text-xs text-foreground-muted">
-        {uiText("webDictionary:no_published_audio_for_this_accent")}
-      </span>
-    );
+    ) : null;
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-      {!primary && (
-        <span className="text-xs text-foreground-muted">
-          {uiText("webDictionary:no_published_audio_for_this_accent")}
-        </span>
-      )}
+    <div
+      data-primary-audio={primary ? "" : undefined}
+      className="flex flex-wrap items-center gap-x-3 gap-y-1"
+    >
       {primary && (
         <AudioButton
           entryId={entryId}

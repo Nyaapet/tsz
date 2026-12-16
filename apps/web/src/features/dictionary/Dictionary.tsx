@@ -1,21 +1,16 @@
 "use client";
-import { keepNonEmptyPage } from "@/lib/list-placeholder";
-import { ListEmpty } from "@/features/shell/ListEmpty";
-import { ListSkeleton, UpdatingList } from "@/features/shell/Loading";
-
-import { useWebText } from "@/i18n/client";
-import { webDictionary } from "@/i18n/messages/dictionary";
-
-import { selectTexts } from "@/features/wordlist/reading";
 import { useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
-import { SearchX, Search } from "lucide-react";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { SearchX } from "lucide-react";
 import { Button } from "@tsz/ui/components";
 import { cn } from "@tsz/ui/lib/cn";
+import { ListEmpty } from "@/features/shell/ListEmpty";
+import { ListSkeleton } from "@/features/shell/Loading";
 import { SearchField } from "@/features/shell/SearchField";
-import type { CEFRLevel, DictionaryEntry, EnglishVariant } from "@tsz/types";
+import { useWebText } from "@/i18n/client";
+import { webDictionary } from "@/i18n/messages/dictionary";
 import { useUserStore } from "@/stores/user";
 import { api } from "@/lib/request";
 import {
@@ -27,8 +22,7 @@ import {
   subscribeHistory,
   writeHistory
 } from "./history";
-import { dictionaryDefinition, dictionarySpellings, POS_ABBR } from "./reading";
-import { TargetAudio, Texts } from "./Content";
+import { DictionaryResults } from "./DictionaryResults";
 import { SearchHistory } from "./SearchHistory";
 
 export function Dictionary({
@@ -44,6 +38,7 @@ export function Dictionary({
     <DictionaryBody key={userId} userId={userId} query={query} page={page} />
   );
 }
+
 function DictionaryBody({
   userId,
   query,
@@ -66,22 +61,26 @@ function DictionaryBody({
   const [invalid, setInvalid] = useState(false);
   const profile = useQuery({
     queryKey: ["student-home", userId, "profile"],
-    enabled: !!userId,
+    enabled: !!userId && !!query,
     queryFn: ({ signal }) => api.auth.me({ signal }),
     refetchOnMount: "always"
   });
-  const results = useQuery({
+  const results = useInfiniteQuery({
     queryKey: ["dictionary", userId, "search", query, page],
     enabled: !!userId && !!query,
-    queryFn: ({ signal }) => api.dictionary.search(query, page, { signal }),
-    placeholderData: (data, previous) =>
-      previous?.queryKey[1] === userId && previous?.queryKey[3] === query
-        ? keepNonEmptyPage(data)
+    initialPageParam: page,
+    queryFn: ({ signal, pageParam }) =>
+      api.dictionary.search(query, pageParam, { signal }),
+    getNextPageParam: ({ pagination, items }) =>
+      items.length && pagination.page < pagination.total_pages
+        ? pagination.page + 1
         : undefined,
     staleTime: 0
   });
-  const level: CEFRLevel = profile.data?.learning_settings?.cefr_level ?? "C2";
-  const variant = profile.data?.learning_settings?.english_variant ?? null;
+  const total = results.data?.pages[0]?.pagination.total;
+  const failed =
+    profile.isError || (results.isError && !results.isFetchNextPageError);
+
   function search(term: string) {
     const q = normalizeTerm(term);
     if (!q || q.length > 100) {
@@ -92,6 +91,7 @@ function DictionaryBody({
     setInvalid(false);
     if (userId) writeHistory(userId, addHistory(readHistory(userId), q));
     if (q === query && page === 1) {
+      setInput(q);
       void results.refetch();
       return;
     }
@@ -103,10 +103,20 @@ function DictionaryBody({
   }
   return (
     <div
-      className={`animate-in px-6 pb-16 ${query ? "pt-8 sm:pt-12" : "flex min-h-[70vh] flex-col justify-center py-12"}`}
+      className={cn(
+        "animate-in mx-auto px-4 sm:px-6",
+        query
+          ? "pt-4 pb-10 md:pt-6"
+          : "flex min-h-[70vh] max-w-2xl flex-col justify-center py-12"
+      )}
     >
-      <div className={query ? "" : "mx-auto w-full max-w-2xl"}>
-        <h1 className="mb-6 text-3xl font-semibold tracking-tight">
+      <div
+        className={cn(
+          "grid items-center gap-x-5 gap-y-4",
+          query && "grid-cols-[1fr_auto] md:grid-cols-[auto_minmax(0,1fr)_auto]"
+        )}
+      >
+        <h1 className="text-3xl font-bold tracking-tight sm:text-[34px]">
           {uiText("webDictionary:dictionary")}
         </h1>
         <form
@@ -115,15 +125,21 @@ function DictionaryBody({
             e.preventDefault();
             search(input);
           }}
-          className="max-w-2xl"
+          className={cn(
+            "min-w-0",
+            query &&
+              "col-span-2 row-start-2 md:col-span-1 md:row-start-auto md:max-w-xl"
+          )}
         >
           <label
             htmlFor="dictionary-search"
-            className="mb-2 block px-4 text-sm font-medium"
+            className={
+              query ? "sr-only" : "mb-2 block px-4 text-sm font-medium"
+            }
           >
             {uiText("webDictionary:find_english_entries")}
           </label>
-          <div className="flex gap-2">
+          <div className="flex items-center gap-2">
             <SearchField
               ref={searchInput}
               id="dictionary-search"
@@ -143,11 +159,8 @@ function DictionaryBody({
               }
               className="min-w-0 flex-1"
             />
-            <Button type="submit" aria-label={uiText("webDictionary:search")}>
-              <Search className="size-5" aria-hidden />
-              <span className="hidden sm:inline">
-                {uiText("webDictionary:search")}
-              </span>
+            <Button type="submit" size="lg" className="min-h-12">
+              {uiText("webDictionary:search")}
             </Button>
           </div>
           {invalid && (
@@ -162,20 +175,29 @@ function DictionaryBody({
             </p>
           )}
         </form>
-        {history.length > 0 && (
-          <SearchHistory terms={history} onSearch={search} onRemove={remove} />
+        {!!query && !failed && !!total && (
+          <p role="status" className="text-sm text-foreground-muted">
+            {uiText("webDictionary:v0_entries_found", { v0: total })}
+          </p>
         )}
       </div>
+      {history.length > 0 && (
+        <SearchHistory terms={history} onSearch={search} onRemove={remove} />
+      )}
       {query && (
         <section
           aria-label={uiText("webDictionary:search_results")}
           aria-busy={results.isFetching}
-          className="mt-8"
+          className="mt-4 md:mt-5"
         >
-          {(results.isPending || profile.isPending) && (
-            <ListSkeleton>{uiText("webDictionary:searching")}</ListSkeleton>
+          {page > 1 && (
+            <Button asChild variant="link" className="mb-2">
+              <Link href={`/dictionary?${new URLSearchParams({ q: query })}`}>
+                {uiText("webDictionary:from_start")}
+              </Link>
+            </Button>
           )}
-          {(results.isError || profile.isError) && (
+          {failed ? (
             <div
               role="alert"
               className="rounded-2xl border border-border bg-surface p-6"
@@ -193,199 +215,34 @@ function DictionaryBody({
                 {uiText("webDictionary:search_again")}
               </Button>
             </div>
-          )}
-          {results.isSuccess && profile.isSuccess && (
-            <UpdatingList busy={results.isPlaceholderData}>
-              {results.data.pagination.total ? (
-                <p role="status" className="mb-4 text-sm text-foreground-muted">
-                  {uiText("webDictionary:v0_entries_found", {
-                    v0: results.data.pagination.total
-                  })}
-                </p>
-              ) : (
-                <ListEmpty
-                  icon={SearchX}
-                  variant="page"
-                  role="status"
-                  description={uiText(
-                    "webDictionary:no_results_for_v0_try_another_spelling_or_a_shorter_keyword",
-                    {
-                      v0: query
-                    }
-                  )}
-                />
+          ) : results.isPending || profile.isPending ? (
+            <ListSkeleton>{uiText("webDictionary:searching")}</ListSkeleton>
+          ) : results.data?.pages[0]?.items.length ? (
+            <DictionaryResults
+              key={`${query}:${page}`}
+              query={query}
+              page={page}
+              pages={results.data.pages}
+              level={profile.data?.learning_settings?.cefr_level ?? "C2"}
+              variant={profile.data?.learning_settings?.english_variant ?? null}
+              hasMore={results.hasNextPage}
+              loading={results.isFetching}
+              failed={results.isFetchNextPageError}
+              fetchNextPage={results.fetchNextPage}
+            />
+          ) : (
+            <ListEmpty
+              icon={SearchX}
+              variant="page"
+              role="status"
+              description={uiText(
+                "webDictionary:no_results_for_v0_try_another_spelling_or_a_shorter_keyword",
+                { v0: query }
               )}
-              {results.data.items.length > 0 && (
-                <div className="overflow-hidden rounded-3xl border border-border bg-surface">
-                  <div
-                    aria-hidden
-                    className="hidden grid-cols-[1fr_1fr_3fr] gap-5 border-b border-border bg-muted px-6 py-4 text-sm font-medium md:grid"
-                  >
-                    <span>{uiText("webDictionary:name")}</span>
-                    <span>{uiText("webDictionary:other_spellings")}</span>
-                    <div className="grid grid-cols-[3rem_1fr_1fr] gap-4">
-                      <span>{uiText("webDictionary:part_of_speech")}</span>
-                      <span>{uiText("webDictionary:definitions")}</span>
-                      <span>{uiText("webDictionary:grammar_structures")}</span>
-                    </div>
-                  </div>
-                  {results.data.items.map((item) => (
-                    <Result
-                      key={item.content.entry_id}
-                      item={item}
-                      level={level}
-                      variant={variant}
-                      query={query}
-                      page={page}
-                    />
-                  ))}
-                </div>
-              )}
-              {results.data.pagination.total_pages > 1 && (
-                <nav
-                  aria-label={uiText("webDictionary:search_result_pages")}
-                  className="mt-6 flex items-center justify-center gap-4"
-                >
-                  <Button asChild variant="outline" disabled={page <= 1}>
-                    <Link
-                      aria-disabled={page <= 1}
-                      tabIndex={page <= 1 ? -1 : undefined}
-                      className={
-                        page <= 1 ? "pointer-events-none opacity-40" : ""
-                      }
-                      href={`/dictionary?${new URLSearchParams({ q: query, page: String(Math.max(1, page - 1)) })}`}
-                    >
-                      {uiText("webDictionary:previous_page")}
-                    </Link>
-                  </Button>
-                  <span className="text-sm">
-                    {page} / {results.data.pagination.total_pages}
-                  </span>
-                  <Button asChild variant="outline">
-                    <Link
-                      aria-disabled={
-                        page >= results.data.pagination.total_pages
-                      }
-                      tabIndex={
-                        page >= results.data.pagination.total_pages
-                          ? -1
-                          : undefined
-                      }
-                      className={
-                        page >= results.data.pagination.total_pages
-                          ? "pointer-events-none opacity-40"
-                          : ""
-                      }
-                      href={`/dictionary?${new URLSearchParams({ q: query, page: String(page + 1) })}`}
-                    >
-                      {uiText("webDictionary:next_page")}
-                    </Link>
-                  </Button>
-                </nav>
-              )}
-            </UpdatingList>
+            />
           )}
         </section>
       )}
     </div>
-  );
-}
-function Result({
-  item,
-  level,
-  variant,
-  query,
-  page
-}: {
-  item: DictionaryEntry;
-  level: CEFRLevel;
-  variant: EnglishVariant | null;
-  query: string;
-  page: number;
-}) {
-  const uiText = useWebText(webDictionary);
-  const entry = item.content;
-  const spelling = dictionarySpellings(entry, variant);
-  return (
-    <article className="grid gap-4 border-b border-border p-6 last:border-b-0 md:grid-cols-[1fr_1fr_3fr] md:gap-5">
-      <Link
-        href={`/dictionary/${entry.entry_id}?${new URLSearchParams({ q: query, page: String(page) })}`}
-        className="tsz-words break-words font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-primary"
-      >
-        {spelling.primary}
-        <span className="sr-only">
-          {uiText("webDictionary:view_entry_details")}
-        </span>
-      </Link>
-      <p
-        className={cn(
-          "tsz-words break-words text-sm text-foreground-muted",
-          !spelling.alternate && "hidden md:block"
-        )}
-      >
-        {spelling.alternate || "—"}
-      </p>
-      <div className="space-y-4">
-        {entry.pos.slice(0, 2).map((pos) => {
-          const definition = dictionaryDefinition(
-            pos.senses[0]?.definitions ?? [],
-            level
-          );
-          const grammar = pos.grammar_structures.find(
-            (g) => g.id === definition?.grammar_structure_id
-          );
-          return (
-            <div
-              key={pos.pos_id}
-              className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 text-sm leading-6 md:grid-cols-[3rem_1fr_1fr] md:gap-4"
-            >
-              <p className="font-medium">
-                {POS_ABBR[pos.pos] ?? pos.label ?? pos.pos}
-              </p>
-              <div className="flex flex-wrap items-start gap-x-2 gap-y-1 md:block">
-                {definition ? (
-                  <>
-                    <span className="mb-1 inline-block rounded-full bg-primary-muted px-2 text-xs text-primary">
-                      {definition.level}
-                    </span>
-                    <Texts
-                      texts={definition.texts}
-                      variant={variant}
-                      textRole="definition"
-                    />
-                  </>
-                ) : (
-                  <p className="text-foreground-muted">
-                    {uiText("webDictionary:no_definitions_yet")}
-                  </p>
-                )}
-              </div>
-              <div className="col-span-2 md:col-span-1">
-                {grammar && (
-                  <p className="mb-1 text-xs text-foreground-muted md:hidden">
-                    {uiText("webDictionary:grammar_structures")}
-                  </p>
-                )}
-                {grammar && (
-                  <Texts texts={grammar.variants} variant={variant} />
-                )}
-                {grammar && (
-                  <TargetAudio
-                    entryId={entry.entry_id}
-                    audio={item.audio}
-                    targetId={grammar.id}
-                    sourceDialects={selectTexts(grammar.variants, variant).map(
-                      (text) => text.dialect
-                    )}
-                    variant={variant}
-                    label={uiText("webDictionary:play_grammar_structure")}
-                  />
-                )}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    </article>
   );
 }

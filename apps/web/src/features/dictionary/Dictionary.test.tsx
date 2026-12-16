@@ -5,8 +5,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DictionaryEntry } from "@tsz/types";
 import { Dictionary } from "./Dictionary";
 import { writeHistory } from "./history";
-const { search, me, push } = vi.hoisted(() => ({
+import { DictionaryDetail } from "./DictionaryDetail";
+
+const { search, get, me, push } = vi.hoisted(() => ({
   search: vi.fn(),
+  get: vi.fn(),
   me: vi.fn(),
   push: vi.fn()
 }));
@@ -16,8 +19,32 @@ vi.mock("@/stores/user", () => ({
     select({ user: { id: "dictionary-user" } })
 }));
 vi.mock("@/lib/request", () => ({
-  api: { dictionary: { search }, auth: { me } }
+  api: { dictionary: { search, get }, auth: { me } }
 }));
+
+function observeEnd() {
+  let intersect: (() => void) | undefined;
+  vi.stubGlobal(
+    "IntersectionObserver",
+    class {
+      constructor(private callback: IntersectionObserverCallback) {}
+      observe() {
+        intersect = () =>
+          this.callback(
+            [{ isIntersecting: true } as IntersectionObserverEntry],
+            this as unknown as IntersectionObserver
+          );
+      }
+      disconnect() {
+        intersect = undefined;
+      }
+    }
+  );
+  return () =>
+    act(() => {
+      intersect?.();
+    });
+}
 function response(label: string) {
   return {
     items: [
@@ -40,7 +67,7 @@ beforeEach(() => {
       disconnect() {}
     }
   );
-  vi.clearAllMocks();
+  vi.resetAllMocks();
   localStorage.clear();
   me.mockResolvedValue({
     learning_settings: { cefr_level: "B1", english_variant: "BrE" }
@@ -49,6 +76,144 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 describe("词典页面", () => {
+  it("触底失败仍保留首批，重试只追加下一批，末尾停止请求", async () => {
+    const reachEnd = observeEnd();
+    const user = userEvent.setup();
+    const pagination = { page: 1, page_size: 1, total: 2, total_pages: 2 };
+    search
+      .mockResolvedValueOnce({ ...response("stage"), pagination })
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValueOnce({
+        ...response("storage"),
+        pagination: { ...pagination, page: 2 }
+      });
+    render(<Dictionary query="age" />, { wrapper });
+    const first = await screen.findByRole("link", {
+      name: /stage，查看词条详情/
+    });
+    expect(get).not.toHaveBeenCalled();
+    reachEnd();
+    await screen.findByRole("alert");
+    expect(first).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "重试" }));
+    expect(
+      await screen.findByRole("link", { name: /storage，查看词条详情/ })
+    ).toHaveAttribute(
+      "href",
+      expect.stringContaining("/dictionary/storage?q=age")
+    );
+    expect(first).toBeInTheDocument();
+    reachEnd();
+    expect(search.mock.calls.map(([, page]) => page)).toEqual([1, 2, 2]);
+  });
+
+  it("宽屏展示第一条详情，换词不跳页，取消迟到的详情请求", async () => {
+    vi.stubGlobal("matchMedia", () => ({
+      matches: true,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn()
+    }));
+    const user = userEvent.setup();
+    search.mockResolvedValueOnce({
+      ...response("stage"),
+      items: [...response("stage").items, ...response("storage").items]
+    });
+    let signal: AbortSignal | undefined;
+    get
+      .mockImplementationOnce((_id, options) => {
+        signal = options.signal;
+        return new Promise(() => {});
+      })
+      .mockResolvedValueOnce(response("storage").items[0]);
+    render(<Dictionary query="age" />, { wrapper });
+    const first = await screen.findByRole("link", {
+      name: /stage，查看词条详情/
+    });
+    expect(first).toHaveAttribute("aria-current", "true");
+    await waitFor(() =>
+      expect(get).toHaveBeenCalledWith(
+        "stage",
+        expect.objectContaining({ signal: expect.any(AbortSignal) })
+      )
+    );
+    await user.click(
+      screen.getByRole("link", { name: /storage，查看词条详情/ })
+    );
+    expect(
+      await screen.findByRole("heading", { name: "storage" })
+    ).toBeInTheDocument();
+    expect(signal?.aborted).toBe(true);
+    expect(first).not.toHaveAttribute("aria-current", "true");
+    expect(push).not.toHaveBeenCalled();
+    expect(search).toHaveBeenCalledTimes(1);
+  });
+
+  it("独立详情保留音标和例句，只提示一次缺音频，不渲染空译文", async () => {
+    const common = (text: string) => [
+      { dialect: "common", content: { version: 2, text, annotations: [] } }
+    ];
+    get.mockResolvedValueOnce({
+      content: {
+        entry_id: "storage",
+        label: "storage",
+        pos: [
+          {
+            pos_id: "noun",
+            pos: "noun",
+            grammar_structures: [],
+            forms: [
+              {
+                form_type: "base",
+                variants: [
+                  {
+                    id: "base",
+                    spelling: "storage",
+                    dialect: "common",
+                    pronunciations: [{ id: "ipa", dict_phonetic: "ˈstɔːrɪdʒ" }]
+                  }
+                ]
+              }
+            ],
+            senses: [
+              {
+                id: "sense",
+                definitions: [
+                  {
+                    id: "def",
+                    level: "B1",
+                    definition_mode: "zh_definition",
+                    texts: common("储存")
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      audio: [],
+      examples: [
+        {
+          id: "example",
+          sense_id: "sense",
+          texts: common("We need more storage space."),
+          translation: { version: 2, text: "", annotations: [] }
+        }
+      ]
+    });
+    render(<DictionaryDetail id="storage" />, { wrapper });
+    expect(await screen.findByText("储存")).toBeInTheDocument();
+    expect(screen.getByText(/ˈstɔːrɪdʒ/)).toBeInTheDocument();
+    expect(document.body).toHaveTextContent("We need more storage space.");
+    expect(
+      screen.getByText("storage", { selector: "[data-level=core]" })
+    ).toBeInTheDocument();
+    expect(screen.queryByText("当前口音暂无正式音频")).toBeNull();
+    expect(
+      screen.getByRole("img", { name: "当前口音暂无正式音频" })
+    ).toBeInTheDocument();
+    expect(screen.queryByText("未填写")).toBeNull();
+  });
+
   it("搜索结果中的粗体释义使用释义用途，语法结构保持正文用途", async () => {
     const bold = (text: string) => ({
       version: 2 as const,

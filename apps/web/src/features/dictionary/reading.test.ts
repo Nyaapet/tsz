@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { WordlistDefinition, WordlistEntry } from "@tsz/types";
-import { dictionaryDefinition, dictionarySpellings } from "./reading";
+import {
+  dictionaryDefinition,
+  dictionarySpellings,
+  emphasizeExample
+} from "./reading";
 const definition = (
   level: string,
   mode = "zh_definition"
@@ -12,6 +16,22 @@ const definition = (
   texts: []
 });
 describe("词典展示选择", () => {
+  it("纯文本例句只强调独立词，按码点定位，保留已有标注", () => {
+    const plain = {
+      version: 2 as const,
+      text: "📖 stage, Age.",
+      annotations: []
+    };
+    expect(emphasizeExample(plain, "age")).toMatchObject({
+      annotations: [{ type: "emphasis", level: "core", start: 9, end: 12 }]
+    });
+    const annotated = {
+      ...plain,
+      annotations: [{ type: "bold" as const, start: 2, end: 7 }]
+    };
+    expect(emphasizeExample(annotated, "age")).toEqual(annotated);
+    expect(emphasizeExample(plain, "tag")).toEqual(plain);
+  });
   it("等级最近，同距先较低等级，同等级中文优先", () => {
     const choices = [
       definition("C2"),
