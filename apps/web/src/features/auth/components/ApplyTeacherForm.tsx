@@ -1,4 +1,5 @@
 "use client";
+import { ListSkeleton } from "@/features/shell/Loading";
 import {
   webCommon,
   localText,
@@ -78,7 +79,7 @@ export function ApplyTeacherForm() {
   if (query.isPending)
     return (
       <div role="status">
-        <PageNotice>{uiText("webAuthCertification:loading_2")}</PageNotice>
+        <ListSkeleton>{uiText("webAuthCertification:loading_2")}</ListSkeleton>
       </div>
     );
   if (query.isError)

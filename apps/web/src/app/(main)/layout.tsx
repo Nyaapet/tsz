@@ -11,7 +11,7 @@ export default function MainLayout({
   return (
     <>
       <AppTopbar />
-      <main className="mx-auto max-w-5xl">{children}</main>
+      <main className="main-content mx-auto max-w-5xl">{children}</main>
     </>
   );
 }

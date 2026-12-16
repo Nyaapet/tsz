@@ -1,4 +1,5 @@
 "use client";
+import { ListSkeleton } from "@/features/shell/Loading";
 import { useWebText } from "@/i18n/client";
 import { webAuthSession as webAuth } from "@/i18n/messages/auth/session";
 
@@ -60,11 +61,7 @@ export function RouteGuard({
 
   // 恢复中或即将跳转：不渲染受保护内容。
   if (!hydrated || needsLogin || bindingTarget || needsOnboarding) {
-    return (
-      <div className="flex min-h-[40vh] items-center justify-center text-sm text-foreground-subtle">
-        {uiText("webAuthSession:loading")}
-      </div>
-    );
+    return <ListSkeleton>{uiText("webAuthSession:loading")}</ListSkeleton>;
   }
 
   return <>{children}</>;

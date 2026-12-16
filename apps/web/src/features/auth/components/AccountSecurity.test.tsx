@@ -86,9 +86,9 @@ async function chooseVerificationEmail() {
   const trigger = screen.getByRole("combobox", { name: "当前账号的验证方式" });
   fireEvent.click(trigger);
   fireEvent.click(
-    await screen.findByRole("option", { name: `邮箱：${EMAIL}` })
+    await screen.findByRole("option", { name: "邮箱：a***@example.com" })
   );
-  await waitFor(() => expect(trigger).toHaveTextContent(EMAIL));
+  await waitFor(() => expect(trigger).toHaveTextContent("a***@example.com"));
 }
 
 beforeEach(() => {
@@ -217,11 +217,9 @@ describe("AccountSecurity", () => {
     expect(
       screen.queryByRole("combobox", { name: "当前账号的验证方式" })
     ).not.toBeInTheDocument();
-    expect(screen.getByText(`手机号：${PHONE}`)).toHaveClass(
-      "rounded-full",
-      "border-border",
-      "bg-surface"
-    );
+    expect(
+      screen.getByText(`手机号：${PHONE.slice(0, 3)}****${PHONE.slice(-4)}`)
+    ).toHaveClass("rounded-full", "border-border", "bg-surface");
   });
 
   it("手机号只能换绑，邮箱可以换绑或解绑", async () => {
@@ -703,4 +701,12 @@ describe("AccountSecurity", () => {
     );
     expect(auth[method]).toHaveBeenCalledTimes(2);
   });
+});
+
+it("安全页默认隐藏已绑定联系方式", async () => {
+  seed({ email: EMAIL });
+  render(<AccountSecurity />);
+  await screen.findByText("a***@example.com");
+  expect(screen.queryByText(EMAIL)).toBeNull();
+  expect(screen.queryByText(PHONE)).toBeNull();
 });

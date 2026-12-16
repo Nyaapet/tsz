@@ -1,11 +1,18 @@
 "use client";
-import { EmptyState } from "@tsz/ui/components/empty-state";
+import { ListEmpty } from "@/features/shell/ListEmpty";
+import { ListSkeleton, UpdatingList } from "@/features/shell/Loading";
+
 import { localText } from "@/i18n/catalog";
 import { useWebLocale, useWebText } from "@/i18n/client";
 
 import { webInvitations } from "@/i18n/messages/invitations";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient
+} from "@tanstack/react-query";
 import { formatCoins } from "@tsz/shared";
 import Link from "next/link";
 import { useState } from "react";
@@ -40,6 +47,7 @@ function InvitationContent({ id }: { id: string }) {
     queryFn: ({ signal }) => api.invitations.overview({ signal })
   });
   const records = useQuery({
+    placeholderData: keepPreviousData,
     queryKey: [...queryKey, "records", page],
     refetchOnMount: "always",
     queryFn: ({ signal }) =>
@@ -193,13 +201,13 @@ function InvitationContent({ id }: { id: string }) {
             )}
           </PageNotice>
         ) : records.isPending ? (
-          <PageNotice>
+          <ListSkeleton>
             {uiText("webInvitations:loading_invitation_history")}
-          </PageNotice>
+          </ListSkeleton>
         ) : (
-          <>
+          <UpdatingList busy={records.isPlaceholderData}>
             {records.data.items.length === 0 ? (
-              <EmptyState
+              <ListEmpty
                 description={uiText("webInvitations:no_invitations_yet")}
               />
             ) : (
@@ -254,7 +262,7 @@ function InvitationContent({ id }: { id: string }) {
               total={records.data.pagination.total_pages}
               onChange={setPage}
             />
-          </>
+          </UpdatingList>
         )}
         <Link
           href="/account/coins"

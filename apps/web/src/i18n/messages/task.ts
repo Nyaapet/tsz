@@ -531,18 +531,18 @@ export const webTask = /* @__PURE__ */ defineWebMessages(
     ],
     my_learning_tasks: ["我的学习任务", "我的學習任務", "My learning tasks"],
     task_list_progress_help: [
-      "有效作答计入进度，正确率单独统计。北京时间 04:00 换日。",
-      "有效作答計入進度，正確率單獨統計。北京時間 04:00 換日。",
+      "有效作答计入进度，正确率另计。北京时间 04:00 换日。",
+      "有效作答計入進度，正確率另計。北京時間 04:00 換日。",
       "Valid answers count toward progress. Accuracy is tracked separately. The learning day resets at 04:00 Beijing time."
     ],
     create_task: ["创建任务", "建立任務", "Create task"],
     task_status: ["任务状态", "任務狀態", "Task status"],
     retry: ["重试", "重試", "Retry"],
     loading_tasks: ["正在读取任务…", "正在讀取任務…", "Loading tasks…"],
-    no_tasks_yet_choose_a_word_list_to_create_one: [
-      "暂无任务，先选择词表创建一个吧。",
-      "暫無任務，先選擇詞表建立一個吧。",
-      "No tasks yet. Choose a word list to create one."
+    no_personal_tasks: [
+      "还没有个人任务",
+      "還沒有個人任務",
+      "No personal tasks yet"
     ],
     no_archived_tasks: [
       "没有已归档的任务",

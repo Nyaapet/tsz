@@ -1,5 +1,7 @@
 "use client";
-import { EmptyState } from "@tsz/ui/components/empty-state";
+import { ListEmpty } from "@/features/shell/ListEmpty";
+import { ListSkeleton, UpdatingList } from "@/features/shell/Loading";
+
 import { useWebText } from "@/i18n/client";
 import { webDictionary } from "@/i18n/messages/dictionary";
 
@@ -8,7 +10,7 @@ import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { Search } from "lucide-react";
+import { SearchX, Search } from "lucide-react";
 import { Button } from "@tsz/ui/components";
 import { cn } from "@tsz/ui/lib/cn";
 import { SearchField } from "@/features/shell/SearchField";
@@ -70,6 +72,10 @@ function DictionaryBody({
     queryKey: ["dictionary", userId, "search", query, page],
     enabled: !!userId && !!query,
     queryFn: ({ signal }) => api.dictionary.search(query, page, { signal }),
+    placeholderData: (data, previous) =>
+      previous?.queryKey[1] === userId && previous?.queryKey[3] === query
+        ? data
+        : undefined,
     staleTime: 0
   });
   const level: CEFRLevel = profile.data?.learning_settings?.cefr_level ?? "C2";
@@ -163,9 +169,7 @@ function DictionaryBody({
           className="mt-8"
         >
           {(results.isPending || profile.isPending) && (
-            <p role="status" className="text-sm text-foreground-muted">
-              {uiText("webDictionary:searching")}
-            </p>
+            <ListSkeleton>{uiText("webDictionary:searching")}</ListSkeleton>
           )}
           {(results.isError || profile.isError) && (
             <div
@@ -187,7 +191,7 @@ function DictionaryBody({
             </div>
           )}
           {results.isSuccess && profile.isSuccess && (
-            <>
+            <UpdatingList busy={results.isPlaceholderData}>
               {results.data.pagination.total ? (
                 <p role="status" className="mb-4 text-sm text-foreground-muted">
                   {uiText("webDictionary:v0_entries_found", {
@@ -195,7 +199,9 @@ function DictionaryBody({
                   })}
                 </p>
               ) : (
-                <EmptyState
+                <ListEmpty
+                  icon={SearchX}
+                  variant="page"
                   role="status"
                   description={uiText(
                     "webDictionary:no_results_for_v0_try_another_spelling_or_a_shorter_keyword",
@@ -273,7 +279,7 @@ function DictionaryBody({
                   </Button>
                 </nav>
               )}
-            </>
+            </UpdatingList>
           )}
         </section>
       )}

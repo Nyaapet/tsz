@@ -176,6 +176,7 @@ export function LibraryDialog({
         <h2 className="text-xl font-bold tracking-tight">{title}</h2>
         <Button
           ref={closeRef}
+          className="touch-target"
           type="button"
           variant="ghost"
           size="icon"

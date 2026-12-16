@@ -1,4 +1,5 @@
 "use client";
+import { NavigationProgress } from "@/features/shell/NavigationProgress";
 
 import { WebLocaleBoundary, useWebLocaleReady } from "@/i18n/boot";
 import { WebLocaleEffects } from "@/i18n/effects";
@@ -150,6 +151,7 @@ export function Providers({
     >
       <QueryClientProvider client={queryClient}>
         <ThemeSync />
+        <NavigationProgress />
         <WebLocaleEffects />
         <SessionRestorer />
         <WebLocaleBoundary>

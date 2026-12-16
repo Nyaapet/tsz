@@ -1,4 +1,5 @@
 "use client";
+import { ListSkeleton } from "@/features/shell/Loading";
 import { webCommon, localText, webErrorText } from "@/i18n/catalog";
 
 import { useWebLocale, useWebText } from "@/i18n/client";
@@ -65,9 +66,9 @@ export function ApplicationDetail({ id }: { id: string }) {
   });
   if (query.isPending)
     return (
-      <PageNotice>
+      <ListSkeleton>
         {uiText("webTeacherCertificationDocuments:loading_application")}
-      </PageNotice>
+      </ListSkeleton>
     );
   if (query.isError)
     return (

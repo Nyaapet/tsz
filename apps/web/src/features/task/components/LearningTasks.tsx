@@ -1,6 +1,8 @@
 "use client";
 
 import { getReloadProtection, useReloadProtection } from "@tsz/shared/recovery";
+import { ListEmpty } from "@/features/shell/ListEmpty";
+import { ListSkeleton, UpdatingList } from "@/features/shell/Loading";
 import { webClass } from "@/i18n/messages/class";
 import {
   StudentClasses,
@@ -8,7 +10,7 @@ import {
 } from "@/features/class/components/StudentClasses";
 import { TaskListDetails } from "@/features/class/components/classroom-ui";
 import { randomUuid } from "@tsz/shared";
-import { EmptyState } from "@tsz/ui/components/empty-state";
+
 import { localText, type WebNotice, webErrorText } from "@/i18n/catalog";
 import { useWebLocale, useWebText } from "@/i18n/client";
 
@@ -27,7 +29,7 @@ import {
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronRight, X } from "lucide-react";
+import { ArrowRight, ChevronRight, X } from "lucide-react";
 import { Button } from "@tsz/ui/components";
 import {
   ClientResponseError,
@@ -288,7 +290,9 @@ function TaskList({ userId }: { userId: string }) {
     refetchOnMount: "always",
     refetchOnWindowFocus: "always",
     queryFn: ({ signal }) =>
-      listPlans({ page, state: archived ? "archived" : "active" }, { signal })
+      listPlans({ page, state: archived ? "archived" : "active" }, { signal }),
+    placeholderData: (data, previous) =>
+      previous?.queryKey[1] === userId ? data : undefined
   });
 
   useEffect(() => {
@@ -329,9 +333,10 @@ function TaskList({ userId }: { userId: string }) {
   }
 
   return (
-    <PageShell>
+    <PageShell size="lg">
       <PageHeader
         title={uiText("webTask:my_learning_tasks")}
+        descriptionBelow
         description={uiText("webTask:task_list_progress_help")}
         actions={
           <Button asChild size="sm">
@@ -341,62 +346,79 @@ function TaskList({ userId }: { userId: string }) {
           </Button>
         }
       />
-      <div className="space-y-4">
+      <div className="space-y-5 sm:space-y-6">
         <LearningRewardSummary key={userId} userId={userId} taskList />
         <StudentClasses list={classList} onTaskOpen={remember} />
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-xl font-semibold tracking-tight">
-            {classText("webClass:personal")}
-          </h2>
-          <Segmented
-            label={uiText("webTask:task_status")}
-            value={archived}
-            options={[
-              { value: false, label: uiText("webTask:in_progress") },
-              { value: true, label: uiText("webTask:archived") }
-            ]}
-            onChange={(value) => {
-              setArchived(value);
-              setPage(1);
-            }}
-          />
-        </div>
-        {q.isError ? (
-          <PageNotice tone="error">
-            {uiText(learningError(q.error))}
-            <button className={retryLink} onClick={() => void q.refetch()}>
-              {uiText("webTask:retry")}
-            </button>
-          </PageNotice>
-        ) : q.isPending ? (
-          <PageNotice>{uiText("webTask:loading_tasks")}</PageNotice>
-        ) : (
-          <>
-            {q.data.items.length === 0 && (
-              <EmptyState
-                description={uiText(
-                  archived
-                    ? "webTask:no_archived_tasks"
-                    : "webTask:no_tasks_yet_choose_a_word_list_to_create_one"
-                )}
-              />
-            )}
-            <ul className="space-y-3">
-              {q.data.items.map((plan) => (
-                <PersonalTaskCard
-                  key={plan.task.id}
-                  plan={plan}
-                  onTaskOpen={remember}
-                />
-              ))}
-            </ul>
-            <Pager
-              page={page}
-              total={q.data.pagination.total_pages}
-              onChange={setPage}
+        <section
+          className="space-y-2 border-t border-border/60 pt-4 sm:space-y-3 sm:pt-5"
+          aria-label={classText("webClass:personal")}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-lg font-semibold tracking-tight sm:text-xl">
+              {classText("webClass:personal")}
+            </h2>
+            <Segmented
+              label={uiText("webTask:task_status")}
+              value={archived}
+              options={[
+                { value: false, label: uiText("webTask:in_progress") },
+                { value: true, label: uiText("webTask:archived") }
+              ]}
+              onChange={(value) => {
+                setArchived(value);
+                setPage(1);
+              }}
             />
-          </>
-        )}
+          </div>
+          {q.isError ? (
+            <PageNotice tone="error">
+              {uiText(learningError(q.error))}
+              <button className={retryLink} onClick={() => void q.refetch()}>
+                {uiText("webTask:retry")}
+              </button>
+            </PageNotice>
+          ) : q.isPending ? (
+            <ListSkeleton rows={1}>
+              {uiText("webTask:loading_tasks")}
+            </ListSkeleton>
+          ) : (
+            <UpdatingList busy={q.isPlaceholderData}>
+              {q.data.items.length === 0 && (
+                <ListEmpty
+                  variant="compact"
+                  description={uiText(
+                    archived
+                      ? "webTask:no_archived_tasks"
+                      : "webTask:no_personal_tasks"
+                  )}
+                >
+                  {!archived && (
+                    <Button variant="link" className="min-h-11 gap-1" asChild>
+                      <Link href="/student/tasks/new">
+                        {uiText("webTask:create_task")}
+                        <ArrowRight aria-hidden className="size-4" />
+                      </Link>
+                    </Button>
+                  )}
+                </ListEmpty>
+              )}
+              <ul className="space-y-3">
+                {q.data.items.map((plan) => (
+                  <PersonalTaskCard
+                    key={plan.task.id}
+                    plan={plan}
+                    onTaskOpen={remember}
+                  />
+                ))}
+              </ul>
+              <Pager
+                page={page}
+                total={q.data.pagination.total_pages}
+                onChange={setPage}
+              />
+            </UpdatingList>
+          )}
+        </section>
       </div>
     </PageShell>
   );
@@ -566,7 +588,9 @@ function TaskDetail({ userId, id }: { userId: string; id: string }) {
     queryKey: ["learning-plans", userId, "v1-with-legacy", "history", id, page],
     refetchOnMount: "always",
     refetchOnWindowFocus: "always",
-    queryFn: ({ signal }) => historyPlans(id, { page }, { signal })
+    queryFn: ({ signal }) => historyPlans(id, { page }, { signal }),
+    placeholderData: (data, prev) =>
+      prev?.queryKey[1] === userId && prev.queryKey[4] === id ? data : undefined
   });
   useReloadProtection(
     "learning-task-detail",
@@ -647,7 +671,7 @@ function TaskDetail({ userId, id }: { userId: string; id: string }) {
   if (!q.data)
     return (
       <PageShell>
-        <PageNotice>{uiText("webTask:loading_tasks")}</PageNotice>
+        <ListSkeleton>{uiText("webTask:loading_tasks")}</ListSkeleton>
       </PageShell>
     );
   const { task, current_run: r } = q.data;
@@ -861,57 +885,62 @@ function TaskDetail({ userId, id }: { userId: string; id: string }) {
         </div>
         <div className={box}>
           <h2 className={sectionTitle}>{uiText("webTask:learning_history")}</h2>
-          {history.isError ? (
-            <p role="alert" className={alertText}>
-              {uiText("webTask:could_not_load_history")}
-            </p>
-          ) : history.data?.items.length === 0 ? (
-            <EmptyState
-              description={uiText("webTask:no_learning_records_yet")}
-            />
-          ) : (
-            <ul className="divide-y divide-border/60">
-              {history.data?.items.map(({ run: h, cycle_id }) => (
-                <li key={h.id}>
-                  <Link
-                    className="-mx-3 flex items-center justify-between gap-4 rounded-2xl px-3 py-3.5 transition-colors hover:bg-muted/70 focus-visible:outline-2 focus-visible:outline-primary"
-                    href={`/student/practice/${h.id}`}
-                  >
-                    <span className="min-w-0">
-                      <span className="block text-sm font-medium tabular-nums text-foreground">
-                        {h.business_day ??
-                          new Date(h.started_at).toLocaleDateString(locale, {
-                            timeZone:
-                              Intl.DateTimeFormat().resolvedOptions().timeZone
-                          })}
+          <UpdatingList busy={history.isPlaceholderData}>
+            {history.isPending ? (
+              <ListSkeleton>{uiText("webTask:loading_tasks")}</ListSkeleton>
+            ) : history.isError ? (
+              <p role="alert" className={alertText}>
+                {uiText("webTask:could_not_load_history")}
+              </p>
+            ) : history.data?.items.length === 0 ? (
+              <ListEmpty
+                variant="compact"
+                description={uiText("webTask:no_learning_records_yet")}
+              />
+            ) : (
+              <ul className="divide-y divide-border/60">
+                {history.data?.items.map(({ run: h, cycle_id }) => (
+                  <li key={h.id}>
+                    <Link
+                      className="-mx-3 flex items-center justify-between gap-4 rounded-2xl px-3 py-3.5 transition-colors hover:bg-muted/70 focus-visible:outline-2 focus-visible:outline-primary"
+                      href={`/student/practice/${h.id}`}
+                    >
+                      <span className="min-w-0">
+                        <span className="block text-sm font-medium tabular-nums text-foreground">
+                          {h.business_day ??
+                            new Date(h.started_at).toLocaleDateString(locale, {
+                              timeZone:
+                                Intl.DateTimeFormat().resolvedOptions().timeZone
+                            })}
+                        </span>
+                        <span className="text-xs text-foreground-muted">
+                          {uiText(runLabels[h.state])}
+                          {cycle_id &&
+                            (h.practice_mode
+                              ? uiText("webTask:mastery_practice")
+                              : uiText("webTask:coverage_plan_batch"))}
+                        </span>
                       </span>
-                      <span className="text-xs text-foreground-muted">
-                        {uiText(runLabels[h.state])}
-                        {cycle_id &&
-                          (h.practice_mode
-                            ? uiText("webTask:mastery_practice")
-                            : uiText("webTask:coverage_plan_batch"))}
+                      <span className="shrink-0 text-sm tabular-nums text-foreground-muted">
+                        {uiText("webTask:v0_v1_answered_v2_correct", {
+                          v0: h.answered_count,
+                          v1: h.target_count,
+                          v2: h.correct_count
+                        })}
                       </span>
-                    </span>
-                    <span className="shrink-0 text-sm tabular-nums text-foreground-muted">
-                      {uiText("webTask:v0_v1_answered_v2_correct", {
-                        v0: h.answered_count,
-                        v1: h.target_count,
-                        v2: h.correct_count
-                      })}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-          {history.data && (
-            <Pager
-              page={page}
-              total={history.data.pagination.total_pages}
-              onChange={setPage}
-            />
-          )}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {history.data && (
+              <Pager
+                page={page}
+                total={history.data.pagination.total_pages}
+                onChange={setPage}
+              />
+            )}
+          </UpdatingList>
         </div>
       </div>
     </PageShell>
@@ -2175,7 +2204,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                 : uiText("webTask:round_records")}
             </h2>
             {visibleRecords.length === 0 && (
-              <EmptyState
+              <ListEmpty
                 description={uiText(
                   records.length
                     ? "webTask:no_matching_page_records"

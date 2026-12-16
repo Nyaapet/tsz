@@ -1,5 +1,8 @@
 "use client";
-import { EmptyState } from "@tsz/ui/components/empty-state";
+import { ListEmpty } from "@/features/shell/ListEmpty";
+import { Bell } from "lucide-react";
+import { ListSkeleton, UpdatingList } from "@/features/shell/Loading";
+
 import { webCommon, localText, webErrorText } from "@/i18n/catalog";
 
 import { useWebLocale, useWebText } from "@/i18n/client";
@@ -55,7 +58,13 @@ export function Notifications() {
   const userId = useUserStore((state) => state.user?.id);
   const [page, setPage] = useState(1);
   const client = useQueryClient();
-  const query = useQuery(notificationQuery(userId, page, locale));
+  const query = useQuery({
+    ...notificationQuery(userId, page, locale),
+    placeholderData: (data, previous) =>
+      previous?.queryKey[1] === userId && previous?.queryKey[2] === locale
+        ? data
+        : undefined
+  });
   const read = useMutation({
     mutationFn: (id: string) => api.teacherCertification.readNotification(id),
     onSuccess: () =>
@@ -67,9 +76,9 @@ export function Notifications() {
       className="space-y-6"
     >
       {query.isPending ? (
-        <PageNotice>
+        <ListSkeleton>
           {uiText("webTeacherCertificationNotifications:loading_notifications")}
-        </PageNotice>
+        </ListSkeleton>
       ) : query.isError ? (
         <PageNotice tone="error">
           <p>
@@ -89,7 +98,7 @@ export function Notifications() {
           </button>
         </PageNotice>
       ) : (
-        <>
+        <UpdatingList busy={query.isPlaceholderData} className="space-y-6">
           <p className="text-sm text-foreground-muted">
             {query.data.unread_count
               ? uiText(
@@ -101,7 +110,9 @@ export function Notifications() {
                 )}
           </p>
           {query.data.items.length === 0 ? (
-            <EmptyState
+            <ListEmpty
+              icon={Bell}
+              variant="page"
               description={uiText(
                 "webTeacherCertificationNotifications:no_notifications_yet_word_list_interactions_and_certification_results_ap"
               )}
@@ -251,7 +262,7 @@ export function Notifications() {
             total={Math.ceil(query.data.total / 20)}
             onChange={setPage}
           />
-        </>
+        </UpdatingList>
       )}
       {read.error && (
         <p role="alert" className="text-sm text-danger">

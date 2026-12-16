@@ -117,3 +117,27 @@ it.each(["en-GB", "en-US"] as const)(
     }
   }
 );
+
+it("推荐为空时可直接返回全部公开词表，搜索无结果时保留当前分类", async () => {
+  const { api } = await import("@/lib/request");
+  const empty = {
+    items: [],
+    pagination: { page: 1, page_size: 50, total: 0, total_pages: 0 }
+  };
+  vi.mocked(api.wordList.list).mockResolvedValue(empty);
+  vi.mocked(api.wordList.recommended).mockResolvedValue(empty);
+  renderWithProviders(<WordListBrowser />);
+  fireEvent.click(screen.getByRole("button", { name: "系统推荐" }));
+  const back = await screen.findByRole("button", { name: "查看全部公开词表" });
+  fireEvent.click(back);
+  expect(screen.getByRole("button", { name: "全部公开词表" })).toHaveAttribute(
+    "aria-pressed",
+    "true"
+  );
+  fireEvent.click(screen.getByRole("button", { name: "系统推荐" }));
+  fireEvent.change(screen.getByRole("searchbox"), {
+    target: { value: "apple" }
+  });
+  expect(await screen.findByText(/没有找到包含「apple」的词表/)).toBeVisible();
+  expect(screen.queryByRole("button", { name: "查看全部公开词表" })).toBeNull();
+});

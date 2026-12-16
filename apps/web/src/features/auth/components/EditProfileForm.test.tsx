@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { renderWithProviders as render } from "@/test/render";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { HttpError } from "@tsz/api-client";
@@ -268,7 +269,9 @@ describe("EditProfileForm — 加载与渲染", () => {
   it("挂载即拉取 /me,展示联系方式 / 等级口音徽标 / 昵称回填", async () => {
     render(<EditProfileForm />);
 
-    expect(await screen.findByText(PHONE)).toBeInTheDocument();
+    expect(
+      await screen.findByText(PHONE.slice(0, 3) + "****" + PHONE.slice(-4))
+    ).toBeInTheDocument();
     expect(screen.getByText("A1")).toBeInTheDocument();
     expect(
       screen.getByRole("radio", { name: "英式英语（BrE）" })
@@ -917,7 +920,8 @@ describe("EditProfileForm — 交互", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: "编辑资料" })
     ).toBeInTheDocument();
-    expect(screen.getByText("修改头像、昵称和英美偏好。")).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "基本资料" })).toBeVisible();
+    expect(screen.getByRole("region", { name: "个人学习配置" })).toBeVisible();
     expect(screen.getByRole("link", { name: "返回个人中心" })).toHaveAttribute(
       "href",
       "/account"
@@ -928,4 +932,19 @@ describe("EditProfileForm — 交互", () => {
     await user.click(screen.getByRole("button", { name: "取消" }));
     expect(mockBack).toHaveBeenCalledTimes(1);
   });
+});
+
+it("昵称草稿与偏好草稿独立提示，保存其中之一保留另一项", async () => {
+  render(<EditProfileForm />);
+  fireEvent.change(await screen.findByDisplayValue("Alice"), {
+    target: { value: "Alice B" }
+  });
+  fireEvent.click(screen.getByRole("radio", { name: /美式英语/ }));
+  expect(screen.getByText("昵称尚未保存")).toBeVisible();
+  expect(screen.getByText("偏好尚未保存")).toBeVisible();
+  mockUpdate.mockResolvedValue({ user: userWith({ display_name: "Alice B" }) });
+  fireEvent.click(screen.getByRole("button", { name: "保存" }));
+  await screen.findByText("已保存");
+  expect(screen.queryByText("昵称尚未保存")).toBeNull();
+  expect(screen.getByText("偏好尚未保存")).toBeVisible();
 });

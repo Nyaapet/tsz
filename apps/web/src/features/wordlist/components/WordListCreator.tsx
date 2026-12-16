@@ -1,4 +1,5 @@
 "use client";
+import { ListSkeleton } from "@/features/shell/Loading";
 import { CandidateText } from "./CandidateSourceLabel";
 import {
   useWordlistKeyboard,
@@ -195,7 +196,9 @@ export function WordListCreator({
   if (id && !snapshot.data && !hasPending)
     return (
       <PageShell size="lg" embedded={embedded}>
-        <PageNotice>{uiText("webWordlistEditor:loading_word_list")}</PageNotice>
+        <ListSkeleton>
+          {uiText("webWordlistEditor:loading_word_list")}
+        </ListSkeleton>
       </PageShell>
     );
   return (

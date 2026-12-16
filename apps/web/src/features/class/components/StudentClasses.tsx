@@ -1,9 +1,11 @@
 "use client";
+import { ListEmpty } from "@/features/shell/ListEmpty";
 import { studentClassPath } from "../student-membership";
 import { useState, type MouseEventHandler } from "react";
+import { UpdatingList } from "@/features/shell/Loading";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Button, Input, Label, EmptyState } from "@tsz/ui/components";
+import { Button, Input, Label } from "@tsz/ui/components";
 import { cn } from "@tsz/ui/lib/cn";
 import { randomUuid } from "@tsz/shared";
 import type { ClassAnswer, ClassExercise, ClassWork } from "@tsz/types";
@@ -51,6 +53,8 @@ export function useStudentClassList(
         { page, page_size: WORK_PAGE_SIZE, history }
       ),
     ...loadOptions,
+    placeholderData: (data, prev) =>
+      prev?.queryKey[1] === userId ? data : undefined,
     gcTime: 0
   });
   return { page, setPage, history, setHistory, refresh, work };
@@ -65,22 +69,15 @@ export function StudentClasses({
 }) {
   const t = useWebText(webClass);
   const { page, setPage, history, setHistory, refresh, work } = list;
-  const empty = !work.isError && work.data?.items.length === 0;
   return (
-    <section className="space-y-2" aria-label={t("webClass:class_tasks")}>
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-        <div className="flex min-w-0 flex-wrap items-baseline gap-x-3">
-          <h2 className="text-xl font-semibold tracking-tight">
-            {t("webClass:class_tasks")}
-          </h2>
-          {empty && (
-            <EmptyState
-              description={t(
-                history ? "webClass:no_history_tasks" : "webClass:no_tasks"
-              )}
-            />
-          )}
-        </div>
+    <section
+      className="space-y-2 sm:space-y-3"
+      aria-label={t("webClass:class_tasks")}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+        <h2 className="text-lg font-semibold tracking-tight sm:text-xl">
+          {t("webClass:class_tasks")}
+        </h2>
         <div className="flex flex-wrap items-center gap-1">
           <TaskHistorySwitch
             history={history}
@@ -93,6 +90,7 @@ export function StudentClasses({
             type="button"
             variant="ghost"
             size="icon"
+            className="touch-target"
             aria-label={t("webClass:refresh")}
             disabled={work.isFetching}
             onClick={refresh}
@@ -101,22 +99,31 @@ export function StudentClasses({
           </Button>
         </div>
       </div>
-      {work.isError || !work.data ? (
-        <Load query={work} />
-      ) : work.data.items.length > 0 ? (
-        <ul className="space-y-3">
-          {work.data.items.map((w) => (
-            <ClassWorkCard key={w.id} work={w} onTaskOpen={onTaskOpen} />
-          ))}
-        </ul>
-      ) : null}
-      {work.isSuccess && (
-        <Pager
-          page={page}
-          total={Math.ceil(work.data.total / WORK_PAGE_SIZE)}
-          onChange={setPage}
-        />
-      )}
+      <UpdatingList busy={work.isPlaceholderData}>
+        {work.isError || !work.data ? (
+          <Load query={work} compact />
+        ) : work.data.items.length > 0 ? (
+          <ul className="space-y-3">
+            {work.data.items.map((w) => (
+              <ClassWorkCard key={w.id} work={w} onTaskOpen={onTaskOpen} />
+            ))}
+          </ul>
+        ) : (
+          <ListEmpty
+            variant="compact"
+            description={t(
+              history ? "webClass:no_history_tasks" : "webClass:no_tasks"
+            )}
+          />
+        )}
+        {work.isSuccess && (
+          <Pager
+            page={page}
+            total={Math.ceil(work.data.total / WORK_PAGE_SIZE)}
+            onChange={setPage}
+          />
+        )}
+      </UpdatingList>
     </section>
   );
 }

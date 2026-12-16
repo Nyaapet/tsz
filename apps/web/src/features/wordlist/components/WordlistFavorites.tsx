@@ -1,5 +1,8 @@
 "use client";
-import { EmptyState } from "@tsz/ui/components/empty-state";
+import { ListEmpty } from "@/features/shell/ListEmpty";
+import { Bookmark } from "lucide-react";
+import { ListSkeleton, UpdatingList } from "@/features/shell/Loading";
+
 import { localText, type WebNotice } from "@/i18n/catalog";
 
 import { useWebText } from "@/i18n/client";
@@ -7,7 +10,11 @@ import { webWordlistBrowser as webWordlist } from "@/i18n/messages/wordlist/brow
 
 import Link from "next/link";
 import { useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useQuery,
+  useQueryClient
+} from "@tanstack/react-query";
 import { api } from "@/lib/request";
 import { useUserStore } from "@/stores/user";
 import { PageNotice, Pager, panelClass } from "@/features/shell/Page";
@@ -37,6 +44,7 @@ function Favorites({
 }) {
   const uiText = useWebText(webWordlist);
   const result = useQuery({
+    placeholderData: keepPreviousData,
     queryKey: [...wordListKeys.mine(userId), "favorites", page, q],
     refetchOnMount: "always",
     queryFn: ({ signal }) => api.wordList.favorites({ page, q }, { signal })
@@ -61,12 +69,16 @@ function Favorites({
     );
   if (result.isPending)
     return (
-      <PageNotice>{uiText("webWordlistBrowser:loading_favourites")}</PageNotice>
+      <ListSkeleton grid>
+        {uiText("webWordlistBrowser:loading_favourites")}
+      </ListSkeleton>
     );
   return (
-    <>
+    <UpdatingList busy={result.isPlaceholderData}>
       {!result.data.items.length ? (
-        <EmptyState
+        <ListEmpty
+          icon={Bookmark}
+          variant="page"
           description={
             q
               ? uiText("webWordlistBrowser:no_matching_favourites")
@@ -127,7 +139,7 @@ function Favorites({
         total={result.data.pagination.total_pages}
         onChange={onPageChange}
       />
-    </>
+    </UpdatingList>
   );
 }
 function UnavailableFavorite({ id, userId }: { id: string; userId: string }) {

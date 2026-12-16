@@ -1,12 +1,15 @@
 "use client";
-import { EmptyState } from "@tsz/ui/components/empty-state";
+import { ListEmpty } from "@/features/shell/ListEmpty";
+import { UpdatingList } from "@/features/shell/Loading";
+
 import { localText } from "@/i18n/catalog";
 import { useWebText } from "@/i18n/client";
 import { webWordlistBrowser as webWordlist } from "@/i18n/messages/wordlist/browser";
 
 import Link from "next/link";
 import { useState } from "react";
-import { Plus } from "lucide-react";
+import { Button } from "@tsz/ui/components";
+import { BookOpen, SearchX, Plus } from "lucide-react";
 import { SearchField } from "@/features/shell/SearchField";
 import { useWordlistInteractions } from "../hooks/useWordlistInteractions";
 import { WordlistInteractions } from "./WordlistInteractions";
@@ -82,7 +85,7 @@ export function WordListBrowser({ mine = false }: { mine?: boolean }) {
           </>
         }
       />
-      <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+      <div className="mb-4 flex flex-col gap-3 sm:mb-6 sm:flex-row sm:items-center">
         {mine && (
           <Segmented
             label={uiText("webWordlistBrowser:my_word_list_categories")}
@@ -139,29 +142,53 @@ export function WordListBrowser({ mine = false }: { mine?: boolean }) {
           。
         </PageNotice>
       ) : result.isPending ? (
-        <div className="grid gap-4 sm:grid-cols-2" aria-busy>
+        <div
+          className="grid gap-4 sm:grid-cols-2"
+          data-page-pending=""
+          aria-busy
+        >
           <p className="sr-only">
             {uiText("webWordlistBrowser:loading_word_lists")}
           </p>
           {[0, 1, 2, 3].map((i) => (
             <div
               key={i}
-              className="glass h-[132px] animate-pulse rounded-3xl"
+              className="glass h-[132px] motion-safe:animate-pulse rounded-3xl"
             />
           ))}
         </div>
       ) : (
-        <>
+        <UpdatingList busy={result.isPlaceholderData}>
           {result.data.items.length === 0 ? (
-            <EmptyState
-              description={
+            <ListEmpty
+              icon={q ? SearchX : BookOpen}
+              variant="page"
+              heading={
                 q
                   ? uiText("webWordlistBrowser:no_word_lists_contain_v0", {
                       v0: q
                     })
-                  : uiText("webWordlistBrowser:no_word_lists")
+                  : uiText(
+                      recommended
+                        ? "webWordlistBrowser:no_recommendations"
+                        : "webWordlistBrowser:no_word_lists"
+                    )
               }
-            />
+            >
+              {!q && recommended && (
+                <Button
+                  type="button"
+                  variant="link"
+                  className="mt-2 min-h-11"
+                  onClick={() => {
+                    setRecommended(false);
+                    setPage(1);
+                  }}
+                >
+                  {uiText("webWordlistBrowser:view_all_public")}
+                </Button>
+              )}
+            </ListEmpty>
           ) : (
             <ul className="grid gap-4 sm:grid-cols-2">
               {result.data.items.map((list) => (
@@ -233,7 +260,7 @@ export function WordListBrowser({ mine = false }: { mine?: boolean }) {
             total={result.data.pagination.total_pages}
             onChange={setPage}
           />
-        </>
+        </UpdatingList>
       )}
     </PageShell>
   );

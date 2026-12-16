@@ -1,12 +1,18 @@
 "use client";
-import { EmptyState } from "@tsz/ui/components/empty-state";
+import { ListEmpty } from "@/features/shell/ListEmpty";
+import { ListSkeleton, UpdatingList } from "@/features/shell/Loading";
+
 import { lookupWebNotice, type WebNotice, localText } from "@/i18n/catalog";
 
 import { useWebLocale, useWebText } from "@/i18n/client";
 
 import { webCoinsWallet as webCoins } from "@/i18n/messages/coins/wallet";
 
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useQuery,
+  useQueryClient
+} from "@tanstack/react-query";
 import { formatCoins } from "@tsz/shared";
 import { Button } from "@tsz/ui/components";
 import Link from "next/link";
@@ -68,6 +74,7 @@ function Wallet({ id }: { id: string }) {
     queryFn: ({ signal }) => api.coins.wallet({ signal })
   });
   const entries = useQuery({
+    placeholderData: keepPreviousData,
     queryKey: ["coins", "user", id, "entries", page, snapshot],
     queryFn: ({ signal }) =>
       api.coins.entries({ page, page_size: 20, snapshot }, { signal })
@@ -288,13 +295,13 @@ function Wallet({ id }: { id: string }) {
             </Button>
           </PageNotice>
         ) : entries.isPending ? (
-          <PageNotice>
+          <ListSkeleton>
             {uiText("webCoinsWallet:loading_transactions")}
-          </PageNotice>
+          </ListSkeleton>
         ) : (
-          <>
+          <UpdatingList busy={entries.isPlaceholderData}>
             {entries.data.items.length === 0 ? (
-              <EmptyState>
+              <ListEmpty>
                 <p className="font-medium text-foreground">
                   {uiText("webCoinsWallet:no_transactions_yet")}
                 </p>
@@ -303,7 +310,7 @@ function Wallet({ id }: { id: string }) {
                     "webCoinsWallet:rewards_and_spending_will_appear_here"
                   )}
                 </p>
-              </EmptyState>
+              </ListEmpty>
             ) : (
               <ul className="divide-y divide-border/60 rounded-3xl border border-border/60 bg-surface/70 px-5 sm:px-8">
                 {entries.data.items.map((entry) => {
@@ -401,7 +408,7 @@ function Wallet({ id }: { id: string }) {
                 </Button>
               </nav>
             )}
-          </>
+          </UpdatingList>
         )}
       </section>
       <details className="group mt-7 border-t border-border/60 pt-2">

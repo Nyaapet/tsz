@@ -1,4 +1,5 @@
 "use client";
+import { UpdatingList } from "@/features/shell/Loading";
 import Link from "next/link";
 import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -39,23 +40,31 @@ export function ClassLists(ctx: StudentContext) {
         { signal }
       ),
     ...loadOptions,
+    placeholderData: (data, prev) =>
+      studentKey(ctx).every((key, index) => prev?.queryKey[index] === key)
+        ? data
+        : undefined,
     gcTime: 0,
     enabled: !f.waiting
   });
   const { page, setPage } = f;
   const pages = Math.max(1, Math.ceil((query.data?.total ?? 0) / size));
-  const outOfRange = query.isSuccess && !f.waiting && page > pages;
+  const outOfRange =
+    !query.isPlaceholderData && query.isSuccess && !f.waiting && page > pages;
   useEffect(() => {
     if (outOfRange) setPage(pages);
   }, [outOfRange, pages, setPage]);
-  useRestore(query.isSuccess && !outOfRange, f.restore);
+  useRestore(
+    !query.isPlaceholderData && !f.waiting && query.isSuccess && !outOfRange,
+    f.restore
+  );
   return (
     <>
       <Search label={t("webClass:source_query")} filters={f} />
-      {f.waiting || outOfRange || !query.isSuccess ? (
+      {outOfRange || !query.isSuccess ? (
         <Load classScope waiting={f.waiting} query={query} />
       ) : (
-        <>
+        <UpdatingList busy={f.waiting || query.isPlaceholderData}>
           {query.data.items.length === 0 ? (
             <Blank
               filters={f}
@@ -73,7 +82,7 @@ export function ClassLists(ctx: StudentContext) {
             />
           )}
           <Pager page={page} total={pages} onChange={setPage} />
-        </>
+        </UpdatingList>
       )}
     </>
   );

@@ -106,7 +106,7 @@ export const SearchField = forwardRef<HTMLInputElement, SearchFieldProps>(
             onClick={clear}
             className={cn(
               "absolute right-0.5 top-1/2 -translate-y-1/2",
-              compact ? "size-9" : "size-11"
+              compact ? "touch-target size-9" : "size-11"
             )}
           >
             <X className="size-4" aria-hidden />

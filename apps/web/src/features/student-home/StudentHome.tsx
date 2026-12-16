@@ -1,4 +1,5 @@
 "use client";
+import { ListSkeleton } from "@/features/shell/Loading";
 import { EmptyState } from "@tsz/ui/components/empty-state";
 import { useWebText } from "@/i18n/client";
 import { webStudentHomeDashboard as webStudentHome } from "@/i18n/messages/student-home/dashboard";
@@ -92,9 +93,9 @@ function HomeWorkspace({ userId }: { userId: string }) {
 
             <div className="flex flex-1 flex-col items-center justify-center py-12 text-center">
               {tasks.isPending ? (
-                <p role="status" className="text-foreground-muted">
+                <ListSkeleton rows={1}>
                   {uiText("webStudentHomeDashboard:loading_learning_tasks")}
-                </p>
+                </ListSkeleton>
               ) : tasks.isError ? (
                 <div role="alert" className="space-y-4">
                   <p>

@@ -1,10 +1,12 @@
 "use client";
 
+import { ListEmpty } from "@/features/shell/ListEmpty";
+import { ListSkeleton, UpdatingList } from "@/features/shell/Loading";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@tsz/ui/components";
 import { cn } from "@tsz/ui/lib/cn";
-import { EmptyState } from "@tsz/ui/components/empty-state";
-import { ChevronRight, MapPin, Plus } from "lucide-react";
+
+import { UsersRound, ChevronRight, MapPin, Plus } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
@@ -35,19 +37,21 @@ function ClassList({ userId }: { userId: string }) {
   const [open, setOpen] = useState(false);
   const { input, change, q, page, setPage, waiting, remember, restore, reset } =
     useFilters(userId, "classes");
-  const { data, isError, refetch } = useQuery({
+  const { data, isError, refetch, isPlaceholderData } = useQuery({
     queryKey: ["teacher-classes", userId, "list", q, page],
     queryFn: ({ signal }) =>
       api.teacherClasses.list({ q, page, page_size: PAGE_SIZE }, { signal }),
     enabled: !waiting,
+    placeholderData: (data, previous) =>
+      previous?.queryKey[1] === userId ? data : undefined,
     refetchOnMount: "always",
     refetchOnWindowFocus: "always",
     gcTime: 0,
     retry: false
   });
   useEffect(() => {
-    if (data) restore();
-  }, [data, restore]);
+    if (data && !isPlaceholderData) restore();
+  }, [data, restore, isPlaceholderData]);
   return (
     <PageShell size="lg">
       <PageHeader
@@ -68,8 +72,8 @@ function ClassList({ userId }: { userId: string }) {
         placeholder={t("webClass:search")}
         aria-label={t("webClass:search")}
       />
-      {waiting ? (
-        <PageNotice>{t("webClass:loading")}</PageNotice>
+      {waiting && !data ? (
+        <ListSkeleton grid>{t("webClass:loading")}</ListSkeleton>
       ) : isError ? (
         <PageNotice tone="error">
           {t("webClass:error")}{" "}
@@ -78,9 +82,9 @@ function ClassList({ userId }: { userId: string }) {
           </button>
         </PageNotice>
       ) : !data ? (
-        <PageNotice>{t("webClass:loading")}</PageNotice>
+        <ListSkeleton grid>{t("webClass:loading")}</ListSkeleton>
       ) : (
-        <>
+        <UpdatingList busy={waiting || isPlaceholderData}>
           {data.items.length ? (
             <ul className="grid gap-4 md:grid-cols-2">
               {data.items.map((item) => (
@@ -133,8 +137,10 @@ function ClassList({ userId }: { userId: string }) {
               ))}
             </ul>
           ) : (
-            <EmptyState
-              description={q ? t("webClass:missing") : t("webClass:empty")}
+            <ListEmpty
+              icon={UsersRound}
+              variant="page"
+              heading={q ? t("webClass:missing") : t("webClass:empty")}
             />
           )}
           <Pager
@@ -142,7 +148,7 @@ function ClassList({ userId }: { userId: string }) {
             total={Math.ceil(data.total / PAGE_SIZE)}
             onChange={setPage}
           />
-        </>
+        </UpdatingList>
       )}
       {open && (
         <CreateClassDialog

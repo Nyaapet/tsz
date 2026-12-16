@@ -1,5 +1,7 @@
 "use client";
-import { EmptyState } from "@tsz/ui/components/empty-state";
+import { ListEmpty } from "@/features/shell/ListEmpty";
+import { ListSkeleton } from "@/features/shell/Loading";
+
 import {
   webCommon,
   localText,
@@ -310,9 +312,10 @@ export function PlanSourcePicker({
             </Button>
           </PageNotice>
         ) : data.isPending ? (
-          <PageNotice>{uiText("webTask:loading_word_lists")}</PageNotice>
+          <ListSkeleton>{uiText("webTask:loading_word_lists")}</ListSkeleton>
         ) : !data.data.items.length ? (
-          <EmptyState
+          <ListEmpty
+            variant="compact"
             description={
               page > 1
                 ? uiText(localText(webCommon, "webCommon:empty_page"))

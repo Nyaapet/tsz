@@ -14,14 +14,9 @@ export function useWordLists(
   enabled = true
 ) {
   const id = useUserStore((s) => s.user?.id);
+  const scope = mine ? wordListKeys.mine(id) : wordListKeys.public;
   return useQuery({
-    queryKey: [
-      ...(mine ? wordListKeys.mine(id) : wordListKeys.public),
-      "list",
-      page,
-      q,
-      recommended
-    ],
+    queryKey: [...scope, "list", page, q, recommended],
     enabled: enabled && (!mine || !!id),
     refetchOnMount: "always",
     queryFn: ({ signal }) =>
@@ -29,6 +24,10 @@ export function useWordLists(
         ? api.wordList.mine({ page, q }, { signal })
         : recommended
           ? api.wordList.recommended({ page, q }, { signal })
-          : api.wordList.list({ page, q }, { signal })
+          : api.wordList.list({ page, q }, { signal }),
+    placeholderData: (data, previous) =>
+      scope.every((part, index) => previous?.queryKey[index] === part)
+        ? data
+        : undefined
   });
 }

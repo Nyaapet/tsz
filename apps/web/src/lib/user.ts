@@ -8,3 +8,16 @@ export function displayNameOf(
 ): string {
   return user.display_name?.trim() || fallback;
 }
+
+export function maskContact(value?: string | null) {
+  if (!value) return "";
+  const at = value.lastIndexOf("@");
+  if (at > 0)
+    return (at > 1 ? Array.from(value)[0] : "") + "***" + value.slice(at);
+  return value.length >= 10
+    ? value.slice(0, 3) + "****" + value.slice(-4)
+    : "****";
+}
+
+export const profileKey = (userId: string) =>
+  ["student-home", userId, "profile"] as const;

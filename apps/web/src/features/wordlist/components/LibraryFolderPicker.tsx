@@ -1,4 +1,5 @@
 "use client";
+import { ListSkeleton } from "@/features/shell/Loading";
 import { EmptyState } from "@tsz/ui/components/empty-state";
 import { useWebText } from "@/i18n/client";
 import { webWordlistLibrary as webWordlist } from "@/i18n/messages/wordlist/library";
@@ -100,7 +101,9 @@ export function LibraryFolderPicker({
           </Button>
         </PageNotice>
       ) : result.isPending ? (
-        <PageNotice>{uiText("webWordlistLibrary:loading_folders")}</PageNotice>
+        <ListSkeleton rows={1}>
+          {uiText("webWordlistLibrary:loading_folders")}
+        </ListSkeleton>
       ) : (
         <>
           <ul

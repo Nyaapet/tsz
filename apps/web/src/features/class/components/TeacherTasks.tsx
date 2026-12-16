@@ -1,8 +1,10 @@
 "use client";
+import { ListEmpty } from "@/features/shell/ListEmpty";
+import { UpdatingList } from "@/features/shell/Loading";
 import { useEffect, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { ClassTask } from "@tsz/types";
-import { Button, EmptyState } from "@tsz/ui/components";
+import { Button } from "@tsz/ui/components";
 import { cn } from "@tsz/ui/lib/cn";
 import Link from "next/link";
 import { Pin, Plus } from "lucide-react";
@@ -116,6 +118,10 @@ export function TaskList({
       ),
     ...loadOptions,
     enabled: !f.waiting,
+    placeholderData: (data, previous) =>
+      previous?.queryKey[1] === userId && previous.queryKey[3] === classId
+        ? data
+        : undefined,
     ...(!classId && { gcTime: 0 })
   });
   const { data } = query;
@@ -137,8 +143,8 @@ export function TaskList({
   );
   const { restore } = f;
   useEffect(() => {
-    if (data) restore();
-  }, [data, restore]);
+    if (data && !query.isPlaceholderData) restore();
+  }, [data, restore, query.isPlaceholderData]);
   return (
     <>
       {!empty && !loadingEmpty && (
@@ -149,7 +155,7 @@ export function TaskList({
           compact={!classId}
         />
       )}
-      {f.waiting || query.isError || !data ? (
+      {query.isError || !data ? (
         <Load
           classScope
           query={query}
@@ -161,7 +167,7 @@ export function TaskList({
           {assign}
         </ClassEmptyState>
       ) : (
-        <>
+        <UpdatingList busy={f.waiting || query.isPlaceholderData}>
           {!data.items.length ? (
             <Blank
               filters={f}
@@ -206,7 +212,7 @@ export function TaskList({
             total={Math.ceil(data.total / size)}
             onChange={f.setPage}
           />
-        </>
+        </UpdatingList>
       )}
     </>
   );
@@ -458,7 +464,10 @@ function TaskDetail({ userId, id, classId }: Props & { userId: string }) {
               />
             </ClassAccess>
           ) : (
-            <EmptyState description={t("webClass:no_members")} />
+            <ListEmpty
+              variant="compact"
+              description={t("webClass:no_members")}
+            />
           )}
         </div>
       )}

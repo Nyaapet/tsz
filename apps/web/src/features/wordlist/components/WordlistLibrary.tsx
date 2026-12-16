@@ -1,5 +1,6 @@
 "use client";
 import { useReloadProtection } from "@tsz/shared/recovery";
+import { ListSkeleton } from "@/features/shell/Loading";
 import { localText, type WebNotice, webErrorText } from "@/i18n/catalog";
 import { HttpError } from "@tsz/api-client";
 
@@ -576,9 +577,9 @@ function Library({ userId }: { userId: string }) {
                   onCancel={() => go(currentFolder ?? undefined)}
                 />
               ) : result.isPending ? (
-                <PageNotice>
+                <ListSkeleton>
                   {uiText("webWordlistLibrary:loading_word_list")}
-                </PageNotice>
+                </ListSkeleton>
               ) : !activeItem ? (
                 <PageNotice tone="error">
                   {uiText(

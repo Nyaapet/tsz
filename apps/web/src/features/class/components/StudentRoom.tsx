@@ -1,4 +1,5 @@
 "use client";
+import { ListEmpty } from "@/features/shell/ListEmpty";
 import {
   useCallback,
   useRef,
@@ -15,7 +16,7 @@ import {
   useQueryClient,
   type QueryClient
 } from "@tanstack/react-query";
-import { ChevronRight, Ellipsis, LogOut, Plus } from "lucide-react";
+import { UsersRound, ChevronRight, Ellipsis, LogOut, Plus } from "lucide-react";
 import {
   Button,
   DropdownMenu,
@@ -23,8 +24,7 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
-  DropdownMenuTrigger,
-  EmptyState
+  DropdownMenuTrigger
 } from "@tsz/ui/components";
 import type { StudentClass } from "@tsz/types";
 import {
@@ -101,25 +101,46 @@ function List({ userId }: { userId: string }) {
   });
   const items =
     q.data?.items.filter((room) => approved.includes(room.id)) ?? [];
+  const pending =
+    mine.isPending || (mine.isSuccess && approved.length > 0 && q.isPending);
+  const empty =
+    mine.isSuccess &&
+    (!approved.length || q.isSuccess) &&
+    !items.length &&
+    !applications.length;
+  const joinButton = (
+    <Button
+      type="button"
+      size="sm"
+      className="touch-target"
+      onClick={() => setJoinOpen(true)}
+    >
+      <Plus className="size-4" aria-hidden />
+      {t("webClass:join")}
+    </Button>
+  );
   return (
     <>
       <PageHeader
         title={t("webClass:title")}
         back={{ href: "/student/practice", label: t("webClass:my_tasks") }}
-        actions={
-          <Button type="button" size="sm" onClick={() => setJoinOpen(true)}>
-            <Plus className="size-4" aria-hidden />
-            {t("webClass:join")}
-          </Button>
-        }
+        actions={!pending && !empty && joinButton}
       />
       {!mine.isSuccess ? (
         <Load query={mine} />
       ) : approved.length > 0 && !q.isSuccess ? (
         <Load query={q} />
       ) : items.length === 0 ? (
-        applications.length === 0 && (
-          <EmptyState description={t("webClass:empty")} />
+        empty && (
+          <ListEmpty
+            icon={UsersRound}
+            variant="page"
+            heading={t("webClass:empty")}
+            role="group"
+            description={t("webClass:join_hint")}
+          >
+            <div className="mt-5">{joinButton}</div>
+          </ListEmpty>
         )
       ) : (
         <ul className="grid gap-4 md:grid-cols-2">
