@@ -2113,3 +2113,72 @@ it("协商专用词形后保存并解码词义绑定", async () => {
     request
   );
 });
+
+it("释义关联单独协商，旧端拒绝覆盖，关联和显式清空按原样往返", async () => {
+  const base = {
+    schema_version: 1,
+    language_rules_version: "lexicon-next-en-zh-1",
+    languages: [],
+    manual_drafts: true,
+    generation: false,
+    publishing: false,
+    definition_details: true,
+    sentence_associations: true
+  };
+  const { api, fetch } = client(base);
+  const extended = structuredClone(entry);
+  const row = extended.draft.senses[0]!.definitions[0]!;
+  const request = { expected_revision: entry.revision, draft: extended.draft };
+  row.associations = [
+    {
+      id: uuid(52),
+      source_dialect: "uk",
+      source_segments: [{ start: 4, end: 10, surface: "middle" }],
+      target: { state: "pending", kind: "word", headword: "middle" }
+    }
+  ];
+  await api.capabilities();
+  await expect(api.save(entry.id, request)).rejects.toThrow("释义关联");
+  expect(fetch).toHaveBeenCalledTimes(1);
+  fetch.mockResolvedValueOnce(
+    Response.json({ ...base, definition_associations: true })
+  );
+  await api.capabilities();
+  for (const associations of [row.associations, []]) {
+    row.associations = associations;
+    fetch.mockResolvedValueOnce(Response.json(extended));
+    await expect(api.save(entry.id, request)).resolves.toEqual(extended);
+    expect(JSON.parse(fetch.mock.lastCall![1].body)).toEqual(request);
+  }
+  fetch.mockResolvedValueOnce(Response.json(extended));
+  await api.get(entry.id);
+  for (const [, init] of fetch.mock.calls) {
+    const headers = new Headers(init.headers);
+    expect(headers.get("x-tsz-next-definitions")).toBe("v1");
+    expect(headers.get("x-tsz-next-definition-associations")).toBe("v1");
+  }
+  for (const invalid of [null, [{}]]) {
+    Object.assign(row, { associations: invalid });
+    expect(() => decodeNextEntry(extended)).toThrow();
+  }
+});
+
+it.each(["word", "phrase"] as const)(
+  "释义按 %s 查找目标，不走新建词条检查或成分用词检索",
+  async (associationKind) => {
+    const { api, fetch } = client({
+      surface: "dress up",
+      items: [],
+      pagination: { page: 1, page_size: 20, total: 0, total_pages: 0 }
+    });
+    await api.matchEntries(
+      { target_language: "en", surface: "dress up" },
+      undefined,
+      { associationKind }
+    );
+    const headers = new Headers(fetch.mock.lastCall![1].headers);
+    expect(headers.get("x-tsz-next-association-match")).toBe(associationKind);
+    expect(headers.has("x-tsz-next-component-match")).toBe(false);
+    expect(headers.has("x-tsz-next-annotation-rule")).toBe(false);
+  }
+);

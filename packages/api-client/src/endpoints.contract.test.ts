@@ -894,7 +894,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
     // canary：把生成输入（后端 docs/openapi.json 的 sha256）钉成常量，后端 spec 变了就必须重新
     // sync 并显式改这里。每次契约同步后记得同步该值。
     expect(runtimeSchemaBundle._source_sha256).toBe(
-      "017983dd093a16988970b62083de6eaa2fcd36b175bbe1cebd475374c70b6ec4"
+      "43569549caa8655fc7d254b9a120e7d2026b529546b0567b6cb80663468c99eb"
     );
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3");
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3Envelope");
@@ -1209,6 +1209,10 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
       required: false,
       schema: { type: ["string", "null"] }
     };
+    const definitionHeaders = [
+      "x-tsz-next-definition-associations",
+      "x-tsz-next-definitions"
+    ].map((name) => ({ ...dialectPairsHeader, name }));
     const dedicatedFormsHeader = {
       ...dialectPairsHeader,
       name: "x-tsz-next-dedicated-forms"
@@ -1339,6 +1343,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
       "get /admin/lexicon-next/entries/{id}/publication": [
         componentUsagesHeader,
         dedicatedFormsHeader,
+        ...definitionHeaders,
         dialectPairsHeader,
         formQuestionsHeader,
         publishedSentenceTextsHeader,
@@ -1360,6 +1365,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
       "post /admin/lexicon-next/entries/{id}/publications": [
         componentUsagesHeader,
         dedicatedFormsHeader,
+        ...definitionHeaders,
         formQuestionsHeader,
         publishedSentenceTextsHeader,
         senseGroupSubtitlesHeader,
@@ -1378,6 +1384,10 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
               ? [
                   annotationKindHeader,
                   annotationRuleHeader,
+                  {
+                    ...componentMatchHeader,
+                    name: "x-tsz-next-association-match"
+                  },
                   componentMatchHeader
                 ]
               : []),
@@ -1490,12 +1500,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
             ...(operation === "post /admin/lexicon-next/entries"
               ? []
               : [dedicatedFormsHeader]),
-            {
-              name: "x-tsz-next-definitions",
-              in: "header",
-              required: false,
-              schema: { type: ["string", "null"] }
-            },
+            ...definitionHeaders,
             dialectPairsHeader,
             formQuestionsHeader,
             {
@@ -1520,6 +1525,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
       ),
       "get /admin/lexicon-next/entries/{id}/view": [
         "component-usages",
+        "definition-associations",
         "definitions",
         "dialect-pairs",
         "equivalents",
@@ -1544,12 +1550,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
         { ...creationSnapshotHeader, name: "x-tsz-next-create-idempotency" },
         creationSnapshotHeader,
         dedicatedFormsHeader,
-        {
-          name: "x-tsz-next-definitions",
-          in: "header",
-          required: false,
-          schema: { type: ["string", "null"] }
-        },
+        ...definitionHeaders,
         dialectPairsHeader,
         {
           name: "x-tsz-next-dictionary-refresh",

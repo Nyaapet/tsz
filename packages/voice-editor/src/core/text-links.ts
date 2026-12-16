@@ -1,3 +1,4 @@
+import { editWindow } from "./edit-window";
 import type { SentenceSourceRangeV3, TextLinkV3 } from "@tsz/types";
 
 export function rangesOverlap(
@@ -12,8 +13,13 @@ export function rangesOverlap(
 /** 文本在关联外改动时平移；被改写的关联整条移除，禁止猜测重复词的位置。 */
 export function remapTextLinks<
   TLink extends Pick<TextLinkV3, "source_segments">
->(previous: string, next: string, links: readonly TLink[]): TLink[] {
-  if (previous === next) return [...links];
+>(
+  previous: string,
+  next: string,
+  links: readonly TLink[],
+  caretAfterEdit?: number
+): TLink[] {
+  if (!links.length || previous === next) return [...links];
   const before = Array.from(previous);
   const after = Array.from(next);
   // 词序完全一致时按字符位置映射，可处理一次粘贴调整多处空格。
@@ -44,26 +50,14 @@ export function remapTextLinks<
       return [{ ...link, source_segments: segments }];
     });
   }
-  let start = 0;
-  while (
-    start < before.length &&
-    start < after.length &&
-    before[start] === after[start]
-  )
-    start++;
-  let oldEnd = before.length;
-  let newEnd = after.length;
-  while (
-    oldEnd > start &&
-    newEnd > start &&
-    before[oldEnd - 1] === after[newEnd - 1]
-  ) {
-    oldEnd--;
-    newEnd--;
-  }
-  const delta = newEnd - oldEnd;
-  const word = (char: string | undefined) =>
-    char !== undefined && /[\p{L}\p{N}'’\-]/u.test(char);
+  const {
+    prefix: start,
+    changedEnd: oldEnd,
+    delta
+  } = editWindow(before, after, caretAfterEdit);
+  const words = associationWords(next);
+  const starts = new Set(words.map((w) => w.start));
+  const ends = new Set(words.map((w) => w.end));
   return links.flatMap((link) => {
     const segments: SentenceSourceRangeV3[] = [];
     for (const segment of link.source_segments) {
@@ -79,8 +73,11 @@ export function remapTextLinks<
       } else return [];
       if (
         after.slice(mapped.start, mapped.end).join("") !== mapped.surface ||
-        (word(after[mapped.start - 1]) && word(after[mapped.start])) ||
-        (word(after[mapped.end - 1]) && word(after[mapped.end]))
+        !starts.has(mapped.start) ||
+        !ends.has(mapped.end) ||
+        after
+          .slice(segments.at(-1)?.end ?? mapped.start, mapped.end)
+          .some((char) => char === "\n" || char === "\r")
       )
         return [];
       segments.push(mapped);
@@ -154,13 +151,17 @@ export function wordSegments(
 
 /** 关联按词库的词边界取词，排除首尾标点，保留词内撇号与连字符。 */
 export function associationWords(text: string): SentenceSourceRangeV3[] {
+  let cursor = 0;
+  let offset = 0;
   return [
     ...text.matchAll(/[\p{L}\p{N}\p{M}]+(?:['‘’ʼ‐‑\-]+[\p{L}\p{N}\p{M}]+)*/gu)
   ].map((match) => {
-    const start = Array.from(text.slice(0, match.index)).length;
+    const start = offset + Array.from(text.slice(cursor, match.index)).length;
+    cursor = match.index + match[0].length;
+    offset = start + Array.from(match[0]).length;
     return {
       start,
-      end: start + Array.from(match[0]).length,
+      end: offset,
       surface: match[0]
     };
   });

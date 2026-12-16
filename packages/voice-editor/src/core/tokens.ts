@@ -1,3 +1,4 @@
+import { editWindow } from "./edit-window";
 import type {
   RichTextAnnotation,
   RichTextEmphasisLevel,
@@ -468,14 +469,16 @@ export function annotationsToMarks(value: RichTextV2): MarkState {
 export function remapMarks(
   previousText: string,
   nextText: string,
-  marks: MarkState
+  marks: MarkState,
+  caretAfterEdit?: number
 ): MarkState {
   const before = tokenize(previousText);
   const after = tokenize(nextText);
-  const roles = remapRoleUnits(previousText, nextText, marks.roles);
-
-  const edit = editWindow(previousText, nextText);
+  const previousPoints = Array.from(previousText);
   const nextPoints = Array.from(nextText);
+  const edit = editWindow(previousPoints, nextPoints, caretAfterEdit);
+  const wordEdit = editedWordWindow(previousPoints, edit);
+  const roles = remapRoleUnits(previousText, nextText, marks.roles, wordEdit);
   const gapByLeftEnd = new Map(after.map((token, index) => [token.end, index]));
   const mapBoundary = (position: number, rightBias: boolean) => {
     if (position < edit.prefix || (position === edit.prefix && !rightBias))
@@ -525,7 +528,7 @@ export function remapMarks(
    * 平移。压在改动段上的那一端已经不是原来那几个字母了，整条丢掉让人重标——
    * 与其把弧线留在一处它不再指向的文字上，不如让它消失。
    */
-  const { cutStart, cutEnd, delta } = editedWordWindow(previousText, nextText);
+  const { cutStart, cutEnd, delta } = wordEdit;
   const shiftAnchor = (anchor: LiaisonAnchor): LiaisonAnchor | undefined => {
     if (anchor.end <= cutStart) return anchor;
     if (anchor.start >= cutEnd) {
@@ -549,40 +552,12 @@ export function remapMarks(
     roles,
     liaisons,
     pauses,
-    passthrough: remapPassthrough(previousText, nextText, marks.passthrough)
-  };
-}
-
-/** 一次编辑真正动过的那一段（旧坐标），由公共前缀 + 公共后缀圈出来。 */
-function editWindow(
-  previousText: string,
-  nextText: string
-): { prefix: number; changedEnd: number; delta: number } {
-  const before = Array.from(previousText);
-  const after = Array.from(nextText);
-
-  let prefix = 0;
-  while (
-    prefix < before.length &&
-    prefix < after.length &&
-    before[prefix] === after[prefix]
-  ) {
-    prefix += 1;
-  }
-
-  let suffix = 0;
-  while (
-    suffix < before.length - prefix &&
-    suffix < after.length - prefix &&
-    before[before.length - 1 - suffix] === after[after.length - 1 - suffix]
-  ) {
-    suffix += 1;
-  }
-
-  return {
-    prefix,
-    changedEnd: before.length - suffix,
-    delta: after.length - before.length
+    passthrough: remapPassthrough(
+      previousText,
+      nextText,
+      marks.passthrough,
+      edit
+    )
   };
 }
 
@@ -593,11 +568,9 @@ function editWindow(
  * 末尾的 e 没动，可那已经是另一个词了，压在上面的标注整体作废才说得通。
  */
 function editedWordWindow(
-  previousText: string,
-  nextText: string
+  before: string[],
+  { prefix, changedEnd, delta }: ReturnType<typeof editWindow>
 ): { cutStart: number; cutEnd: number; delta: number } {
-  const { prefix, changedEnd, delta } = editWindow(previousText, nextText);
-  const before = Array.from(previousText);
   const isWordChar = (index: number) =>
     index >= 0 && index < before.length && !/\s/u.test(before[index]!);
 
@@ -635,10 +608,11 @@ function trimTextRange<T extends { start: number; end: number }>(
 function remapRoleUnits(
   previousText: string,
   nextText: string,
-  units: RoleUnit[]
+  units: RoleUnit[],
+  wordEdit: ReturnType<typeof editedWordWindow>
 ): RoleUnit[] {
   if (previousText === nextText) return units;
-  const { cutStart, cutEnd, delta } = editedWordWindow(previousText, nextText);
+  const { cutStart, cutEnd, delta } = wordEdit;
   const after = Array.from(nextText);
 
   const kept: RoleUnit[] = [];
@@ -682,10 +656,10 @@ function remapRoleUnits(
 function remapPassthrough(
   previousText: string,
   nextText: string,
-  annotations: RichTextAnnotation[]
+  annotations: RichTextAnnotation[],
+  { prefix, changedEnd, delta }: ReturnType<typeof editWindow>
 ): RichTextAnnotation[] {
   if (previousText === nextText) return annotations;
-  const { prefix, changedEnd, delta } = editWindow(previousText, nextText);
 
   const kept: RichTextAnnotation[] = [];
   for (const annotation of annotations) {
