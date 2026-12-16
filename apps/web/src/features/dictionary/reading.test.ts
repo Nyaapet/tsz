@@ -32,6 +32,22 @@ describe("词典展示选择", () => {
     expect(emphasizeExample(annotated, "age")).toEqual(annotated);
     expect(emphasizeExample(plain, "tag")).toEqual(plain);
   });
+  it("撇号和连字符内部的片段不算独立词，保留短语匹配", () => {
+    const plain = {
+      version: 2 as const,
+      text: "I can't open the can.",
+      annotations: []
+    };
+    expect(emphasizeExample(plain, "can")).toMatchObject({
+      annotations: [{ start: 17, end: 20 }]
+    });
+    expect(
+      emphasizeExample({ ...plain, text: "a dress-up game" }, "dress")
+    ).toMatchObject({ annotations: [] });
+    expect(
+      emphasizeExample({ ...plain, text: "We work out." }, "work out")
+    ).toMatchObject({ annotations: [{ start: 3, end: 11 }] });
+  });
   it("等级最近，同距先较低等级，同等级中文优先", () => {
     const choices = [
       definition("C2"),

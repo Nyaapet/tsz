@@ -6,6 +6,7 @@ import type {
   WordlistPos,
   WordlistText
 } from "@tsz/types";
+import { associationWords } from "@tsz/voice-editor/core";
 import { selectTexts } from "@/features/wordlist/reading";
 
 export function baseForms(pos: WordlistPos, variant: EnglishVariant | null) {
@@ -21,11 +22,22 @@ export function emphasizeExample(
 ): WordlistText["content"] {
   if (!spelling || content.version !== 2 || content.annotations.length)
     return content;
-  const literal = spelling.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const match = new RegExp(`\\b${literal}\\b`, "iu").exec(content.text);
+  const words = associationWords(content.text);
+  const points = Array.from(content.text);
+  const length = Array.from(spelling).length;
+  const ends = new Set(words.map((word) => word.end));
+  const target = spelling.toLowerCase();
+  const match = words.find(
+    ({ start }) =>
+      ends.has(start + length) &&
+      points
+        .slice(start, start + length)
+        .join("")
+        .toLowerCase() === target
+  );
   if (!match) return content;
-  const start = Array.from(content.text.slice(0, match.index)).length;
-  const end = start + Array.from(match[0]).length;
+  const { start } = match;
+  const end = start + length;
   return {
     ...content,
     annotations: [{ type: "emphasis", level: "core", start, end }]

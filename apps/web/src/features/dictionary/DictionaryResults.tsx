@@ -25,6 +25,12 @@ import {
 } from "./reading";
 
 type Preferences = { level: CEFRLevel; variant: EnglishVariant | null };
+type ReturnPosition = {
+  query: string;
+  page: number;
+  pageCount: number;
+  scroll: number;
+};
 
 export function DictionaryResults({
   query,
@@ -62,16 +68,39 @@ export function DictionaryResults({
       ? selected
       : pages[0]?.items[0]?.content.entry_id;
 
+  // 每个账号只保留最近一次返回坐标，不延长词条内容的缓存时间。
+  const [position] = useState(() =>
+    client.getQueryData<ReturnPosition>(["dictionary", userId, "scroll"])
+  );
   useEffect(() => {
-    const key = ["dictionary", userId, "scroll", query, page];
-    const scroll = client.getQueryData<number>(key);
-    if (scroll === undefined || wide) return;
+    const key = ["dictionary", userId, "scroll"];
+    if (!position || client.getQueryData(key) !== position) return;
+    if (wide || position.query !== query || position.page !== page) {
+      client.removeQueries({ queryKey: key, exact: true });
+      return;
+    }
+    if (pages.length < position.pageCount && hasMore) {
+      if (!loading && !failed) void fetchNextPage({ cancelRefetch: false });
+      return;
+    }
     const frame = requestAnimationFrame(() => {
-      window.scrollTo(0, scroll);
+      window.scrollTo(0, position.scroll);
       client.removeQueries({ queryKey: key, exact: true });
     });
     return () => cancelAnimationFrame(frame);
-  }, [client, userId, query, page, wide]);
+  }, [
+    client,
+    userId,
+    query,
+    page,
+    wide,
+    position,
+    pages.length,
+    hasMore,
+    loading,
+    failed,
+    fetchNextPage
+  ]);
 
   useEffect(() => {
     const target = end.current;
@@ -94,10 +123,20 @@ export function DictionaryResults({
   }, [hasMore, loading, failed, fetchNextPage, wide]);
 
   return (
-    <div className="overflow-hidden rounded-[20px] border border-border bg-surface md:grid md:grid-cols-[minmax(17rem,36%)_minmax(0,1fr)] md:rounded-3xl md:[--pane-height:clamp(24rem,calc(var(--tsz-viewport-height)-16rem),52rem)]">
+    <div
+      className={cn(
+        "overflow-hidden border border-border bg-surface",
+        wide
+          ? "grid grid-cols-[minmax(17rem,36%)_minmax(0,1fr)] rounded-3xl [--pane-height:clamp(24rem,calc(var(--tsz-viewport-height)-16rem),52rem)]"
+          : "rounded-[20px]"
+      )}
+    >
       <div
         ref={list}
-        className="min-w-0 md:max-h-(--pane-height) md:overflow-y-auto md:border-r md:border-border"
+        className={cn(
+          "min-w-0",
+          wide && "max-h-(--pane-height) overflow-y-auto border-r border-border"
+        )}
       >
         {Array.from(entries, ([id, item]) => (
           <Result
@@ -110,11 +149,16 @@ export function DictionaryResults({
             active={wide && id === current}
             onSelect={() => {
               if (wide) setSelected(id);
-              else
-                client.setQueryData(
-                  ["dictionary", userId, "scroll", query, page],
-                  window.scrollY
-                );
+              else {
+                const key = ["dictionary", userId, "scroll"];
+                client.setQueryDefaults(key, { gcTime: Infinity });
+                client.setQueryData<ReturnPosition>(key, {
+                  query,
+                  page,
+                  pageCount: pages.length,
+                  scroll: window.scrollY
+                });
+              }
             }}
             wide={wide}
           />
@@ -198,7 +242,7 @@ function Result({
   return (
     <article
       className={cn(
-        "relative px-4 sm:px-5 [&+article]:border-t [&+article]:border-border/75 has-focus-visible:ring-2 has-focus-visible:ring-primary has-focus-visible:ring-inset",
+        "relative px-4 sm:px-5 [&+article]:border-t [&+article]:border-border/75",
         active
           ? "bg-primary-muted before:absolute before:inset-y-4 before:left-0 before:w-1 before:rounded-r-full before:bg-primary"
           : "hover:bg-muted"
@@ -223,7 +267,7 @@ function Result({
               if (wide) event.preventDefault();
               onSelect();
             }}
-            className="tsz-words font-bold leading-7 outline-none after:absolute after:inset-0 after:z-10"
+            className="tsz-words font-bold leading-7 after:absolute after:inset-0 after:z-10 focus-visible:outline-2 focus-visible:outline-primary"
             lang="en"
           >
             {match < 0 ? (

@@ -6,7 +6,6 @@ import type {
   CEFRLevel,
   DictionaryEntry,
   EnglishVariant,
-  WordlistPos,
   WordlistText
 } from "@tsz/types";
 import { Button } from "@tsz/ui/components";
@@ -23,7 +22,76 @@ import {
   dictionarySpellings,
   POS_ABBR
 } from "./reading";
-import { Phonetic, TargetAudio, Texts } from "./Content";
+import { AudioControls, Phonetic, selectAudio, Texts } from "./Content";
+
+// 只统计实际展示的读音和正文，未选中的方言、等级或音色不能代替当前口音。
+function prepareEntry(
+  item: DictionaryEntry,
+  level: CEFRLevel,
+  variant: EnglishVariant | null
+) {
+  let missingAudio = true;
+  function resolve(
+    targetId: string,
+    sourceDialects: WordlistText["dialect"][]
+  ) {
+    const selection = selectAudio({
+      audio: item.audio,
+      targetId,
+      variant,
+      sourceDialects
+    });
+    if (selection.primary || selection.unconfirmed) missingAudio = false;
+    return selection;
+  }
+  function textAudio(id: string, texts: WordlistText[]) {
+    return resolve(
+      id,
+      selectTexts(texts, variant).map((t) => t.dialect)
+    );
+  }
+  const parts = item.content.pos.map((pos) => {
+    const forms = baseForms(pos, variant).map((form) => {
+      const dialects: WordlistText["dialect"][] = [form.dialect];
+      if (form.dialect === "common") {
+        if (variant !== "AmE") dialects.push("uk");
+        if (variant !== "BrE") dialects.push("us");
+      }
+      return {
+        ...form,
+        selection: resolve(form.id, [form.dialect]),
+        pronunciations: form.pronunciations.map((p) => ({
+          ...p,
+          selection: resolve(p.id, dialects)
+        }))
+      };
+    });
+    const senses = pos.senses.map((sense) => {
+      const definition = dictionaryDefinition(sense.definitions, level);
+      const grammar = pos.grammar_structures.find(
+        (g) => g.id === definition?.grammar_structure_id
+      );
+      const examples = item.examples.filter((e) => e.sense_id === sense.id);
+      return {
+        ...sense,
+        definition: definition && {
+          ...definition,
+          selection: textAudio(definition.id, definition.texts)
+        },
+        grammar: grammar && {
+          ...grammar,
+          selection: textAudio(grammar.id, grammar.variants)
+        },
+        examples: examples.map((e) => ({
+          ...e,
+          selection: textAudio(e.id, e.texts)
+        }))
+      };
+    });
+    return { ...pos, forms, senses };
+  });
+  return { parts, missingAudio };
+}
 
 export function DictionaryDetail({
   id,
@@ -53,13 +121,13 @@ export function DictionaryDetail({
   const level = profile.data?.learning_settings?.cefr_level ?? "C2";
   const item = result.data;
   const spelling = item && dictionarySpellings(item.content, variant);
-  const firstPos = item?.content.pos[0];
-  const hasReading = firstPos && baseForms(firstPos, variant).length > 0;
-  const missingAudio = (
+  const entry = item && prepareEntry(item, level, variant);
+  const firstReading = entry?.parts.find((pos) => pos.forms.length);
+  const missingAudio = entry?.missingAudio && (
     <VolumeX
       role="img"
       aria-label={uiText("webDictionary:no_published_audio_for_this_accent")}
-      className="size-4 shrink-0 text-danger group-has-[[data-primary-audio]]/entry:hidden group-has-[[data-audio-warning]]/entry:hidden"
+      className="size-4 shrink-0 text-danger"
     />
   );
   return (
@@ -85,7 +153,7 @@ export function DictionaryDetail({
       )}
       <article
         className={cn(
-          "group/entry min-w-0 bg-surface px-5 py-6 [overflow-wrap:anywhere] sm:p-7 lg:p-9",
+          "min-w-0 bg-surface px-5 py-6 [overflow-wrap:anywhere] sm:p-7 lg:p-9",
           !embedded && "rounded-[20px] border border-border sm:rounded-3xl"
         )}
       >
@@ -94,7 +162,7 @@ export function DictionaryDetail({
             {uiText("webDictionary:loading_entry_details")}
           </p>
         )}
-        {(result.isError || profile.isError) && (
+        {(result.isError || profile.isLoadingError) && (
           <div role="alert">
             <Heading className="text-xl font-semibold">
               {uiText("webDictionary:entry_details_unavailable")}
@@ -117,7 +185,7 @@ export function DictionaryDetail({
             </Button>
           </div>
         )}
-        {result.isSuccess && profile.isSuccess && item && spelling && (
+        {result.isSuccess && profile.data && entry && spelling && (
           <>
             <div className="flex items-center gap-3">
               <Heading
@@ -128,7 +196,7 @@ export function DictionaryDetail({
                   {spelling.primary}
                 </span>
               </Heading>
-              {!hasReading && missingAudio}
+              {!firstReading && missingAudio}
             </div>
             {spelling.alternate && (
               <p className="mt-2 text-sm text-foreground-muted">
@@ -137,15 +205,15 @@ export function DictionaryDetail({
                 })}
               </p>
             )}
-            {item.content.pos.map((pos) => (
+            {entry.parts.map((pos) => (
               <PartOfSpeech
                 key={pos.pos_id}
-                item={item}
+                entryId={id}
+                multiple={entry.parts.length > 1}
                 pos={pos}
                 variant={variant}
-                level={level}
                 spelling={spelling.primary}
-                missingAudio={pos === firstPos && missingAudio}
+                missingAudio={pos === firstReading && missingAudio}
               />
             ))}
           </>
@@ -156,44 +224,28 @@ export function DictionaryDetail({
 }
 
 function PartOfSpeech({
-  item,
+  entryId,
   pos,
   variant,
-  level,
+  multiple,
   spelling,
   missingAudio
 }: {
-  item: DictionaryEntry;
-  pos: WordlistPos;
+  entryId: string;
+  pos: ReturnType<typeof prepareEntry>["parts"][number];
   variant: EnglishVariant | null;
-  level: CEFRLevel;
+  multiple: boolean;
   spelling: string;
   missingAudio: React.ReactNode;
 }) {
   const uiText = useWebText(webDictionary);
-  const audioProps = {
-    entryId: item.content.entry_id,
-    audio: item.audio,
-    variant
-  };
   const label = POS_ABBR[pos.pos] ?? pos.label ?? pos.pos;
-  const multiple = item.content.pos.length > 1;
-  function textAudio(targetId: string, texts: WordlistText[], label: string) {
-    return (
-      <TargetAudio
-        {...audioProps}
-        targetId={targetId}
-        sourceDialects={selectTexts(texts, variant).map((t) => t.dialect)}
-        label={label}
-      />
-    );
-  }
   return (
     <section className={multiple ? "mt-6 border-t border-border pt-5" : "mt-2"}>
       {multiple && (
         <h3 className="mb-2 text-lg font-semibold italic">{label}</h3>
       )}
-      {baseForms(pos, variant).map((v, index) => (
+      {pos.forms.map((v, index) => (
         <div
           key={v.id}
           className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-foreground-muted"
@@ -210,10 +262,9 @@ function PartOfSpeech({
               {v.spelling}
             </span>
           )}
-          <TargetAudio
-            {...audioProps}
-            targetId={v.id}
-            sourceDialects={[v.dialect]}
+          <AudioControls
+            entryId={entryId}
+            selection={v.selection}
             label={uiText("webDictionary:play_v0_spelling", { v0: v.spelling })}
           />
           {v.pronunciations.map((p) => (
@@ -222,21 +273,9 @@ function PartOfSpeech({
               className="flex min-w-0 flex-wrap items-center gap-x-1 text-lg leading-7 text-foreground empty:hidden"
             >
               <Phonetic pronunciation={p} />
-              <TargetAudio
-                {...audioProps}
-                targetId={p.id}
-                sourceDialects={
-                  v.dialect === "common"
-                    ? [
-                        "common",
-                        ...(variant === "BrE"
-                          ? ["uk" as const]
-                          : variant === "AmE"
-                            ? ["us" as const]
-                            : ["uk" as const, "us" as const])
-                      ]
-                    : [v.dialect]
-                }
+              <AudioControls
+                entryId={entryId}
+                selection={p.selection}
                 label={uiText("webDictionary:play_v0_pronunciation", {
                   v0: v.spelling
                 })}
@@ -247,11 +286,7 @@ function PartOfSpeech({
         </div>
       ))}
       {pos.senses.map((sense, index) => {
-        const definition = dictionaryDefinition(sense.definitions, level);
-        const grammar = pos.grammar_structures.find(
-          (g) => g.id === definition?.grammar_structure_id
-        );
-        const examples = item.examples.filter((e) => e.sense_id === sense.id);
+        const { definition, grammar, examples } = sense;
         return (
           <div
             key={sense.id}
@@ -291,11 +326,11 @@ function PartOfSpeech({
                     variant={variant}
                     textRole="definition"
                   />
-                  {textAudio(
-                    definition.id,
-                    definition.texts,
-                    uiText("webDictionary:play_english_definition")
-                  )}
+                  <AudioControls
+                    entryId={entryId}
+                    selection={definition.selection}
+                    label={uiText("webDictionary:play_english_definition")}
+                  />
                 </div>
               ) : (
                 <p className="text-sm font-normal text-foreground-muted">
@@ -310,11 +345,11 @@ function PartOfSpeech({
                 </h4>
                 <div className="flex flex-wrap items-center gap-x-2 text-base leading-7">
                   <Texts texts={grammar.variants} variant={variant} />
-                  {textAudio(
-                    grammar.id,
-                    grammar.variants,
-                    uiText("webDictionary:play_grammar_structure")
-                  )}
+                  <AudioControls
+                    entryId={entryId}
+                    selection={grammar.selection}
+                    label={uiText("webDictionary:play_grammar_structure")}
+                  />
                 </div>
               </div>
             )}
@@ -336,11 +371,11 @@ function PartOfSpeech({
                           textRole="example"
                           exampleWord={spelling}
                         />
-                        {textAudio(
-                          e.id,
-                          e.texts,
-                          uiText("webDictionary:play_example")
-                        )}
+                        <AudioControls
+                          entryId={entryId}
+                          selection={e.selection}
+                          label={uiText("webDictionary:play_example")}
+                        />
                       </div>
                       {e.translation.text.trim() && (
                         <div className="mt-1 text-sm leading-6 text-foreground-muted">

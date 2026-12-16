@@ -107,6 +107,73 @@ describe("词典页面", () => {
     expect(search.mock.calls.map(([, page]) => page)).toEqual([1, 2, 2]);
   });
 
+  it("窄屏返回时若查询缓存已回收，补回之前加载的页后恢复位置", async () => {
+    const reachEnd = observeEnd();
+    const client = new QueryClient({
+      defaultOptions: { queries: { gcTime: 0, retry: false } }
+    });
+    const renderList = () =>
+      render(
+        <QueryClientProvider client={client}>
+          <Dictionary query="age" />
+        </QueryClientProvider>
+      );
+    search.mockImplementation((_q, page) =>
+      Promise.resolve({
+        ...response(page === 1 ? "stage" : "storage"),
+        pagination: { page, page_size: 1, total: 2, total_pages: 2 }
+      })
+    );
+    vi.stubGlobal("scrollY", 950);
+    const scrollTo = vi.fn();
+    vi.stubGlobal("scrollTo", scrollTo);
+    const view = renderList();
+    await screen.findByRole("link", { name: /stage，查看词条详情/ });
+    reachEnd();
+    const link = await screen.findByRole("link", {
+      name: /storage，查看词条详情/
+    });
+    link.addEventListener("click", (e) => e.preventDefault());
+    await userEvent.click(link);
+    view.unmount();
+    await waitFor(() =>
+      expect(
+        client.getQueryData([
+          "dictionary",
+          "dictionary-user",
+          "search",
+          "age",
+          1
+        ])
+      ).toBeUndefined()
+    );
+    vi.stubGlobal("scrollY", 0);
+    renderList();
+    await screen.findByRole("link", { name: /storage，查看词条详情/ });
+    await waitFor(() => expect(scrollTo).toHaveBeenCalledWith(0, 950));
+    expect(search.mock.calls.map(([, page]) => page)).toEqual([1, 2, 1, 2]);
+  });
+
+  it("后台刷新失败保留已加载的词条，重试成功后更新结果", async () => {
+    const user = userEvent.setup();
+    search
+      .mockResolvedValueOnce(response("stage"))
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValueOnce(response("storage"));
+    render(<Dictionary query="age" />, { wrapper });
+    const row = await screen.findByRole("link", {
+      name: /stage，查看词条详情/
+    });
+    await user.click(screen.getByRole("button", { name: "查询" }));
+    await screen.findByRole("alert");
+    expect(row).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "重新查询" }));
+    expect(
+      await screen.findByRole("link", { name: /storage，查看词条详情/ })
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it("宽屏展示第一条详情，换词不跳页，取消迟到的详情请求", async () => {
     vi.stubGlobal("matchMedia", () => ({
       matches: true,
@@ -146,6 +213,52 @@ describe("词典页面", () => {
     expect(first).not.toHaveAttribute("aria-current", "true");
     expect(push).not.toHaveBeenCalled();
     expect(search).toHaveBeenCalledTimes(1);
+  });
+
+  it("当前口音有可用的词条音频时不同时输出静音图标", async () => {
+    get.mockResolvedValueOnce({
+      content: {
+        entry_id: "stage",
+        label: "stage",
+        pos: [
+          {
+            pos_id: "noun",
+            pos: "noun",
+            grammar_structures: [],
+            senses: [],
+            forms: [
+              {
+                form_type: "base",
+                variants: [
+                  {
+                    id: "base",
+                    spelling: "stage",
+                    dialect: "uk",
+                    pronunciations: []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      audio: [
+        {
+          target_id: "base",
+          asset_id: "voice",
+          locale: "en-GB",
+          source_dialect: "uk"
+        }
+      ],
+      examples: []
+    });
+    render(<DictionaryDetail id="stage" />, { wrapper });
+    expect(
+      await screen.findByRole("button", { name: /播放 stage 拼写/ })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("img", { name: "当前口音暂无正式音频" })
+    ).toBeNull();
   });
 
   it("独立详情保留音标和例句，只提示一次缺音频，不渲染空译文", async () => {

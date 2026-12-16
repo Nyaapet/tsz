@@ -80,6 +80,7 @@ function DictionaryBody({
   const total = results.data?.pages[0]?.pagination.total;
   const failed =
     profile.isError || (results.isError && !results.isFetchNextPageError);
+  const hasResults = !!profile.data && !!results.data?.pages[0]?.items.length;
 
   function search(term: string) {
     const q = normalizeTerm(term);
@@ -197,25 +198,27 @@ function DictionaryBody({
               </Link>
             </Button>
           )}
-          {failed ? (
+          {failed && (
             <div
               role="alert"
-              className="rounded-2xl border border-border bg-surface p-6"
+              className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border bg-surface p-4"
             >
               <p>{uiText("webDictionary:search_failed_try_again")}</p>
               <Button
                 type="button"
                 variant="outline"
-                className="mt-3"
+                disabled={results.isFetching || profile.isFetching}
                 onClick={() => {
-                  void results.refetch();
-                  void profile.refetch();
+                  if (results.isError) void results.refetch();
+                  if (profile.isError) void profile.refetch();
                 }}
               >
                 {uiText("webDictionary:search_again")}
               </Button>
             </div>
-          ) : results.isPending || profile.isPending ? (
+          )}
+          {failed && !hasResults ? null : results.isPending ||
+            profile.isPending ? (
             <ListSkeleton>{uiText("webDictionary:searching")}</ListSkeleton>
           ) : results.data?.pages[0]?.items.length ? (
             <DictionaryResults

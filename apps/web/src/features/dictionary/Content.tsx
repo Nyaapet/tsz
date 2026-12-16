@@ -89,23 +89,19 @@ export function preferredAudio(
   );
 }
 
-export function TargetAudio({
-  entryId,
-  audio,
-  targetId,
-  variant,
-  label,
-  sourceDialects
-}: {
-  entryId: string;
+type AudioTarget = {
   audio: DictionaryAudio[];
   targetId: string;
   variant: EnglishVariant | null;
-  label: string;
-  sourceDialects?: ("common" | "uk" | "us")[];
-}) {
-  const uiText = useWebText(webDictionary);
-  const locale = useWebLocale();
+  sourceDialects?: WordlistText["dialect"][];
+};
+
+export function selectAudio({
+  audio,
+  targetId,
+  variant,
+  sourceDialects
+}: AudioTarget) {
   const matching = audio.filter((item) =>
     !item.source_dialect
       ? !sourceDialects || sourceDialects.includes("common")
@@ -120,23 +116,52 @@ export function TargetAudio({
           (variant === "AmE" ? "us" : "uk") &&
           item.asset_id !== primary?.asset_id))
   );
-  if (!primary && !supplemental.length)
-    return audio.some(
-      (item) => item.target_id === targetId && !item.source_dialect
-    ) &&
-      sourceDialects &&
-      !sourceDialects.includes("common") ? (
-      <span data-audio-warning className="text-xs text-foreground-muted">
+  const unconfirmed =
+    !primary &&
+    !supplemental.length &&
+    sourceDialects &&
+    !sourceDialects.includes("common") &&
+    audio.some((item) => item.target_id === targetId && !item.source_dialect);
+  return { primary, supplemental, unconfirmed };
+}
+
+export function TargetAudio({
+  entryId,
+  label,
+  ...target
+}: AudioTarget & { entryId: string; label: string }) {
+  return (
+    <AudioControls
+      entryId={entryId}
+      label={label}
+      selection={selectAudio(target)}
+    />
+  );
+}
+
+export function AudioControls({
+  entryId,
+  label,
+  selection
+}: {
+  entryId: string;
+  label: string;
+  selection: ReturnType<typeof selectAudio>;
+}) {
+  const uiText = useWebText(webDictionary);
+  const locale = useWebLocale();
+  const { primary, supplemental, unconfirmed } = selection;
+  if (unconfirmed)
+    return (
+      <span className="text-xs text-foreground-muted">
         {uiText(
           "webDictionary:audio_provenance_for_this_content_is_unconfirmed_playback_is_unavailable"
         )}
       </span>
-    ) : null;
+    );
+  if (!primary && !supplemental.length) return null;
   return (
-    <div
-      data-primary-audio={primary ? "" : undefined}
-      className="flex flex-wrap items-center gap-x-3 gap-y-1"
-    >
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
       {primary && (
         <AudioButton
           entryId={entryId}
