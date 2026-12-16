@@ -17,14 +17,17 @@ import {
 import { authRuntime } from "@/lib/auth";
 import { useUserStore } from "@/stores/user";
 import { interfacePreferences } from "@/lib/interface-preferences";
+import { GuestGuard } from "@/features/auth/components/GuestGuard";
 import { WebLocaleEffects } from "./effects";
 import { WebLocaleBoundary, useWebLocaleReady } from "./boot";
 import { webLocaleBootScript, webLocaleBootStyle } from "./snapshot";
 import GlobalError from "@/app/global-error";
 
+const router = vi.hoisted(() => ({ replace: vi.fn() }));
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/login",
-  useSearchParams: () => new URLSearchParams()
+  useRouter: () => router,
+  usePathname: () => window.location.pathname,
+  useSearchParams: () => new URLSearchParams(window.location.search)
 }));
 const restore = vi.hoisted(() =>
   vi.fn(() => ({ retry: vi.fn(), retrying: false }))
@@ -85,6 +88,7 @@ function deferred<T>() {
   };
 }
 beforeEach(async () => {
+  router.replace.mockClear();
   localStorage.clear();
   document.cookie = "tsz_web_guest_locale_v1=; Max-Age=0; Path=/";
   authRuntime.clearSession();
@@ -445,3 +449,58 @@ it("首次ready后登录再次pending，标题立即回品牌并拒绝迟到的�
   await act(async () => slowDirectory.resolve(directory));
   await waitFor(() => expect(document.title).toBe("Sign in | 天生会背"));
 });
+
+it.each(["/login", "/register", "/forgot-password"])(
+  "账号语言迟到不能在 %s 覆盖进行中的回跳",
+  async (path) => {
+    const target = "/student/practice?unit=2#words";
+    const from = path + "?lang=en-US&redirect=" + encodeURIComponent(target);
+    window.history.replaceState(null, "", from);
+    useUserStore.setState({ hydrated: true });
+    const preference = deferred<"zh-Hans">();
+    vi.spyOn(authRuntime.api.interfacePreferences, "get").mockImplementation(
+      async () => ({
+        preferences: { interface_locale: await preference.promise }
+      })
+    );
+    function Tree() {
+      const owner = useUserStore(() => interfacePreferences.sessionKey());
+      return (
+        <InterfacePreferencesProvider
+          controller={interfacePreferences}
+          sessionKey={owner}
+          initialLocale="en-US"
+        >
+          <WebLocaleEffects />
+          <WebLocaleBoundary>
+            {window.location.pathname === path ? (
+              <GuestGuard>
+                <Probe />
+              </GuestGuard>
+            ) : (
+              <Probe />
+            )}
+          </WebLocaleBoundary>
+        </InterfacePreferencesProvider>
+      );
+    }
+    const view = render(<Tree />);
+    await waitFor(() => expect(document.documentElement.lang).toBe("en-US"));
+    act(() =>
+      useUserStore
+        .getState()
+        .setSession({ ...user, phone: "13800000000", roles: ["student"] }, true)
+    );
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith(target));
+    const write = vi.spyOn(window.history, "replaceState");
+    await act(async () => preference.resolve("zh-Hans"));
+    await waitFor(() => expect(document.documentElement.lang).toBe("zh-Hans"));
+    expect(write).not.toHaveBeenCalled();
+    expect(router.replace).toHaveBeenCalledTimes(1);
+    window.history.replaceState(null, "", target);
+    view.rerender(<Tree />);
+    expect(
+      window.location.pathname + window.location.search + window.location.hash
+    ).toBe("/student/practice?unit=2&lang=zh-Hans#words");
+  }
+);
