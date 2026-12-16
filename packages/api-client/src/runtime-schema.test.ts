@@ -146,6 +146,7 @@ const ROOTS = [
   "LearningRunPage",
   "LearningQuestionPage",
   "LearningQuestionAudio",
+  "LearningChoiceExplanation",
   "HandwritingRecognition",
   "LearningAnswerReceipt",
   "LearningTranslationReceipt",

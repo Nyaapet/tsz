@@ -131,6 +131,45 @@ it("unanswered choice options contain only opaque IDs and spelling; source and a
   ).toBe(false);
 });
 
+it("reads only the requested choice explanation and rejects incomplete or private option data", async () => {
+  const options = ["apple", "orange", "pear", "banana"].map((spelling, i) => ({
+    option_id: `o${i}`,
+    spelling,
+    definition: ["苹果", "橙子", "梨", "香蕉"][i]
+  }));
+  const data = { question_id: id, options };
+  const example = {
+    text: "An apple.",
+    translation: "一个苹果。",
+    highlight_start: 3,
+    highlight_end: 8
+  };
+  const get = vi
+    .fn()
+    .mockResolvedValueOnce(data)
+    .mockResolvedValueOnce({ ...data, example })
+    .mockResolvedValueOnce({ ...data, options: options.slice(1) })
+    .mockResolvedValueOnce({
+      ...data,
+      options: options.map((o) => ({ ...o, source }))
+    });
+  const api = createLearningTaskEndpoints({ get } as unknown as HttpClient);
+  const { signal } = new AbortController();
+  await expect(api.choiceExplanation("run", id, { signal })).resolves.toEqual(
+    data
+  );
+  expect(get).toHaveBeenCalledWith(
+    `/me/learning-runs/run/questions/${id}/choice-explanation`,
+    expect.objectContaining({ signal })
+  );
+  await expect(api.choiceExplanation("run", id)).resolves.toEqual({
+    ...data,
+    example
+  });
+  await expect(api.choiceExplanation("run", id)).rejects.toThrow();
+  await expect(api.choiceExplanation("run", id)).rejects.toThrow();
+});
+
 it("decodes the public structure and rejects a pre-answer multi-select key inside it", async () => {
   const multi = {
     text: "to draw something",
