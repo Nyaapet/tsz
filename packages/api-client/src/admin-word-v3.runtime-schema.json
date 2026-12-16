@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
-  "_source": "/Users/darwish/.codex/worktrees/studio-model-controls/tsz-rust/docs/openapi.json",
-  "_source_sha256": "017983dd093a16988970b62083de6eaa2fcd36b175bbe1cebd475374c70b6ec4",
+  "_source": "/Users/darwish/.codex/worktrees/zentao-306/tsz-rust/docs/openapi.json",
+  "_source_sha256": "43569549caa8655fc7d254b9a120e7d2026b529546b0567b6cb80663468c99eb",
   "roots": [
     "LexiconTaxonomy",
     "LexiconTaxonomyKind",
@@ -4906,6 +4906,7 @@
         "create_idempotency": { "type": "boolean" },
         "creation_snapshot": { "type": "boolean" },
         "dedicated_forms": { "type": "boolean" },
+        "definition_associations": { "type": "boolean" },
         "definition_details": { "type": "boolean" },
         "dialect_pairs": { "type": ["boolean", "null"] },
         "dictionary_refresh": { "type": "boolean" },
@@ -4948,6 +4949,11 @@
       "type": "object",
       "required": ["id", "locale", "text", "style"],
       "properties": {
+        "associations": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/NextSentenceAnnotation" },
+          "maxItems": 100
+        },
         "audio_assets": {
           "type": "array",
           "items": { "$ref": "#/$defs/AudioAsset" },

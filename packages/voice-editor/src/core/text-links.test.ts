@@ -265,3 +265,15 @@ it("非连续短语只改间隔词时平移，改任一组成词时整条解除�
     word
   ]);
 });
+
+it("相同词紧邻时按实际编辑后的光标保留原词，不把关联移到另一个词", () => {
+  const first = link(2, 5, "had");
+  const second = link(6, 9, "had");
+  const one = "😀 had enough";
+  const two = "😀 had had enough";
+  expect(remapTextLinks(two, one, [first], 2)).toEqual([]);
+  expect(remapTextLinks(two, one, [second], 2)).toEqual([first]);
+  expect(remapTextLinks(two, one, [first], 6)).toEqual([first]);
+  expect(remapTextLinks(one, two, [first], 6)).toEqual([second]);
+  expect(remapTextLinks(one, two, [first], 10)).toEqual([first]);
+});

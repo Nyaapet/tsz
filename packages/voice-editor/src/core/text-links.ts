@@ -12,7 +12,12 @@ export function rangesOverlap(
 /** 文本在关联外改动时平移；被改写的关联整条移除，禁止猜测重复词的位置。 */
 export function remapTextLinks<
   TLink extends Pick<TextLinkV3, "source_segments">
->(previous: string, next: string, links: readonly TLink[]): TLink[] {
+>(
+  previous: string,
+  next: string,
+  links: readonly TLink[],
+  caretAfterEdit?: number
+): TLink[] {
   if (previous === next) return [...links];
   const before = Array.from(previous);
   const after = Array.from(next);
@@ -51,6 +56,18 @@ export function remapTextLinks<
     before[start] === after[start]
   )
     start++;
+  // 如 “had had” 删除首词时，相同前缀可能超过真实编辑点。光标按新文本码点计，
+  // 只有光标后整段确为未变后缀，才用它消除插入或删除位置的歧义。
+  if (caretAfterEdit !== undefined) {
+    const oldCaret = before.length - (after.length - caretAfterEdit);
+    const boundary = Math.min(caretAfterEdit, oldCaret);
+    if (
+      boundary >= 0 &&
+      boundary < start &&
+      before.slice(oldCaret).join("") === after.slice(caretAfterEdit).join("")
+    )
+      start = boundary;
+  }
   let oldEnd = before.length;
   let newEnd = after.length;
   while (
