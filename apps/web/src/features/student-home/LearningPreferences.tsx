@@ -1,4 +1,5 @@
 "use client";
+import { useReloadProtection } from "@tsz/shared/recovery";
 import { localText } from "@/i18n/catalog";
 import { useWebText } from "@/i18n/client";
 import { webStudentHomePreferences as webStudentHome } from "@/i18n/messages/student-home/preferences";
@@ -51,6 +52,14 @@ export function LearningPreferences({
     }
   });
   const settings = profile.data?.learning_settings;
+  useReloadProtection(
+    "learning-preferences",
+    save.isPending
+      ? "saving"
+      : draft !== null && draft !== settings?.english_variant
+        ? "dirty"
+        : "clean"
+  );
   const variant = draft ?? settings?.english_variant;
 
   return (

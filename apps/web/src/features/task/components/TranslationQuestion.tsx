@@ -9,6 +9,7 @@ import type {
   TranslationAssessment
 } from "@tsz/types";
 import { Button } from "@tsz/ui/components";
+import { useReloadProtection } from "@tsz/shared/recovery";
 import { cn } from "@tsz/ui/lib/cn";
 import {
   PracticeStageAction,
@@ -150,6 +151,16 @@ export function TranslationQuestion({
   const pasteWarningTimeout = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(pasteWarningTimeout.current), []);
   const editable = stage === "answer" || rewrite;
+  useReloadProtection(
+    "translation-answer",
+    retrySubmission
+      ? "dirty"
+      : busy && editable
+        ? "saving"
+        : editable && draft !== (rewrite ? (question.first_answer ?? "") : "")
+          ? "dirty"
+          : "clean"
+  );
   const pos = partsOfSpeech.find((tag) => tag === part_of_speech);
   const target =
     target_word &&

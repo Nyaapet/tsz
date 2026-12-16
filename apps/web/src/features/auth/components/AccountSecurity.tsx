@@ -1,4 +1,5 @@
 "use client";
+import { useReloadProtection } from "@tsz/shared/recovery";
 import {
   passwordLengthError,
   WEB_PASSWORD_HINT as PASSWORD_HINT
@@ -63,9 +64,10 @@ function finishSecurityChange() {
   window.location.replace("/login?security=success");
 }
 
-function handleSecurityError(error: unknown) {
+function handleSecurityError(error: unknown, clearProtection: () => void) {
   if (error instanceof HttpError && error.code === "invalid_token") {
     clearSession();
+    clearProtection();
     window.location.replace("/login?session=expired");
   }
   return securityErrorMessage(error);
@@ -291,6 +293,14 @@ export function ContactForm({
     };
   }, []);
   const [error, setError] = useState<WebNotice>("");
+  const clearProtection = useReloadProtection(
+    "account-contact",
+    busy
+      ? "saving"
+      : contact || verificationCode || code
+        ? "transient"
+        : "clean"
+  );
   const unbind = action.operation === "unbind";
   const target = unbind
     ? user[action.channel]!
@@ -345,7 +355,7 @@ export function ContactForm({
       }
     } catch (e) {
       if (!mounted.current) return;
-      setError(handleSecurityError(e));
+      setError(handleSecurityError(e, clearProtection));
     } finally {
       pending.current = false;
       if (mounted.current) setBusy(false);
@@ -370,10 +380,13 @@ export function ContactForm({
         });
       else
         await api.auth.bindContact({ contact: target, code, ...verification });
-      if (mounted.current) onSuccess();
+      if (mounted.current) {
+        clearProtection();
+        onSuccess();
+      }
     } catch (e) {
       if (!mounted.current) return;
-      setError(handleSecurityError(e));
+      setError(handleSecurityError(e, clearProtection));
       setVerificationCode("");
       setCode("");
       pending.current = false;
@@ -672,6 +685,14 @@ function ChangePasswordForm({ onCancel }: { onCancel: () => void }) {
   const [busy, setBusy] = useState(false);
   const pending = useRef(false);
   const [error, setError] = useState<WebNotice>("");
+  const clearProtection = useReloadProtection(
+    "account-password",
+    busy
+      ? "saving"
+      : currentPassword || newPassword || confirmation
+        ? "transient"
+        : "clean"
+  );
   const newPasswordError = newPassword
     ? passwordLengthError(newPassword)
     : null;
@@ -692,9 +713,10 @@ function ChangePasswordForm({ onCancel }: { onCancel: () => void }) {
         current_password: currentPassword,
         new_password: newPassword
       });
+      clearProtection();
       finishSecurityChange();
     } catch (e) {
-      setError(handleSecurityError(e));
+      setError(handleSecurityError(e, clearProtection));
       pending.current = false;
       setBusy(false);
     }

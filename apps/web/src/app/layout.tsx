@@ -110,7 +110,8 @@ export default async function RootLayout({
           dangerouslySetInnerHTML={{
             __html: resourceRecoveryScript(
               process.env.TSZ_RELEASE_ID ?? "local",
-              ["/_next/static/"]
+              ["/_next/static/"],
+              { protection: "registered" }
             )
           }}
         />

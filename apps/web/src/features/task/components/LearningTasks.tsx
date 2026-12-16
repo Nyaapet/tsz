@@ -1,5 +1,6 @@
 "use client";
 
+import { getReloadProtection, useReloadProtection } from "@tsz/shared/recovery";
 import { webClass } from "@/i18n/messages/class";
 import {
   StudentClasses,
@@ -567,6 +568,14 @@ function TaskDetail({ userId, id }: { userId: string; id: string }) {
     refetchOnWindowFocus: "always",
     queryFn: ({ signal }) => historyPlans(id, { page }, { signal })
   });
+  useReloadProtection(
+    "learning-task-detail",
+    busy
+      ? "saving"
+      : name.trim() && name.trim() !== q.data?.task.name
+        ? "dirty"
+        : "clean"
+  );
   async function start(after: string | null) {
     if (!q.data) return;
     setBusy(true);
@@ -1164,6 +1173,22 @@ function Practice({ userId, id }: { userId: string; id: string }) {
       : undefined;
   const current = revealed ?? (active ? next : undefined);
   const focused = !!current;
+  const hasAnswerDraft =
+    !!current &&
+    !current.answered &&
+    draft?.questionId === current.id &&
+    draft.value.length > 0;
+  useReloadProtection(
+    "practice-answer",
+    busy
+      ? "saving"
+      : hasAnswerDraft ||
+          (pending && !pendingAccepted) ||
+          pendingTranslation ||
+          recognizingQuestionId
+        ? "dirty"
+        : "clean"
+  );
   const refreshRun = run.refetch;
   const refreshQuestions = qs.refetch;
   const refreshTranslation = useCallback(async () => {
@@ -1942,15 +1967,10 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                       className={buttonClass}
                       type="button"
                       onClick={() => {
-                        if (
-                          !draft?.value.length ||
-                          window.confirm(
-                            uiText(
-                              "webTask:reloading_discards_your_unsubmitted_answer_reload"
-                            )
-                          )
-                        )
-                          window.location.reload();
+                        getReloadProtection(window).requestNavigation(
+                          () => window.location.reload(),
+                          "retry"
+                        );
                       }}
                     >
                       {uiText("webTask:reload_page")}

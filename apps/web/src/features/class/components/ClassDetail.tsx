@@ -1,4 +1,5 @@
 "use client";
+import { useReloadProtection } from "@tsz/shared/recovery";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { HttpError } from "@tsz/api-client";
 import { CheckCircle2, Ellipsis, UserPlus } from "lucide-react";
@@ -317,6 +318,14 @@ function EditCampus({
   });
   const busy = update.isPending;
   const unchanged = campusName === room.campus_name;
+  useReloadProtection(
+    "class-campus",
+    update.isPending
+      ? "saving"
+      : !update.isSuccess && !unchanged
+        ? "dirty"
+        : "clean"
+  );
   const tooLong = campusNameTooLong(value);
   const canSave = !busy && !unchanged && !tooLong;
   const denied =

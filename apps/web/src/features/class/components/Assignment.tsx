@@ -1,5 +1,6 @@
 "use client";
 import { useState, useRef } from "react";
+import { useReloadProtection } from "@tsz/shared/recovery";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -60,6 +61,20 @@ function Editor({ userId, classId }: Context) {
   const [sources, setSources] = useState<Selection[]>([]);
   const [picker, pick] = useState(false);
   const [draft, preview] = useState<TaskDraft>();
+  const clearProtection = useReloadProtection(
+    "class-assignment",
+    name ||
+      kind !== "daily" ||
+      question !== "spelling" ||
+      count !== "20" ||
+      start ||
+      end ||
+      targets.length ||
+      excluded ||
+      sources.length
+      ? "dirty"
+      : "clean"
+  );
   // 预览可反复开关。只有草稿或预览指纹变化，才算一次新的分发。
   const attempts = useRef(new Map<string, string>());
   function publicationKey(draft: TaskDraft, fingerprint: string) {
@@ -478,6 +493,7 @@ function Editor({ userId, classId }: Context) {
             <Preview
               userId={userId}
               draft={draft}
+              onPublished={clearProtection}
               publicationKey={publicationKey}
               classId={classId}
               close={() => preview(undefined)}
@@ -520,12 +536,14 @@ function Selected({
 function Preview({
   draft,
   publicationKey,
+  onPublished,
   userId,
   classId,
   close
 }: Context & {
   draft: TaskDraft;
   publicationKey: (draft: TaskDraft, fingerprint: string) => string;
+  onPublished: () => void;
   close: () => void;
 }) {
   const t = useWebText(webClass);
@@ -549,6 +567,7 @@ function Preview({
         idempotency_key: publicationKey(draft, fingerprint)
       }),
     onSuccess: (task) => {
+      onPublished();
       void refresh();
       if (current())
         router.push(
@@ -562,6 +581,10 @@ function Preview({
   });
   const p = q.data;
   const busy = publish.isPending || publish.isSuccess;
+  useReloadProtection(
+    "class-assignment-publish",
+    publish.isPending ? "saving" : "clean"
+  );
   const stale = httpStatus(publish.error) === 409;
   const error =
     p && !p.participating

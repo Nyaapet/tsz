@@ -9,6 +9,7 @@ import {
 import { displayNameError } from "@/features/auth/shared";
 
 import { useWebText } from "@/i18n/client";
+import { useReloadProtection } from "@tsz/shared/recovery";
 import { webAuthProfile as webAuth } from "@/i18n/messages/auth/profile";
 
 import { HttpError } from "@tsz/api-client";
@@ -208,6 +209,18 @@ export function EditProfileForm() {
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   // 记录「哪个 URL」加载失败(与 AccountMenu 同模式):换头像后 URL 变化,新图自动重试。
   const [avatarFailedUrl, setAvatarFailedUrl] = useState("");
+  useReloadProtection(
+    "profile-edit",
+    saving || settingsSaving || avatarUploading
+      ? "saving"
+      : avatarFile ||
+          (me &&
+            (normalizeDisplayName(displayName) !==
+              normalizeDisplayName(me.user.display_name ?? "") ||
+              variant !== (me.learning_settings?.english_variant ?? null)))
+        ? "dirty"
+        : "clean"
+  );
 
   // 拉取资料(GET /me)。RouteGuard 已保证登录态。
   useEffect(() => {
