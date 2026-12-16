@@ -444,13 +444,33 @@ function PlanForm({
         signal
       }),
     retry: false,
-    refetchOnWindowFocus: "always"
+    refetchOnWindowFocus: directPractice
+      ? (query) => query.state.data?.eligible_count === 0
+      : "always"
   });
+  const previewInFlight = preview.fetchStatus !== "idle";
+  const [previewSelection, setPreviewSelection] = useState({
+    input: serialized,
+    changing: false
+  });
+  if (directPractice && previewSelection.input !== serialized) {
+    setPreviewSelection({ input: serialized, changing: true });
+  } else if (
+    previewSelection.changing &&
+    debounced === serialized &&
+    !previewInFlight &&
+    !preview.isPending
+  ) {
+    setPreviewSelection({ input: serialized, changing: false });
+  }
   const pendingPreview =
     capabilities.isPending ||
     capabilitiesFailed ||
     debounced !== serialized ||
-    preview.isFetching;
+    // Only a refresh of the current selection can keep the existing preview.
+    (directPractice
+      ? previewInFlight && (!preview.data || previewSelection.changing)
+      : preview.isFetching);
   const dateInputsValid =
     kind === "daily" &&
     selected.length > 0 &&
@@ -476,7 +496,10 @@ function PlanForm({
   const canPickDates =
     dateInputsValid && !pendingPreview && (datePreview?.can_create || !!dates);
   const locked = busy || unknown || !!createdPlan;
+  const directSingleChoice =
+    directPractice && choice && questionTypes.length === 1;
   const partialChoice = (preview.data?.choice?.unavailable_count ?? 0) > 0;
+  const needsChoiceConfirmation = partialChoice && !directSingleChoice;
   const acceptedChoice = acceptedPreview === preview.data?.preview_fingerprint;
   async function submit() {
     if (busy || (sourceUnavailable && !intent.current)) return;
@@ -514,7 +537,7 @@ function PlanForm({
         );
         return;
       }
-      if (partialChoice && !acceptedChoice) {
+      if (needsChoiceConfirmation && !acceptedChoice) {
         setError(
           directPractice
             ? localText(
@@ -1179,7 +1202,11 @@ function PlanForm({
               >
                 {pendingPreview ? (
                   <p role="status" className="text-foreground-muted">
-                    {uiText("webTask:calculating_eligible_questions")}
+                    {uiText(
+                      directPractice
+                        ? "webTask:preparing_practice"
+                        : "webTask:calculating_eligible_questions"
+                    )}
                   </p>
                 ) : preview.isError ? (
                   <PageNotice tone="error">
@@ -1215,13 +1242,27 @@ function PlanForm({
                     <>
                       <div className="flex flex-wrap items-start gap-x-4 gap-y-1">
                         <p className="pt-1 font-medium">
-                          {uiText("webTask:available_for_practice_v0", {
-                            v0: preview.data.eligible_count
-                          })}
+                          {directSingleChoice
+                            ? preview.data.eligible_count > 0
+                              ? uiText(
+                                  masterySupported &&
+                                    preview.data.eligible_count > 20
+                                    ? "webTask:single_choice_meanings_with_batch_limit"
+                                    : "webTask:single_choice_meanings",
+                                  { v0: preview.data.eligible_count }
+                                )
+                              : uiText("webTask:no_single_choice_meanings")
+                            : uiText("webTask:available_for_practice_v0", {
+                                v0: preview.data.eligible_count
+                              })}
                         </p>
                         <details className="min-w-0 flex-1 basis-44 text-xs text-foreground-muted">
                           <summary className="w-fit cursor-pointer py-1">
-                            {uiText("webTask:view_excluded_content_and_rules")}
+                            {uiText(
+                              directSingleChoice && partialChoice
+                                ? "webTask:view_skipped_meanings"
+                                : "webTask:view_excluded_content_and_rules"
+                            )}
                           </summary>
                           <div className="mt-2 space-y-2 rounded-xl bg-muted p-3">
                             {Object.entries(preview.data.exclusions)
@@ -1261,7 +1302,8 @@ function PlanForm({
                                   )}
                                 </p>
                               ) : (
-                                choice && (
+                                choice &&
+                                !directSingleChoice && (
                                   <p>
                                     {uiText(
                                       "webTask:practise_only_content_with_reliable_multiple_choice_options_without_swit"
@@ -1285,7 +1327,16 @@ function PlanForm({
                           </div>
                         </details>
                       </div>
-                      {partialChoice && preview.data.can_create && (
+                      {directSingleChoice &&
+                        partialChoice &&
+                        preview.data.eligible_count > 0 && (
+                          <p className="mt-2 text-sm text-foreground-muted">
+                            {uiText(
+                              "webTask:skip_meanings_without_single_choice_questions"
+                            )}
+                          </p>
+                        )}
+                      {needsChoiceConfirmation && preview.data.can_create && (
                         <label className="mt-3 flex min-h-11 cursor-pointer items-start gap-2 text-sm">
                           <input
                             type="checkbox"
@@ -1387,7 +1438,7 @@ function PlanForm({
                       preview.isError ||
                       !validCount ||
                       !preview.data?.can_create ||
-                      (partialChoice && !acceptedChoice)))
+                      (needsChoiceConfirmation && !acceptedChoice)))
                 }
               >
                 {directPractice

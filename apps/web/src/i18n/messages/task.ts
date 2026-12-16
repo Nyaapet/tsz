@@ -156,19 +156,19 @@ export const webTask = /* @__PURE__ */ defineWebMessages(
       "No meanings or forms apply to the current level or tier"
     ],
     meaning_data_are_incomplete_reliable_options_cannot_be_generated_yet: [
-      "词义资料不完整，暂不能可靠生成选项",
-      "詞義資料不完整，暫不能可靠生成選項",
-      "Meaning data are incomplete; reliable options cannot be generated yet"
+      "这个释义的资料还不全，暂时出不了题",
+      "這個釋義的資料還不全，暫時出不了題",
+      "There isn't enough information to make a question for this meaning yet"
     ],
     the_current_meaning_cannot_be_matched_reliably: [
-      "暂无法可靠对应当前词义",
-      "暫無法可靠對應當前詞義",
-      "The current meaning cannot be matched reliably"
+      "还没找到和这个释义对应的出题资料",
+      "還沒找到和這個釋義對應的出題資料",
+      "No matching question material was found for this meaning"
     ],
     three_reliable_distractors_could_not_be_found: [
-      "暂时找不到三个可靠的干扰项",
-      "暫時找不到三個可靠的干擾項",
-      "Three reliable distractors could not be found"
+      "还找不到三个合适的错误选项",
+      "還找不到三個合適的錯誤選項",
+      "Three suitable wrong answers aren't available yet"
     ],
     custom_words_do_not_support_multiple_choice_yet_create_a_spelling_task_i: [
       "自定义词暂不支持单选，可另建拼写任务",
@@ -1288,6 +1288,11 @@ export const webTask = /* @__PURE__ */ defineWebMessages(
       "有題源，本批未排入",
       "Eligible items are available but none are in the first batch"
     ],
+    preparing_practice: [
+      "正在准备练习…",
+      "正在準備練習…",
+      "Preparing practice…"
+    ],
     calculating_eligible_questions: [
       "正在计算可出题数量…",
       "正在計算可出題數量…",
@@ -1548,6 +1553,31 @@ export const webTask = /* @__PURE__ */ defineWebMessages(
       "Answered: {{v0}}/{{v1}} · Correct: {{v2}}"
     ],
     question_v0: ["第 {{v0}} 题", "第{{v0}} 題", "Question {{v0}}"],
+    single_choice_meanings: [
+      "{{v0}} 个释义可练",
+      "{{v0}} 個釋義可練",
+      "{{v0}} meanings to practise"
+    ],
+    single_choice_meanings_with_batch_limit: [
+      "{{v0}} 个释义可练，首批最多 20 题",
+      "{{v0}} 個釋義可練，首批最多 20 題",
+      "{{v0}} meanings to practise, up to 20 questions to start"
+    ],
+    no_single_choice_meanings: [
+      "这份词表暂时没有能出单选题的释义，可以试试其他题型。",
+      "這份詞表暫時沒有能出單選題的釋義，可以試試其他題型。",
+      "No meanings in this list are ready for single-choice practice yet. Try another question type."
+    ],
+    skip_meanings_without_single_choice_questions: [
+      "暂时出不了单选题的释义会跳过，不会改成拼写题。",
+      "暫時出不了單選題的釋義會跳過，不會改成拼寫題。",
+      "Meanings without a single-choice question are skipped, not tested as spelling."
+    ],
+    view_skipped_meanings: [
+      "查看跳过的释义",
+      "查看跳過的釋義",
+      "See skipped meanings"
+    ],
     available_for_practice_v0: [
       "可练习 {{v0}} 项内容",
       "可練習{{v0}} 項內容",
@@ -1656,6 +1686,10 @@ export const webTask = /* @__PURE__ */ defineWebMessages(
     daily_v0_questions: {
       parameter: "v0",
       one: "Daily: {{v0}} question"
+    },
+    single_choice_meanings: {
+      parameter: "v0",
+      one: "{{v0}} meaning to practise"
     },
     v0_v1_includes_v2_custom_words: {
       parameter: "v2",
