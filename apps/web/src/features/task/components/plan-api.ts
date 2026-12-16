@@ -2,6 +2,7 @@ import { HttpError } from "@tsz/api-client";
 import type {
   LearningPageQuery,
   LearningPlan,
+  LearningPlanSummary,
   LearningTaskDetail
 } from "@tsz/types";
 import { api } from "@/lib/request";
@@ -43,6 +44,25 @@ export async function listPlans(query: LearningPageQuery, options?: Options) {
     if (!missingPlans(e)) throw e;
     const old = await api.learning.list(query, options);
     return { ...old, items: old.items.map(legacy) };
+  }
+}
+export async function featuredPlan(
+  options?: Options
+): Promise<LearningPlanSummary | null> {
+  try {
+    return (await api.learningPlans.featured(options)).plan;
+  } catch (error) {
+    // Earlier servers may parse "featured" as the UUID in /learning-plans/{id}.
+    const oldRoute =
+      error instanceof HttpError &&
+      error.status === 400 &&
+      error.code === "invalid_path_parameter";
+    if (!missingPlans(error) && !oldRoute) throw error;
+    const { items } = await listPlans(
+      { page: 1, page_size: 20, state: "active" },
+      options
+    );
+    return items.find((plan) => plan.can_start) ?? items[0] ?? null;
   }
 }
 export async function detailPlan(id: string, options?: Options) {

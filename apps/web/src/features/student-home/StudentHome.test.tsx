@@ -20,6 +20,7 @@ vi.mock("next/navigation", () => ({
 
 const mocks = vi.hoisted(() => ({
   list: vi.fn(),
+  featured: vi.fn(),
   plansList: vi.fn(),
   me: vi.fn(),
   save: vi.fn()
@@ -27,7 +28,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/request", () => ({
   api: {
     learning: { list: mocks.list },
-    learningPlans: { list: mocks.plansList },
+    learningPlans: { list: mocks.plansList, featured: mocks.featured },
     auth: { me: mocks.me, updateLearningSettings: mocks.save },
     coins: { wallet: vi.fn().mockResolvedValue({ balance: "5" }) },
     teacherCertification: {
@@ -92,6 +93,7 @@ const detail: LearningTaskDetail = {
 };
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.featured.mockRejectedValue(new HttpError(404, "API missing"));
   mocks.plansList.mockRejectedValue(new HttpError(404, "API missing"));
   useUserStore.setState({ user, hydrated: true, onboarded: true });
   mocks.list.mockResolvedValue({
@@ -113,6 +115,30 @@ beforeEach(() => {
     addEventListener: vi.fn(),
     removeEventListener: vi.fn()
   });
+});
+
+it("首页直接使用推荐计划，空结果不再请求列表", async () => {
+  mocks.featured
+    .mockResolvedValueOnce({
+      plan: { ...detail, mode: "mastery_v1", can_start: true, status: "ready" }
+    })
+    .mockResolvedValueOnce({ plan: null });
+  const view = renderWithProviders(<StudentHome />);
+  expect(await screen.findByRole("link", { name: "继续练习" })).toHaveAttribute(
+    "href",
+    "/student/practice/run-a"
+  );
+  view.rerender(<StudentHome key="empty" />);
+  await screen.findByRole("link", { name: "创建学习任务" });
+  expect(mocks.plansList).not.toHaveBeenCalled();
+  expect(mocks.list).not.toHaveBeenCalled();
+});
+
+it("摘要请求失败时展示重试，避免再次请求完整列表", async () => {
+  mocks.featured.mockRejectedValueOnce(new HttpError(503, "busy"));
+  renderWithProviders(<StudentHome />);
+  await screen.findByRole("alert");
+  expect(mocks.plansList).not.toHaveBeenCalled();
 });
 
 it("展示真实轮次进度并链接既有练习，不创建新轮次", async () => {
@@ -281,6 +307,9 @@ it("切换账号后关闭旧浮层并读取新账号任务，迟到的保存不�
 });
 
 it("覆盖计划的每日完成不冒充整轮完成，跨日无 run 的整轮完成仍可进入详情", async () => {
+  mocks.featured.mockRejectedValue(
+    new HttpError(400, "old route", [], "invalid_path_parameter")
+  );
   const plan = {
     ...detail,
     mode: "coverage_v1",

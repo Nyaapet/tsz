@@ -5,6 +5,7 @@ import type {
   LearningPlanPreview,
   LearningPlan,
   LearningPlanPage,
+  FeaturedLearningPlan,
   StartLearningRun,
   LearningRun,
   LearningPageQuery,
@@ -40,6 +41,10 @@ function query(q: LearningPageQuery) {
 export function createLearningPlanEndpoints(http: HttpClient) {
   const base = "/me/learning-plans";
   return {
+    featured: (o?: Options) =>
+      http
+        .get<unknown>(`${base}/featured`, learningOptions(o))
+        .then((v) => decode<FeaturedLearningPlan>("FeaturedLearningPlan", v)),
     preview: (
       data: PreviewLearningPlan,
       {
