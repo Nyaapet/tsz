@@ -1100,6 +1100,10 @@ function Practice({ userId, id }: { userId: string; id: string }) {
   } | null>(null);
   const [lastGraded, setLastGraded] = useState<LearningQuestion | null>(null);
   const continueButton = useRef<HTMLButtonElement>(null);
+  const [checkingSource, setCheckingSource] = useState(false);
+  const advanceClick = useRef<{ x: number; y: number; time: number } | null>(
+    null
+  );
   const [recordFilter, setRecordFilter] = useState<"all" | "wrong" | "correct">(
     "all"
   );
@@ -1298,7 +1302,17 @@ function Practice({ userId, id }: { userId: string; id: string }) {
     if (!busy && !uncertain) void submit(false, undefined, optionId);
   }
   const chooseByNumber = useEffectEvent((event: KeyboardEvent) => {
-    if (!active || revealed || !choiceOptions || busy || uncertain) return;
+    if (
+      run.isError ||
+      qs.isError ||
+      checkingSource ||
+      !active ||
+      revealed ||
+      !choiceOptions ||
+      busy ||
+      uncertain
+    )
+      return;
     if (
       (event.target instanceof HTMLInputElement &&
         event.target.type !== "radio" &&
@@ -1510,7 +1524,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
         </PageNotice>
       </PageShell>
     );
-  if (!run.data || !qs.data || awaitingFinalQuestion)
+  if (!run.data || !qs.data || awaitingFinalQuestion || checkingSource)
     return (
       <PageShell>
         <PageNotice>
@@ -1607,7 +1621,11 @@ function Practice({ userId, id }: { userId: string; id: string }) {
           event.preventDefault();
       }}
       disabled={busy}
-      onClick={() => {
+      onClick={(event) => {
+        advanceClick.current =
+          singleChoice && event.detail > 0
+            ? { x: event.clientX, y: event.clientY, time: event.timeStamp }
+            : null;
         setLastGraded(null);
         setPending(null);
         setDraft(null);
@@ -1742,6 +1760,21 @@ function Practice({ userId, id }: { userId: string; id: string }) {
         />
       )}
       <div
+        onClickCapture={(event) => {
+          // The next question can place a live answer under the previous Next button.
+          const previous = advanceClick.current;
+          advanceClick.current = null;
+          if (
+            previous &&
+            event.detail > 0 &&
+            event.timeStamp - previous.time < 400 &&
+            Math.hypot(event.clientX - previous.x, event.clientY - previous.y) <
+              12
+          ) {
+            event.preventDefault();
+            event.stopPropagation();
+          }
+        }}
         className={
           focused && !current?.follow_along
             ? "flex min-h-[calc(var(--tsz-viewport-height)-11rem)] flex-col justify-center space-y-6"
@@ -1866,11 +1899,18 @@ function Practice({ userId, id }: { userId: string; id: string }) {
               userId={userId}
               accent={accent}
               busy={busy}
+              uncertain={uncertain}
               pendingAnswer={
                 pending?.question_id === current.id ? pending.answer : undefined
               }
               onChoose={submitChoice}
-              onUnsure={r.practice_mode ? () => void submit(true) : undefined}
+              onUnsure={
+                r.practice_mode
+                  ? () => {
+                      if (!uncertain) void submit(true);
+                    }
+                  : undefined
+              }
               supportsExplanation={
                 capabilities.data?.practice_features?.includes(
                   "choice_explanation_v1"
@@ -1879,9 +1919,12 @@ function Practice({ userId, id }: { userId: string; id: string }) {
               onUnavailable={() => {
                 void capabilities.refetch();
                 // A withdrawn source can invalidate the entire run, not just this question.
-                void refreshRun().then(() => {
-                  if (op.current()) void refreshQuestions();
-                });
+                setCheckingSource(true);
+                void Promise.all([refreshRun(), refreshQuestions()]).finally(
+                  () => {
+                    if (op.current()) setCheckingSource(false);
+                  }
+                );
               }}
               continueAction={continueAction}
             >

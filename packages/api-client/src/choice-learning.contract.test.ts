@@ -160,7 +160,13 @@ it("reads only the requested choice explanation and rejects incomplete or privat
   );
   expect(get).toHaveBeenCalledWith(
     `/me/learning-runs/run/questions/${id}/choice-explanation`,
-    expect.objectContaining({ signal })
+    expect.objectContaining({
+      signal,
+      headers: expect.objectContaining({
+        "X-TSZ-Learning-Capabilities":
+          expect.stringContaining("choice-en-to-zh-v1")
+      })
+    })
   );
   await expect(api.choiceExplanation("run", id)).resolves.toEqual({
     ...data,

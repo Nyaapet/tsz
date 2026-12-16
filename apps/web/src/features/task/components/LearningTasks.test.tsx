@@ -1843,6 +1843,114 @@ const pairs = [
   { option_id: "d", spelling: "leaf", definition: "叶子" },
   { option_id: "c", spelling: "root", definition: "根" }
 ];
+it.each(["run", "questions"] as const)(
+  "ignores numeric answers on a failed %s refresh",
+  async (key) => {
+    mocks.questions.mockResolvedValue({
+      items: [
+        {
+          ...question,
+          options: pairs.map(({ option_id, spelling }) => ({
+            option_id,
+            spelling
+          }))
+        }
+      ],
+      pagination: { total_pages: 1 }
+    });
+    renderWithProviders(<LearningPractice id="run" />);
+    await screen.findByRole("button", { name: "work" });
+    mocks[key].mockRejectedValue(new Error("offline"));
+    try {
+      focusManager.setFocused(false);
+      act(() => focusManager.setFocused(true));
+      await screen.findByRole("button", { name: "重试" });
+      fireEvent.keyDown(window, { key: "1" });
+      expect(mocks.answer).not.toHaveBeenCalled();
+    } finally {
+      focusManager.setFocused(undefined);
+    }
+  }
+);
+
+it("locks the next choice while the unavailable question still has a pending answer", async () => {
+  mocks.run.mockResolvedValue({ ...run, practice_mode: "mastery_v1" });
+  mocks.answer.mockImplementationOnce(async () => {
+    mocks.questions.mockResolvedValue({
+      items: [
+        { ...question, content_available: false, prompt: null },
+        {
+          ...question,
+          id: "q2",
+          position: 1,
+          options: pairs.map(({ option_id, spelling }) => ({
+            option_id,
+            spelling
+          }))
+        }
+      ],
+      pagination: { total_pages: 1 }
+    });
+    throw new Error("response lost");
+  });
+  renderWithProviders(<LearningPractice id="run" />);
+  fireEvent.click(await screen.findByRole("button", { name: "不确定" }));
+  await screen.findByRole("button", { name: "重试原答案" });
+  expect(screen.getByRole("button", { name: "不确定" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "work" })).toBeDisabled();
+  fireEvent.keyDown(window, { key: "1" });
+  expect(mocks.answer).toHaveBeenCalledOnce();
+});
+
+it("does not let a second click on Next answer the following question", async () => {
+  const first = {
+    ...question,
+    prompt: null,
+    meaning_choice: {
+      spelling: "hand",
+      options: pairs.map(({ option_id, definition }) => ({
+        option_id,
+        definition
+      }))
+    }
+  };
+  const second = { ...first, id: "q2", position: 1 };
+  mocks.run.mockResolvedValue({ ...run, practice_mode: "mastery_v1" });
+  mocks.questions.mockResolvedValue({
+    items: [first, second],
+    pagination: { total_pages: 1 }
+  });
+  mocks.answer.mockImplementationOnce(async () => {
+    const graded = {
+      ...first,
+      answered: true,
+      feedback: {
+        submitted_answer: "a",
+        is_correct: true,
+        correct_option_id: "a",
+        accepted_answers: ["手"]
+      }
+    };
+    mocks.questions.mockResolvedValue({
+      items: [graded, second],
+      pagination: { total_pages: 1 }
+    });
+    return { question: graded, question_id: first.id };
+  });
+  renderWithProviders(<LearningPractice id="run" />);
+  fireEvent.click(await screen.findByRole("button", { name: "手" }));
+  const point = { detail: 1, clientX: 260, clientY: 510 };
+  fireEvent.click(await screen.findByRole("button", { name: "下一题" }), point);
+  const unsure = screen.getByRole("button", { name: "不确定" });
+  fireEvent.click(unsure, point);
+  expect(mocks.answer).toHaveBeenCalledOnce();
+  fireEvent.click(unsure, { detail: 0 });
+  expect(mocks.answer.mock.calls[1]![1]).toMatchObject({
+    question_id: "q2",
+    answer: "不确定"
+  });
+});
+
 async function answerWithExplanation() {
   const first = {
     ...question,
@@ -1966,8 +2074,12 @@ it("rechecks source visibility when the choice explanation is withdrawn", async 
 });
 
 it("refreshes the run before allowing another answer after a withdrawn explanation", async () => {
+  let release!: () => void;
+  const check = new Promise((resolve) => {
+    release = () => resolve({ ...run, state: "invalidated" });
+  });
   mocks.choiceExplanation.mockImplementationOnce(async () => {
-    mocks.run.mockResolvedValue({ ...run, state: "invalidated" });
+    mocks.run.mockReturnValueOnce(check);
     mocks.questions.mockResolvedValue({
       items: [
         { ...question, answered: true, content_available: false },
@@ -1978,6 +2090,11 @@ it("refreshes the run before allowing another answer after a withdrawn explanati
     throw new HttpError(404, "不可用");
   });
   await answerWithExplanation();
+  await waitFor(() => expect(mocks.run).toHaveBeenCalledTimes(3));
+  expect(screen.queryByRole("button", { name: "下一题" })).toBeNull();
+  fireEvent.keyDown(window, { key: "1" });
+  expect(mocks.answer).toHaveBeenCalledOnce();
+  await act(async () => release());
   expect(await screen.findByText(/本轮词条或词表来源发生变化/)).toBeVisible();
   expect(screen.queryByLabelText("英文拼写")).toBeNull();
 });

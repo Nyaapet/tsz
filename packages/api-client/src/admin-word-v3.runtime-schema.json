@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
   "_source": "/private/tmp/choice-pr.mM18svZT/tsz-rust/docs/openapi.json",
-  "_source_sha256": "09b88c34a59e9e0ea9a33d4bb9011b97aa6389a34527cfc6320f9925a7ff028a",
+  "_source_sha256": "f696d2ed9d9822bf0940b869c115098f2bb37341a5f1a3128ad26723f83a5ed0",
   "roots": [
     "LexiconTaxonomy",
     "LexiconTaxonomyKind",

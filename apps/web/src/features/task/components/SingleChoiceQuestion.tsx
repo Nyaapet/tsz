@@ -19,6 +19,7 @@ export function SingleChoiceQuestion({
   accent,
   pendingAnswer,
   busy,
+  uncertain,
   onChoose,
   onUnsure,
   supportsExplanation,
@@ -32,6 +33,7 @@ export function SingleChoiceQuestion({
   accent: "uk" | "us";
   pendingAnswer?: string;
   busy: boolean;
+  uncertain: boolean;
   onChoose: (optionId: string) => void;
   onUnsure?: () => void;
   supportsExplanation: boolean;
@@ -51,7 +53,7 @@ export function SingleChoiceQuestion({
     feedback && !feedback.is_correct && !unsure
       ? options.find((o) => o.option_id === feedback.submitted_answer)
       : undefined;
-  const locked = busy || pendingAnswer !== undefined || !!feedback;
+  const locked = busy || uncertain || !!feedback;
   const explanation = !supportsExplanation && feedback?.explanation?.trim();
   const readDetails =
     expanded && supportsExplanation && !!feedback && question.content_available;
@@ -103,7 +105,10 @@ export function SingleChoiceQuestion({
         <div
           className={cn(
             "mb-2 flex flex-wrap items-center gap-2 text-xs text-foreground-muted",
-            !meaning && "min-h-[52px]"
+            !meaning && "min-h-[52px]",
+            !meaning &&
+              question.practice_kind &&
+              "@max-[440px]:min-h-[76px] @max-[440px]:content-start"
           )}
         >
           {question.practice_kind && (
@@ -116,9 +121,14 @@ export function SingleChoiceQuestion({
             </span>
           )}
           {prompt?.part_of_speech && <span>{prompt.part_of_speech}</span>}
-          {!meaning && feedback && (
-            <div className="ml-auto">
-              <LearningAnswerAudio {...audio} />
+          {!meaning && (
+            <div
+              className={cn(
+                "ml-auto min-h-[52px]",
+                question.practice_kind && "@max-[440px]:w-full"
+              )}
+            >
+              {feedback && <LearningAnswerAudio {...audio} />}
             </div>
           )}
         </div>

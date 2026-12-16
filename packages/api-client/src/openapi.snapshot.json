@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED from backend docs/openapi.json via `pnpm --filter @tsz/api-client sync:openapi`. 勿手改。",
   "_source": "/private/tmp/choice-pr.mM18svZT/tsz-rust/docs/openapi.json",
-  "_generatedAt": "2026-12-16T11:36:49.726Z",
+  "_generatedAt": "2026-12-16T11:51:34.998Z",
   "paths": {
     "/admin/admins": ["get", "post"],
     "/admin/admins/create-code": ["post"],
@@ -2775,6 +2775,14 @@
         "in": "header",
         "required": false,
         "schema": { "type": ["string", "null"] }
+      }
+    ],
+    "get /me/learning-runs/{id}/questions/{question_id}/choice-explanation": [
+      {
+        "name": "x-tsz-learning-capabilities",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string" }
       }
     ],
     "post /me/teacher-certification/files": [
