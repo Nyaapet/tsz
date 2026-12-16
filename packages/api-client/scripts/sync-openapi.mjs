@@ -158,6 +158,7 @@ const RUNTIME_SCHEMA_ROOTS = [
   "LearningPlanPreview",
   "LearningPlan",
   "LearningPlanPage",
+  "FeaturedLearningPlan",
   "LearningCyclePreview",
   "LearningCycle",
   "LearningCyclePage",

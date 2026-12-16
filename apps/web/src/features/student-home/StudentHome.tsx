@@ -9,7 +9,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@tsz/ui/components";
 import { planStatusLabels } from "@/features/task/components/PlanCoverage";
-import { listPlans } from "@/features/task/components/plan-api";
+import { featuredPlan } from "@/features/task/components/plan-api";
 import { useUserStore } from "@/stores/user";
 import { AppTopbar } from "@/features/shell/AppTopbar";
 
@@ -41,15 +41,14 @@ export function StudentHome() {
 function HomeWorkspace({ userId }: { userId: string }) {
   const uiText = useWebText(webStudentHome);
   const tasks = useQuery({
-    queryKey: ["learning-plans", userId, "v1-with-legacy", "home"],
-    queryFn: ({ signal }) =>
-      listPlans({ page: 1, page_size: 20, state: "active" }, { signal }),
+    queryKey: ["learning-plans", userId, "featured"],
+    queryFn: ({ signal }) => featuredPlan({ signal }),
     refetchOnMount: "always",
     refetchOnWindowFocus: "always"
   });
   // 重新读取失败时缓存仍在，不能让页头与失败提示各说各话。
-  const items = tasks.isError ? undefined : tasks.data?.items;
-  const featured = items?.find((plan) => plan.can_start) ?? items?.[0];
+  const featured = tasks.isError ? undefined : tasks.data;
+  const mastery = featured?.mode === "mastery_v1";
   const run = featured?.current_run;
   const continuing = featured?.can_start && run?.state === "active";
   const completed =
@@ -59,8 +58,7 @@ function HomeWorkspace({ userId }: { userId: string }) {
   const showRun =
     !!run &&
     (continuing ||
-      (run.state === "completed" &&
-        !(featured?.mastery && featured.can_start)));
+      (run.state === "completed" && !(mastery && featured.can_start)));
 
   return (
     <div className="min-h-[var(--tsz-viewport-height)]">
@@ -133,7 +131,7 @@ function HomeWorkspace({ userId }: { userId: string }) {
                   />
                   {featured.current_cycle ? (
                     <div className="mt-8 text-sm text-foreground-muted">
-                      {featured.mastery
+                      {mastery
                         ? uiText(
                             "webStudentHomeDashboard:confirmed_across_days"
                           )

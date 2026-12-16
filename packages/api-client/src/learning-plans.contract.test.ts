@@ -4,6 +4,25 @@ import type { HttpClient } from "./http";
 import { validateRuntimeSchema } from "./runtime-schema";
 import spec from "./openapi.snapshot.json";
 const id = "0199bd15-8100-7000-8000-000000000001";
+it("validates the nullable featured plan and sends learning capabilities", async () => {
+  const get = vi
+    .fn()
+    .mockResolvedValueOnce({ plan: null })
+    .mockResolvedValueOnce({ plan: { can_start: true } });
+  const api = createLearningPlanEndpoints({ get } as unknown as HttpClient);
+  const { signal } = new AbortController();
+  await expect(api.featured({ signal })).resolves.toEqual({ plan: null });
+  expect(get).toHaveBeenCalledWith(
+    "/me/learning-plans/featured",
+    expect.objectContaining({
+      signal,
+      headers: expect.objectContaining({
+        "X-TSZ-Learning-Capabilities": expect.stringContaining("mastery-v1")
+      })
+    })
+  );
+  await expect(api.featured()).rejects.toThrow(/学习计划响应/);
+});
 it("decodes persisted question-type combinations and preserves atomic reuse requests", async () => {
   const value = {
     question_types: ["spelling_zh_to_en", "choice_zh_to_en"],

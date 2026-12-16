@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
-  "_source": "/private/tmp/choice-pr.mM18svZT/tsz-rust/docs/openapi.json",
-  "_source_sha256": "f696d2ed9d9822bf0940b869c115098f2bb37341a5f1a3128ad26723f83a5ed0",
+  "_source": "/Users/darwish/.codex/worktrees/learning-flow-speed/tsz-rust/docs/openapi.json",
+  "_source_sha256": "88152357d422dc6667c72acd7316c3ece678fee2d59427927cfd0a0e3ed3073f",
   "roots": [
     "LexiconTaxonomy",
     "LexiconTaxonomyKind",
@@ -95,6 +95,7 @@
     "LearningPlanPreview",
     "LearningPlan",
     "LearningPlanPage",
+    "FeaturedLearningPlan",
     "LearningCyclePreview",
     "LearningCycle",
     "LearningCyclePage",
@@ -2487,6 +2488,40 @@
       },
       "additionalProperties": false
     },
+    "FeaturedCycle": {
+      "type": "object",
+      "required": ["state", "covered_count", "total_count"],
+      "properties": {
+        "covered_count": { "type": "integer" },
+        "state": { "$ref": "#/$defs/LearningCycleState" },
+        "total_count": { "type": "integer" }
+      },
+      "additionalProperties": false
+    },
+    "FeaturedLearningPlan": {
+      "type": "object",
+      "required": ["plan"],
+      "properties": {
+        "plan": {
+          "oneOf": [
+            { "$ref": "#/$defs/LearningPlanSummary" },
+            { "type": "null" }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "FeaturedRun": {
+      "type": "object",
+      "required": ["id", "state", "answered_count", "target_count"],
+      "properties": {
+        "answered_count": { "type": "integer" },
+        "id": { "type": "string", "format": "uuid" },
+        "state": { "$ref": "#/$defs/LearningRunState" },
+        "target_count": { "type": "integer" }
+      },
+      "additionalProperties": false
+    },
     "FollowAlongAssessment": {
       "type": "object",
       "required": ["attempt_id", "outcome"],
@@ -3702,6 +3737,30 @@
         "ready",
         "review_waiting"
       ]
+    },
+    "LearningPlanSummary": {
+      "type": "object",
+      "required": [
+        "task",
+        "mode",
+        "status",
+        "can_start",
+        "current_cycle",
+        "current_run"
+      ],
+      "properties": {
+        "can_start": { "type": "boolean" },
+        "current_cycle": {
+          "oneOf": [{ "$ref": "#/$defs/FeaturedCycle" }, { "type": "null" }]
+        },
+        "current_run": {
+          "oneOf": [{ "$ref": "#/$defs/FeaturedRun" }, { "type": "null" }]
+        },
+        "mode": { "$ref": "#/$defs/LearningPlanMode" },
+        "status": { "$ref": "#/$defs/LearningPlanStatus" },
+        "task": { "$ref": "#/$defs/LearningTask" }
+      },
+      "additionalProperties": false
     },
     "LearningPreview": {
       "type": "object",

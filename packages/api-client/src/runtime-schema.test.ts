@@ -128,6 +128,7 @@ const ROOTS = [
   "LearningPlanPreview",
   "LearningPlan",
   "LearningPlanPage",
+  "FeaturedLearningPlan",
   "LearningCyclePreview",
   "LearningCycle",
   "LearningCyclePage",

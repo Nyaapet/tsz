@@ -5,35 +5,126 @@ import { useWebText } from "@/i18n/client";
 import { webTask } from "@/i18n/messages/task";
 
 import { useQuery } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
+import type { LearningAudioSelection, LearningQuestionAudio } from "@tsz/types";
+import { authRuntime } from "@/lib/auth";
 import { api } from "@/lib/request";
 import { AudioButton } from "@/features/audio/AudioButton";
 import { cn } from "@tsz/ui/lib/cn";
 
-export function LearningAnswerAudio({
-  runId,
-  questionId,
-  userId,
-  available,
-  accent,
-  prompt
-}: {
+type AudioProps = {
   runId: string;
   questionId: string;
   userId: string;
   available: boolean;
   accent: "uk" | "us";
   prompt?: "word" | "usage";
-}) {
+  history?: boolean;
+};
+
+// Only cap background history requests. The current prompt and playback can
+// always request a fresh URL immediately.
+const pending = new Set<() => void>();
+let loading = 0;
+function historyAudio(
+  signal: AbortSignal,
+  load: () => Promise<LearningQuestionAudio>
+) {
+  return new Promise<LearningQuestionAudio>((resolve, reject) => {
+    function cancel() {
+      pending.delete(start);
+      reject(signal.reason);
+    }
+    function start() {
+      pending.delete(start);
+      signal.removeEventListener("abort", cancel);
+      loading++;
+      void Promise.resolve()
+        .then(() => {
+          signal.throwIfAborted();
+          return load();
+        })
+        .then(resolve, reject)
+        .finally(() => {
+          loading--;
+          pending.values().next().value?.();
+        });
+    }
+    if (signal.aborted) return cancel();
+    if (loading < 2) return start();
+    pending.add(start);
+    signal.addEventListener("abort", cancel, { once: true });
+  });
+}
+
+export function LearningAnswerAudio(props: AudioProps) {
+  if (props.history && props.available)
+    return <VisibleHistoryAudio {...props} />;
+  return <QuestionAudio {...props} />;
+}
+
+function VisibleHistoryAudio(props: AudioProps) {
   const uiText = useWebText(webTask);
+  const target = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
+  const [engaged, setEngaged] = useState(false);
+  const mounted =
+    engaged || visible || typeof IntersectionObserver === "undefined";
+  useEffect(() => {
+    if (
+      engaged ||
+      !target.current ||
+      typeof IntersectionObserver === "undefined"
+    )
+      return;
+    const observer = new IntersectionObserver(([entry]) =>
+      setVisible(entry?.isIntersecting ?? false)
+    );
+    observer.observe(target.current);
+    return () => observer.disconnect();
+  }, [engaged]);
+  // Scrolling may cancel background prefetch, but must not tear down a player
+  // once the user has focused or activated it.
+  return (
+    <div
+      ref={target}
+      className="min-h-11"
+      role="group"
+      aria-label={uiText("webTask:pronunciation")}
+      tabIndex={mounted ? -1 : 0}
+      onFocusCapture={() => setEngaged(true)}
+      onClickCapture={() => setEngaged(true)}
+    >
+      {mounted && <QuestionAudio {...props} />}
+    </div>
+  );
+}
+
+function QuestionAudio({
+  runId,
+  questionId,
+  userId,
+  available,
+  accent,
+  prompt,
+  history
+}: AudioProps) {
+  const uiText = useWebText(webTask);
+  const session = authRuntime.tokens.getSessionGeneration();
   const audio = useQuery({
-    queryKey: ["learning", userId, "audio", runId, questionId, accent],
+    queryKey: ["learning", userId, "audio", runId, questionId, accent, session],
     enabled: available,
     retry: false,
-    staleTime: 0,
-    queryFn: ({ signal }) =>
-      api.learning.audio(runId, questionId, accent, { signal })
+    staleTime: history ? 30_000 : 0,
+    refetchOnWindowFocus: !history,
+    queryFn: ({ signal }) => {
+      const load = () =>
+        api.learning.audio(runId, questionId, accent, { signal });
+      return history ? historyAudio(signal, load) : load();
+    }
   });
-  if (prompt && (!available || !audio.data?.audio)) return null;
+  if (prompt && (!available || audio.isError || !audio.data?.audio))
+    return null;
 
   return (
     <div
@@ -44,7 +135,7 @@ export function LearningAnswerAudio({
     >
       {available && audio.isPending ? (
         uiText("webTask:loading_final_audio")
-      ) : !available || !audio.data?.audio ? (
+      ) : !available || audio.isError || !audio.data?.audio ? (
         <span>
           {audio.isError ? (
             <>
@@ -76,6 +167,8 @@ export function LearningAnswerAudio({
             questionId={questionId}
             accent={accent}
             prompt={prompt}
+            prepared={audio.data.audio}
+            session={session}
           />
         </>
       )}
@@ -83,16 +176,24 @@ export function LearningAnswerAudio({
   );
 }
 
+// The selection lives in React Query across filter changes. Consume it only
+// once, including when the previous player failed and was then unmounted.
+const usedSelections = new WeakSet<LearningAudioSelection>();
+
 export function LearningPronunciationButton({
   runId,
   questionId,
   accent,
-  prompt
+  prompt,
+  prepared,
+  session
 }: {
   runId: string;
   questionId: string;
   accent: "uk" | "us";
   prompt?: "word" | "usage";
+  prepared?: LearningAudioSelection;
+  session?: number;
 }) {
   const uiText = useWebText(webTask);
   return (
@@ -106,6 +207,16 @@ export function LearningPronunciationButton({
       )}
       resourceKey={`learning:${runId}:${questionId}:${accent}`}
       sign={async (signal) => {
+        if (
+          prepared &&
+          !usedSelections.has(prepared) &&
+          session === authRuntime.tokens.getSessionGeneration() &&
+          Date.parse(prepared.expires_at) > Date.now() + 5_000
+        ) {
+          // AudioButton owns subsequent playback caching and invalidates a bad URL.
+          usedSelections.add(prepared);
+          return prepared;
+        }
         const result = await api.learning.audio(runId, questionId, accent, {
           signal
         });
