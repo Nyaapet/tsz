@@ -19,6 +19,8 @@ export interface NextForm {
   text: string;
 }
 export interface NextDefinition {
+  /** Omit to preserve existing links. An explicit empty list clears them. */
+  associations?: SharedSentenceAnnotation[];
   level?: "A1" | "A2" | "B1" | "B2" | "C1" | "C2";
   /** true = explicitly unbound; omitted = not selected. */
   grammar_unbound?: true;
@@ -252,6 +254,7 @@ export interface NextCapabilities {
   relations?: boolean;
   sentence_details?: boolean;
   definition_details?: boolean;
+  definition_associations?: boolean;
   sentences?: boolean;
   equivalent_metadata?: boolean;
   equivalent_suggestions?: boolean;

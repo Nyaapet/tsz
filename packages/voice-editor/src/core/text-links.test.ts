@@ -1,3 +1,4 @@
+import { annotationsToMarks, remapMarks } from "./tokens";
 import { describe, expect, it } from "vitest";
 import type { TextLinkV3 } from "@tsz/types";
 import {
@@ -263,5 +264,51 @@ it("非连续短语只改间隔词时平移，改任一组成词时整条解除�
   ]);
   expect(remapTextLinks("look it up", "take it up", [phrase, word])).toEqual([
     word
+  ]);
+});
+
+it("相同词紧邻时按实际编辑后的光标保留原词，不把关联移到另一个词", () => {
+  const first = link(2, 5, "had");
+  const second = link(6, 9, "had");
+  const one = "😀 had enough";
+  const two = "😀 had had enough";
+  expect(remapTextLinks(two, one, [first], 2)).toEqual([]);
+  expect(remapTextLinks(two, one, [second], 2)).toEqual([first]);
+  expect(remapTextLinks(two, one, [first], 6)).toEqual([first]);
+  expect(remapTextLinks(one, two, [first], 6)).toEqual([second]);
+  expect(remapTextLinks(one, two, [first], 10)).toEqual([first]);
+});
+
+it("重复词的格式与特殊读法跟随同一处剪切", () => {
+  const before = "had had enough";
+  const marks = annotationsToMarks({
+    version: 2,
+    text: before,
+    annotations: [
+      { type: "bold", start: 0, end: 3 },
+      { type: "sub", start: 0, end: 3, alias: "first" },
+      { type: "underline", start: 4, end: 7 }
+    ]
+  });
+  expect(remapMarks(before, "had enough", marks, 0).passthrough).toEqual([
+    { type: "underline", start: 0, end: 3 }
+  ]);
+});
+
+it("重挂链接按完整词界并禁止跨段，保留被引号包裹的原词", () => {
+  const phrase = {
+    ...link(0, 5, "dress"),
+    source_segments: [
+      { start: 0, end: 5, surface: "dress" },
+      { start: 9, end: 11, surface: "up" }
+    ]
+  };
+  expect(remapTextLinks("dress me up", "dress\nme up", [phrase])).toEqual([]);
+  expect(
+    remapTextLinks("a job here", "a job‑seekers here", [link(2, 5, "job")])
+  ).toEqual([]);
+  const quoted = link(1, 4, "job");
+  expect(remapTextLinks("'job' here", "'job' here!", [quoted])).toEqual([
+    quoted
   ]);
 });

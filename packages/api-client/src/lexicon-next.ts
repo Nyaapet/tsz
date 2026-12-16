@@ -112,6 +112,11 @@ const sentenceReviewItemsHeader = { "x-tsz-next-sentence-review-items": "v1" };
 export function createLexiconNextEndpoints(http: HttpClient) {
   const root = "/lexicon-next";
   let definitionDetails = false;
+  let definitionAssociations = false;
+  const definitionHeaders = {
+    "x-tsz-next-definitions": "v1",
+    "x-tsz-next-definition-associations": "v1"
+  };
   let dedicatedForms = false;
   let sentenceDrafts = false;
   let relations = false;
@@ -131,7 +136,7 @@ export function createLexiconNextEndpoints(http: HttpClient) {
       "x-tsz-next-relations": "v1",
       ...componentUsagesHeader,
       ...dedicatedFormsHeader,
-      "x-tsz-next-definitions": "v1",
+      ...definitionHeaders,
       "x-tsz-next-forms": "v1",
       "X-TSZ-Reading-Spelling-Speech": "v1",
       "x-tsz-next-form-questions": "v1",
@@ -266,6 +271,7 @@ export function createLexiconNextEndpoints(http: HttpClient) {
       http
         .get<unknown>(`${entry(id)}/publication`, {
           headers: {
+            ...definitionHeaders,
             "X-TSZ-Reading-Spelling-Speech": "v1",
             "x-tsz-next-dialect-pairs": "v1",
             "x-tsz-next-form-questions": "v1",
@@ -346,6 +352,7 @@ export function createLexiconNextEndpoints(http: HttpClient) {
       http
         .post<unknown>(`${entry(id)}/publications`, input, {
           headers: {
+            ...definitionHeaders,
             "X-TSZ-Reading-Spelling-Speech": "v1",
             "x-tsz-next-form-questions": "v1",
             "x-tsz-next-published-sentence-texts": "v1",
@@ -489,6 +496,8 @@ export function createLexiconNextEndpoints(http: HttpClient) {
           creationSnapshot = capabilities.creation_snapshot === true;
           senseGroupSubtitles = capabilities.sense_group_subtitles === true;
           definitionDetails = capabilities.definition_details === true;
+          definitionAssociations =
+            definitionDetails && capabilities.definition_associations === true;
           dedicatedForms = capabilities.dedicated_forms === true;
           sentenceDrafts = capabilities.sentence_drafts === true;
           dialectPairs = capabilities.dialect_pairs === true;
@@ -535,18 +544,22 @@ export function createLexiconNextEndpoints(http: HttpClient) {
     matchEntries: (
       input: NextEntryMatchInput,
       annotationKind?: "word" | "phrase",
-      componentWords = false
+      scope: boolean | { associationKind: "word" | "phrase" } = false
     ) =>
       http
         .post<unknown>(`${root}/entry-matches`, input, {
           headers: {
             ...editorOptions.headers,
-            ...(componentWords
-              ? { "x-tsz-next-component-match": "v1" }
-              : { "x-tsz-next-annotation-rule": "v1" }),
-            ...(annotationKind
-              ? { "x-tsz-next-annotation-kind": annotationKind }
-              : {})
+            ...(typeof scope === "object"
+              ? { "x-tsz-next-association-match": scope.associationKind }
+              : scope
+                ? { "x-tsz-next-component-match": "v1" }
+                : {
+                    "x-tsz-next-annotation-rule": "v1",
+                    ...(annotationKind
+                      ? { "x-tsz-next-annotation-kind": annotationKind }
+                      : {})
+                  })
           }
         })
         .then((value) => decode<NextEntryMatches>("NextEntryMatches", value)),
@@ -619,6 +632,16 @@ export function createLexiconNextEndpoints(http: HttpClient) {
       ) {
         return Promise.reject(
           new ClientResponseError("例句关联能力尚未确认，请重新打开词条")
+        );
+      }
+      if (
+        !definitionAssociations &&
+        input.draft.senses.some((sense) =>
+          sense.definitions.some((row) => row.associations !== undefined)
+        )
+      ) {
+        return Promise.reject(
+          new ClientResponseError("释义关联能力尚未确认，请重新打开词条")
         );
       }
       if (
