@@ -121,6 +121,8 @@ interface LearningChoiceExplanation {
 
 ## 本地实施记录
 
+Web #1177 的 `deploy/api-target.json` 固定到 `tsz-rust` #603 的合并提交 `aa6b8e68377439910d055767c255c31ffbe40ddb`。旧目标 `e23f8021` 缺少 `choice-explanation`；新目标的 `pnpm ci:api-preflight` 通过，契约哈希与下方快照一致。预检不代表该版本已部署，发布时仍需先核实实际 API 兼容性。
+
 - Web 分支 `LonelyFellas/单选题ui优化`，Rust 分支 `codex/single-choice-ui`。交付前分别快进至 `80f8885c` 和 `a3455e59`。Rust 导出的 OpenAPI SHA-256 为 `f696d2ed9d9822bf0940b869c115098f2bb37341a5f1a3128ad26723f83a5ed0`，相对后端基线仅增加解析 GET 和三个响应模型。同步全量路径快照时同时收录 Rust 主线已有的教学审核回执及请求头；未修改后台功能或 Admin 发布契约。
 - 前端初测单选点击实际提交 0 次，后端初测已答读取为 404。实施后 `pnpm test` 通过 184 个文件、2,811 项，API 客户端 950 项通过；全仓类型检查、lint、生产构建通过，lint 保留原有 4 条导航警告。Rust 1.98.0 全功能测试 2,346 项通过、0 失败、6 项按原设置忽略。首次使用系统 1.95.0 运行 Clippy 报 11 处既有 `nonminimal_bool`；切回后端锁定的 1.98.0 后，格式与全目标 Clippy 通过，复导出的 OpenAPI 逐字节一致。
 - 真实验收使用 `next start` 和独立构建的 Rust 服务、专属 PostgreSQL 与 Redis。宿主未提供 Codex 内置浏览器，改用 Playwright Chromium。无页面接口模拟。任务入口答错、选不确定各一次，随后完成含两道重练的 6 题，重新加载为 4 对、2 错；词表直接练习断网后恢复连接、重试原答案，只记录一次。混合轮次的单选和拼写各成功提交一次。中选英答后才请求音频，英选中解析四项与例句匹配，展开前不请求，收起重开没有重复请求。
