@@ -19,4 +19,8 @@
 
 现有 Web 契约可接新 API。旧 API 可能把 `featured` 当作 UUID，客户端仅遇到 `400 invalid_path_parameter` 或 404 时回退到原列表。发布门禁要求新增端点，先发布 Rust 再发布 Web，回退先恢复 Web。无需迁移或后台升级。
 
-本轮为本地实施。发布后在同一测试账号核对原列表和首页的服务端耗时，重点对照 `plan_replacements`、`plan_cycle_sources` 和 `plan_list` 日志，复核进度与实际开练的一致性。
+## 配套交付
+
+[Web #1181](https://github.com/Nyaapet/tsz/pull/1181) 的 CI 预检固定到 [Rust #608](https://github.com/Nyaapet/tsz-rust/pull/608) 的已审查提交 `ad5f3c6997bed19f5ef71bad346a7bcbebc28d6f`。旧目标 `aa6b8e68` 缺少首页摘要端点。新目标的 OpenAPI SHA-256 为 `88152357d422dc6667c72acd7316c3ece678fee2d59427927cfd0a0e3ed3073f`，与生成 Web 快照的输入一致。
+
+发布时核对已合入的后端契约和实际运行版本。发布后在同一测试账号核对原列表和首页的服务端耗时，重点对照 `plan_replacements`、`plan_cycle_sources` 和 `plan_list` 日志，复核进度与实际开练的一致性。
