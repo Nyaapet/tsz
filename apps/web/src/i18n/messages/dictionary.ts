@@ -69,14 +69,24 @@ export const webDictionary = /* @__PURE__ */ defineWebMessages(
       "沒有找到“{{v0}}”，試試其他拼寫或更短的關鍵詞。",
       "No results for “{{v0}}”. Try another spelling or a shorter keyword."
     ],
-    name: ["名称", "名稱", "Name"],
-    other_spellings: ["其他拼写形式", "其他拼寫形式", "Other spellings"],
-    part_of_speech: ["词性", "詞性", "Part of speech"],
-    definitions: ["多维释义", "多維釋義", "Definitions"],
     grammar_structures: ["语法结构", "語法結構", "Grammar structures"],
-    search_result_pages: ["结果分页", "結果分頁", "Search result pages"],
-    previous_page: ["上一页", "上一頁", "Previous page"],
-    next_page: ["下一页", "下一頁", "Next page"],
+    load_more: ["加载更多词条", "載入更多詞條", "Load more entries"],
+    loading_more: [
+      "正在加载更多词条…",
+      "正在載入更多詞條…",
+      "Loading more entries…"
+    ],
+    load_more_failed: [
+      "更多词条加载失败",
+      "更多詞條載入失敗",
+      "Could not load more entries"
+    ],
+    end_of_results: [
+      "已显示全部 {{v0}} 条",
+      "已顯示全部 {{v0}} 條",
+      "All {{v0}} entries shown"
+    ],
+    from_start: ["从头查看结果", "從頭查看結果", "View results from the start"],
     view_entry_details: [
       "，查看词条详情",
       "，檢視詞條詳情",

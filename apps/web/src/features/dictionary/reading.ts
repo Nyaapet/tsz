@@ -2,8 +2,48 @@ import type {
   CEFRLevel,
   EnglishVariant,
   WordlistDefinition,
-  WordlistEntry
+  WordlistEntry,
+  WordlistPos,
+  WordlistText
 } from "@tsz/types";
+import { associationWords } from "@tsz/voice-editor/core";
+import { selectTexts } from "@/features/wordlist/reading";
+
+export function baseForms(pos: WordlistPos, variant: EnglishVariant | null) {
+  return (pos.forms ?? [])
+    .filter((form) => form.form_type === "base")
+    .flatMap((form) => selectTexts(form.variants, variant));
+}
+
+// 只为无标注的例句增加阅读强调，保留发布内容中已有的富文本标注。
+export function emphasizeExample(
+  content: WordlistText["content"],
+  spelling: string
+): WordlistText["content"] {
+  if (!spelling || content.version !== 2 || content.annotations.length)
+    return content;
+  const words = associationWords(content.text);
+  const points = Array.from(content.text);
+  const length = Array.from(spelling).length;
+  const ends = new Set(words.map((word) => word.end));
+  const target = spelling.toLowerCase();
+  const match = words.find(
+    ({ start }) =>
+      ends.has(start + length) &&
+      points
+        .slice(start, start + length)
+        .join("")
+        .toLowerCase() === target
+  );
+  if (!match) return content;
+  const { start } = match;
+  const end = start + length;
+  return {
+    ...content,
+    annotations: [{ type: "emphasis", level: "core", start, end }]
+  };
+}
+
 const LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"];
 export function dictionaryDefinition(
   definitions: WordlistDefinition[],
