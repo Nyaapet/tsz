@@ -1,4 +1,5 @@
 "use client";
+import { keepNonEmptyPage } from "@/lib/list-placeholder";
 import { UpdatingList } from "@/features/shell/Loading";
 import Link from "next/link";
 import { useEffect } from "react";
@@ -42,7 +43,7 @@ export function ClassLists(ctx: StudentContext) {
     ...loadOptions,
     placeholderData: (data, prev) =>
       studentKey(ctx).every((key, index) => prev?.queryKey[index] === key)
-        ? data
+        ? keepNonEmptyPage(data)
         : undefined,
     gcTime: 0,
     enabled: !f.waiting
@@ -61,7 +62,9 @@ export function ClassLists(ctx: StudentContext) {
   return (
     <>
       <Search label={t("webClass:source_query")} filters={f} />
-      {outOfRange || !query.isSuccess ? (
+      {outOfRange ||
+      !query.isSuccess ||
+      (f.waiting && !query.data.items.length) ? (
         <Load classScope waiting={f.waiting} query={query} />
       ) : (
         <UpdatingList busy={f.waiting || query.isPlaceholderData}>

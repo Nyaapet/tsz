@@ -1,5 +1,6 @@
 "use client";
 
+import { keepNonEmptyPage } from "@/lib/list-placeholder";
 import { ListEmpty } from "@/features/shell/ListEmpty";
 import { ListSkeleton, UpdatingList } from "@/features/shell/Loading";
 import { useQuery } from "@tanstack/react-query";
@@ -43,7 +44,7 @@ function ClassList({ userId }: { userId: string }) {
       api.teacherClasses.list({ q, page, page_size: PAGE_SIZE }, { signal }),
     enabled: !waiting,
     placeholderData: (data, previous) =>
-      previous?.queryKey[1] === userId ? data : undefined,
+      previous?.queryKey[1] === userId ? keepNonEmptyPage(data) : undefined,
     refetchOnMount: "always",
     refetchOnWindowFocus: "always",
     gcTime: 0,
@@ -72,7 +73,7 @@ function ClassList({ userId }: { userId: string }) {
         placeholder={t("webClass:search")}
         aria-label={t("webClass:search")}
       />
-      {waiting && !data ? (
+      {waiting && !data?.items.length ? (
         <ListSkeleton grid>{t("webClass:loading")}</ListSkeleton>
       ) : isError ? (
         <PageNotice tone="error">

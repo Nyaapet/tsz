@@ -1,4 +1,5 @@
 "use client";
+import { keepNonEmptyPage } from "@/lib/list-placeholder";
 import { ListEmpty } from "@/features/shell/ListEmpty";
 import { Bell } from "lucide-react";
 import { ListSkeleton, UpdatingList } from "@/features/shell/Loading";
@@ -62,7 +63,7 @@ export function Notifications() {
     ...notificationQuery(userId, page, locale),
     placeholderData: (data, previous) =>
       previous?.queryKey[1] === userId && previous?.queryKey[2] === locale
-        ? data
+        ? keepNonEmptyPage(data)
         : undefined
   });
   const read = useMutation({

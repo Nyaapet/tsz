@@ -1,4 +1,5 @@
 "use client";
+import { keepNonEmptyPage } from "@/lib/list-placeholder";
 import { ListEmpty } from "@/features/shell/ListEmpty";
 import { ListSkeleton, UpdatingList } from "@/features/shell/Loading";
 
@@ -7,12 +8,7 @@ import { useWebLocale, useWebText } from "@/i18n/client";
 
 import { webInvitations } from "@/i18n/messages/invitations";
 
-import {
-  keepPreviousData,
-  useMutation,
-  useQuery,
-  useQueryClient
-} from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatCoins } from "@tsz/shared";
 import Link from "next/link";
 import { useState } from "react";
@@ -47,11 +43,11 @@ function InvitationContent({ id }: { id: string }) {
     queryFn: ({ signal }) => api.invitations.overview({ signal })
   });
   const records = useQuery({
-    placeholderData: keepPreviousData,
     queryKey: [...queryKey, "records", page],
     refetchOnMount: "always",
     queryFn: ({ signal }) =>
-      api.invitations.records({ page, page_size: 20 }, { signal })
+      api.invitations.records({ page, page_size: 20 }, { signal }),
+    placeholderData: (data) => keepNonEmptyPage(data)
   });
   const generate = useMutation({
     mutationFn: () => api.invitations.createCode(),

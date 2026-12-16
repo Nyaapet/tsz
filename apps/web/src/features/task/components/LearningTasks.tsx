@@ -1,5 +1,6 @@
 "use client";
 
+import { keepNonEmptyPage } from "@/lib/list-placeholder";
 import { getReloadProtection, useReloadProtection } from "@tsz/shared/recovery";
 import { ListEmpty } from "@/features/shell/ListEmpty";
 import { ListSkeleton, UpdatingList } from "@/features/shell/Loading";
@@ -292,7 +293,7 @@ function TaskList({ userId }: { userId: string }) {
     queryFn: ({ signal }) =>
       listPlans({ page, state: archived ? "archived" : "active" }, { signal }),
     placeholderData: (data, previous) =>
-      previous?.queryKey[1] === userId ? data : undefined
+      previous?.queryKey[1] === userId ? keepNonEmptyPage(data) : undefined
   });
 
   useEffect(() => {
@@ -590,7 +591,9 @@ function TaskDetail({ userId, id }: { userId: string; id: string }) {
     refetchOnWindowFocus: "always",
     queryFn: ({ signal }) => historyPlans(id, { page }, { signal }),
     placeholderData: (data, prev) =>
-      prev?.queryKey[1] === userId && prev.queryKey[4] === id ? data : undefined
+      prev?.queryKey[1] === userId && prev.queryKey[4] === id
+        ? keepNonEmptyPage(data)
+        : undefined
   });
   useReloadProtection(
     "learning-task-detail",

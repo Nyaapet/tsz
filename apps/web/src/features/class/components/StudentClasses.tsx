@@ -1,4 +1,5 @@
 "use client";
+import { keepNonEmptyPage } from "@/lib/list-placeholder";
 import { ListEmpty } from "@/features/shell/ListEmpty";
 import { studentClassPath } from "../student-membership";
 import { useState, type MouseEventHandler } from "react";
@@ -54,7 +55,7 @@ export function useStudentClassList(
       ),
     ...loadOptions,
     placeholderData: (data, prev) =>
-      prev?.queryKey[1] === userId ? data : undefined,
+      prev?.queryKey[1] === userId ? keepNonEmptyPage(data) : undefined,
     gcTime: 0
   });
   return { page, setPage, history, setHistory, refresh, work };

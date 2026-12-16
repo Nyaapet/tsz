@@ -135,9 +135,19 @@ it("推荐为空时可直接返回全部公开词表，搜索无结果时保留�
     "true"
   );
   fireEvent.click(screen.getByRole("button", { name: "系统推荐" }));
+  await screen.findByRole("button", { name: "查看全部公开词表" });
+  let resolve!: (data: typeof empty) => void;
+  vi.mocked(api.wordList.recommended).mockReturnValueOnce(
+    new Promise<typeof empty>((done) => {
+      resolve = done;
+    })
+  );
   fireEvent.change(screen.getByRole("searchbox"), {
     target: { value: "apple" }
   });
+  expect(screen.queryByText(/没有找到包含「apple」的词表/)).toBeNull();
+  expect(screen.getByText("正在加载词表…")).toBeInTheDocument();
+  resolve(empty);
   expect(await screen.findByText(/没有找到包含「apple」的词表/)).toBeVisible();
   expect(screen.queryByRole("button", { name: "查看全部公开词表" })).toBeNull();
 });

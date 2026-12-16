@@ -1,4 +1,5 @@
 "use client";
+import { keepNonEmptyPage } from "@/lib/list-placeholder";
 import { ListEmpty } from "@/features/shell/ListEmpty";
 import { UpdatingList } from "@/features/shell/Loading";
 import { useEffect, useState, type ReactNode } from "react";
@@ -120,7 +121,7 @@ export function TaskList({
     enabled: !f.waiting,
     placeholderData: (data, previous) =>
       previous?.queryKey[1] === userId && previous.queryKey[3] === classId
-        ? data
+        ? keepNonEmptyPage(data)
         : undefined,
     ...(!classId && { gcTime: 0 })
   });
@@ -155,7 +156,7 @@ export function TaskList({
           compact={!classId}
         />
       )}
-      {query.isError || !data ? (
+      {query.isError || !data || (f.waiting && !data.items.length) ? (
         <Load
           classScope
           query={query}

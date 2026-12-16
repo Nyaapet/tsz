@@ -1,4 +1,5 @@
 "use client";
+import { keepNonEmptyPage } from "@/lib/list-placeholder";
 import { ListEmpty } from "@/features/shell/ListEmpty";
 import { Bookmark } from "lucide-react";
 import { ListSkeleton, UpdatingList } from "@/features/shell/Loading";
@@ -10,11 +11,7 @@ import { webWordlistBrowser as webWordlist } from "@/i18n/messages/wordlist/brow
 
 import Link from "next/link";
 import { useState } from "react";
-import {
-  keepPreviousData,
-  useQuery,
-  useQueryClient
-} from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/request";
 import { useUserStore } from "@/stores/user";
 import { PageNotice, Pager, panelClass } from "@/features/shell/Page";
@@ -44,10 +41,10 @@ function Favorites({
 }) {
   const uiText = useWebText(webWordlist);
   const result = useQuery({
-    placeholderData: keepPreviousData,
     queryKey: [...wordListKeys.mine(userId), "favorites", page, q],
     refetchOnMount: "always",
-    queryFn: ({ signal }) => api.wordList.favorites({ page, q }, { signal })
+    queryFn: ({ signal }) => api.wordList.favorites({ page, q }, { signal }),
+    placeholderData: (data) => keepNonEmptyPage(data)
   });
   const interactions = useWordlistInteractions(
     result.data?.items.flatMap((item) =>

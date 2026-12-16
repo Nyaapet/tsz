@@ -1,3 +1,4 @@
+import { keepNonEmptyPage } from "@/lib/list-placeholder";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/request";
 import { useUserStore } from "@/stores/user";
@@ -27,7 +28,7 @@ export function useWordLists(
           : api.wordList.list({ page, q }, { signal }),
     placeholderData: (data, previous) =>
       scope.every((part, index) => previous?.queryKey[index] === part)
-        ? data
+        ? keepNonEmptyPage(data)
         : undefined
   });
 }

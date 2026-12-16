@@ -1,4 +1,5 @@
 "use client";
+import { keepNonEmptyPage } from "@/lib/list-placeholder";
 import { ListEmpty } from "@/features/shell/ListEmpty";
 import { ListSkeleton, UpdatingList } from "@/features/shell/Loading";
 
@@ -8,11 +9,7 @@ import { useWebLocale, useWebText } from "@/i18n/client";
 
 import { webCoinsWallet as webCoins } from "@/i18n/messages/coins/wallet";
 
-import {
-  keepPreviousData,
-  useQuery,
-  useQueryClient
-} from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatCoins } from "@tsz/shared";
 import { Button } from "@tsz/ui/components";
 import Link from "next/link";
@@ -74,10 +71,10 @@ function Wallet({ id }: { id: string }) {
     queryFn: ({ signal }) => api.coins.wallet({ signal })
   });
   const entries = useQuery({
-    placeholderData: keepPreviousData,
     queryKey: ["coins", "user", id, "entries", page, snapshot],
     queryFn: ({ signal }) =>
-      api.coins.entries({ page, page_size: 20, snapshot }, { signal })
+      api.coins.entries({ page, page_size: 20, snapshot }, { signal }),
+    placeholderData: (data) => keepNonEmptyPage(data)
   });
   const contact = process.env.NEXT_PUBLIC_COINS_SUPPORT_CONTACT?.trim();
   function refresh() {

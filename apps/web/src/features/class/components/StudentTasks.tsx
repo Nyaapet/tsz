@@ -1,4 +1,5 @@
 "use client";
+import { keepNonEmptyPage } from "@/lib/list-placeholder";
 import { UpdatingList } from "@/features/shell/Loading";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
@@ -44,7 +45,7 @@ export function ClassTasks(ctx: StudentContext) {
     ...loadOptions,
     placeholderData: (data, prev) =>
       studentKey(ctx).every((key, index) => prev?.queryKey[index] === key)
-        ? data
+        ? keepNonEmptyPage(data)
         : undefined,
     gcTime: 0,
     enabled: !f.waiting
@@ -56,7 +57,7 @@ export function ClassTasks(ctx: StudentContext) {
   return (
     <>
       <Search filters={f} label={t("webClass:task_query")} />
-      {!query.isSuccess ? (
+      {!query.isSuccess || (f.waiting && !query.data.items.length) ? (
         <Load classScope waiting={f.waiting} query={query} />
       ) : (
         <UpdatingList busy={f.waiting || query.isPlaceholderData}>

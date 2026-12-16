@@ -1,4 +1,5 @@
 "use client";
+import { keepNonEmptyPage } from "@/lib/list-placeholder";
 import { ListEmpty } from "@/features/shell/ListEmpty";
 import { ListSkeleton, UpdatingList } from "@/features/shell/Loading";
 
@@ -74,7 +75,7 @@ function DictionaryBody({
     queryFn: ({ signal }) => api.dictionary.search(query, page, { signal }),
     placeholderData: (data, previous) =>
       previous?.queryKey[1] === userId && previous?.queryKey[3] === query
-        ? data
+        ? keepNonEmptyPage(data)
         : undefined,
     staleTime: 0
   });

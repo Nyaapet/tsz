@@ -1,12 +1,12 @@
 "use client";
 import { useLayoutEffect, useState } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { navigationStart } from "@/lib/navigation";
 import { useWebText } from "@/i18n/client";
 import { webApp } from "@/i18n/messages/app";
 
 export function NavigationProgress() {
-  const path = usePathname();
+  const path = usePathname() + "?" + useSearchParams().toString();
   return <PathProgress key={path} path={path} />;
 }
 

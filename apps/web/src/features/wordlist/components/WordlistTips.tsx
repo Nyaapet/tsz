@@ -1,4 +1,5 @@
 "use client";
+import { keepNonEmptyPage } from "@/lib/list-placeholder";
 import { ListEmpty } from "@/features/shell/ListEmpty";
 import { ListSkeleton, UpdatingList } from "@/features/shell/Loading";
 
@@ -9,11 +10,7 @@ import { webWordlistInteractions as webWordlist } from "@/i18n/messages/wordlist
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import {
-  keepPreviousData,
-  useQuery,
-  useQueryClient
-} from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ReceiptText, Coins, Check } from "lucide-react";
 import { Button } from "@tsz/ui/components";
 import { HttpError } from "@tsz/api-client";
@@ -513,9 +510,9 @@ function TipHistory({ userId }: { userId: string }) {
   const [page, setPage] = useState(1);
   const query = useQuery({
     queryKey: [...wordListKeys.mine(userId), "tips", page],
-    placeholderData: keepPreviousData,
     refetchOnMount: "always",
-    queryFn: ({ signal }) => api.wordList.tips({ page }, { signal })
+    queryFn: ({ signal }) => api.wordList.tips({ page }, { signal }),
+    placeholderData: (data) => keepNonEmptyPage(data)
   });
   return (
     <PageShell>

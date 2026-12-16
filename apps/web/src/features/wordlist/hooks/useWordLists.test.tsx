@@ -43,7 +43,19 @@ it("翻页保留当前账号的词表，切换账号立即清空", async () => {
   };
   useUserStore.setState({ user });
   const data = {
-    items: [],
+    items: [
+      {
+        id: "list",
+        owner_user_id: user.id,
+        owner_name: "one",
+        name: "测试词表",
+        state: "draft" as const,
+        revision: 1,
+        item_count: 0,
+        created_at: "",
+        updated_at: ""
+      }
+    ],
     pagination: { page: 1, page_size: 50, total: 51, total_pages: 2 }
   };
   vi.mocked(api.wordList.mine)
