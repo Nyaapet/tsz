@@ -1,4 +1,5 @@
 "use client";
+import { useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -108,6 +109,27 @@ export function DictionaryDetail({
   const router = useRouter();
   const client = useQueryClient();
   const userId = useUserStore((s) => s.user?.id);
+  useEffect(() => {
+    if (embedded || !userId) return;
+    // 列表恢复后会消费滚动缓存；浏览器前进或刷新详情时，从该条历史记录补回。
+    const key = ["dictionary", userId, "scroll"];
+    const saved = window.history.state?.tszDictionaryReturn;
+    const position: ReturnPosition | undefined =
+      saved?.userId === userId
+        ? saved.position
+        : client.getQueryData<ReturnPosition>(key);
+    if (position?.entryId !== id || !canGoBackToResults(back, id, position))
+      return;
+    if (saved?.userId === userId) {
+      client.setQueryDefaults(key, { gcTime: Infinity });
+      client.setQueryData(key, position);
+    } else {
+      window.history.replaceState(
+        { ...window.history.state, tszDictionaryReturn: { userId, position } },
+        ""
+      );
+    }
+  }, [back, client, embedded, id, userId]);
   const result = useQuery({
     queryKey: ["dictionary", userId, "entry", id],
     enabled: !!userId,
