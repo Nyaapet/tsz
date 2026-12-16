@@ -1,3 +1,40 @@
+export type ReturnPosition = {
+  entryId: string;
+  query: string;
+  page: number;
+  pageCount: number;
+  scroll: number;
+};
+
+export function canGoBackToResults(
+  back: string,
+  entryId: string,
+  position: ReturnPosition | undefined
+) {
+  const target = new URL(back, window.location.href);
+  const query = target.searchParams.get("q");
+  if (!query) return false;
+  const page = Number(target.searchParams.get("page") ?? 1);
+  const current = window.navigation?.currentEntry;
+  if (current) {
+    const url = window.navigation.entries()[current.index - 1]?.url;
+    if (!url) return false;
+    const previous = new URL(url);
+    return (
+      previous.origin === window.location.origin &&
+      previous.pathname === target.pathname &&
+      previous.searchParams.get("q") === query &&
+      Number(previous.searchParams.get("page") ?? 1) === page
+    );
+  }
+  // 不支持 Navigation API 时，只信任当前标签页从列表进入该词条时保存的位置。
+  return (
+    position?.entryId === entryId &&
+    position.query === query &&
+    position.page === page
+  );
+}
+
 const LIMIT = 10;
 const key = (userId: string) => `tsz:dictionary:history:${userId}`;
 export function normalizeTerm(term: string) {

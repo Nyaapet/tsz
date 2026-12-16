@@ -1,6 +1,8 @@
 "use client";
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { canGoBackToResults, type ReturnPosition } from "./history";
 import { ChevronLeft, VolumeX } from "lucide-react";
 import type {
   CEFRLevel,
@@ -103,6 +105,8 @@ export function DictionaryDetail({
   embedded?: boolean;
 }) {
   const uiText = useWebText(webDictionary);
+  const router = useRouter();
+  const client = useQueryClient();
   const userId = useUserStore((s) => s.user?.id);
   const result = useQuery({
     queryKey: ["dictionary", userId, "entry", id],
@@ -145,7 +149,20 @@ export function DictionaryDetail({
           size="compact"
           className="mb-3 -ml-2 min-h-11 gap-1 text-primary"
         >
-          <Link href={back} replace>
+          <Link
+            href={back}
+            replace
+            onNavigate={(event) => {
+              const position = client.getQueryData<ReturnPosition>([
+                "dictionary",
+                userId,
+                "scroll"
+              ]);
+              if (!canGoBackToResults(back, id, position)) return;
+              event.preventDefault();
+              router.back();
+            }}
+          >
             <ChevronLeft aria-hidden className="size-4" />
             {uiText("webDictionary:back_to_search_results")}
           </Link>

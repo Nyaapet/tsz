@@ -1,5 +1,47 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { addHistory, readHistory, writeHistory } from "./history";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  addHistory,
+  canGoBackToResults,
+  readHistory,
+  writeHistory
+} from "./history";
+
+describe("词条详情返回查询结果", () => {
+  const back = "/dictionary?q=age&page=1";
+  const position = {
+    entryId: "storage",
+    query: "age",
+    page: 1,
+    pageCount: 2,
+    scroll: 950
+  };
+  afterEach(() => vi.unstubAllGlobals());
+
+  it.each([
+    ["/dictionary?lang=zh-Hans&q=age", true],
+    ["/dictionary?q=age&page=2", false],
+    ["/dictionary?q=stage", false],
+    ["/account?q=age", false],
+    ["https://example.org/dictionary?q=age", false]
+  ])("上一条记录为 %s 时只回退到相同查询和起始页", (path, expected) => {
+    vi.stubGlobal("navigation", {
+      currentEntry: { index: 1 },
+      entries: () => [{ url: new URL(path, location.href).href }, {}]
+    });
+    expect(canGoBackToResults(back, "storage", position)).toBe(expected);
+  });
+
+  it("旧浏览器只复用当前词条的列表来源，直接打开或来源不匹配时走站内链接", () => {
+    vi.stubGlobal("navigation", undefined);
+    expect(canGoBackToResults(back, "storage", position)).toBe(true);
+    expect(canGoBackToResults(back, "storage", undefined)).toBe(false);
+    expect(canGoBackToResults(back, "stage", position)).toBe(false);
+    expect(canGoBackToResults(back, "storage", { ...position, page: 2 })).toBe(
+      false
+    );
+  });
+});
+
 beforeEach(() => {
   localStorage.clear();
   vi.restoreAllMocks();
