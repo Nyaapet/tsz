@@ -177,6 +177,22 @@ export interface LearningPlanPage {
   items: LearningPlan[];
   pagination: CoinEntryPage["pagination"];
 }
+export interface LearningPlanSummary extends Pick<
+  LearningPlan,
+  "task" | "mode" | "status" | "can_start"
+> {
+  current_cycle: Pick<
+    LearningCycle,
+    "state" | "covered_count" | "total_count"
+  > | null;
+  current_run: Pick<
+    LearningRun,
+    "id" | "state" | "answered_count" | "target_count"
+  > | null;
+}
+export interface FeaturedLearningPlan {
+  plan: LearningPlanSummary | null;
+}
 export interface LearningCyclePage {
   items: LearningCycle[];
   pagination: CoinEntryPage["pagination"];

@@ -31,6 +31,7 @@
     "get /api/v1/me/invitations/records",
     "get /api/v1/me/learning-capabilities",
     "get /api/v1/me/learning-plans",
+    "get /api/v1/me/learning-plans/featured",
     "get /api/v1/me/learning-plans/{id}",
     "get /api/v1/me/learning-plans/{id}/cycles",
     "get /api/v1/me/learning-plans/{id}/runs",

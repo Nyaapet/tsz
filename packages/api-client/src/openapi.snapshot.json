@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED from backend docs/openapi.json via `pnpm --filter @tsz/api-client sync:openapi`. 勿手改。",
-  "_source": "/private/tmp/choice-pr.mM18svZT/tsz-rust/docs/openapi.json",
-  "_generatedAt": "2026-12-16T11:51:34.998Z",
+  "_source": "/Users/darwish/.codex/worktrees/learning-flow-speed/tsz-rust/docs/openapi.json",
+  "_generatedAt": "2026-12-16T14:41:26.056Z",
   "paths": {
     "/admin/admins": ["get", "post"],
     "/admin/admins/create-code": ["post"],
@@ -287,6 +287,7 @@
     "/me/invitations/records": ["get"],
     "/me/learning-capabilities": ["get"],
     "/me/learning-plans": ["get", "post"],
+    "/me/learning-plans/featured": ["get"],
     "/me/learning-plans/preview": ["post"],
     "/me/learning-plans/{id}": ["get", "patch"],
     "/me/learning-plans/{id}/archive": ["post"],
@@ -6167,6 +6168,15 @@
         "409": { "$ref": "#/components/schemas/ProblemDetails" },
         "422": { "$ref": "#/components/schemas/ProblemDetails" },
         "503": { "$ref": "#/components/schemas/ProblemDetails" }
+      }
+    },
+    "get /me/learning-plans/featured": {
+      "request": null,
+      "responses": {
+        "200": { "$ref": "#/components/schemas/FeaturedLearningPlan" },
+        "401": { "$ref": "#/components/schemas/ProblemDetails" },
+        "403": { "$ref": "#/components/schemas/ProblemDetails" },
+        "409": { "$ref": "#/components/schemas/ProblemDetails" }
       }
     },
     "post /me/learning-plans/preview": {

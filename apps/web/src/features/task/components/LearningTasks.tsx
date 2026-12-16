@@ -2388,6 +2388,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                     q.feedback &&
                     !q.feedback.follow_along_outcome && (
                       <LearningAnswerAudio
+                        history
                         runId={id}
                         questionId={q.id}
                         userId={userId}
