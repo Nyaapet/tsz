@@ -1,6 +1,7 @@
 "use client";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button, Label } from "@tsz/ui/components";
+import { useReloadProtection } from "@tsz/shared/recovery";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import {
@@ -49,6 +50,14 @@ export function CreateClassDialog({
     }
   });
   const busy = create.isPending || create.isSuccess;
+  useReloadProtection(
+    "class-create",
+    create.isPending
+      ? "saving"
+      : !create.isSuccess && (name || campusName)
+        ? "dirty"
+        : "clean"
+  );
   const tooLong = campusNameTooLong(campusName);
   const canCreate = !busy && Boolean(name.trim()) && !tooLong;
   return (

@@ -1,10 +1,115 @@
-// 必须自包含：序列化后在应用入口模块之前执行，入口 JS/CSS 失败时仍可提示。
-export function installResourceRecovery(releaseId: string, prefixes: string[]) {
+export type ReloadProtectionState = "clean" | "transient" | "dirty" | "saving";
+
+// Also serialized into the HTML bootstrap. Keep all runtime dependencies inside this function.
+export function getReloadProtection(target: Window) {
+  const key = Symbol.for("tsz:reload-protection:v1");
+  const host = target as Window & { [key]?: typeof controller };
+  const existing = host[key];
+  if (existing) return existing;
+
+  const states = new Map<string | symbol, ReloadProtectionState>();
+  const listeners = new Set<() => void>();
+  let hasStartupInput = () => false;
+  const prevent = (event: BeforeUnloadEvent) => {
+    event.preventDefault();
+    event.returnValue = "";
+  };
+  const getState = (): ReloadProtectionState => {
+    let result: ReloadProtectionState = "clean";
+    for (const state of states.values()) {
+      if (state === "saving") return state;
+      if (state === "dirty" || result === "clean") result = state;
+    }
+    return result === "clean" && hasStartupInput() ? "transient" : result;
+  };
+  const notify = () => listeners.forEach((listener) => listener());
+  const controller = {
+    getState,
+    setState(token: string | symbol, state: ReloadProtectionState) {
+      if ((states.get(token) ?? "clean") === state) return;
+      const wasActive = states.size > 0;
+      if (state === "clean") states.delete(token);
+      else states.set(token, state);
+      if (!wasActive && states.size)
+        target.addEventListener("beforeunload", prevent);
+      if (wasActive && !states.size)
+        target.removeEventListener("beforeunload", prevent);
+      notify();
+    },
+    setStartupInput(check: () => boolean) {
+      hasStartupInput = check;
+      notify();
+    },
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    requestNavigation(
+      navigate: () => void,
+      kind: "update" | "retry",
+      event?: Event
+    ) {
+      const state = getState();
+      if (state === "saving") return false;
+      const native =
+        states.size > 0 &&
+        event?.isTrusted &&
+        target.top === target &&
+        target.document.visibilityState === "visible" &&
+        target.navigator.userActivation?.hasBeenActive;
+      if (state !== "clean" && !native) {
+        if (kind === "update") return false;
+        const html = target.document.documentElement;
+        const language = html.lang;
+        const strings =
+          state === "dirty"
+            ? [
+                "重试可能丢失当前未保存的修改。仍要继续吗？",
+                "重試可能遺失目前未儲存的修改。仍要繼續嗎？",
+                "Retrying may discard your unsaved changes. Continue?"
+              ]
+            : [
+                "重试会清除当前页面的临时内容。仍要继续吗？",
+                "重試會清除目前頁面的暫時內容。仍要繼續嗎？",
+                "Retrying will clear temporary content on this page. Continue?"
+              ];
+        const message = html.hasAttribute("data-interface-locale-ready")
+          ? strings[
+              language === "zh-Hant"
+                ? 1
+                : language === "en-US" || language === "en-GB"
+                  ? 2
+                  : 0
+            ]!
+          : `${strings[2]} / ${strings[0]}`;
+        if (!target.confirm(message)) return false;
+      }
+      navigate();
+      return true;
+    }
+  };
+  host[key] = controller;
+  return controller;
+}
+
+type RecoveryOptions = { protection: "legacy" | "registered" };
+
+// 序列化后在应用入口模块之前执行，控制器工厂随脚本一起注入。
+export function installResourceRecovery(
+  releaseId: string,
+  prefixes: string[],
+  options?: RecoveryOptions,
+  createGuard = getReloadProtection
+) {
   const attemptsKey = "tsz:resource-reload";
   const dismissedKey = "tsz:resource-dismissed";
   const stylesId = "tsz-resource-recovery-style";
-  const edits = new Map<string, boolean>();
+  const guard = createGuard(window);
+  const legacy = options?.protection !== "registered";
   let touched = false;
+  const startupInputs = new Map<HTMLElement, string>();
   let failed = false;
   let ready = false;
   let pending: Promise<void> | undefined;
@@ -75,6 +180,16 @@ export function installResourceRecovery(releaseId: string, prefixes: string[]) {
       "請先儲存目前修改，再重新整理更新。",
       "Save your changes before reloading."
     ],
+    "正在保存，完成后可刷新。": [
+      "正在保存，完成后可刷新。",
+      "正在儲存，完成後可重新整理。",
+      "Saving. You can reload when it finishes."
+    ],
+    "刷新会清除当前页面的临时内容。": [
+      "刷新会清除当前页面的临时内容。",
+      "重新整理會清除目前頁面的暫時內容。",
+      "Reloading will clear temporary content on this page."
+    ],
     "刷新即可使用最新内容。": [
       "刷新即可使用最新内容。",
       "重新整理即可使用最新內容。",
@@ -123,8 +238,17 @@ export function installResourceRecovery(releaseId: string, prefixes: string[]) {
           : 0
     ];
   };
-  const dirty = () => touched || [...edits.values()].some(Boolean);
-  const reload = () => {
+  const dirty = () => touched || guard.getState() !== "clean";
+  const reload = (event: Event) => {
+    if (!legacy) {
+      guard.requestNavigation(
+        () => location.reload(),
+        failed ? "retry" : "update",
+        event
+      );
+      return;
+    }
+    if (guard.getState() === "saving") return;
     if (
       dirty() &&
       !window.confirm(
@@ -150,7 +274,7 @@ export function installResourceRecovery(releaseId: string, prefixes: string[]) {
   const versionNotice = (fatal = false): Notice => ({
     tone: "info",
     title: "有新版本可用",
-    body: dirty() ? "请先保存当前修改，再刷新更新。" : "刷新即可使用最新内容。",
+    body: "刷新即可使用最新内容。",
     action: "刷新更新",
     dismissible: !fatal,
     version: latest || releaseId
@@ -178,7 +302,20 @@ export function installResourceRecovery(releaseId: string, prefixes: string[]) {
     );
     layout.icon.innerHTML = notice.tone === "danger" ? iconAlert : iconArrow;
     layout.title.textContent = text(notice.title);
-    layout.body.textContent = text(notice.body);
+    const state = guard.getState();
+    const body = text(
+      state === "saving"
+        ? "正在保存，完成后可刷新。"
+        : notice.tone === "danger"
+          ? notice.body
+          : state === "transient"
+            ? "刷新会清除当前页面的临时内容。"
+            : dirty()
+              ? "请先保存当前修改，再刷新更新。"
+              : notice.body
+    );
+    if (layout.body.textContent !== body) layout.body.textContent = body;
+    layout.action.disabled = state === "saving";
     layout.action.textContent = text(notice.action) || "↻";
     layout.action.setAttribute(
       "aria-label",
@@ -374,21 +511,43 @@ export function installResourceRecovery(releaseId: string, prefixes: string[]) {
   // 不吞掉拒绝：React Router 仍保留正常错误语义，草稿快照在卸载前持续写入。
   window.addEventListener("vite:preloadError", () => resourceFailure());
   window.addEventListener("tsz:resource-error", () => resourceFailure());
+  guard.subscribe(() => {
+    if (currentNotice && !queued) paint(currentNotice);
+  });
   window.addEventListener("tsz:edit-state", (event) => {
     const detail = (event as CustomEvent<{ id: string; dirty: boolean }>)
       .detail;
-    if (detail.dirty) edits.set(detail.id, true);
-    else edits.delete(detail.id);
+    if (detail) guard.setState(detail.id, detail.dirty ? "dirty" : "clean");
   });
+  const hasStartupInput = () => {
+    for (const [field, pathname] of startupInputs) {
+      if (
+        !field.isConnected ||
+        pathname !== location.pathname ||
+        (ready && !field.closest("[data-tsz-reload-pending]"))
+      ) {
+        startupInputs.delete(field);
+      }
+    }
+    return startupInputs.size > 0;
+  };
   document.addEventListener(
     "input",
     (event) => {
+      const target = event.target;
       if (
-        event.target instanceof HTMLInputElement ||
-        event.target instanceof HTMLTextAreaElement ||
-        (event.target instanceof HTMLElement && event.target.isContentEditable)
-      )
-        touched = true;
+        target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement ||
+        (target instanceof HTMLElement && target.isContentEditable)
+      ) {
+        if (legacy) {
+          touched = true;
+          if (currentNotice && !queued) paint(currentNotice);
+        } else if (!ready || target.closest("[data-tsz-reload-pending]")) {
+          startupInputs.set(target, location.pathname);
+          guard.setStartupInput(hasStartupInput);
+        }
+      }
     },
     true
   );
@@ -396,6 +555,7 @@ export function installResourceRecovery(releaseId: string, prefixes: string[]) {
     "tsz:app-ready",
     () => {
       ready = true;
+      if (!legacy) guard.setStartupInput(hasStartupInput);
       if (latest && latest !== releaseId) show(versionNotice(failed));
       window.setTimeout(() => {
         if (ready && !failed) {
@@ -409,12 +569,6 @@ export function installResourceRecovery(releaseId: string, prefixes: string[]) {
     },
     { once: true }
   );
-  window.addEventListener("beforeunload", (event) => {
-    if ([...edits.values()].some(Boolean)) {
-      event.preventDefault();
-      event.returnValue = "";
-    }
-  });
   window.addEventListener("online", () => {
     if (failed) void probe(true);
   });
@@ -424,8 +578,12 @@ export function installResourceRecovery(releaseId: string, prefixes: string[]) {
   void probe();
 }
 
-export const resourceRecoveryScript = (releaseId: string, prefixes: string[]) =>
-  `(${installResourceRecovery.toString()})(${JSON.stringify(releaseId).replace(/</g, "\\u003c")},${JSON.stringify(prefixes)});`;
+export const resourceRecoveryScript = (
+  releaseId: string,
+  prefixes: string[],
+  options?: RecoveryOptions
+) =>
+  `(${installResourceRecovery.toString()})(${JSON.stringify(releaseId).replace(/</g, "\\u003c")},${JSON.stringify(prefixes)},${JSON.stringify(options)},(${getReloadProtection.toString()}));`;
 
 export function isResourceError(error: unknown): boolean {
   return (

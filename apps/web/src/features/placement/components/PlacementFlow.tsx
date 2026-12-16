@@ -2,7 +2,7 @@
 import { localText, type WebNotice } from "@/i18n/catalog";
 import { webPlacement } from "@/i18n/messages/placement";
 
-import { useUnsavedChanges } from "@tsz/shared/recovery";
+import { useReloadProtection } from "@tsz/shared/recovery";
 import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { postAuthPath } from "@/features/auth/shared";
@@ -54,7 +54,10 @@ export function PlacementFlow() {
   const [startError, setStartError] = useState<WebNotice>("");
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState(false);
-  useUnsavedChanges("placement", screen === "quiz" || starting || submitting);
+  useReloadProtection(
+    "placement",
+    starting || submitting ? "saving" : screen === "quiz" ? "dirty" : "clean"
+  );
   const [confirm, setConfirm] = useState<ConfirmState | null>(null);
 
   const sessionRef = useRef<string | null>(null);

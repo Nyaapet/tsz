@@ -10,7 +10,7 @@ import { useSessionRestore } from "@/features/auth/hooks/useSessionRestore";
 import { useWebLocaleReady } from "@/i18n/boot";
 import { useWebLocale } from "@/i18n/client";
 
-import { isResourceError } from "@tsz/shared/recovery";
+import { getReloadProtection, isResourceError } from "@tsz/shared/recovery";
 import Link from "next/link";
 
 // 捕获根 layout 自身的错误。必须是 client 组件,且自带 <html><body>
@@ -69,7 +69,26 @@ function GlobalErrorContent({ error, reset }: GlobalErrorProps) {
             borderRadius: "50%"
           }}
         />
-        <a href="" aria-label="Reload / 重新加载" title="Reload / 重新加载">
+        <a
+          href=""
+          aria-label="Reload / 重新加载"
+          title="Reload / 重新加载"
+          onClick={(event) => {
+            if (
+              event.metaKey ||
+              event.ctrlKey ||
+              event.shiftKey ||
+              event.altKey
+            )
+              return;
+            event.preventDefault();
+            getReloadProtection(window).requestNavigation(
+              () => window.location.reload(),
+              "retry",
+              event.nativeEvent
+            );
+          }}
+        >
           ↻
         </a>
       </div>
@@ -107,13 +126,34 @@ function GlobalErrorContent({ error, reset }: GlobalErrorProps) {
         <button
           type="button"
           className="inline-flex min-h-12 items-center justify-center rounded-full bg-primary px-5 py-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-          onClick={resourceError ? () => window.location.reload() : reset}
+          onClick={(event) =>
+            getReloadProtection(window).requestNavigation(
+              resourceError ? () => window.location.reload() : reset,
+              "retry",
+              resourceError ? event.nativeEvent : undefined
+            )
+          }
         >
           {resourceError ? uiText("webApp:reload") : uiText("webApp:retry")}
         </button>
         {/* 根 layout 已失败，这里用 Link 只是为了 href 语义：router 不存在时它会整页跳转。 */}
         <Link
           href="/"
+          onClick={(event) => {
+            if (
+              event.metaKey ||
+              event.ctrlKey ||
+              event.shiftKey ||
+              event.altKey
+            )
+              return;
+            event.preventDefault();
+            getReloadProtection(window).requestNavigation(
+              () => window.location.assign("/"),
+              "retry",
+              event.nativeEvent
+            );
+          }}
           className="inline-flex min-h-12 items-center justify-center rounded-full px-5 py-3 text-sm font-medium text-foreground-muted transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           {uiText("webApp:go_to_home")}

@@ -1,5 +1,6 @@
 "use client";
 
+import { useReloadProtection } from "@tsz/shared/recovery";
 import { useEffect, useId, useRef, useState, type PointerEvent } from "react";
 import { RotateCcw, Trash2 } from "lucide-react";
 import { Button } from "@tsz/ui/components/button";
@@ -185,6 +186,10 @@ export function HandwritingAnswerField({
   const hasHandwriting = handwritingAvailable || drawing || loading;
   const showBoard = hasHandwriting && !keyMode;
   const [recognized, setRecognized] = useState(false);
+  useReloadProtection(
+    "handwriting-answer",
+    (ink && !recognized) || drawing || loading ? "dirty" : "clean"
+  );
   const [error, setError] = useState<"failed" | "empty" | null>(null);
 
   useEffect(

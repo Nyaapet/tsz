@@ -18,7 +18,7 @@ import {
 import { useWebText } from "@/i18n/client";
 import { webWordlistEditor as webWordlist } from "@/i18n/messages/wordlist/editor";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   DndContext,
@@ -60,6 +60,7 @@ import {
   type WordlistSaveRow as Row
 } from "../pending-save";
 import { formatCoins, randomUuid, wordlistAudioWord } from "@tsz/shared";
+import { useReloadProtection } from "@tsz/shared/recovery";
 import { Button, Input, FormField } from "@tsz/ui/components";
 import { cn } from "@tsz/ui/lib/cn";
 import { ArrowLeft, FileSpreadsheet, Plus, Pencil } from "lucide-react";
@@ -100,6 +101,36 @@ const emptyRow = (): Row => ({
   text: "",
   note: ""
 });
+
+function draftSignature(
+  name: string,
+  rows: Row[],
+  stored: Map<string, MyWordlistItem>
+) {
+  return JSON.stringify([
+    name,
+    rows.flatMap((row) => {
+      const item = stored.get(rowKey(row));
+      const note = row.note ?? item?.private_note ?? "";
+      const authorNote = row.authorNote ?? item?.author_note ?? "";
+      const text = row.entryId || row.customWord ? "" : (row.text ?? "");
+      if (!row.entryId && !row.customWord && !text && !note && !authorNote)
+        return [];
+      return [
+        [
+          rowKey(row),
+          row.entryId,
+          row.customWord,
+          row.meaningSelection,
+          text,
+          note,
+          authorNote,
+          !!row.generateAudio
+        ]
+      ];
+    })
+  ]);
+}
 const field =
   "min-h-20 w-full rounded-2xl border border-border/80 bg-muted/30 px-3.5 py-2.5 text-base sm:text-sm font-normal leading-6 text-foreground outline-hidden transition-[border-color,background-color,box-shadow] placeholder:text-foreground-subtle focus:border-primary/50 focus:bg-surface focus:ring-4 focus:ring-primary/15 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-danger aria-invalid:focus:border-danger aria-invalid:focus:ring-danger/15";
 function glosses(entry?: WordlistEntry | null) {
@@ -222,10 +253,10 @@ function Editor({
   const [name, setName] = useState(
     recovery.saved?.form.name ?? initial?.wordlist.name ?? ""
   );
-  const [rows, setRows] = useState<Row[]>(
-    () =>
-      recovery.saved?.form.rows ??
-      (initial
+  const [baseline, setBaseline] = useState<{ name: string; rows: Row[] }>(
+    () => ({
+      name: initial?.wordlist.name ?? "",
+      rows: initial
         ? (
             initial.items ??
             initial.entry_ids.map((entry_id) => ({
@@ -240,7 +271,11 @@ function Editor({
             itemId: item.item_id,
             customWord: "custom_word" in item ? item.custom_word : undefined
           }))
-        : [emptyRow()])
+        : []
+    })
+  );
+  const [rows, setRows] = useState<Row[]>(
+    () => recovery.saved?.form.rows ?? (initial ? baseline.rows : [emptyRow()])
   );
   // Remember selections by entry, even across replacement, deletion and import.
   const [meaningByEntry] = useState(() => {
@@ -253,7 +288,6 @@ function Editor({
     return byEntry;
   });
   const [page, setPage] = useState(1);
-  const [dirty, setDirty] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const keyboard = useWordlistKeyboard(!importOpen && "editor");
   const [saving, setSaving] = useState(false);
@@ -366,7 +400,20 @@ function Editor({
   });
   const insufficient = !!wallet.data && BigInt(wallet.data.balance) < audioCost;
   // Only this editing session's complete, revision-checked response supplies notes.
-  const cache = new Map(loaded.data?.map((item) => [itemKey(item), item]));
+  const cache = useMemo(
+    () => new Map(loaded.data?.map((item) => [itemKey(item), item])),
+    [loaded.data]
+  );
+  const dirty = useMemo(
+    () =>
+      draftSignature(name, rows, cache) !==
+      draftSignature(baseline.name, baseline.rows, cache),
+    [name, rows, cache, baseline]
+  );
+  const clearProtection = useReloadProtection(
+    "wordlist-edit",
+    saving ? "saving" : dirty || uncertain ? "dirty" : "clean"
+  );
   function authorNoteFor(row: Row) {
     return row.authorNote ?? cache.get(rowKey(row))?.author_note ?? "";
   }
@@ -375,12 +422,6 @@ function Editor({
   }
   useEffect(() => {
     if (!dirty && !importOpen && !saving && !uncertain) return;
-    const prevent = (e: BeforeUnloadEvent) => {
-      if (!allowLeave.current) {
-        e.preventDefault();
-        e.returnValue = "";
-      }
-    };
     const click = (e: MouseEvent) => {
       const link =
         e.target instanceof Element
@@ -390,6 +431,7 @@ function Editor({
         !link ||
         (link instanceof HTMLAnchorElement &&
           (link.target === "_blank" ||
+            link.origin !== window.location.origin ||
             link.hasAttribute("download") ||
             link.href === window.location.href)) ||
         e.ctrlKey ||
@@ -431,13 +473,11 @@ function Editor({
       allowLeave.current = false;
     };
     window.addEventListener("tsz:page-leave-finished", restoreProtection);
-    window.addEventListener("beforeunload", prevent);
     if (window.navigation)
       window.navigation.addEventListener("navigate", navigate);
     document.addEventListener("click", click, true);
     return () => {
       window.removeEventListener("tsz:page-leave-finished", restoreProtection);
-      window.removeEventListener("beforeunload", prevent);
       document.removeEventListener("click", click, true);
       window.navigation?.removeEventListener("navigate", navigate);
     };
@@ -452,7 +492,6 @@ function Editor({
     setRows((current) =>
       current.map((row) => (row.id === rowId ? { ...row, ...patch } : row))
     );
-    setDirty(true);
     setError("");
     setErrorRow(null);
   }
@@ -466,7 +505,6 @@ function Editor({
       next.splice(b, 0, row!);
       return next;
     });
-    setDirty(true);
   }
   function invalidRow(message: WebNotice, row: Row, target: RowField = "word") {
     setError(message);
@@ -738,11 +776,12 @@ function Editor({
       pending.current = null;
       setUncertain(false);
       allowLeave.current = true;
-      setDirty(false);
+      setBaseline({ name, rows });
       await Promise.all([
         client.invalidateQueries({ queryKey: wordListKeys.all }),
         client.invalidateQueries({ queryKey: ["coins", "user", userId] })
       ]);
+      clearProtection();
       if (onSaved) onSaved(result.id);
       else router.push(`/account/wordlists/${result.id}`);
     } catch (e) {
@@ -922,7 +961,6 @@ function Editor({
             ]);
             setFilter("");
             setPage(Math.floor((replaceEmpty ? 0 : rows.length) / 50) + 1);
-            setDirty(true);
             setError("");
             setErrorRow(null);
             setImportOpen(false);
@@ -937,7 +975,6 @@ function Editor({
     const row = emptyRow();
     setRows((rs) => [...rs, row]);
     setPage(Math.ceil((rows.length + 1) / 50));
-    setDirty(true);
     requestAnimationFrame(() =>
       document.querySelector<HTMLInputElement>(`#row-${row.id} input`)?.focus()
     );
@@ -1000,7 +1037,6 @@ function Editor({
               disabled={locked || saving || uncertain}
               onChange={(e) => {
                 setName(e.target.value);
-                setDirty(true);
                 setNameInvalid(false);
                 setError("");
               }}
@@ -1313,7 +1349,6 @@ function Editor({
                   const target =
                     next[Math.min(rows.indexOf(row), next.length - 1)]!;
                   setRows(next);
-                  setDirty(true);
                   setError("");
                   setErrorRow(null);
                   requestAnimationFrame(() =>

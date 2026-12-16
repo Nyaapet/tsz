@@ -8,6 +8,7 @@ import {
 } from "@/i18n/catalog";
 
 import { useWebText } from "@/i18n/client";
+import { useReloadProtection } from "@tsz/shared/recovery";
 import { webAuthCertification as webAuth } from "@/i18n/messages/auth/certification";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -220,6 +221,18 @@ function ApplicationEditor({
     groups.every((group) => files.some((file) => file.kind === group.kind)) &&
     !uploading &&
     !mutation.isPending;
+  useReloadProtection(
+    "teacher-application",
+    uploading || mutation.isPending
+      ? "saving"
+      : realName !== (initial.application?.real_name ?? "") ||
+          contact !== (initial.application?.contact ?? "") ||
+          statement !== (initial.application?.statement ?? "") ||
+          files.length !== initial.files.length ||
+          files.some((file) => !initial.files.some((old) => old.id === file.id))
+        ? "dirty"
+        : "clean"
+  );
 
   function setUploadError(kind: CertificationFileKind, message: WebNotice) {
     setUploadErrors((current) => ({ ...current, [kind]: message }));

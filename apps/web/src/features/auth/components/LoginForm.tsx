@@ -16,6 +16,7 @@ import {
 } from "@tsz/ui/components";
 import { HttpError, type AuthResponse } from "@tsz/api-client";
 import { useEffect, useRef, useState } from "react";
+import { useAuthReloadProtection } from "../hooks/useAuthReloadProtection";
 import { useRouter, useSearchParams } from "next/navigation";
 import { api } from "@/lib/request";
 import { AuthShell } from "./AuthShell";
@@ -69,6 +70,10 @@ export function LoginForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [authenticated, setAuthenticated] = useState(false);
+  const canInteract = useAuthReloadProtection(
+    !authenticated && Boolean(account || password || code),
+    !authenticated && (loading || sending)
+  );
   const [error, setError] = useState<WebNotice>("");
   const pendingRequest = useRef<AbortController | null>(null);
   useEffect(() => () => pendingRequest.current?.abort(), []);
@@ -300,9 +305,10 @@ export function LoginForm() {
         <TabsContent value={method === "password" ? "code" : "password"} />
         <TabsContent value={method}>
           <form
+            data-tsz-reload-pending={canInteract ? undefined : ""}
             onSubmit={(e) => {
               e.preventDefault();
-              void handleLogin();
+              if (canInteract) void handleLogin();
             }}
             className="space-y-5"
           >
@@ -326,7 +332,7 @@ export function LoginForm() {
                 }
                 value={account}
                 readOnly={sending}
-                disabled={loading || authenticated}
+                disabled={!canInteract || loading || authenticated}
                 onChange={(e) => {
                   const next = e.target.value.trim();
                   if (next !== identifier) {
@@ -352,7 +358,7 @@ export function LoginForm() {
                     placeholder={uiText("webAuthAccess:enter_the_6_digit_code")}
                     value={code}
                     readOnly={sending}
-                    disabled={loading || authenticated}
+                    disabled={!canInteract || loading || authenticated}
                     onChange={(event) => {
                       setCode(event.target.value);
                       setError("");
@@ -362,7 +368,7 @@ export function LoginForm() {
                   <Button
                     type="button"
                     variant="outline"
-                    disabled={!canSend}
+                    disabled={!canInteract || !canSend}
                     onClick={() => void sendCode()}
                   >
                     {sending
@@ -389,7 +395,9 @@ export function LoginForm() {
                       "webAuthAccess:enter_your_sign_in_password"
                     )}
                     value={password}
-                    disabled={loading || sending || authenticated}
+                    disabled={
+                      !canInteract || loading || sending || authenticated
+                    }
                     onChange={(e) => {
                       setPassword(e.target.value);
                       setError("");
@@ -419,7 +427,11 @@ export function LoginForm() {
                 {uiText(error)}
               </p>
             )}
-            <Button type="submit" disabled={!canSubmit} className="w-full">
+            <Button
+              type="submit"
+              disabled={!canInteract || !canSubmit}
+              className="w-full"
+            >
               {loading
                 ? uiText("webAuthAccess:signing_in")
                 : authenticated

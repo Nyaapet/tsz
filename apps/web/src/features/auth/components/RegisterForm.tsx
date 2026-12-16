@@ -21,6 +21,7 @@ import {
   TabsContent
 } from "@tsz/ui/components";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useAuthReloadProtection } from "../hooks/useAuthReloadProtection";
 import { ArrowLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/request";
@@ -95,6 +96,11 @@ export function RegisterForm({
   const [sending, setSending] = useState(false);
   const [loading, setLoading] = useState(false);
   const [registered, setRegistered] = useState(false);
+  const canInteract = useAuthReloadProtection(
+    !registered &&
+      Boolean(contact || code || password || inviteCode !== initialInviteCode),
+    !registered && (loading || sending)
+  );
   const [error, setError] = useState<WebNotice>("");
   const pendingRequest = useRef<AbortController | null>(null);
   useEffect(() => () => pendingRequest.current?.abort(), []);
@@ -220,7 +226,7 @@ export function RegisterForm({
 
   async function handleRegister(event: FormEvent) {
     event.preventDefault();
-    if (!canSubmit) return;
+    if (!canInteract || !canSubmit) return;
     const controller = new AbortController();
     pendingRequest.current = controller;
     const { signal } = controller;
@@ -309,7 +315,12 @@ export function RegisterForm({
         {/* 保留非激活面板，保证两个标签的 aria-controls 都有目标。 */}
         <TabsContent value={method === "phone" ? "email" : "phone"} />
         <TabsContent value={method}>
-          <form noValidate className="space-y-5" onSubmit={handleRegister}>
+          <form
+            noValidate
+            className="space-y-5"
+            onSubmit={handleRegister}
+            data-tsz-reload-pending={canInteract ? undefined : ""}
+          >
             <FormField
               htmlFor="register-contact"
               label={
@@ -330,7 +341,7 @@ export function RegisterForm({
                     : uiText("webAuthAccess:enter_a_phone_number")
                 }
                 value={contact}
-                disabled={sending || loading || registered}
+                disabled={!canInteract || sending || loading || registered}
                 onChange={(event) => handleContactChange(event.target.value)}
                 aria-invalid={Boolean(contactError)}
                 aria-describedby={
@@ -354,7 +365,7 @@ export function RegisterForm({
                     "webAuthAccess:enter_the_verification_code"
                   )}
                   value={code}
-                  disabled={loading || registered}
+                  disabled={!canInteract || loading || registered}
                   onChange={(event) => setCode(event.target.value)}
                   className="min-w-0 flex-1"
                   aria-invalid={Boolean(codeError)}
@@ -365,7 +376,7 @@ export function RegisterForm({
                 <Button
                   type="button"
                   variant="outline"
-                  disabled={!canSendCode}
+                  disabled={!canInteract || !canSendCode}
                   onClick={handleSendCode}
                   className="shrink-0 px-4 font-medium"
                 >
@@ -395,7 +406,7 @@ export function RegisterForm({
                     "webAuthAccess:enter_your_sign_in_password"
                   )}
                   value={password}
-                  disabled={loading || registered}
+                  disabled={!canInteract || loading || registered}
                   onChange={(event) => setPassword(event.target.value)}
                   className="pr-14"
                   aria-invalid={Boolean(passwordError)}
@@ -428,7 +439,7 @@ export function RegisterForm({
                 value={inviteCode}
                 placeholder={uiText("webAuthAccess:enter_an_invitation_code")}
                 autoComplete="off"
-                disabled={loading || registered}
+                disabled={!canInteract || loading || registered}
                 onChange={(event) => setInviteCode(event.target.value)}
               />
             </FormField>
@@ -439,7 +450,11 @@ export function RegisterForm({
               </p>
             )}
 
-            <Button type="submit" disabled={!canSubmit} className="w-full">
+            <Button
+              type="submit"
+              disabled={!canInteract || !canSubmit}
+              className="w-full"
+            >
               {loading
                 ? registered
                   ? uiText("webAuthAccess:loading")

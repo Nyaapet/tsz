@@ -1,22 +1,31 @@
 "use client";
 
-import { useEffect } from "react";
+import { useCallback, useLayoutEffect, useState } from "react";
+import {
+  getReloadProtection,
+  type ReloadProtectionState
+} from "@nyaapet/tsz-frontend-core/resource-recovery";
 
 export function useUnsavedChanges(id: string, active: boolean) {
-  useEffect(() => {
-    const notify = (dirty: boolean) =>
-      window.dispatchEvent(
-        new CustomEvent("tsz:edit-state", { detail: { id, dirty } })
-      );
-    notify(active);
-    const prevent = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-      event.returnValue = "";
-    };
-    if (active) window.addEventListener("beforeunload", prevent);
+  useReloadProtection(id, active ? "dirty" : "clean");
+}
+
+export function useReloadProtection(
+  scope: string,
+  state: ReloadProtectionState
+) {
+  const [token] = useState(() => Symbol(scope));
+  useLayoutEffect(() => {
+    const protection = getReloadProtection(window);
     return () => {
-      notify(false);
-      window.removeEventListener("beforeunload", prevent);
+      protection.setState(token, "clean");
     };
-  }, [id, active]);
+  }, [token]);
+  useLayoutEffect(() => {
+    getReloadProtection(window).setState(token, state);
+  }, [token, state]);
+  return useCallback(
+    () => getReloadProtection(window).setState(token, "clean"),
+    [token]
+  );
 }

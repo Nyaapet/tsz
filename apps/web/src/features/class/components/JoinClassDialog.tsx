@@ -1,4 +1,5 @@
 "use client";
+import { useReloadProtection } from "@tsz/shared/recovery";
 import { useState } from "react";
 import Link from "next/link";
 import { useMutation } from "@tanstack/react-query";
@@ -48,6 +49,14 @@ export function JoinClassDialog({
   const canApply =
     info && ["none", "rejected", "removed"].includes(info.status);
   const busy = lookup.isPending || apply.isPending;
+  useReloadProtection(
+    "join-class-code",
+    apply.isPending
+      ? "saving"
+      : !apply.isSuccess && code
+        ? "transient"
+        : "clean"
+  );
   const valid = /^[A-Z0-9]{6}$/.test(code);
   return (
     <LibraryDialog

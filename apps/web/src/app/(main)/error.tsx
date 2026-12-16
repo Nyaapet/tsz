@@ -3,7 +3,7 @@ import { useWebText } from "@/i18n/client";
 import { webApp } from "@/i18n/messages/app";
 
 import { useEffect } from "react";
-import { isResourceError } from "@tsz/shared/recovery";
+import { getReloadProtection, isResourceError } from "@tsz/shared/recovery";
 
 import { Button } from "@tsz/ui/components";
 import Link from "next/link";
@@ -58,12 +58,37 @@ export default function MainError({
         <div className="mt-1 flex flex-wrap items-center justify-center gap-3">
           {/* 资源已失效时 reset() 会再撞一次同一个 chunk,必须整页重载。 */}
           <Button
-            onClick={resourceError ? () => window.location.reload() : reset}
+            onClick={(event) =>
+              getReloadProtection(window).requestNavigation(
+                resourceError ? () => window.location.reload() : reset,
+                "retry",
+                resourceError ? event.nativeEvent : undefined
+              )
+            }
           >
             {resourceError ? uiText("webApp:reload") : uiText("webApp:retry")}
           </Button>
           <Button variant="ghost" asChild>
-            <Link href="/">{uiText("webApp:go_to_home")}</Link>
+            <Link
+              href="/"
+              onClick={(event) => {
+                if (
+                  event.metaKey ||
+                  event.ctrlKey ||
+                  event.shiftKey ||
+                  event.altKey
+                )
+                  return;
+                event.preventDefault();
+                getReloadProtection(window).requestNavigation(
+                  () => window.location.assign("/"),
+                  "retry",
+                  event.nativeEvent
+                );
+              }}
+            >
+              {uiText("webApp:go_to_home")}
+            </Link>
           </Button>
         </div>
       </div>

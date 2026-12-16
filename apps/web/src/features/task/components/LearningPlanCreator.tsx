@@ -11,6 +11,7 @@ import {
 } from "@/i18n/catalog";
 
 import { useWebText } from "@/i18n/client";
+import { useReloadProtection } from "@tsz/shared/recovery";
 import { webTask } from "@/i18n/messages/task";
 
 import { useEffect, useRef, useState } from "react";
@@ -183,6 +184,7 @@ function PlanForm({
   const [name, setName] = useState(() =>
     initialWordlist ? suggestedPracticeName(initialWordlist.name, uiText) : ""
   );
+  const [initialName] = useState(name);
   const [editingName, setEditingName] = useState(!initialWordlist);
   const nameEdited = useRef(false);
   const nameInput = useRef<HTMLInputElement>(null);
@@ -230,14 +232,19 @@ function PlanForm({
       return ["spelling_zh_to_en"];
     }
   );
-  useEffect(() => {
+  const [savedQuestionTypes, setSavedQuestionTypes] = useState(() =>
+    questionTypes.join(",")
+  );
+  function updateQuestionTypes(next: LearningQuestionType[]) {
+    setQuestionTypes(next);
     if (!selectionKey) return;
     try {
-      sessionStorage.setItem(selectionKey, JSON.stringify(questionTypes));
+      sessionStorage.setItem(selectionKey, JSON.stringify(next));
+      setSavedQuestionTypes(next.join(","));
     } catch {
       // A storage restriction must not prevent starting the server-backed practice.
     }
-  }, [selectionKey, questionTypes]);
+  }
   const choice = questionTypes.includes("choice_zh_to_en");
   const multi = questionTypes.includes("multi_select_en_to_zh");
   const spelling = questionTypes.includes("spelling_zh_to_en");
@@ -322,6 +329,18 @@ function PlanForm({
   const [unknown, setUnknown] = useState(false);
   const intent = useRef<CreateLearningPlan | null>(null);
   const [createdPlan, setCreatedPlan] = useState<LearningPlan | null>(null);
+  const changed =
+    name !== initialName ||
+    kind !== (directPractice ? "longterm" : "daily") ||
+    questionTypes.join(",") !== savedQuestionTypes ||
+    count !== "10" ||
+    !!dates ||
+    selected.length !== (initialWordlist ? 1 : 0) ||
+    selected.some((item) => item.wordlist.id !== initialWordlist?.id);
+  useReloadProtection(
+    "learning-plan",
+    busy ? "saving" : unknown || (!createdPlan && changed) ? "dirty" : "clean"
+  );
   const startIntent = useRef<StartLearningRun | null>(null);
   const controller = useRef<AbortController | null>(null);
   useEffect(() => {
@@ -909,10 +928,10 @@ function PlanForm({
                         aria-invalid={!validQuestionTypes}
                         onChange={(e) => {
                           const checked = e.target.checked;
-                          setQuestionTypes((old) =>
+                          updateQuestionTypes(
                             checked
-                              ? [...old, value]
-                              : old.filter((type) => type !== value)
+                              ? [...questionTypes, value]
+                              : questionTypes.filter((type) => type !== value)
                           );
                         }}
                       />
