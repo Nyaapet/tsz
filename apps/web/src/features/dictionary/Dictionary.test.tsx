@@ -126,6 +126,16 @@ describe("词典页面", () => {
     expect(push).not.toHaveBeenCalled();
     expect(search).not.toHaveBeenCalled();
   });
+  it.each([1, 2])("从第 %i 页按回车重查时搜索框失焦", async (page) => {
+    const user = userEvent.setup();
+    render(<Dictionary query="age" page={page} />, { wrapper });
+    const input = screen.getByRole("searchbox", { name: "查找英文词条" });
+    await user.click(input);
+    expect(input).toHaveFocus();
+    await user.keyboard("{Enter}");
+    expect(screen.getByRole("button", { name: "age" })).toBeInTheDocument();
+    expect(input).not.toHaveFocus();
+  });
   it("显示本地历史，重查及删除互不混淆，空输入不发请求", async () => {
     writeHistory("dictionary-user", ["apple", "pear"]);
     const user = userEvent.setup();
@@ -138,8 +148,11 @@ describe("词典页面", () => {
       screen.queryByRole("button", { name: "pear" })
     ).not.toBeInTheDocument();
     expect(push).not.toHaveBeenCalled();
-    await user.click(screen.getByRole("button", { name: "查询" }));
+    const input = screen.getByRole("searchbox", { name: "查找英文词条" });
+    await user.type(input, "{Enter}");
     expect(await screen.findByRole("alert")).toHaveTextContent("请输入");
+    expect(input).toHaveFocus();
+    expect(push).not.toHaveBeenCalled();
     expect(search).not.toHaveBeenCalled();
   });
   it("删除当前查询历史后，重新打开页面也不会重新写回", async () => {
