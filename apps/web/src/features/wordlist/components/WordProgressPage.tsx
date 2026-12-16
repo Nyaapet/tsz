@@ -69,7 +69,6 @@ export function WordProgressPage({
             userId,
             id,
             mine,
-            meta.data.revision,
             profile.data.learning_settings
           ])}
           id={id}

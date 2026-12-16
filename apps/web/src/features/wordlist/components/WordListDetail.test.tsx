@@ -1835,10 +1835,10 @@ it("hides stale progress when a search returns a newer wordlist revision and rel
       await screen.findByRole("region", { name: "我的练习" })
     ).findByText("答对 1 / 2 题")
   ).toBeVisible();
-  vi.mocked(api.wordList.myItems).mockResolvedValue({
-    ...myPageResult(2),
+  vi.mocked(api.wordList.myItems).mockImplementation(async (_id, query) => ({
+    ...myPageResult(query?.q === "banana" ? 2 : 1),
     revision: 2
-  });
+  }));
   vi.mocked(api.wordList.myDetail).mockResolvedValue({ ...list, revision: 2 });
   vi.mocked(api.wordList.myAvailability).mockResolvedValue({
     revision: 2,
@@ -1853,6 +1853,7 @@ it("hides stale progress when a search returns a newer wordlist revision and rel
   expect(screen.queryByText("暂无可练内容")).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "重新加载词表" }));
   expect(await screen.findByText("暂无判定结果")).toBeVisible();
+  expect(screen.getByLabelText("搜索词条")).toHaveValue("banana");
   expect(await screen.findByText("banana")).toBeVisible();
 });
 
