@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
-  "_source": "/Users/darwish/.codex/worktrees/zentao-306/tsz-rust/docs/openapi.json",
-  "_source_sha256": "43569549caa8655fc7d254b9a120e7d2026b529546b0567b6cb80663468c99eb",
+  "_source": "/private/tmp/choice-pr.mM18svZT/tsz-rust/docs/openapi.json",
+  "_source_sha256": "f696d2ed9d9822bf0940b869c115098f2bb37341a5f1a3128ad26723f83a5ed0",
   "roots": [
     "LexiconTaxonomy",
     "LexiconTaxonomyKind",
@@ -112,6 +112,7 @@
     "LearningRunPage",
     "LearningQuestionPage",
     "LearningQuestionAudio",
+    "LearningChoiceExplanation",
     "HandwritingRecognition",
     "LearningAnswerReceipt",
     "LearningTranslationReceipt",
@@ -3326,6 +3327,42 @@
         "practice_features": { "type": "array", "items": { "type": "string" } },
         "practice_modes": { "type": "array", "items": { "type": "string" } },
         "question_types": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": false
+    },
+    "LearningChoiceExample": {
+      "type": "object",
+      "required": ["text", "translation", "highlight_start", "highlight_end"],
+      "properties": {
+        "highlight_end": { "type": "integer", "minimum": 0 },
+        "highlight_start": { "type": "integer", "minimum": 0 },
+        "text": { "type": "string" },
+        "translation": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "LearningChoiceExplanation": {
+      "type": "object",
+      "required": ["question_id", "options"],
+      "properties": {
+        "example": { "$ref": "#/$defs/LearningChoiceExample" },
+        "options": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/LearningChoicePair" },
+          "maxItems": 4,
+          "minItems": 4
+        },
+        "question_id": { "type": "string", "format": "uuid" }
+      },
+      "additionalProperties": false
+    },
+    "LearningChoicePair": {
+      "type": "object",
+      "required": ["option_id", "spelling", "definition"],
+      "properties": {
+        "definition": { "type": "string" },
+        "option_id": { "type": "string" },
+        "spelling": { "type": "string" }
       },
       "additionalProperties": false
     },

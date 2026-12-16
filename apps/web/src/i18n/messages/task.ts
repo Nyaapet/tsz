@@ -997,6 +997,30 @@ export const webTask = /* @__PURE__ */ defineWebMessages(
       "請選擇正確詞義",
       "Choose the correct meaning"
     ],
+    choice_hit: ["答对了！", "答對了！", "That's right!"],
+    choice_miss: [
+      "没关系，再记一次。",
+      "沒關係，再記一次。",
+      "Keep going, you've got this."
+    ],
+    choice_reveal: [
+      "先看看正确答案吧",
+      "先看看正確答案吧",
+      "Here's the correct answer"
+    ],
+    choice_shortcut: ["快捷选择", "快速選擇", "to choose"],
+    loading_explanation: [
+      "正在加载解析…",
+      "正在載入解析…",
+      "Loading explanation…"
+    ],
+    explanation_failed: [
+      "解析加载失败",
+      "解析載入失敗",
+      "Could not load the explanation"
+    ],
+    show_explanation: ["查看解析", "查看解析", "Explain"],
+    hide_explanation: ["收起解析", "收起解析", "Hide"],
     english_meaning_choice: [
       "英文词义单选",
       "英文詞義單選",

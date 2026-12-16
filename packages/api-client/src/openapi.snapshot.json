@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED from backend docs/openapi.json via `pnpm --filter @tsz/api-client sync:openapi`. 勿手改。",
-  "_source": "/Users/darwish/.codex/worktrees/zentao-306/tsz-rust/docs/openapi.json",
-  "_generatedAt": "2026-12-16T00:01:49.763Z",
+  "_source": "/private/tmp/choice-pr.mM18svZT/tsz-rust/docs/openapi.json",
+  "_generatedAt": "2026-12-16T11:51:34.998Z",
   "paths": {
     "/admin/admins": ["get", "post"],
     "/admin/admins/create-code": ["post"],
@@ -58,6 +58,10 @@
     "/admin/lexicon-next/entries/{id}/publication-preview": ["post"],
     "/admin/lexicon-next/entries/{id}/publications": ["post"],
     "/admin/lexicon-next/entries/{id}/review-items/{review_item_id}/confirm": [
+      "post"
+    ],
+    "/admin/lexicon-next/entries/{id}/teaching-review-receipts": [
+      "get",
       "post"
     ],
     "/admin/lexicon-next/entries/{id}/view": ["get"],
@@ -293,6 +297,9 @@
     "/me/learning-runs/{id}/answers": ["post"],
     "/me/learning-runs/{id}/questions": ["get"],
     "/me/learning-runs/{id}/questions/{question_id}/audio": ["get"],
+    "/me/learning-runs/{id}/questions/{question_id}/choice-explanation": [
+      "get"
+    ],
     "/me/learning-runs/{id}/questions/{question_id}/handwriting": ["post"],
     "/me/learning-runs/{id}/questions/{question_id}/translation": ["post"],
     "/me/learning-runs/{run_id}/questions/{question_id}/follow-along/attempts/{attempt_id}": [
@@ -955,6 +962,14 @@
         "required": false,
         "schema": { "type": ["string", "null"] }
       },
+      {
+        "name": "X-TSZ-Test-Run",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      }
+    ],
+    "post /admin/lexicon-next/entries/{id}/teaching-review-receipts": [
       {
         "name": "X-TSZ-Test-Run",
         "in": "header",
@@ -2762,6 +2777,14 @@
         "schema": { "type": ["string", "null"] }
       }
     ],
+    "get /me/learning-runs/{id}/questions/{question_id}/choice-explanation": [
+      {
+        "name": "x-tsz-learning-capabilities",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string" }
+      }
+    ],
     "post /me/teacher-certification/files": [
       {
         "name": "X-TSZ-Test-Run",
@@ -4478,6 +4501,31 @@
         "409": { "$ref": "#/components/schemas/ProblemDetails" },
         "422": { "$ref": "#/components/schemas/ProblemDetails" },
         "503": { "$ref": "#/components/schemas/ProblemDetails" }
+      }
+    },
+    "get /admin/lexicon-next/entries/{id}/teaching-review-receipts": {
+      "request": null,
+      "responses": {
+        "200": {
+          "type": "array",
+          "items": { "$ref": "#/components/schemas/TeachingReviewReceipt" }
+        },
+        "400": { "$ref": "#/components/schemas/ProblemDetails" },
+        "401": { "$ref": "#/components/schemas/ProblemDetails" },
+        "403": { "$ref": "#/components/schemas/ProblemDetails" },
+        "404": { "$ref": "#/components/schemas/ProblemDetails" }
+      }
+    },
+    "post /admin/lexicon-next/entries/{id}/teaching-review-receipts": {
+      "request": { "$ref": "#/components/schemas/RecordTeachingReview" },
+      "responses": {
+        "200": { "$ref": "#/components/schemas/TeachingReviewReceipt" },
+        "400": { "$ref": "#/components/schemas/ProblemDetails" },
+        "401": { "$ref": "#/components/schemas/ProblemDetails" },
+        "403": { "$ref": "#/components/schemas/ProblemDetails" },
+        "404": { "$ref": "#/components/schemas/ProblemDetails" },
+        "409": { "$ref": "#/components/schemas/ProblemDetails" },
+        "422": { "$ref": "#/components/schemas/ProblemDetails" }
       }
     },
     "get /admin/lexicon-next/entries/{id}/view": {
@@ -11925,6 +11973,56 @@
             "type": "array",
             "items": { "$ref": "#/components/schemas/InkPoint" }
           }
+        }
+      },
+      "additionalProperties": false
+    },
+    "RecordTeachingReview": {
+      "type": "object",
+      "required": [
+        "request_id",
+        "publication_id",
+        "publication_revision",
+        "lifecycle_revision",
+        "decision",
+        "source_reference"
+      ],
+      "properties": {
+        "batch_reference": { "type": ["string", "null"], "maxLength": 200 },
+        "decision": { "type": "string", "maxLength": 2000, "minLength": 1 },
+        "lifecycle_revision": {
+          "type": "integer",
+          "format": "int64",
+          "minimum": 1
+        },
+        "note": { "type": ["string", "null"], "maxLength": 5000 },
+        "publication_id": { "type": "string", "format": "uuid" },
+        "publication_revision": {
+          "type": "integer",
+          "format": "int64",
+          "minimum": 1
+        },
+        "request_id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "操作者用于安全重试的唯一请求标识"
+        },
+        "reviewed_at": {
+          "type": ["string", "null"],
+          "format": "date-time",
+          "description": "回执中的决定时间，未注明时保留为空"
+        },
+        "reviewer": {
+          "type": ["string", "null"],
+          "description": "回执中的教研人员，来源未注明时保留为空",
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "source_reference": {
+          "type": "string",
+          "description": "人工核验的原始回执定位，需能核对该词、版本和决定",
+          "maxLength": 2048,
+          "minLength": 1
         }
       },
       "additionalProperties": false

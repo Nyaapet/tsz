@@ -12,23 +12,20 @@ export function ChoiceAnswerField({
   onChange
 }: {
   question: LearningQuestion;
-  value: string | readonly string[];
+  value: readonly string[];
   disabled: boolean;
   onChange: (value: string) => void;
 }) {
   const uiText = useWebText(webTask);
-  const meaningChoice = question.meaning_choice;
-  const multi = question.multi_select;
-  const options = multi?.options ?? meaningChoice?.options ?? question.options;
-  const selected = new Set(typeof value === "string" ? [value] : value);
-  const hasLongOption =
-    options?.some((option) =>
-      "definition" in option ? option.definition.length > 18 : false
-    ) ?? false;
+  const options = question.multi_select?.options;
+  const selected = new Set(value);
+  const hasLongOption = options?.some(
+    (option) => option.definition.length > 18
+  );
   return (
     <fieldset disabled={disabled} className="min-w-0">
       <legend className="mb-3 px-1 text-xs font-medium tracking-wide text-foreground-muted">
-        {uiText(multi ? "webTask:multi_select" : "webTask:multiple_choice")}
+        {uiText("webTask:multi_select")}
       </legend>
       <div
         className={cn(
@@ -44,7 +41,7 @@ export function ChoiceAnswerField({
             className="group flex min-h-15 min-w-0 cursor-pointer items-start gap-3 rounded-2xl border border-border/90 bg-surface px-4 py-3.5 shadow-[0_2px_0_rgb(var(--ch-border))] transition-[translate,border-color,background-color,box-shadow] duration-150 motion-safe:data-[disabled=false]:hover:-translate-y-px hover:border-primary/60 hover:bg-surface hover:shadow-[0_3px_0_rgb(var(--ch-primary)/0.22)] data-[checked=true]:border-primary data-[checked=true]:bg-primary-muted data-[checked=true]:shadow-[0_2px_0_rgb(var(--ch-primary)/0.35)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary data-[disabled=true]:cursor-default data-[disabled=true]:opacity-60 sm:min-h-16 sm:py-4"
           >
             <input
-              type={multi ? "checkbox" : "radio"}
+              type="checkbox"
               name={`answer-${question.id}`}
               value={option.option_id}
               className="sr-only"
@@ -57,13 +54,8 @@ export function ChoiceAnswerField({
             >
               {index + 1}
             </span>
-            <span
-              className={cn(
-                "min-w-0 flex-1 wrap-anywhere leading-7 text-foreground",
-                "spelling" in option && "tsz-words text-lg font-medium"
-              )}
-            >
-              {"definition" in option ? option.definition : option.spelling}
+            <span className="min-w-0 flex-1 wrap-anywhere leading-7 text-foreground">
+              {option.definition}
             </span>
           </label>
         ))}

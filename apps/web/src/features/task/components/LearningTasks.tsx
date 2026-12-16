@@ -21,6 +21,7 @@ import { webFollowAlong } from "@/i18n/messages/wordlist/follow-along";
 import {
   useCallback,
   useEffect,
+  useEffectEvent,
   useRef,
   useState,
   type MouseEvent,
@@ -52,6 +53,7 @@ import { cn } from "@tsz/ui/lib/cn";
 import { LearningProgressBar as ProgressBar } from "./LearningProgressBar";
 import { TaskStatusBadge } from "./TaskStatusBadge";
 import { LearningPlanCreator } from "./LearningPlanCreator";
+import { SingleChoiceQuestion } from "./SingleChoiceQuestion";
 import { ChoiceAnswerField } from "./ChoiceAnswerField";
 import { HandwritingAnswerField } from "./HandwritingAnswerField";
 import {
@@ -1098,6 +1100,10 @@ function Practice({ userId, id }: { userId: string; id: string }) {
   } | null>(null);
   const [lastGraded, setLastGraded] = useState<LearningQuestion | null>(null);
   const continueButton = useRef<HTMLButtonElement>(null);
+  const [checkingSource, setCheckingSource] = useState(false);
+  const advanceClick = useRef<{ x: number; y: number; time: number } | null>(
+    null
+  );
   const [recordFilter, setRecordFilter] = useState<"all" | "wrong" | "correct">(
     "all"
   );
@@ -1276,53 +1282,64 @@ function Practice({ userId, id }: { userId: string; id: string }) {
     next?.multi_select?.options ??
     next?.meaning_choice?.options ??
     next?.options;
-  const toggleChoice = useCallback(
-    (optionId: string) => {
-      if (!next) return;
-      if (next.multi_select) {
-        setDraft((old) => {
-          const ids =
-            old?.questionId === next.id && Array.isArray(old.value)
-              ? old.value
-              : [];
-          return {
-            questionId: next.id,
-            value: ids.includes(optionId)
-              ? ids.filter((id) => id !== optionId)
-              : [...ids, optionId]
-          };
-        });
-      } else {
-        setDraft({ questionId: next.id, value: optionId });
-      }
-    },
-    [next]
-  );
+  function toggleChoice(optionId: string) {
+    if (!next?.multi_select?.options.some((o) => o.option_id === optionId))
+      return;
+    setDraft((old) => {
+      const ids =
+        old?.questionId === next.id && Array.isArray(old.value)
+          ? old.value
+          : [];
+      return {
+        questionId: next.id,
+        value: ids.includes(optionId)
+          ? ids.filter((id) => id !== optionId)
+          : [...ids, optionId]
+      };
+    });
+  }
+  function submitChoice(optionId: string) {
+    if (!busy && !uncertain) void submit(false, undefined, optionId);
+  }
+  const chooseByNumber = useEffectEvent((event: KeyboardEvent) => {
+    if (
+      run.isError ||
+      qs.isError ||
+      checkingSource ||
+      !active ||
+      revealed ||
+      !choiceOptions ||
+      busy ||
+      uncertain
+    )
+      return;
+    if (
+      (event.target instanceof HTMLInputElement &&
+        event.target.type !== "radio" &&
+        event.target.type !== "checkbox") ||
+      event.target instanceof HTMLTextAreaElement ||
+      event.target instanceof HTMLSelectElement ||
+      (event.target instanceof HTMLElement && event.target.isContentEditable) ||
+      event.shiftKey ||
+      event.defaultPrevented ||
+      event.repeat ||
+      event.isComposing ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.altKey
+    )
+      return;
+    const picked = choiceOptions[Number(event.key) - 1];
+    if (!picked) return;
+    event.preventDefault();
+    if (next?.multi_select) toggleChoice(picked.option_id);
+    else submitChoice(picked.option_id);
+  });
   useEffect(() => {
-    if (!active || revealed || !choiceOptions || busy || uncertain) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (
-        (event.target instanceof HTMLInputElement &&
-          event.target.type !== "radio" &&
-          event.target.type !== "checkbox") ||
-        event.target instanceof HTMLTextAreaElement ||
-        event.defaultPrevented ||
-        event.repeat ||
-        event.isComposing ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.altKey
-      )
-        return;
-      const idx = Number(event.key) - 1;
-      if (idx >= 0 && idx < choiceOptions.length) {
-        const picked = choiceOptions[idx];
-        if (picked) toggleChoice(picked.option_id);
-      }
-    };
+    const onKeyDown = (event: KeyboardEvent) => chooseByNumber(event);
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [active, revealed, choiceOptions, busy, uncertain, toggleChoice]);
+  }, []);
   const recognizingAnswer = recognizingQuestionId === next?.id;
   const currentDraft =
     draft?.questionId === next?.id ? draft?.value : undefined;
@@ -1331,7 +1348,12 @@ function Practice({ userId, id }: { userId: string; id: string }) {
   const canSubmit = next?.multi_select
     ? selectedIds.length > 0
     : !!answer.trim();
-  async function submit(unsure = false, followAlongAttemptId?: string | null) {
+  async function submit(
+    unsure = false,
+    followAlongAttemptId?: string | null,
+    optionId?: string
+  ) {
+    const value = optionId ?? answer;
     const followAlong = followAlongAttemptId !== undefined;
     const replaying = !!pending && !pendingAccepted;
     if (
@@ -1347,12 +1369,12 @@ function Practice({ userId, id }: { userId: string; id: string }) {
       !replaying &&
       (!next ||
         followAlong !== !!next.follow_along ||
-        (!followAlong && !unsure && !canSubmit))
+        (!followAlong && !unsure && !optionId && !canSubmit))
     )
       return;
     if (!replaying && !unsure && choiceOptions) {
       const validIds = new Set(choiceOptions.map((option) => option.option_id));
-      const picked = next?.multi_select ? selectedIds : [answer];
+      const picked = next?.multi_select ? selectedIds : [value];
       if (picked.some((id) => !validIds.has(id))) return;
     }
     const submission: SubmitLearningAnswer | null = replaying
@@ -1365,7 +1387,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
               ? { answer: "", follow_along_attempt_id: followAlongAttemptId }
               : next.multi_select && !unsure
                 ? { selected_option_ids: [...selectedIds].sort() }
-                : { answer: unsure ? "不确定" : answer })
+                : { answer: unsure ? "不确定" : value })
           }
         : null;
     if (!submission) return;
@@ -1382,9 +1404,20 @@ function Practice({ userId, id }: { userId: string; id: string }) {
         ) {
           setLastGraded(receipt.question);
         }
-        setPending(null);
         setDraft(null);
-        await Promise.all([run.refetch(), qs.refetch()]);
+        const [, refreshed] = await Promise.all([run.refetch(), qs.refetch()]);
+        if (!op.current()) return;
+        if (!receipt?.question?.feedback) {
+          const graded = refreshed.data?.items.find(
+            (q) =>
+              q.id === submission.question_id &&
+              q.answered &&
+              q.content_available &&
+              q.feedback
+          );
+          if (graded) setLastGraded(graded);
+        }
+        setPending(null);
       }
     } catch (e) {
       if (op.current()) {
@@ -1491,7 +1524,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
         </PageNotice>
       </PageShell>
     );
-  if (!run.data || !qs.data || awaitingFinalQuestion)
+  if (!run.data || !qs.data || awaitingFinalQuestion || checkingSource)
     return (
       <PageShell>
         <PageNotice>
@@ -1505,7 +1538,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
     ? translationSummary.meaning_correct_count +
       translationSummary.meaning_needs_work_count
     : 0;
-  const meaningChoice = current?.meaning_choice;
+  const singleChoice = !!(current?.meaning_choice || current?.options);
   const multi = current?.multi_select;
   const taskHref = `/student/tasks/${r.task_id}`;
   const deadline =
@@ -1513,7 +1546,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
     new Date(r.expires_at).toLocaleString(locale, {
       timeZone: "Asia/Shanghai"
     });
-  const choice = !!(multi || meaningChoice || current?.options);
+  const choice = multi || singleChoice;
   const choiceTask =
     r.question_type === "choice_en_to_zh" ||
     r.question_type === "choice_zh_to_en" ||
@@ -1573,6 +1606,85 @@ function Practice({ userId, id }: { userId: string; id: string }) {
       : recordFilter === "correct"
         ? correctRecords
         : otherRecords;
+  const continueAction = (
+    <Button
+      ref={continueButton}
+      type="button"
+      size={singleChoice ? "lg" : "default"}
+      className={singleChoice ? "@max-[400px]:px-3" : undefined}
+      onKeyDown={(event) => {
+        if (
+          singleChoice &&
+          event.repeat &&
+          (event.key === "Enter" || event.key === " ")
+        )
+          event.preventDefault();
+      }}
+      disabled={busy}
+      onClick={(event) => {
+        advanceClick.current =
+          singleChoice && event.detail > 0
+            ? { x: event.clientX, y: event.clientY, time: event.timeStamp }
+            : null;
+        setLastGraded(null);
+        setPending(null);
+        setDraft(null);
+        setError("");
+      }}
+    >
+      {uiText(
+        completed
+          ? "webTask:view_round_summary"
+          : next
+            ? "webTask:next_question"
+            : "webTask:continue_practice"
+      )}
+      {singleChoice && (
+        <ArrowRight aria-hidden className="size-4 @max-[400px]:hidden" />
+      )}
+    </Button>
+  );
+  const submissionProblem = (
+    <>
+      {error && !pendingAccepted && (
+        <p role="alert" className={`${alertText} text-center`}>
+          {uiText(error)}
+        </p>
+      )}
+      {reloadSuggested && (
+        <div className="flex justify-center">
+          <button
+            className={buttonClass}
+            type="button"
+            onClick={() => {
+              getReloadProtection(window).requestNavigation(
+                () => window.location.reload(),
+                "retry"
+              );
+            }}
+          >
+            {uiText("webTask:reload_page")}
+          </button>
+        </div>
+      )}
+      {uncertain && (
+        <div className="space-y-3 text-center">
+          <button
+            className={primaryButtonClass}
+            type="button"
+            onClick={() => void submit()}
+          >
+            {uiText("webTask:retry_original_answer")}
+          </button>
+          <p className={hintText}>
+            {uiText(
+              "webTask:the_result_is_unconfirmed_your_original_answer_is_preserved_and_the_same"
+            )}
+          </p>
+        </div>
+      )}
+    </>
+  );
   const practiceHeader = current && (
     <header className="space-y-2.5 px-1">
       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
@@ -1648,6 +1760,21 @@ function Practice({ userId, id }: { userId: string; id: string }) {
         />
       )}
       <div
+        onClickCapture={(event) => {
+          // The next question can place a live answer under the previous Next button.
+          const previous = advanceClick.current;
+          advanceClick.current = null;
+          if (
+            previous &&
+            event.detail > 0 &&
+            event.timeStamp - previous.time < 400 &&
+            Math.hypot(event.clientX - previous.x, event.clientY - previous.y) <
+              12
+          ) {
+            event.preventDefault();
+            event.stopPropagation();
+          }
+        }}
         className={
           focused && !current?.follow_along
             ? "flex min-h-[calc(var(--tsz-viewport-height)-11rem)] flex-col justify-center space-y-6"
@@ -1760,6 +1887,50 @@ function Practice({ userId, id }: { userId: string; id: string }) {
               }}
             />
           </PracticeStage>
+        ) : current && singleChoice ? (
+          <PracticeStage
+            header={practiceHeader}
+            className="@container max-w-[744px]"
+          >
+            <SingleChoiceQuestion
+              key={current.id}
+              question={current}
+              runId={id}
+              userId={userId}
+              accent={accent}
+              busy={busy}
+              uncertain={uncertain}
+              pendingAnswer={
+                pending?.question_id === current.id ? pending.answer : undefined
+              }
+              onChoose={submitChoice}
+              onUnsure={
+                r.practice_mode
+                  ? () => {
+                      if (!uncertain) void submit(true);
+                    }
+                  : undefined
+              }
+              supportsExplanation={
+                capabilities.data?.practice_features?.includes(
+                  "choice_explanation_v1"
+                ) === true
+              }
+              onUnavailable={() => {
+                void capabilities.refetch();
+                // A withdrawn source can invalidate the entire run, not just this question.
+                setCheckingSource(true);
+                void Promise.all([refreshRun(), refreshQuestions()]).finally(
+                  () => {
+                    if (op.current()) setCheckingSource(false);
+                  }
+                );
+              }}
+              continueAction={continueAction}
+            >
+              {submissionProblem}
+            </SingleChoiceQuestion>
+          </PracticeStage>
         ) : current ? (
           <PracticeStage header={practiceHeader}>
             <form
@@ -1777,13 +1948,9 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                           ? multi.list_scoped
                             ? "webTask:choose_list_meanings"
                             : "webTask:choose_all_meanings"
-                          : meaningChoice
-                            ? "webTask:choose_correct_meaning"
-                            : choice
-                              ? "webTask:choose_an_english_answer"
-                              : current.form_spelling
-                                ? "webTask:spell_base_form"
-                                : "webTask:read_chinese_write_english"
+                          : current.form_spelling
+                            ? "webTask:spell_base_form"
+                            : "webTask:read_chinese_write_english"
                       )}
                     </span>
                     {current.practice_kind && (
@@ -1796,20 +1963,18 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                       </span>
                     )}
                   </div>
-                  {!multi &&
-                    !meaningChoice &&
-                    current.prompt?.part_of_speech && (
-                      <span className="rounded-full border border-border/80 bg-muted/60 px-2.5 py-0.5 text-xs font-medium text-foreground-muted">
-                        {current.prompt.part_of_speech}
-                      </span>
-                    )}
+                  {!multi && current.prompt?.part_of_speech && (
+                    <span className="rounded-full border border-border/80 bg-muted/60 px-2.5 py-0.5 text-xs font-medium text-foreground-muted">
+                      {current.prompt.part_of_speech}
+                    </span>
+                  )}
                 </div>
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                   <h1
                     key={current.id}
                     className={cn(
                       "min-w-0 font-bold leading-tight tracking-tight text-foreground",
-                      multi || meaningChoice
+                      multi
                         ? "font-[family-name:var(--tsz-font-words)] text-[clamp(1.75rem,4.8vw,3rem)] break-normal [overflow-wrap:anywhere]"
                         : "text-2xl wrap-anywhere sm:text-[30px]"
                     )}
@@ -1822,17 +1987,17 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                     {multi ? (
                       <HighlightedUsage question={multi} />
                     ) : (
-                      (meaningChoice?.spelling ?? current.prompt?.definition)
+                      current.prompt?.definition
                     )}
                   </h1>
-                  {(multi || meaningChoice) && (
+                  {multi && (
                     <LearningAnswerAudio
                       runId={id}
                       questionId={current.id}
                       userId={userId}
                       available={current.content_available}
                       accent={accent}
-                      prompt={multi ? "usage" : "word"}
+                      prompt="usage"
                     />
                   )}
                 </div>
@@ -1907,7 +2072,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                         )}
                       </p>
                       <AnswerDetails question={revealed} />
-                      {!meaningChoice && !multi && (
+                      {!multi && (
                         <LearningAnswerAudio
                           runId={id}
                           questionId={revealed.id}
@@ -1917,32 +2082,12 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                         />
                       )}
                     </div>
-                    <div className="flex justify-end">
-                      <Button
-                        ref={continueButton}
-                        type="button"
-                        disabled={busy}
-                        onClick={() => {
-                          setLastGraded(null);
-                          setPending(null);
-                          setDraft(null);
-                          setError("");
-                        }}
-                      >
-                        {uiText(
-                          completed
-                            ? "webTask:view_round_summary"
-                            : next
-                              ? "webTask:next_question"
-                              : "webTask:continue_practice"
-                        )}
-                      </Button>
-                    </div>
+                    <div className="flex justify-end">{continueAction}</div>
                   </>
-                ) : choice ? (
+                ) : multi ? (
                   <ChoiceAnswerField
                     question={current}
-                    value={multi ? selectedIds : answer}
+                    value={selectedIds}
                     disabled={busy || uncertain}
                     onChange={toggleChoice}
                   />
@@ -1988,43 +2133,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                     </Button>
                   </div>
                 )}
-                {error && !pendingAccepted && (
-                  <p role="alert" className={`${alertText} text-center`}>
-                    {uiText(error)}
-                  </p>
-                )}
-                {reloadSuggested && (
-                  <div className="flex justify-center">
-                    <button
-                      className={buttonClass}
-                      type="button"
-                      onClick={() => {
-                        getReloadProtection(window).requestNavigation(
-                          () => window.location.reload(),
-                          "retry"
-                        );
-                      }}
-                    >
-                      {uiText("webTask:reload_page")}
-                    </button>
-                  </div>
-                )}
-                {uncertain && (
-                  <div className="space-y-3 text-center">
-                    <button
-                      className={primaryButtonClass}
-                      type="button"
-                      onClick={() => void submit()}
-                    >
-                      {uiText("webTask:retry_original_answer")}
-                    </button>
-                    <p className={hintText}>
-                      {uiText(
-                        "webTask:the_result_is_unconfirmed_your_original_answer_is_preserved_and_the_same"
-                      )}
-                    </p>
-                  </div>
-                )}
+                {submissionProblem}
               </PracticeStageAction>
             </form>
           </PracticeStage>

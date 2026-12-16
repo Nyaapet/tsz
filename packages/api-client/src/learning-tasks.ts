@@ -16,6 +16,7 @@ import type {
   LearningPageQuery,
   LearningCapabilities,
   LearningQuestionAudio,
+  LearningChoiceExplanation,
   RecognizeHandwriting,
   HandwritingRecognition,
   FollowAlongAssessment,
@@ -111,6 +112,15 @@ export function createLearningTaskEndpoints(http: HttpClient) {
           learningOptions(o)
         )
         .then((v) => decode<LearningQuestionPage>("LearningQuestionPage", v)),
+    choiceExplanation: (id: string, questionId: string, o?: Options) =>
+      http
+        .get<unknown>(
+          `/me/learning-runs/${id}/questions/${questionId}/choice-explanation`,
+          learningOptions(o)
+        )
+        .then((v) =>
+          decode<LearningChoiceExplanation>("LearningChoiceExplanation", v)
+        ),
     audio: (id: string, questionId: string, accent: "uk" | "us", o?: Options) =>
       http
         .get<unknown>(

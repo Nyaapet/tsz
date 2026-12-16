@@ -169,6 +169,16 @@ export interface LearningQuestionPage {
   items: LearningQuestion[];
   pagination: PaginationMeta;
 }
+export interface LearningChoiceExplanation {
+  question_id: string;
+  options: { option_id: string; spelling: string; definition: string }[];
+  example?: {
+    text: string;
+    translation: string;
+    highlight_start: number;
+    highlight_end: number;
+  };
+}
 export interface LearningAnswerReceipt {
   answer_id: string;
   question_id: string;
