@@ -7,7 +7,7 @@ import { useWebText } from "@/i18n/client";
 import { webDictionary } from "@/i18n/messages/dictionary";
 
 import { selectTexts } from "@/features/wordlist/reading";
-import { useState, useSyncExternalStore } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
@@ -55,6 +55,7 @@ function DictionaryBody({
 }) {
   const uiText = useWebText(webDictionary);
   const router = useRouter();
+  const searchInput = useRef<HTMLInputElement>(null);
   const [input, setInput] = useState(query);
   const snapshot = useSyncExternalStore(
     subscribeHistory,
@@ -87,6 +88,7 @@ function DictionaryBody({
       setInvalid(true);
       return;
     }
+    searchInput.current?.blur();
     setInvalid(false);
     if (userId) writeHistory(userId, addHistory(readHistory(userId), q));
     if (q === query && page === 1) {
@@ -123,6 +125,7 @@ function DictionaryBody({
           </label>
           <div className="flex gap-2">
             <SearchField
+              ref={searchInput}
               id="dictionary-search"
               value={input}
               maxLength={100}
