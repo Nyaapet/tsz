@@ -295,7 +295,7 @@ export function SingleChoiceQuestion({
               <Button
                 type="button"
                 variant="ghost"
-                className="min-h-11 px-0 text-foreground-muted @max-[330px]:[&_svg]:hidden"
+                className="-ml-3 min-h-11 px-3 text-foreground-muted @max-[330px]:-ml-2 @max-[330px]:px-2 @max-[330px]:[&_svg]:hidden"
                 aria-expanded={expanded}
                 onClick={() => setExpanded(!expanded)}
               >
