@@ -12,6 +12,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render } from "@testing-library/react";
 import type { MeResponse, WordlistEntry, Wordlist } from "@tsz/types";
 import { useUserStore } from "@/stores/user";
+import { WordProgressPage } from "./WordProgressPage";
 import { WordListDetail } from "./WordListDetail";
 const identity = vi.hoisted(() => ({
   identity: "student",
@@ -267,7 +268,7 @@ it("手机上不可用词条仍提示原因并禁止从菜单申请公开", asyn
     unavailable_count: 1
   });
   open(true);
-  await screen.findByText(/50 个可用词条，1 个暂不可用/);
+  await screen.findByText(/50 个可读词条，1 个暂不可用/);
   openMobileMenu(screen.getByRole("button", { name: "词表操作" }));
   const submit = await screen.findByRole("menuitem", { name: "申请公开" });
   expect(submit).toHaveAttribute("aria-disabled", "true");
@@ -324,19 +325,64 @@ it("offers reading and questions without opening an independent recording sessio
   expect(screen.queryByRole("link", { name: "跟读练习" })).toBeNull();
   expect(api.followAlong.entry).not.toHaveBeenCalled();
   expect(api.wordList.learningProgress).not.toHaveBeenCalled();
+  expect(await screen.findByRole("link", { name: "学习数据" })).toHaveAttribute(
+    "href",
+    "/account/wordlists/list/progress"
+  );
   expect(screen.queryByText("单词进度")).toBeNull();
   act(() =>
     useUserStore.setState({
       user: { ...user("owner"), roles: ["teacher"], active_role: "teacher" }
     })
   );
-  expect(screen.queryByRole("button", { name: "学习数据" })).toBeNull();
+  expect(screen.queryByRole("link", { name: "学习数据" })).toBeNull();
   expect(screen.getByRole("button", { name: "全文播放" })).toBeVisible();
 });
-async function expandStats() {
-  fireEvent.click(await screen.findByRole("button", { name: "学习数据" }));
+function openStats(
+  space?: "owned" | "favorites",
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+) {
+  return render(
+    <QueryClientProvider client={client}>
+      <InterfaceI18nProvider locale="zh-Hans">
+        <WordProgressPage
+          id="list"
+          space={space}
+          folder={space ? "folder" : undefined}
+        />
+      </InterfaceI18nProvider>
+    </QueryClientProvider>
+  );
 }
-it("keeps the reader and its search when paging and folding the stats", async () => {
+it.each(["owned", "favorites"] as const)(
+  "学习数据保留 %s 目录，返回原词表",
+  async (space) => {
+    const reader = open(space === "owned", 0, "zh-Hans", true);
+    expect(
+      await screen.findByRole("link", { name: "学习数据" })
+    ).toHaveAttribute(
+      "href",
+      `/account/wordlists/list/progress?space=${space}&folder=folder`
+    );
+    reader.unmount();
+    openStats(space);
+    expect(
+      await screen.findByRole("heading", { name: "学习数据" })
+    ).toBeVisible();
+    expect(screen.getByRole("link", { name: "返回词表" })).toHaveAttribute(
+      "href",
+      `/account/wordlists?space=${space}&folder=folder&wordlist=list`
+    );
+    expect(screen.queryByRole("button", { name: "全文播放" })).toBeNull();
+  }
+);
+it("教师直接打开学习数据不会请求个人进度", async () => {
+  identity.identity = "teacher";
+  openStats();
+  expect(await screen.findByText("当前无法查看此词表的学习数据")).toBeVisible();
+  expect(api.wordList.learningProgress).not.toHaveBeenCalled();
+});
+it("学习数据加载更多后可独立搜索", async () => {
   vi.mocked(api.wordList.items).mockImplementation(async (_, query) => {
     const page = query?.page ?? 1;
     const data = pageResult(page);
@@ -352,12 +398,11 @@ it("keeps the reader and its search when paging and folding the stats", async ()
             }))
     };
   });
-  open();
-  await expandStats();
-  fireEvent.click(await screen.findByRole("button", { name: "下一页" }));
+  openStats();
+  fireEvent.click(await screen.findByRole("button", { name: "加载更多单词" }));
   await waitFor(() =>
     expect(
-      within(screen.getByRole("region", { name: "单词进度" })).getByText(
+      within(screen.getByRole("region", { name: "词表内容" })).getByText(
         "banana"
       )
     ).toBeVisible()
@@ -367,21 +412,23 @@ it("keeps the reader and its search when paging and folding the stats", async ()
   });
   await waitFor(() =>
     expect(
-      within(screen.getByRole("region", { name: "单词进度" })).getByText(
+      within(screen.getByRole("region", { name: "词表内容" })).getByText(
         "apple"
       )
     ).toBeVisible()
   );
-  fireEvent.click(screen.getByRole("button", { name: "收起数据" }));
   expect(screen.getByLabelText("搜索词条")).toHaveValue("apple");
-  expect(screen.getByRole("heading", { name: "apple" })).toBeVisible();
-  expect(screen.queryByText("单词进度")).toBeNull();
-  expect(screen.queryByText("正确率")).toBeNull();
+  expect(screen.queryByText("banana")).toBeNull();
+  expect(screen.getByRole("link", { name: "返回词表" })).toHaveAttribute(
+    "href",
+    "/wordlists/list"
+  );
 });
 function open(
   mine = false,
   staleTime = 0,
-  locale: "zh-Hans" | "en-GB" | "en-US" = "zh-Hans"
+  locale: "zh-Hans" | "en-GB" | "en-US" = "zh-Hans",
+  embedded = false
 ) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime } }
@@ -389,7 +436,12 @@ function open(
   const element = () => (
     <QueryClientProvider client={client}>
       <InterfaceI18nProvider locale={locale}>
-        <WordListDetail id="list" mine={mine} />
+        <WordListDetail
+          id="list"
+          mine={mine}
+          embedded={embedded}
+          folder={embedded ? "folder" : undefined}
+        />
       </InterfaceI18nProvider>
     </QueryClientProvider>
   );
@@ -428,7 +480,7 @@ it.each(["en-GB", "en-US"] as const)(
       const view = open(false, 0, locale);
       expect(
         await screen.findByText(
-          `Entire word list: ${count} available ${count === 1 ? "entry" : "entries"}`
+          `Entire word list: ${count} readable ${count === 1 ? "entry" : "entries"}`
         )
       ).toBeVisible();
       view.unmount();
@@ -512,7 +564,7 @@ it("collapses unavailable references, keeps notes and positions, and loads later
     ]
   });
   open(true);
-  await screen.findByText(/整张词表：49 个可用词条，2 个暂不可用/);
+  await screen.findByText(/整张词表：49 个可读词条，2 个暂不可用/);
   const summary = await screen.findByText(/查看暂不可用的词条/);
   expect(summary.closest("details")).not.toHaveAttribute("open");
   const details = summary.closest("details")!;
@@ -554,7 +606,7 @@ it("reloads metadata, entries and counts after an availability revision mismatch
   open(true);
   await screen.findByText(/可用数量暂时无法读取|词表内容已变化/);
   fireEvent.click(screen.getByRole("button", { name: "重新加载词表" }));
-  await screen.findByText("整张词表：51 个可用词条");
+  await screen.findByText("整张词表：51 个可读词条");
   expect(api.wordList.myDetail).toHaveBeenCalledTimes(2);
   expect(api.wordList.myItems).toHaveBeenCalledTimes(2);
   expect(api.wordList.myAvailability).toHaveBeenCalledTimes(2);
@@ -576,7 +628,7 @@ it("元数据版本未变时，重新加载仍刷新同版本的词条与可用�
   await waitFor(() =>
     expect(screen.getByRole("button", { name: "申请公开" })).toBeEnabled()
   );
-  expect(screen.getByText("整张词表：51 个可用词条")).toBeVisible();
+  expect(screen.getByText("整张词表：51 个可读词条")).toBeVisible();
   expect(api.wordList.myDetail).toHaveBeenCalledTimes(2);
   expect(api.wordList.myItems).toHaveBeenCalledTimes(2);
   expect(api.wordList.myAvailability).toHaveBeenCalledTimes(2);
@@ -597,7 +649,7 @@ it("does not automatically page an entirely unavailable list and loads hidden re
   });
   open(true);
   const summary = await screen.findByText(/查看暂不可用的词条/);
-  await screen.findByText(/整张词表：0 个可用词条/);
+  await screen.findByText(/整张词表：0 个可读词条/);
   expect(observers.every((observer) => !observer.connected)).toBe(true);
   expect(api.wordList.myItems).toHaveBeenCalledOnce();
   expect(screen.queryByText("私密备注：作者秘密")).not.toBeInTheDocument();
@@ -626,7 +678,7 @@ it("rejects counts below loaded unavailable references and refreshes once withou
   await act(async () => {});
   expect(api.wordList.myAvailability).toHaveBeenCalledTimes(2);
   expect(screen.queryByText(/整张词表共 0 个/)).not.toBeInTheDocument();
-  expect(screen.queryByText("整张词表：51 个可用词条")).not.toBeInTheDocument();
+  expect(screen.queryByText("整张词表：51 个可读词条")).not.toBeInTheDocument();
   vi.mocked(api.wordList.myAvailability).mockResolvedValue({
     revision: 1,
     available_count: 50,
@@ -647,7 +699,7 @@ it("old backend availability 404 never invents zero counts or blocks reading, an
   await screen.findByText(/可用数量暂时无法读取/);
   expect(screen.queryByText(/整张词表：/)).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "重试" }));
-  await screen.findByText("整张词表：51 个可用词条");
+  await screen.findByText("整张词表：51 个可读词条");
   expect(api.wordList.myAvailability).not.toHaveBeenCalled();
 });
 
@@ -732,7 +784,7 @@ it("switches real modes and reading context without writing preferences or leaki
     useUserStore.setState({ user: user("other") });
   });
   await screen.findByText("C2-US");
-  expect(screen.getByText(/C2 预览/)).toBeVisible();
+  expect(screen.queryByText(/释义等级/)).not.toBeInTheDocument();
   view.unmount();
   useUserStore.setState({ user: null });
   open();
@@ -949,7 +1001,7 @@ it("可用性缓存刷新失败保留数量并提供重试，成功后恢复申�
     });
   });
   await waitFor(() => expect(apply).toBeDisabled());
-  expect(screen.getByText("整张词表：51 个可用词条")).toBeVisible();
+  expect(screen.getByText("整张词表：51 个可读词条")).toBeVisible();
   expect(await screen.findByRole("alert")).toHaveTextContent(
     "可用数量暂时无法读取"
   );
@@ -1530,7 +1582,7 @@ it.each([false, true])(
   }
 );
 
-it("自定义词在阅读页展示原释义，不误判为不可用并说明可用于拼写练习", async () => {
+it("自定义词在阅读页展示原释义，不把可读数量当作可练数量", async () => {
   vi.mocked(api.wordList.availability).mockResolvedValue({
     revision: 1,
     available_count: 1,
@@ -1556,9 +1608,7 @@ it("自定义词在阅读页展示原释义，不误判为不可用并说明可�
   expect(
     screen.getByRole("heading", { name: "custom phrase" })
   ).toBeInTheDocument();
-  expect(
-    screen.getByText(/其中 1 个自定义词条，可用于拼写练习/)
-  ).toBeInTheDocument();
+  expect(screen.getByText(/其中 1 个自定义词条$/)).toBeInTheDocument();
   expect(screen.getByText("注：自定义词的注")).toBeInTheDocument();
   expect(
     screen.queryByText("当前已加载的词条均不可用。")
@@ -1575,6 +1625,81 @@ it("自定义词在阅读页展示原释义，不误判为不可用并说明可�
   );
 });
 
+it("公开词表没有可练项时区分词表总数和可练数，不显示零分母", async () => {
+  vi.mocked(api.wordList.get).mockResolvedValue({ ...list, item_count: 4 });
+  openStats();
+  expect(await screen.findByText("共 4 个词条，0 个可练")).toBeVisible();
+  expect(screen.queryByText(/0 \/ 0/)).toBeNull();
+  expect(screen.queryByText("正确率")).toBeNull();
+  expect(await screen.findByText("apple")).toBeVisible();
+  expect(screen.queryByText("暂无可练内容")).toBeNull();
+});
+it("公开词表只有部分词条可练时用整表可练数作分母", async () => {
+  vi.mocked(api.wordList.get).mockResolvedValue({ ...list, item_count: 4 });
+  vi.mocked(api.wordList.learningProgress).mockResolvedValue({
+    revision: 1,
+    items: [{ item_id: "entry", units: [{ definition: "苹果", results: [] }] }]
+  });
+  openStats();
+  expect(await screen.findByText("共 4 个词条，1 个可练")).toBeVisible();
+  expect(screen.getByText("0 / 1 个词")).toBeVisible();
+  expect(screen.getByText("0 / 1 个词义")).toBeVisible();
+});
+it("只有独立跟读的词表保留作答统计，不显示零分母词义", async () => {
+  vi.mocked(api.wordList.get).mockResolvedValue({ ...list, item_count: 1 });
+  vi.mocked(api.wordList.learningProgress).mockResolvedValue({
+    revision: 1,
+    items: [
+      {
+        item_id: "entry",
+        units: [],
+        read_aloud: {
+          question_type: "follow_along",
+          answered: 1,
+          graded: 1,
+          correct: 1
+        }
+      }
+    ]
+  });
+  openStats();
+  expect(await screen.findByText("暂无可练词义")).toBeVisible();
+  expect(screen.getByText("1 / 1 个词")).toBeVisible();
+  expect(screen.queryByText("0 / 0 个词义")).toBeNull();
+  expect(
+    within(screen.getByRole("region", { name: "我的练习" })).getByText(
+      "答对 1 / 1 题"
+    )
+  ).toBeVisible();
+});
+it("搜索和清空后保留展开的单词，未练词义只提示一次", async () => {
+  vi.mocked(api.wordList.learningProgress).mockResolvedValue({
+    revision: 1,
+    items: [
+      {
+        item_id: "entry",
+        units: [
+          { definition: "苹果", results: [] },
+          { definition: "苹果树", results: [] }
+        ]
+      }
+    ]
+  });
+  openStats();
+  const word = () => screen.getByText("apple").closest("details");
+  fireEvent.click(await screen.findByText("apple"));
+  await waitFor(() => expect(word()).toHaveAttribute("open"));
+  const search = screen.getByLabelText("搜索词条");
+  for (const value of ["apple", ""]) {
+    fireEvent.change(search, { target: { value } });
+    await screen.findByText("正在搜索…");
+    await screen.findByText("apple");
+    expect(word()).toHaveAttribute("open");
+  }
+  expect(screen.getByText("苹果")).toBeVisible();
+  expect(screen.getByText("苹果树")).toBeVisible();
+  expect(screen.getAllByText("未练习")).toHaveLength(1);
+});
 it("keeps whole-list coverage separate from the visible page and shows sense results", async () => {
   vi.mocked(api.wordList.learningProgress).mockResolvedValue({
     revision: 1,
@@ -1594,8 +1719,7 @@ it("keeps whole-list coverage separate from the visible page and shows sense res
       { item_id: "second-entry", units: [{ definition: "香蕉", results: [] }] }
     ]
   });
-  open();
-  await expandStats();
+  openStats();
   expect(await screen.findByText("33%")).toBeVisible();
   expect(
     within(screen.getByRole("region", { name: "我的练习" })).getByText("50%")
@@ -1649,8 +1773,7 @@ it("weights accuracy by graded attempts and separates word-only practice from me
       }
     ]
   });
-  open(true);
-  await expandStats();
+  openStats("owned");
   expect(await screen.findByText("40%")).toBeVisible();
   expect(
     within(screen.getByRole("region", { name: "我的练习" })).getByText("100%")
@@ -1668,15 +1791,9 @@ it("keeps reading available when the progress endpoint is missing", async () => 
   vi.mocked(api.wordList.learningProgress).mockRejectedValue(
     new HttpError(404, "Not Found")
   );
-  open();
-  expect(await screen.findByText("apple")).toBeVisible();
-  await expandStats();
-  await waitFor(() =>
-    expect(api.wordList.learningProgress).toHaveBeenCalledOnce()
-  );
-  expect(
-    screen.queryByRole("button", { name: "单词进度" })
-  ).not.toBeInTheDocument();
+  openStats();
+  expect(await screen.findByText("当前无法查看此词表的学习数据")).toBeVisible();
+  expect(screen.getByRole("link", { name: "返回词表" })).toBeVisible();
   expect(screen.queryByText("0%")).not.toBeInTheDocument();
 });
 
@@ -1712,8 +1829,7 @@ it("hides stale progress when a search returns a newer wordlist revision and rel
         }
       ]
     });
-  open(true);
-  await expandStats();
+  openStats("owned");
   expect(
     await within(
       await screen.findByRole("region", { name: "我的练习" })
@@ -1732,16 +1848,12 @@ it("hides stale progress when a search returns a newer wordlist revision and rel
   fireEvent.change(screen.getByLabelText("搜索词条"), {
     target: { value: "banana" }
   });
-  await screen.findByText("banana");
+  await screen.findByRole("alert");
   expect(screen.queryByText("答对 1 / 2 题")).not.toBeInTheDocument();
   expect(screen.queryByText("暂无可练内容")).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "重新加载词表" }));
   expect(await screen.findByText("暂无判定结果")).toBeVisible();
-  expect(await screen.findByRole("heading", { name: "banana" })).toBeVisible();
-  expect(screen.getByRole("button", { name: "学习数据" })).toHaveAttribute(
-    "aria-expanded",
-    "true"
-  );
+  expect(await screen.findByText("banana")).toBeVisible();
 });
 
 function speech() {
@@ -1899,7 +2011,7 @@ it("转屏后只在搜索框被遮挡且仍聚焦时修正滚动", async () => {
   );
   expect(scroll).toHaveBeenCalledTimes(1);
 });
-it("进度明细跨过不整除四的接口页时不会漏词", async () => {
+it("进度明细跨接口页加载时不会漏词", async () => {
   vi.mocked(api.wordList.items).mockImplementation(async (_, q) => {
     const result = pageResult(q?.page ?? 1);
     const start = q?.page === 2 ? 5 : 0;
@@ -1913,20 +2025,21 @@ it("进度明细跨过不整除四的接口页时不会漏词", async () => {
       }))
     };
   });
-  open();
-  await expandStats();
-  fireEvent.click(await screen.findByRole("button", { name: "下一页" }));
-  const panel = within(screen.getByRole("region", { name: "单词进度" }));
+  openStats();
+  fireEvent.click(await screen.findByRole("button", { name: "加载更多单词" }));
+  const panel = within(screen.getByRole("region", { name: "词表内容" }));
   expect(await panel.findByText("word4")).toBeVisible();
   expect(await panel.findByText("word5")).toBeVisible();
   expect(panel.getByText("word7")).toBeVisible();
 });
 
-it("再次展开时读回最新作答，不沿用一分钟内的进度快照", async () => {
-  open(false, 60000);
-  await expandStats();
-  await screen.findByText("暂无判定结果");
-  fireEvent.click(screen.getByRole("button", { name: "收起数据" }));
+it("再次进入时读回最新作答，不沿用一分钟内的进度快照", async () => {
+  const client = new QueryClient({
+    defaultOptions: { queries: { staleTime: 60000 } }
+  });
+  const page = openStats(undefined, client);
+  await screen.findByText("共 51 个词条，0 个可练");
+  page.unmount();
   vi.mocked(api.wordList.learningProgress).mockResolvedValue({
     revision: 1,
     items: [
@@ -1943,7 +2056,7 @@ it("再次展开时读回最新作答，不沿用一分钟内的进度快照", a
       }
     ]
   });
-  await expandStats();
+  openStats(undefined, client);
   expect(
     await within(
       await screen.findByRole("region", { name: "我的练习" })
