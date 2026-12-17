@@ -26,6 +26,7 @@ const c = vi.hoisted(() => ({
   apply: vi.fn(),
   next: vi.fn(),
   answer: vi.fn(),
+  submitTranslation: vi.fn(),
   detail: vi.fn(),
   updateCampus: vi.fn(),
   members: vi.fn(),
@@ -1069,6 +1070,74 @@ const question = {
   options: [],
   part_of_speech: "n."
 };
+it("班级多选题提交选项 ID 而非选项文字", async () => {
+  c.next.mockResolvedValue({
+    work: dailyWork,
+    question: {
+      ...question,
+      question_type: "multi_select",
+      multi_select: {
+        text: "This is fine.",
+        highlight_start: 8,
+        highlight_end: 12,
+        options: [
+          { option_id: "a", definition: "不错" },
+          { option_id: "b", definition: "精细" },
+          { option_id: "c", definition: "坏" }
+        ]
+      }
+    }
+  });
+  c.answer
+    .mockReset()
+    .mockResolvedValue({ answer: "不错 / 精细", correct: true });
+  const actor = userEvent.setup();
+  renderWithProviders(<StudentExercise id="d" />);
+  await actor.click(await screen.findByRole("checkbox", { name: "不错" }));
+  await actor.click(screen.getByRole("checkbox", { name: "精细" }));
+  await actor.click(screen.getByRole("button", { name: "提交答案" }));
+  expect(await screen.findByText("答对了")).toBeVisible();
+  expect(c.answer).toHaveBeenLastCalledWith(
+    "d",
+    expect.objectContaining({
+      answer: "",
+      selected_option_ids: ["a", "b"]
+    })
+  );
+});
+
+it("班级翻译提交结果未知时用原请求键重试，并展示服务端评阅", async () => {
+  const translation = {
+    stage: "answer",
+    clues: [{ text: "把书放到中央。", style: "balanced_fluency" }],
+    can_retry: false
+  };
+  c.next.mockResolvedValue({
+    work: dailyWork,
+    question: { ...question, question_type: "translation", translation }
+  });
+  c.submitTranslation
+    .mockReset()
+    .mockRejectedValueOnce(new Error("timeout"))
+    .mockResolvedValue({
+      work: dailyWork,
+      question: {
+        ...translation,
+        stage: "complete",
+        reference: "Centre the book."
+      }
+    });
+  const actor = userEvent.setup();
+  renderWithProviders(<StudentExercise id="d" />);
+  await actor.type(await screen.findByRole("textbox"), "Centre the book.");
+  await actor.click(screen.getByRole("button", { name: "提交答案" }));
+  await actor.click(await screen.findByRole("button", { name: /重试原/ }));
+  expect(await screen.findByText("Centre the book.")).toBeVisible();
+  expect(c.submitTranslation.mock.calls[1]).toEqual(
+    c.submitTranslation.mock.calls[0]
+  );
+});
+
 it("服务器拒绝无效答案后允许修正重新提交，未成功前不计入进度", async () => {
   c.next.mockResolvedValue({ work: dailyWork, question });
   c.answer

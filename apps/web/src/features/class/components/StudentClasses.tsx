@@ -20,6 +20,11 @@ import {
 } from "@/features/shell/Page";
 import { useWebText } from "@/i18n/client";
 import { webClass } from "@/i18n/messages/class";
+import { webTask } from "@/i18n/messages/task";
+import {
+  ClassSpokenAnswer,
+  ClassTranslationAnswer
+} from "./ClassAdvancedExercise";
 import { useUserStore } from "@/stores/user";
 import { api } from "@/lib/request";
 import { LearningProgressBar } from "@/features/task/components/LearningProgressBar";
@@ -314,6 +319,8 @@ function Exercise({
     refetchOnReconnect: false
   });
   const data = q.isError ? undefined : q.data;
+  const advanceQuestion = () => advance((n) => n + 1);
+  const exercise = data?.question;
   return (
     <PageShell size="sm">
       <PageHeader back={back} title={t("webClass:class_tasks")} />
@@ -321,16 +328,39 @@ function Exercise({
         <Load query={q} />
       ) : (
         <section className={cn(panelClass, "space-y-5")}>
-          {data.question && data.work.status === "ready" ? (
-            <Answer
-              key={data.question.id}
-              id={id}
-              userId={userId}
-              work={data.work}
-              question={data.question}
-              back={back}
-              next={() => advance((n) => n + 1)}
-            />
+          {exercise && data.work.status === "ready" ? (
+            exercise.follow_along ? (
+              <ClassSpokenAnswer
+                key={exercise.id}
+                work={data.work}
+                userId={userId}
+                questionId={exercise.id}
+                question={exercise.follow_along}
+                next={advanceQuestion}
+              />
+            ) : exercise.translation ? (
+              <>
+                <WorkInfo work={data.work} />
+                <ClassTranslationAnswer
+                  key={exercise.id}
+                  work={data.work}
+                  userId={userId}
+                  questionId={exercise.id}
+                  question={exercise.translation}
+                  next={advanceQuestion}
+                />
+              </>
+            ) : (
+              <Answer
+                key={exercise.id}
+                id={id}
+                userId={userId}
+                work={data.work}
+                question={exercise}
+                back={back}
+                next={advanceQuestion}
+              />
+            )
           ) : (
             <>
               <WorkInfo work={data.work} />
@@ -389,7 +419,15 @@ function Answer({
   next: () => void;
 }) {
   const t = useWebText(webClass);
+  const questionText = useWebText(webTask);
   const [answer, set] = useState("");
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const meaning = q.meaning_choice;
+  const multi = q.multi_select;
+  const choices =
+    (meaning ?? multi)?.options ??
+    q.options.map((option) => ({ option_id: option, definition: option }));
+  const characters = Array.from(multi?.text ?? "");
   const [key, renew] = useState(randomUuid);
   const client = useQueryClient();
   const result = useMutation({
@@ -397,6 +435,7 @@ function Answer({
       api.teacherClasses.answer(id, {
         question_id: q.id,
         answer: answer.trim(),
+        ...(multi ? { selected_option_ids: selectedIds } : {}),
         idempotency_key: key
       }),
     onSettled: () =>
@@ -404,7 +443,7 @@ function Answer({
   });
   const invalid = httpStatus(result.error) === 400;
   const length = Array.from(answer.trim()).length;
-  const tooLong = !q.options.length && length > 200;
+  const tooLong = !choices.length && length > 200;
   function edit(value: string) {
     if (invalid) {
       result.reset();
@@ -414,7 +453,7 @@ function Answer({
   }
   const feedback = result.data ? answeredWork(work, result.data) : work;
   const canSubmit =
-    !!answer.trim() &&
+    (multi ? selectedIds.length > 0 : !!answer.trim()) &&
     !tooLong &&
     !invalid &&
     !result.isPending &&
@@ -446,23 +485,67 @@ function Answer({
       >
         <fieldset disabled={!result.isIdle && !invalid} className="space-y-4">
           <legend className="mb-4 break-words text-2xl font-semibold">
-            {q.definition} <span className={hint}>{q.part_of_speech}</span>
+            {multi ? (
+              <>
+                {characters.slice(0, multi.highlight_start).join("")}
+                <span className="text-primary underline">
+                  {characters
+                    .slice(multi.highlight_start, multi.highlight_end)
+                    .join("")}
+                </span>
+                {characters.slice(multi.highlight_end).join("")}
+              </>
+            ) : (
+              (meaning?.spelling ?? q.definition)
+            )}{" "}
+            <span className={hint}>{q.part_of_speech}</span>
           </legend>
-          {q.options.length ? (
+          {(meaning || multi) && (
+            <p className={hint}>
+              {questionText(
+                multi
+                  ? "webTask:choose_all_meanings"
+                  : "webTask:choose_correct_meaning"
+              )}
+            </p>
+          )}
+          {choices.length ? (
             <div className="grid gap-3 sm:grid-cols-2">
-              {q.options.map((option) => (
+              {choices.map((option) => (
                 <label
                   className="flex cursor-pointer items-center gap-3 rounded-2xl border border-border p-4 has-checked:border-primary has-checked:bg-primary-muted"
-                  key={option}
+                  key={option.option_id}
                 >
                   <input
-                    type="radio"
+                    type={multi ? "checkbox" : "radio"}
                     name="choice"
                     className="size-4 shrink-0 accent-primary"
-                    checked={answer === option}
-                    onChange={() => edit(option)}
+                    checked={
+                      multi
+                        ? selectedIds.includes(option.option_id)
+                        : answer === option.option_id
+                    }
+                    onChange={(e) => {
+                      if (!multi) {
+                        edit(option.option_id);
+                        return;
+                      }
+                      edit("");
+                      setSelectedIds(
+                        e.target.checked
+                          ? [...selectedIds, option.option_id]
+                          : selectedIds.filter((id) => id !== option.option_id)
+                      );
+                    }}
                   />
-                  <span className="tsz-words break-words">{option}</span>
+                  <span
+                    className={cn(
+                      "break-words",
+                      !meaning && !multi && "tsz-words"
+                    )}
+                  >
+                    {option.definition}
+                  </span>
                 </label>
               ))}
             </div>

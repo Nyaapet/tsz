@@ -8,7 +8,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { Button, Input, Label } from "@tsz/ui/components";
 import { cn } from "@tsz/ui/lib/cn";
 import { randomUuid } from "@tsz/shared";
-import type { TaskDraft } from "@tsz/types";
+import type { ClassQuestionType, TaskDraft } from "@tsz/types";
 import { X } from "lucide-react";
 import {
   PageHeader,
@@ -18,6 +18,10 @@ import {
   panelClass
 } from "@/features/shell/Page";
 import { SearchField } from "@/features/shell/SearchField";
+import {
+  PlanDateRange,
+  type PlanDates
+} from "@/features/task/components/PlanDateRange";
 import { LibraryDialog } from "@/features/wordlist/components/LibraryDialog";
 import { useWebText } from "@/i18n/client";
 import { webClass } from "@/i18n/messages/class";
@@ -26,6 +30,7 @@ import { useUserStore } from "@/stores/user";
 import { useSearch, useCurrentSession } from "./shared";
 import { ChooseSources, Grants } from "./Sources";
 import { taskBack } from "./TeacherTasks";
+import { assignmentQuestionTypes } from "./assignment-question-types";
 import {
   Load,
   Problem,
@@ -41,6 +46,7 @@ import {
 type Context = { userId: string; classId?: string };
 type Selection = { id: string; name: string };
 const size = 8;
+const maxDailyCount = 999;
 export function Assignment({ classId }: { classId?: string }) {
   const userId = useUserStore((s) => s.user?.id);
   return userId ? (
@@ -52,11 +58,19 @@ function Editor({ userId, classId }: Context) {
   const [name, setName] = useState("");
   const [kind, setKind] = useState("daily");
   const [question, setQuestion] = useState("spelling");
+  const [questionTypes, setQuestionTypes] = useState<ClassQuestionType[]>([
+    "spelling"
+  ]);
+  const formats = useQuery({
+    queryKey: ["teacher-classes", userId, "task-question-types"],
+    queryFn: ({ signal }) => api.teacherClasses.taskQuestionTypes({ signal }),
+    retry: false
+  });
+  const availableTypes = formats.data?.question_types;
+  const legacyTypes = httpStatus(formats.error) === 404;
   const [count, setCount] = useState("20");
-  const [start, setStart] = useState("");
-  const [end, setEnd] = useState("");
+  const [dates, setDates] = useState<PlanDates | null>(null);
   const [countBlurred, setCountBlurred] = useState(false);
-  const [datesBlurred, setDatesBlurred] = useState(false);
   const [targets, setTargets] = useState<Selection[]>([]);
   const [excluded, setExcluded] = useState(false);
   const [sources, setSources] = useState<Selection[]>([]);
@@ -67,9 +81,10 @@ function Editor({ userId, classId }: Context) {
     name ||
       kind !== "daily" ||
       question !== "spelling" ||
+      questionTypes.length !== 1 ||
+      questionTypes[0] !== "spelling" ||
       count !== "20" ||
-      start ||
-      end ||
+      dates ||
       targets.length ||
       excluded ||
       sources.length
@@ -128,20 +143,17 @@ function Editor({ userId, classId }: Context) {
   const invalidCount =
     !Number.isInteger(Number(count)) ||
     Number(count) < 1 ||
-    Number(count) > 200;
-  const missingStart = !start && !!end;
-  const endError =
-    !end && start
-      ? "webClass:end_missing"
-      : end && end < start
-        ? "webClass:end_before_start"
-        : null;
-  const invalid = daily && (invalidCount || missingStart || !!endError);
+    Number(count) > maxDailyCount;
   const showCountError = countBlurred && invalidCount;
-  const showStartError = datesBlurred && missingStart;
-  const showEndError = datesBlurred && endError;
+  const selectedTypes = availableTypes?.filter((type) =>
+    questionTypes.includes(type)
+  );
   const ready =
-    !!name.trim() && selected.length > 0 && sources.length > 0 && !invalid;
+    !!name.trim() &&
+    selected.length > 0 &&
+    sources.length > 0 &&
+    (legacyTypes || !!selectedTypes?.length) &&
+    (!daily || !invalidCount);
   function openPreview() {
     if (!ready) return;
     preview({
@@ -149,10 +161,11 @@ function Editor({ userId, classId }: Context) {
       class_ids: selected.map((c) => c.id),
       wordlist_ids: sources.map((w) => w.id),
       kind,
-      question_type: question,
+      question_type: legacyTypes ? question : "configured",
+      ...(legacyTypes ? {} : { question_types: selectedTypes }),
       daily_count: daily ? Number(count) : null,
-      start_date: daily && start ? start : null,
-      end_date: daily && end ? end : null
+      start_date: daily ? (dates?.start_date ?? null) : null,
+      end_date: daily ? (dates?.end_date ?? null) : null
     });
   }
   const choices = classes.data?.items.map((c) => (
@@ -235,7 +248,7 @@ function Editor({ userId, classId }: Context) {
                       type="number"
                       inputMode="numeric"
                       min={1}
-                      max={200}
+                      max={maxDailyCount}
                       required
                       value={count}
                       onChange={(e) => setCount(e.target.value)}
@@ -250,90 +263,97 @@ function Editor({ userId, classId }: Context) {
                       {t(
                         showCountError
                           ? "webClass:count_invalid"
-                          : "webClass:count_help"
+                          : "webClass:count_help",
+                        { max: maxDailyCount }
                       )}
                     </p>
                   </div>
-                  <div
-                    className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 md:col-span-2"
-                    onBlur={(event) => {
-                      if (!event.currentTarget.contains(event.relatedTarget))
-                        setDatesBlurred(true);
-                    }}
-                  >
-                    <div className="min-w-0 space-y-2">
-                      <Label htmlFor="start">{t("webClass:starts")}</Label>
-                      <Input
-                        type="date"
-                        id="start"
-                        className="box-border min-w-0 max-w-full appearance-none text-base"
-                        aria-invalid={showStartError}
-                        max={end || undefined}
-                        value={start}
-                        onChange={(e) => {
-                          setDatesBlurred(false);
-                          setStart(e.target.value);
-                        }}
-                        aria-describedby={
-                          showStartError ? "start-error" : "date-help"
-                        }
-                      />
-                      {showStartError && (
-                        <p
-                          id="start-error"
-                          role="alert"
-                          className="text-sm text-danger"
-                        >
-                          {t("webClass:start_missing")}
-                        </p>
-                      )}
-                    </div>
-                    <div className="min-w-0 space-y-2">
-                      <Label htmlFor="end">{t("webClass:ends")}</Label>
-                      <Input
-                        type="date"
-                        id="end"
-                        className="box-border min-w-0 max-w-full appearance-none text-base"
-                        aria-invalid={!!showEndError}
-                        min={start || undefined}
-                        value={end}
-                        onChange={(e) => {
-                          setDatesBlurred(false);
-                          setEnd(e.target.value);
-                        }}
-                        aria-describedby={
-                          showEndError ? "end-error" : "date-help"
-                        }
-                      />
-                      {showEndError && (
-                        <p
-                          id="end-error"
-                          role="alert"
-                          className="text-sm text-danger"
-                        >
-                          {t(showEndError)}
-                        </p>
-                      )}
-                    </div>
-                    <p id="date-help" className={cn(hint, "col-span-full")}>
+                  <fieldset className="min-w-0 space-y-2 md:col-span-2">
+                    <legend className="mb-2 text-sm font-medium">
+                      {t("webClass:task_dates")}
+                    </legend>
+                    <PlanDateRange
+                      value={dates}
+                      disabled={false}
+                      ariaDescribedBy="task-dates-message"
+                      onChange={setDates}
+                    />
+                    <p id="task-dates-message" className={hint}>
                       {t("webClass:date_help")}
                     </p>
-                  </div>
+                  </fieldset>
                 </div>
               )}
               <fieldset>
                 <legend className="mb-2 text-sm font-medium">
                   {t("webClass:format")}
                 </legend>
-                <Segmented
-                  label={t("webClass:format")}
-                  value={question}
-                  options={[
-                    { value: "spelling", label: t("webClass:spelling") },
-                    { value: "mixed", label: t("webClass:mixed") }
-                  ]}
-                  onChange={setQuestion}
-                />
+                {availableTypes ? (
+                  <>
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      {(
+                        Object.keys(
+                          assignmentQuestionTypes
+                        ) as ClassQuestionType[]
+                      ).map((type) => {
+                        const [label, description] =
+                          assignmentQuestionTypes[type];
+                        const disabled = !availableTypes.includes(type);
+                        return (
+                          <label
+                            key={type}
+                            className="flex min-h-16 cursor-pointer items-center gap-2 rounded-xl border border-border px-3 py-2 has-checked:border-primary has-checked:bg-primary-muted has-disabled:cursor-not-allowed has-disabled:opacity-60 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary"
+                          >
+                            <input
+                              type="checkbox"
+                              className="size-4 shrink-0 accent-primary"
+                              disabled={disabled}
+                              checked={
+                                !disabled && questionTypes.includes(type)
+                              }
+                              onChange={(e) =>
+                                setQuestionTypes(
+                                  e.target.checked
+                                    ? [...questionTypes, type]
+                                    : questionTypes.filter(
+                                        (item) => item !== type
+                                      )
+                                )
+                              }
+                            />
+                            <span>
+                              <span className="block text-sm font-medium">
+                                {t(label)}
+                              </span>
+                              <span className="block text-xs text-foreground-muted">
+                                {disabled
+                                  ? t("webClass:format_unavailable")
+                                  : t(description)}
+                              </span>
+                            </span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                    {!selectedTypes?.length && (
+                      <p role="status" className="mt-2 text-sm text-danger">
+                        {t("webClass:choose_formats")}
+                      </p>
+                    )}
+                  </>
+                ) : legacyTypes ? (
+                  <Segmented
+                    label={t("webClass:format")}
+                    value={question}
+                    options={[
+                      { value: "spelling", label: t("webClass:spelling") },
+                      { value: "mixed", label: t("webClass:mixed") }
+                    ]}
+                    onChange={setQuestion}
+                  />
+                ) : (
+                  <Load query={formats} />
+                )}
               </fieldset>
             </section>
             <section className={cn(panelClass, "space-y-4")}>
@@ -636,6 +656,15 @@ function Preview({
               <> · {t("webClass:schedule_ok")}</>
             )}
           </p>
+          {!!p.missing_question_types?.length && (
+            <p className={hint}>
+              {t("webClass:missing_formats", {
+                formats: p.missing_question_types
+                  .map((type) => t(assignmentQuestionTypes[type][0]))
+                  .join(t("webClass:format_separator"))
+              })}
+            </p>
+          )}
           {error && (
             <p role="alert" className="text-sm text-danger">
               {error}

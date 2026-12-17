@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
-  "_source": "../../../../tsz-rust/class-wordlist-picker/docs/openapi.json",
-  "_source_sha256": "35ac88a322b633d612f0d6d672671a68212d045b8f9cb06dbaac9f4e1a4d10c9",
+  "_source": "/Users/darwish/orca/workspaces/tsz-rust/class-task-daily-limit/docs/openapi.json",
+  "_source_sha256": "b7a81db11bd68a3e6c8653e42616951356ed6dbf4933e0da84ae2d64e064e589",
   "roots": [
     "LexiconTaxonomy",
     "LexiconTaxonomyKind",
@@ -155,10 +155,12 @@
     "ClassSources",
     "SourcePreview",
     "ClassTaskDetail",
+    "ClassTaskQuestionTypes",
     "TaskPreview",
     "ClassTask",
     "ClassTurn",
     "ClassAnswer",
+    "ClassTranslationReceipt",
     "JoinList",
     "ClassRequests",
     "ClassMembers",
@@ -1267,7 +1269,8 @@
       "required": ["correct", "answer"],
       "properties": {
         "answer": { "type": "string" },
-        "correct": { "type": "boolean" }
+        "correct": { "type": "boolean" },
+        "graded": { "type": "boolean" }
       },
       "additionalProperties": false
     },
@@ -1276,9 +1279,14 @@
       "required": ["id", "definition", "part_of_speech", "options"],
       "properties": {
         "definition": { "type": "string" },
+        "follow_along": { "$ref": "#/$defs/FollowAlongQuestion" },
         "id": { "type": "string", "format": "uuid" },
+        "meaning_choice": { "$ref": "#/$defs/LearningMeaningChoice" },
+        "multi_select": { "$ref": "#/$defs/LearningMultiSelect" },
         "options": { "type": "array", "items": { "type": "string" } },
-        "part_of_speech": { "type": "string" }
+        "part_of_speech": { "type": "string" },
+        "question_type": { "$ref": "#/$defs/PracticeQuestionType" },
+        "translation": { "$ref": "#/$defs/LearningTranslationQuestion" }
       },
       "additionalProperties": false
     },
@@ -1485,6 +1493,10 @@
         "name": { "type": "string" },
         "participating": { "type": "integer" },
         "question_type": { "type": "string" },
+        "question_types": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/PracticeQuestionType" }
+        },
         "start_date": { "type": ["string", "null"], "format": "date" },
         "started": { "type": "integer" },
         "status": { "type": "string" },
@@ -1509,6 +1521,17 @@
       },
       "additionalProperties": false
     },
+    "ClassTaskQuestionTypes": {
+      "type": "object",
+      "required": ["question_types"],
+      "properties": {
+        "question_types": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/PracticeQuestionType" }
+        }
+      },
+      "additionalProperties": false
+    },
     "ClassTasks": {
       "type": "object",
       "required": ["items", "total"],
@@ -1516,6 +1539,15 @@
         "items": { "type": "array", "items": { "$ref": "#/$defs/ClassTask" } },
         "total": { "type": "integer" }
       }
+    },
+    "ClassTranslationReceipt": {
+      "type": "object",
+      "required": ["work", "question"],
+      "properties": {
+        "question": { "$ref": "#/$defs/LearningTranslationQuestion" },
+        "work": { "$ref": "#/$defs/ClassWork" }
+      },
+      "additionalProperties": false
     },
     "ClassTurn": {
       "type": "object",
@@ -1541,6 +1573,7 @@
         "answered": { "type": "integer" },
         "correct": { "type": "integer" },
         "definition": { "type": "string" },
+        "graded": { "type": "integer" },
         "question_type": { "type": "string" },
         "word": { "type": "string" }
       },
@@ -8909,6 +8942,10 @@
         "insufficient_days": { "type": "boolean" },
         "max_questions": { "type": "integer" },
         "min_questions": { "type": "integer" },
+        "missing_question_types": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/PracticeQuestionType" }
+        },
         "missing_settings": { "type": "integer" },
         "participating": { "type": "integer" },
         "private_count": { "type": "integer" }

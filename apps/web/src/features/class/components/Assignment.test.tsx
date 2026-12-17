@@ -1,6 +1,6 @@
 import { screen, within, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import { HttpError } from "@tsz/api-client";
 import { renderWithProviders } from "@/test/render";
 import { Assignment } from "./Assignment";
@@ -9,6 +9,7 @@ const c = vi.hoisted(() => ({
   detail: vi.fn(),
   sources: vi.fn(),
   previewTask: vi.fn(),
+  taskQuestionTypes: vi.fn(),
   publish: vi.fn(),
   push: vi.fn()
 }));
@@ -21,6 +22,74 @@ vi.mock("@/stores/user", () => ({
   )
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: c.push }) }));
+beforeEach(() => {
+  c.taskQuestionTypes
+    .mockReset()
+    .mockRejectedValue(new HttpError(404, "legacy"));
+});
+
+it("跟读与翻译服务未启用时仍说明题型但禁止勾选", async () => {
+  c.taskQuestionTypes.mockResolvedValue({
+    question_types: ["single_choice", "multi_select", "spelling"]
+  });
+  const room = { id: "a", name: "一班", member_count: 1 };
+  c.list.mockResolvedValue({ items: [room], total: 1 });
+  c.detail.mockResolvedValue(room);
+  c.sources.mockResolvedValue({ items: [] });
+  renderWithProviders(<Assignment classId="a" />);
+  expect(await screen.findByRole("checkbox", { name: /^跟读/ })).toBeDisabled();
+  expect(screen.getByRole("checkbox", { name: /^翻译/ })).toBeDisabled();
+  expect(screen.getByRole("checkbox", { name: /^拼写/ })).toBeEnabled();
+});
+
+it("选择多种题型后预览只提交已勾选的题型", async () => {
+  c.taskQuestionTypes.mockResolvedValue({
+    question_types: [
+      "single_choice",
+      "multi_select",
+      "spelling",
+      "follow_along",
+      "translation"
+    ]
+  });
+  const room = { id: "a", name: "一班", member_count: 1 };
+  c.list.mockResolvedValue({ items: [room], total: 1 });
+  c.detail.mockResolvedValue(room);
+  c.sources.mockResolvedValue({
+    items: [{ name: "课本", id: "s", available: true }]
+  });
+  c.previewTask.mockResolvedValue({
+    classes: [room],
+    participating: 1,
+    excluded: 0,
+    missing_settings: 0,
+    private_count: 0,
+    min_questions: 1,
+    max_questions: 1,
+    insufficient_days: false,
+    fingerprint: "new",
+    missing_question_types: ["multi_select"]
+  });
+  const actor = userEvent.setup();
+  renderWithProviders(<Assignment classId="a" />);
+  await actor.type(await screen.findByLabelText("任务名称"), "组合练习");
+  await actor.click(await screen.findByRole("checkbox", { name: /课本/ }));
+  const preview = screen.getByRole("button", { name: "发布前预览" });
+  await actor.click(await screen.findByRole("checkbox", { name: /^拼写/ }));
+  expect(preview).toBeDisabled();
+  await actor.click(screen.getByRole("checkbox", { name: /^多选/ }));
+  await actor.click(screen.getByRole("checkbox", { name: /^翻译/ }));
+  await actor.click(preview);
+  expect(await screen.findByText(/无法出题.*多选/)).toBeVisible();
+  expect(c.previewTask).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      question_type: "configured",
+      question_types: ["multi_select", "translation"]
+    }),
+    expect.anything()
+  );
+});
+
 it("跨班发布逐班确认私密授权和部分参与，冲突后须重看预览", async () => {
   const classes = [
     { id: "a", name: "一班", member_count: 2 },
@@ -80,7 +149,7 @@ it("跨班发布逐班确认私密授权和部分参与，冲突后须重看预�
     c.publish.mock.calls[0]![0].idempotency_key
   );
 });
-it("每日计划天数不足时禁止发布，调整为长期作业时不带每日字段", async () => {
+it("每日计划天数不足时禁止发布，调整为长期任务时不带每日字段", async () => {
   const classes = [{ id: "a", name: "一班", member_count: 1 }];
   c.list.mockResolvedValue({ items: classes, total: 1 });
   c.detail.mockResolvedValue(classes[0]);
@@ -103,16 +172,17 @@ it("每日计划天数不足时禁止发布，调整为长期作业时不带每�
   await actor.type(await screen.findByLabelText("任务名称"), "水果拼写");
   await actor.click(await screen.findByRole("checkbox", { name: /水果/ }));
   const preview = screen.getByRole("button", { name: "发布前预览" });
-  await actor.type(screen.getByLabelText("开始日期"), "2027-05-01");
-  expect(preview).toBeDisabled();
-  await actor.type(screen.getByLabelText("截止日期"), "2027-05-01");
+  await actor.click(screen.getByRole("button", { name: "选择起止日期" }));
+  const calendar = within(screen.getByRole("dialog"));
+  await actor.click(calendar.getByRole("button", { name: "未来 7 天" }));
+  await actor.click(calendar.getByRole("button", { name: "应用日期" }));
   await actor.click(preview);
   const dialog = within(await screen.findByRole("dialog"));
   expect(
     await dialog.findByRole("button", { name: "确认发布" })
   ).toBeDisabled();
   await actor.click(dialog.getByRole("button", { name: "调整内容" }));
-  await actor.click(screen.getByRole("button", { name: "长期作业" }));
+  await actor.click(screen.getByRole("button", { name: "长期任务" }));
   await actor.click(preview);
   await waitFor(() =>
     expect(c.previewTask).toHaveBeenLastCalledWith(
@@ -165,7 +235,7 @@ it("发布结果未知时关闭再预览复用原键，修改草稿后使用新�
   expect(keys[2]).not.toEqual(keys[0]);
 });
 
-it("每日日期可留空，未填齐时阻止预览，离开后只提示缺失或顺序错误的字段", async () => {
+it("取消未填齐的日期后仍可预览，应用同日起止日期后可清除", async () => {
   const room = { id: "a", name: "一班" };
   c.list.mockResolvedValue({ items: [room], total: 1 });
   c.detail.mockResolvedValue(room);
@@ -178,38 +248,64 @@ it("每日日期可留空，未填齐时阻止预览，离开后只提示缺失�
   await actor.type(name, "作业");
   await actor.click(await screen.findByRole("checkbox", { name: /课本/ }));
   const preview = screen.getByRole("button", { name: "发布前预览" });
-  const start = screen.getByLabelText("开始日期");
-  const end = screen.getByLabelText("截止日期");
+  const chooseDates = screen.getByRole("button", { name: "选择起止日期" });
+  expect(preview).toBeEnabled();
+  await actor.click(chooseDates);
+  const calendar = within(screen.getByRole("dialog"));
+  const today = calendar.getByRole("button", { current: "date" });
+  await actor.click(today);
+  const apply = calendar.getByRole("button", { name: "应用日期" });
+  expect(apply).toBeDisabled();
+  await actor.click(calendar.getByRole("button", { name: "取消" }));
+  expect(preview).toBeEnabled();
+  expect(chooseDates).toHaveFocus();
+
+  await actor.click(chooseDates);
+  const reopened = within(screen.getByRole("dialog"));
+  const currentDay = reopened.getByRole("button", { current: "date" });
+  await actor.click(currentDay);
+  await actor.click(currentDay);
+  await actor.click(reopened.getByRole("button", { name: "应用日期" }));
+  await actor.click(screen.getByRole("button", { name: "清除日期" }));
+  expect(chooseDates).toHaveAccessibleName("选择起止日期");
+  expect(preview).toBeEnabled();
+});
+
+it("每日题量接受 1 和 999，超出范围时禁止预览", async () => {
+  const room = { id: "a", name: "一班" };
+  c.list.mockResolvedValue({ items: [room], total: 1 });
+  c.detail.mockResolvedValue(room);
+  c.sources.mockResolvedValue({
+    items: [{ name: "课本", id: "s", available: true }]
+  });
+  const actor = userEvent.setup();
+  renderWithProviders(<Assignment classId="a" />);
+  const name = await screen.findByLabelText("任务名称");
+  await actor.type(name, "作业");
+  await actor.click(await screen.findByRole("checkbox", { name: /课本/ }));
+  const preview = screen.getByRole("button", { name: "发布前预览" });
   const count = screen.getByLabelText("每日题量");
-  expect(preview).toBeEnabled();
-  await actor.type(start, "2027-05-03");
-  expect(preview).toBeDisabled();
-  expect(start).not.toHaveAttribute("aria-invalid", "true");
-  expect(end).not.toHaveAttribute("aria-invalid", "true");
-  expect(count).not.toHaveAccessibleDescription(/日期/);
-  await actor.click(name);
-  expect(end).toHaveAttribute("aria-invalid", "true");
-  expect(end).toHaveAccessibleDescription(/截止日期/);
-  await actor.type(end, "2027-05-01");
-  await actor.click(name);
-  expect(preview).toBeDisabled();
-  expect(end).toHaveAccessibleDescription(/早于/);
-  expect(start).not.toHaveAttribute("aria-invalid", "true");
-  await actor.clear(start);
-  await actor.click(name);
-  expect(start).toHaveAttribute("aria-invalid", "true");
-  expect(end).not.toHaveAttribute("aria-invalid", "true");
-  await actor.type(start, "2027-05-01");
-  expect(preview).toBeEnabled();
-  await actor.clear(count);
-  await actor.type(count, "201");
-  await actor.click(name);
-  expect(count).toHaveAttribute("aria-invalid", "true");
-  expect(count).toHaveAccessibleDescription(/整数/);
-  expect(start).not.toHaveAttribute("aria-invalid", "true");
-  expect(end).not.toHaveAttribute("aria-invalid", "true");
-  expect(preview).toBeDisabled();
-  await actor.clear(count);
-  await actor.type(count, "200");
-  expect(preview).toBeEnabled();
+  for (const [value, allowed] of [
+    ["0", false],
+    ["1", true],
+    ["1000", false],
+    ["999", true]
+  ] as const) {
+    await actor.clear(count);
+    await actor.type(count, value);
+    await actor.tab();
+    expect(preview).toHaveProperty("disabled", !allowed);
+    expect(count).toHaveAttribute("aria-invalid", String(!allowed));
+  }
+  await actor.click(preview);
+  await waitFor(() =>
+    expect(c.previewTask).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        daily_count: 999,
+        start_date: null,
+        end_date: null
+      }),
+      expect.anything()
+    )
+  );
 });
