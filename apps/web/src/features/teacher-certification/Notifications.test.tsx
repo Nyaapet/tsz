@@ -226,3 +226,35 @@ it("does not use a server template cached in a different language", async () => 
   ).toBeInTheDocument();
   expect(screen.queryByText("Cached English title")).not.toBeInTheDocument();
 });
+
+it("shows word list review decisions with the list and rejection reason", async () => {
+  vi.mocked(api.teacherCertification.notifications).mockResolvedValue({
+    items: [
+      {
+        ...notification,
+        id: "approved",
+        application_id: null,
+        kind: "wordlist_approved",
+        reason: null,
+        wordlist_id: "list-1",
+        wordlist_name: "四级词汇"
+      },
+      {
+        ...notification,
+        id: "rejected",
+        application_id: null,
+        kind: "wordlist_rejected",
+        reason: "请补充内容",
+        wordlist_id: "list-2",
+        wordlist_name: "常用词汇"
+      }
+    ],
+    total: 2,
+    unread_count: 2
+  });
+  show();
+  expect(await screen.findByText("词表公开申请已通过")).toBeInTheDocument();
+  expect(screen.getByText("词表公开申请已驳回")).toBeInTheDocument();
+  expect(screen.getByText("请补充内容")).toBeInTheDocument();
+  expect(screen.getAllByRole("link", { name: "查看词表" })).toHaveLength(2);
+});
