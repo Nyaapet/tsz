@@ -1668,6 +1668,86 @@ it("批次已前进但题页仍旧时重新读取，持续不一致不能开放�
   expect(mocks.answer).toHaveBeenCalledOnce();
 });
 
+it.each(["继续", "恢复", "完成"])(
+  "分页拼写%s时先读批次再取题页，跳过另一端刚答完的题",
+  async (action) => {
+    const pagination = { page: 1, page_size: 50, total: 51, total_pages: 2 };
+    const items = Array.from({ length: 50 }, (_, i) => ({
+      ...question,
+      id: `q${i + 1}`,
+      position: i
+    }));
+    const batch = { ...run, target_count: 51 };
+    const firstPage = {
+      pagination,
+      items: [recoveredQuestion, ...items.slice(1)]
+    };
+    mocks.run.mockResolvedValue(batch);
+    mocks.questions.mockResolvedValue({ pagination, items });
+    mocks.answer.mockImplementationOnce(async () => {
+      mocks.run.mockResolvedValue({ ...batch, answered_count: 1 });
+      mocks.questions.mockResolvedValue(firstPage);
+      return { question: recoveredQuestion };
+    });
+    renderWithProviders(<LearningPractice id="run" />);
+    fireEvent.change(await screen.findByLabelText("英文拼写"), {
+      target: { value: "apple" }
+    });
+    fireEvent.click(screen.getByRole("button", { name: "提交答案" }));
+    const advance = await screen.findByRole("button", { name: "下一题" });
+    await waitFor(() => expect(advance).toBeEnabled());
+    if (action === "恢复") {
+      fireEvent.click(advance);
+      await screen.findByRole("heading", { name: /第 2 题/ });
+    }
+    let finish!: () => void;
+    mocks.run.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = () => {
+            if (action === "完成") {
+              mocks.run.mockResolvedValue({
+                ...batch,
+                state: "completed",
+                answered_count: 51
+              });
+              mocks.questions.mockResolvedValue({
+                pagination,
+                items: firstPage.items.map((q) => ({ ...q, answered: true }))
+              });
+              resolve({ ...batch, answered_count: 50 });
+              return;
+            }
+            mocks.questions.mockResolvedValue({
+              pagination,
+              items: firstPage.items.map((q) =>
+                q.id === "q2" ? { ...q, answered: true } : q
+              )
+            });
+            resolve({ ...batch, answered_count: 2 });
+          };
+        })
+    );
+    if (action === "恢复")
+      fireEvent(
+        window,
+        new PageTransitionEvent("pageshow", { persisted: true })
+      );
+    else fireEvent.click(advance);
+    await act(async () => finish());
+    if (action === "完成") {
+      await screen.findByRole("heading", { name: "本批次已完成" });
+    } else {
+      await screen.findByRole("heading", { name: /第 3 题/ });
+      expect(screen.getByRole("progressbar")).toHaveAttribute(
+        "aria-valuenow",
+        "2"
+      );
+    }
+    expect(mocks.answer).toHaveBeenCalledOnce();
+  }
+);
+
 it("题页已全答但批次读取较早时，自动再核对后显示总结", async () => {
   const { advance, latest } = await spellingFeedbackBeforeHandoff();
   mocks.run

@@ -1310,6 +1310,29 @@ function Practice({ userId, id }: { userId: string; id: string }) {
   );
   const refreshRun = run.refetch;
   const refreshQuestions = qs.refetch;
+  async function refreshSpellingProgress(background = false) {
+    const batch = refreshRun({ cancelRefetch: !background });
+    if (qs.data && qs.data.pagination.total_pages > 1) {
+      // A single page cannot be checked against the round's answered count.
+      // Start a fresh page read after the batch, not alongside an older read.
+      const result = await batch;
+      if (!op.current() || !result.isSuccess) return false;
+      const questions = await refreshQuestions();
+      if (!op.current() || !questions.isSuccess) return false;
+      // The last answer can also land after the batch read.
+      if (
+        result.data.state === "active" &&
+        !questions.data.items.some((q) => !q.answered && q.content_available)
+      )
+        return (await refreshRun()).isSuccess;
+      return true;
+    }
+    const [result, questions] = await Promise.all([
+      batch,
+      refreshQuestions({ cancelRefetch: !background })
+    ]);
+    return result.isSuccess && questions.isSuccess;
+  }
   const refreshTranslation = useCallback(async () => {
     // Read the round after its questions so a confirmed final answer has its summary.
     const questions = await refreshQuestions();
@@ -1407,14 +1430,14 @@ function Practice({ userId, id }: { userId: string; id: string }) {
     !dirtySpelling &&
     !progressMismatch &&
     !readFailed;
+  const refreshIdleSpelling = useEffectEvent(() => {
+    if (idleSpelling && document.visibilityState === "visible")
+      void refreshSpellingProgress(true);
+  });
   useEffect(() => {
     if (!idleSpelling || !run.data) return;
     const previous = run.data;
-    const refresh = () => {
-      if (document.visibilityState !== "visible") return;
-      void refreshRun({ cancelRefetch: false });
-      void refreshQuestions({ cancelRefetch: false });
-    };
+    const refresh = () => refreshIdleSpelling();
     const restore = (event: PageTransitionEvent) => {
       if (event.persisted) refresh();
     };
@@ -1459,7 +1482,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
       window.removeEventListener("focus", refresh);
       window.removeEventListener("pageshow", restore);
     };
-  }, [id, idleSpelling, run.data, refreshRun, refreshQuestions]);
+  }, [id, idleSpelling, run.data]);
   function mayLeave() {
     if (busy) return false;
     if (uncertain && intent?.spelling)
@@ -2016,12 +2039,9 @@ function Practice({ userId, id }: { userId: string; id: string }) {
             flushSync(() => setAdvancing(true));
             focusInput();
           } else setAdvancing(true);
-          const [batch, questions] = await Promise.all([
-            refreshRun(),
-            refreshQuestions()
-          ]);
+          const ready = await refreshSpellingProgress();
           if (!op.current()) return;
-          if (!batch.isSuccess || !questions.isSuccess) {
+          if (!ready) {
             setAdvancing(false);
             return;
           }
