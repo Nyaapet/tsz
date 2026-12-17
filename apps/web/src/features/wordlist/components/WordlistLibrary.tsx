@@ -8,6 +8,8 @@ import { useWebText } from "@/i18n/client";
 import { webWordlistLibrary as webWordlist } from "@/i18n/messages/wordlist/library";
 
 import Link from "next/link";
+import dynamic from "next/dynamic";
+import { useTeacherIdentity } from "@/features/teacher-certification/TeacherIdentityProvider";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -39,6 +41,9 @@ import { compactWordlistQuery, useMedia } from "../hooks/useMedia";
 import { ResponsiveExplorer } from "./ResponsiveExplorer";
 import { LibraryDialog } from "./LibraryDialog";
 import { LibraryFolderPicker } from "./LibraryFolderPicker";
+const AddToClassesDialog = dynamic(
+  () => import("@/features/class/components/AddToClassesDialog")
+);
 
 type Modal = { expectedVersion: string } & (
   | { kind: "create"; parentId?: string | null }
@@ -60,6 +65,17 @@ function Library({ userId }: { userId: string }) {
     params.get("space") === "favorites" ? "favorites" : "owned";
   const parent = params.get("folder") ?? undefined;
   const trash = params.get("trash") === "true";
+  const teacher = useTeacherIdentity();
+  const canAdd =
+    teacher.ready &&
+    teacher.verified &&
+    teacher.identity === "teacher" &&
+    space === "owned" &&
+    !trash;
+  const [addition, setAddition] = useState<{
+    item: LibraryItem;
+    version: string;
+  }>();
   const locateId = params.get("wordlist") ?? undefined;
   const mode = params.get("mode") ?? "read";
   const location = `${space}:${parent ?? "root"}:${trash}:${locateId ?? ""}:${mode}`;
@@ -140,6 +156,7 @@ function Library({ userId }: { userId: string }) {
   useEffect(() => {
     if (current.current === location) return;
     current.current = location;
+    setAddition(undefined);
     setModal(null);
     setError("");
     setNotice("");
@@ -323,7 +340,7 @@ function Library({ userId }: { userId: string }) {
         className={`grid min-h-[calc(var(--tsz-viewport-height)*0.7)] grid-rows-[auto_1fr] overflow-clip bg-surface/80 lg:grid-cols-[var(--explorer-width)_minmax(0,1fr)] lg:grid-rows-1 ${compactDetail ? "" : "rounded-3xl border border-border/70 shadow-glass"}`}
       >
         <ResponsiveExplorer
-          overlayActive={!!modal}
+          overlayActive={!!modal || !!addition}
           mobileAction={
             compactDetail ? (
               <>
@@ -405,6 +422,11 @@ function Library({ userId }: { userId: string }) {
                     );
                     closeDrawer();
                   }}
+                  onAddToClasses={
+                    canAdd
+                      ? (item, version) => setAddition({ item, version })
+                      : undefined
+                  }
                   onAction={treeAction}
                   onRefresh={() =>
                     void client.invalidateQueries({
@@ -677,6 +699,19 @@ function Library({ userId }: { userId: string }) {
           )}
         </section>
       </div>
+      {canAdd && addition && (
+        <AddToClassesDialog
+          userId={userId}
+          source={{
+            name: addition.item.name,
+            input: {
+              node_ids: [addition.item.id],
+              expected_version: addition.version
+            }
+          }}
+          onClose={() => setAddition(undefined)}
+        />
+      )}
       {modal && (
         <LibraryDialog
           fitKeyboard={modal.kind === "create" || modal.kind === "rename"}

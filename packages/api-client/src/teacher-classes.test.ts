@@ -226,3 +226,36 @@ it("学生按班级读取排名，退班只提交本次关系", async () => {
     vi.unstubAllGlobals();
   }
 });
+
+it("教师目录展开与按词表查班保持查询范围和请求体", async () => {
+  const id = "01234567-89ab-4def-8123-456789abcde1";
+  const selection = { node_ids: [id], expected_version: "v1" };
+  const fetch = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json({ version: "v1", wordlists: [] }))
+    .mockResolvedValueOnce(Response.json({ items: [], total: 0 }));
+  vi.stubGlobal("fetch", fetch);
+  try {
+    const api = createEndpoints(
+      createHttpClient({ baseUrl: "/api/v1" })
+    ).teacherClasses;
+    await api.wordlistSelection(selection);
+    await api.wordlistMatches({ wordlist_ids: [id] }, { q: "A & B", page: 2 });
+    expect(
+      fetch.mock.calls.map(([url, init]) => [
+        url,
+        init.method,
+        JSON.parse(init.body)
+      ])
+    ).toEqual([
+      ["/api/v1/teacher/classes/wordlist-selection", "POST", selection],
+      [
+        "/api/v1/teacher/classes/wordlist-matches?q=A+%26+B&page=2",
+        "POST",
+        { wordlist_ids: [id] }
+      ]
+    ]);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

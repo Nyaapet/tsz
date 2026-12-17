@@ -188,6 +188,28 @@ export const webClass = /* @__PURE__ */ defineWebMessages("webClass", {
     "來源無法使用，請移除或更換詞表。",
     "Source unavailable. Remove or replace this list."
   ],
+  add_to_classes: ["添加到班级", "新增到班級", "Add to classes"],
+  next_step: ["下一步", "下一步", "Continue"],
+  list_count: ["共 {{n}} 份词表", "共 {{n}} 份詞表", "{{n}} word lists"],
+  all_added: ["已全部添加", "已全部新增", "Already added"],
+  add_missing: [
+    "已有 {{matched}} 份，本次新增 {{add}} 份",
+    "已有 {{matched}} 份，本次新增 {{add}} 份",
+    "Already added: {{matched}} · To add: {{add}}"
+  ],
+  no_capacity: [
+    "添加后将超过 100 份，请减少选择。",
+    "新增後將超過 100 份，請減少選擇。",
+    "This would exceed 100 lists. Select fewer lists."
+  ],
+  add_impact: [
+    "新增 {{n}} 份词表，涉及 {{members}} 名成员。",
+    "新增 {{n}} 份詞表，涉及 {{members}} 名成員。",
+    "Adding {{n}} lists for {{members}} members."
+  ],
+  confirm_add: ["确认添加", "確認新增", "Confirm addition"],
+  add_success: ["添加成功", "新增成功", "Added"],
+  finish_adding: ["关闭", "關閉", "Close"],
   add: ["添加词表", "新增詞表", "Add word lists"],
   view_source: ["查看词表", "檢視詞表", "View list"],
   sync: ["同步更新", "同步更新", "Sync changes"],

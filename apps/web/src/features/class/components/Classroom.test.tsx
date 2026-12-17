@@ -34,6 +34,8 @@ const c = vi.hoisted(() => ({
   previewSources: vi.fn(),
   saveSources: vi.fn(),
   library: vi.fn(),
+  wordlistSelection: vi.fn(),
+  wordlistMatches: vi.fn(),
   applications: vi.fn(),
   review: vi.fn(),
   removeMember: vi.fn(),
@@ -1276,4 +1278,114 @@ it("跨同名班作业显示班级数，同名不重复排列", async () => {
   await screen.findByText("共同复习");
   expect(screen.getByText(/一班.*2 个班级/)).toBeVisible();
   expect(screen.queryByText(/一班 · 一班/)).toBeNull();
+});
+
+it("勾选整目录排除班级已有项，取消其中一份后半选且一次确认", async () => {
+  const words = ["已在班级", "词表甲", "词表乙"].map((name) => ({
+    name,
+    id: name,
+    owner_user_id: "u",
+    state: "draft",
+    item_count: 1
+  }));
+  c.library.mockResolvedValueOnce({
+    version: "v",
+    ancestors: [],
+    items: [
+      {
+        id: "f",
+        name: "单元",
+        wordlist_id: null,
+        path: [],
+        descendant_wordlist_ids: words.map((w) => w.id)
+      },
+      {
+        id: "b",
+        wordlist_id: "词表乙",
+        wordlist: words[2],
+        name: "词表乙",
+        path: []
+      }
+    ],
+    pagination: { total_pages: 1 }
+  });
+  c.wordlistSelection.mockResolvedValueOnce({
+    version: "v",
+    wordlists: words,
+    unshareable_wordlist_ids: ["已在班级"]
+  });
+  const actor = userEvent.setup();
+  const confirm = vi.fn();
+  renderWithProviders(
+    <ChooseSources
+      userId="u"
+      existing={["已在班级"]}
+      limit={2}
+      close={vi.fn()}
+      confirm={confirm}
+    />
+  );
+  const folder = await screen.findByRole("checkbox", {
+    name: /选择文件夹 单元/
+  });
+  await actor.click(folder);
+  await waitFor(() => expect(folder).toBeChecked());
+  await actor.click(screen.getByRole("checkbox", { name: /词表乙/ }));
+  expect(folder).toBePartiallyChecked();
+  await actor.click(screen.getByRole("button", { name: "确认选择" }));
+  expect(confirm).toHaveBeenCalledWith([{ id: "词表甲", name: "词表甲" }]);
+});
+
+it("教师目录含历史拒审草稿时整批不勾选，保留原有选择", async () => {
+  const [before, valid, blocked] = ["先选", "可用", "改名后的草稿"].map(
+    (id) => ({
+      id,
+      name: id,
+      owner_user_id: "u",
+      state: "draft",
+      item_count: 1
+    })
+  );
+  c.library.mockResolvedValueOnce({
+    version: "v",
+    ancestors: [],
+    pagination: { total_pages: 1 },
+    items: [
+      {
+        id: "node",
+        wordlist_id: before!.id,
+        name: before!.name,
+        wordlist: before,
+        path: []
+      },
+      {
+        id: "folder",
+        name: "复习",
+        wordlist_id: null,
+        path: [],
+        descendant_wordlist_ids: [valid!.id, blocked!.id]
+      }
+    ]
+  });
+  c.wordlistSelection.mockResolvedValueOnce({
+    version: "v",
+    wordlists: [valid, blocked],
+    unshareable_wordlist_ids: [blocked!.id]
+  });
+  const actor = userEvent.setup();
+  const confirm = vi.fn();
+  renderWithProviders(
+    <ChooseSources
+      userId="u"
+      existing={[]}
+      limit={5}
+      close={vi.fn()}
+      confirm={confirm}
+    />
+  );
+  await actor.click(await screen.findByRole("checkbox", { name: /先选/ }));
+  await actor.click(screen.getByRole("checkbox", { name: /选择文件夹 复习/ }));
+  expect(await screen.findByRole("alert")).toHaveTextContent(/不可用/);
+  await actor.click(screen.getByRole("button", { name: "确认选择" }));
+  expect(confirm).toHaveBeenCalledWith([{ id: "先选", name: "先选" }]);
 });

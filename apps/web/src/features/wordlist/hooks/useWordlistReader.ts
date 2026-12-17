@@ -7,7 +7,7 @@ import { wordListKeys } from "./useWordLists";
 
 export function useWordlistReader(id: string, mine: boolean, userId?: string) {
   const keys = mine ? wordListKeys.mine(userId) : wordListKeys.public;
-  const { identity, ready, error } = useTeacherIdentity();
+  const { identity, ready, error, verified } = useTeacherIdentity();
   const hydrated = useUserStore((s) => s.hydrated);
   const canPractice = useUserStore(
     (s) => s.user?.roles.includes("student") === true
@@ -40,7 +40,7 @@ export function useWordlistReader(id: string, mine: boolean, userId?: string) {
     keys,
     meta,
     profile,
-    identity: { identity, ready, error },
+    identity: { identity, ready, error, verified },
     hydrated,
     canSeeProgress
   };

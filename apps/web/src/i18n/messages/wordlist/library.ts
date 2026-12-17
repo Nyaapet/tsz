@@ -2,6 +2,7 @@ import { defineWebMessages } from "../../catalog";
 export const webWordlistLibrary = /* @__PURE__ */ defineWebMessages(
   "webWordlistLibrary",
   {
+    add_to_classes: ["添加到班级", "新增到班級", "Add to classes"],
     expand: ["展开", "展開", "Expand"],
     audio_queued: ["语音等待生成", "語音等待產生", "Audio queued"],
     generating_audio: ["语音生成中", "語音產生中", "Generating audio"],
