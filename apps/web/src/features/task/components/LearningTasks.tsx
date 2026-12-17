@@ -2124,7 +2124,10 @@ function Practice({ userId, id }: { userId: string; id: string }) {
             />
           </>
         ) : current?.translation ? (
-          <PracticeStage header={practiceHeader}>
+          <PracticeStage
+            header={practiceHeader}
+            className="landscape:min-[960px]:max-w-none"
+          >
             <TranslationQuestion
               key={`${current.id}:${current.translation.stage}`}
               question={current.translation}
