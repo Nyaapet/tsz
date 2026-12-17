@@ -1161,14 +1161,48 @@ export const webTask = /* @__PURE__ */ defineWebMessages(
       "Rewritten English sentence"
     ],
     translation_try_word: [
-      "试试用 {{v0}} 改写这句话。",
-      "試試用 {{v0}} 改寫這句話。",
-      "Try rewriting the sentence using {{v0}}."
+      "用 {{v0}} 改写",
+      "用 {{v0}} 改寫",
+      "Rewrite with {{v0}}"
     ],
     translation_try_pos: [
-      "试试用{{v1}} {{v0}} 改写这句话。",
-      "試試用{{v1}} {{v0}} 改寫這句話。",
-      "Try using {{v0}} as a {{v1}}."
+      "用 {{v0}}（{{v1}}）改写",
+      "用 {{v0}}（{{v1}}）改寫",
+      "Rewrite with {{v0}} ({{v1}})"
+    ],
+    translation_original: ["查看原答案", "查看原答案", "Show original"],
+    translation_hide_original: ["收起原答案", "收起原答案", "Hide original"],
+    translation_unchanged: ["修改后可提交", "修改後可提交", "Edit to submit"],
+    translation_skip: [
+      "跳过并看参考句",
+      "跳過並看參考句",
+      "Skip and see reference"
+    ],
+    translation_end_rewrite: [
+      "结束改写并看参考句",
+      "結束改寫並看參考句",
+      "End rewrite and see reference"
+    ],
+    translation_skip_title: ["跳过本题？", "跳過本題？", "Skip this question?"],
+    translation_end_title: ["结束改写？", "結束改寫？", "End this rewrite?"],
+    translation_skip_action: ["跳过本题", "跳過本題", "Skip question"],
+    translation_end_action: ["结束改写", "結束改寫", "End rewrite"],
+    translation_keep_editing: ["继续编辑", "繼續編輯", "Keep editing"],
+    translation_discard: [
+      "跳过后会显示参考句，当前译文不会保存。",
+      "跳過後會顯示參考句，目前的譯文不會儲存。",
+      "You’ll see the reference sentence and lose your draft."
+    ],
+    translation_discard_rewrite: [
+      "本次修改不会保存，首答成绩不变。",
+      "本次修改不會儲存，首答成績不變。",
+      "You’ll lose your edits. Your first score won’t change."
+    ],
+    translation_rewritten: ["改写：", "改寫：", "Rewrite: "],
+    translation_matches_reference: [
+      "改写与参考句一致",
+      "改寫與參考句一致",
+      "Your rewrite matches the reference"
     ],
     translation_checking: [
       "正在判定译文…",
@@ -1185,25 +1219,25 @@ export const webTask = /* @__PURE__ */ defineWebMessages(
     ],
     translation_skipped: ["已跳过", "已跳過", "Skipped"],
     translation_show_reference: [
-      "看参考句",
-      "看參考句",
-      "See reference sentence"
+      "结束本题并看参考句",
+      "結束本題並看參考句",
+      "End question and see reference"
     ],
     translation_reference: ["参考句", "參考句", "Reference sentence"],
     translation_independent: [
-      "独立用出目标词",
-      "獨立用出目標詞",
+      "目标词用对了",
+      "目標詞用對了",
       "Used target word independently"
     ],
     translation_assisted: [
-      "提示后用出目标词",
-      "提示後用出目標詞",
+      "改写后用词正确",
+      "改寫後用詞正確",
       "Used target word after a hint"
     ],
     translation_rewrite_needs_work: [
-      "改写还需要调整，请对照参考句。",
-      "改寫還需要調整，請對照參考句。",
-      "Your rewrite still needs work. Compare it with the reference sentence."
+      "改写仍有偏差",
+      "改寫仍有偏差",
+      "The rewrite still needs work"
     ],
     translation_retry_assessment: ["重试判定", "重試判定", "Retry assessment"],
     translation_unscored: ["暂未计分", "暫未計分", "No graded answers"],

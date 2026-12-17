@@ -61,6 +61,7 @@ export interface ClassUnit {
   answered: number;
   correct: number;
   question_type: string;
+  graded?: number;
 }
 export interface ClassStudyList {
   source: ClassSource;
@@ -76,7 +77,13 @@ export interface ClassTarget {
   name: string;
   member_count: number;
 }
+export type ClassQuestionType =
+  import("./learning-plans").PracticeTypeReadiness["question_type"];
+export interface ClassTaskQuestionTypes {
+  question_types: ClassQuestionType[];
+}
 export interface ClassTask {
+  question_types?: ClassQuestionType[];
   wordlist_count: number;
   id: string;
   name: string;
@@ -109,6 +116,7 @@ export interface TaskDraft {
   wordlist_ids: string[];
   kind: string;
   question_type: string;
+  question_types?: ClassQuestionType[];
   daily_count: number | null;
   start_date: string | null;
   end_date: string | null;
@@ -123,6 +131,7 @@ export interface TaskPreview {
   private_count: number;
   insufficient_days: boolean;
   missing_settings: number;
+  missing_question_types?: ClassQuestionType[];
 }
 export interface SourceDraft {
   wordlist_ids: string[];
@@ -165,19 +174,35 @@ export interface ClassExercise {
   definition: string;
   part_of_speech: string;
   options: string[];
+  question_type?: ClassQuestionType;
+  meaning_choice?: NonNullable<
+    import("./learning-tasks").LearningQuestion["meaning_choice"]
+  >;
+  multi_select?: NonNullable<
+    import("./learning-tasks").LearningQuestion["multi_select"]
+  >;
+  follow_along?: import("./follow-along").FollowAlongQuestion;
+  translation?: import("./learning-tasks").LearningTranslationQuestion;
 }
 export interface ClassAnswer {
   correct: boolean;
   answer: string;
+  graded?: boolean;
 }
 export interface ClassTurn {
   work: ClassWork;
   question: ClassExercise | null;
 }
+export interface ClassTranslationReceipt {
+  work: ClassWork;
+  question: import("./learning-tasks").LearningTranslationQuestion;
+}
 export interface ClassResponse {
   question_id: string;
   answer: string;
   idempotency_key: string;
+  selected_option_ids?: string[];
+  follow_along_attempt_id?: string;
 }
 export interface ClassConfirmation {
   fingerprint: string;

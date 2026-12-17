@@ -15,6 +15,7 @@ import type {
   LibrarySelectionInput,
   LibrarySelection,
   ClassTask,
+  ClassTaskQuestionTypes,
   TaskDraft,
   TaskPreview,
   ClassTaskDetail,
@@ -26,6 +27,10 @@ import type {
   ClassTurn,
   ClassWork,
   ClassAnswer,
+  ClassTranslationReceipt,
+  SubmitLearningTranslation,
+  FollowAlongAudio,
+  FollowAlongAssessment,
   ClassSearch,
   ClassTaskSearch,
   ClassNameSuggestionQuery,
@@ -46,9 +51,13 @@ type Responses = {
   LibrarySelection: LibrarySelection;
   SourcePreview: SourcePreview;
   ClassTaskDetail: ClassTaskDetail;
+  ClassTaskQuestionTypes: ClassTaskQuestionTypes;
   TaskPreview: TaskPreview;
   ClassTask: ClassTask;
   ClassTurn: ClassTurn;
+  ClassTranslationReceipt: ClassTranslationReceipt;
+  FollowAlongAudio: FollowAlongAudio;
+  FollowAlongAssessment: FollowAlongAssessment;
   ClassAnswer: ClassAnswer;
   JoinList: ClassPage<JoinInfo>;
   ClassRequests: ClassPage<ClassRequest>;
@@ -77,6 +86,10 @@ function decode<K extends keyof Responses>(
 }
 
 type Options = { signal?: AbortSignal };
+const taskTypeOptions = (opts?: Options) => ({
+  ...opts,
+  headers: { "x-tsz-class-task-types": "v1" }
+});
 function search(
   query: ClassTaskSearch & {
     task_id?: string;
@@ -96,6 +109,11 @@ function search(
 const segment = encodeURIComponent;
 const studentPath = (id: string) => "/me/classes/" + segment(id);
 const classPath = (id: string) => "/teacher/classes/" + segment(id);
+const workPath = (id: string) => "/me/class-tasks/" + segment(id);
+const questionPath = (id: string, question: string) =>
+  workPath(id) + "/questions/" + segment(question);
+const attemptPath = (id: string, question: string, attempt: string) =>
+  questionPath(id, question) + "/follow-along/attempts/" + segment(attempt);
 
 export function createTeacherClassEndpoints(http: HttpClient) {
   return {
@@ -167,7 +185,7 @@ export function createTeacherClassEndpoints(http: HttpClient) {
       http
         .get<unknown>(
           classPath(id) + "/members/" + segment(memberId) + search({ task_id }),
-          opts
+          taskTypeOptions(opts)
         )
         .then((value) => decode("ClassStudy", value)),
     wordlistSelection: (input: LibrarySelectionInput, opts?: Options) =>
@@ -200,18 +218,22 @@ export function createTeacherClassEndpoints(http: HttpClient) {
         .then((value) => decode("SourcePreview", value)),
     saveSources: (id: string, input: SourceEdit & ClassConfirmation) =>
       http.put<void>(classPath(id) + "/wordlists", input),
+    taskQuestionTypes: (opts?: Options) =>
+      http
+        .get<unknown>("/teacher/task-question-types", opts)
+        .then((value) => decode("ClassTaskQuestionTypes", value)),
     tasks: (
       query: ClassTaskSearch & { class_id?: string } = {},
       opts?: Options
     ) =>
       http
-        .get<unknown>("/teacher/tasks" + search(query), opts)
+        .get<unknown>("/teacher/tasks" + search(query), taskTypeOptions(opts))
         .then((value) => decode("ClassTasks", value)),
     task: (id: string, class_id?: string, opts?: Options) =>
       http
         .get<unknown>(
           "/teacher/tasks/" + segment(id) + search({ class_id }),
-          opts
+          taskTypeOptions(opts)
         )
         .then((value) => decode("ClassTaskDetail", value)),
     previewTask: (input: TaskDraft, opts?: Options) =>
@@ -228,12 +250,44 @@ export function createTeacherClassEndpoints(http: HttpClient) {
         .then((value) => decode("ClassWorks", value)),
     next: (id: string, opts?: Options) =>
       http
-        .get<unknown>("/me/class-tasks/" + segment(id) + "/next", opts)
+        .get<unknown>(workPath(id) + "/next", taskTypeOptions(opts))
         .then((value) => decode("ClassTurn", value)),
     answer: (id: string, input: ClassResponse) =>
       http
-        .post<unknown>("/me/class-tasks/" + segment(id) + "/answers", input)
+        .post<unknown>(workPath(id) + "/answers", input)
         .then((value) => decode("ClassAnswer", value)),
+    followAlongAudio: (id: string, question: string, opts?: Options) =>
+      http
+        .get<unknown>(questionPath(id, question) + "/follow-along/audio", opts)
+        .then((value) => decode("FollowAlongAudio", value)),
+    assessFollowAlong: (
+      id: string,
+      question: string,
+      attempt: string,
+      wav: Blob,
+      opts?: Options
+    ) =>
+      http
+        .putBlob<unknown>(attemptPath(id, question, attempt), wav, opts)
+        .then((value) => decode("FollowAlongAssessment", value)),
+    cancelFollowAlong: (
+      id: string,
+      question: string,
+      attempt: string,
+      opts?: Options
+    ) => http.del<void>(attemptPath(id, question, attempt), undefined, opts),
+    translation: (id: string, question: string, opts?: Options) =>
+      http
+        .get<unknown>(questionPath(id, question) + "/translation", opts)
+        .then((value) => decode("ClassTranslationReceipt", value)),
+    submitTranslation: (
+      id: string,
+      question: string,
+      input: SubmitLearningTranslation
+    ) =>
+      http
+        .post<unknown>(questionPath(id, question) + "/translation", input)
+        .then((value) => decode("ClassTranslationReceipt", value)),
     list: (query: ClassSearch = {}, opts?: Options) =>
       http
         .get<unknown>("/teacher/classes" + search(query), opts)
