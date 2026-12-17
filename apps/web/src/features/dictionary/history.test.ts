@@ -89,3 +89,14 @@ describe("本地查词历史", () => {
     expect(readHistory("a")).toEqual([]);
   });
 });
+it("不在本机历史存入联系方式、网址、粘贴的长句或未支持的中文输入", () => {
+  for (const input of [
+    "email@example.com",
+    "https://example.com",
+    "12345678900",
+    "I see a bird in the tree.",
+    "苹果"
+  ])
+    expect(addHistory(["go"], input)).toEqual(["go"]);
+  expect(addHistory([], "take off")).toEqual(["take off"]);
+});

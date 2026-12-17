@@ -4,6 +4,7 @@ export type ReturnPosition = {
   page: number;
   pageCount: number;
   scroll: number;
+  expanded?: boolean;
 };
 
 export function canGoBackToResults(
@@ -42,7 +43,16 @@ export function normalizeTerm(term: string) {
 }
 export function addHistory(history: string[], term: string) {
   const word = normalizeTerm(term);
-  if (!word || word.length > 100) return history;
+  // Do not retain pasted sentences, URLs, contact details or unsupported scripts.
+  if (
+    !word ||
+    Array.from(word).length > 100 ||
+    word.split(" ").length > 5 ||
+    !/^[\p{Script=Latin}\p{M}0-9 '’&.,/-]+$/u.test(word) ||
+    !/\p{Script=Latin}/u.test(word) ||
+    /\d{5,}|\.\s|[a-z]\.[a-z]{2,}$/i.test(word)
+  )
+    return history;
   return [
     word,
     ...history.filter((item) => item.toLowerCase() !== word.toLowerCase())

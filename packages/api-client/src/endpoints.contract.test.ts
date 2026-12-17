@@ -928,7 +928,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
     // canary：把生成输入（后端 docs/openapi.json 的 sha256）钉成常量，后端 spec 变了就必须重新
     // sync 并显式改这里。每次契约同步后记得同步该值。
     expect(runtimeSchemaBundle._source_sha256).toBe(
-      "4df97c3430ceea577a3dae58305bc874176e57af935aafe58b44d7f6a02e456d"
+      "bc5a129041d0120d98b50bd4e9e58fb663377c53f372c8bdbe5b3ae69c519df0"
     );
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3");
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3Envelope");
@@ -1719,6 +1719,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
           "get /admin/speech/library",
           "put /admin/speech/library/{alias}/personal",
           "put /admin/speech/library/{alias}/description",
+          "post /dictionary/feedback",
           "get /dictionary/entries/{id}/audio/{asset_id}"
         ].map((operation) => [
           operation,
@@ -2511,6 +2512,8 @@ describe("consumer release inventories", () => {
         ),
         ...byFactory(studioScaleCalls),
         "head /api/v1/admin/auth/refresh",
+        "get /api/v1/admin/lexicon-next/lookup-issues",
+        "patch /api/v1/admin/lexicon-next/lookup-issues/{id}",
         "get /api/v1/admin/lexicon-next/sentence-referencing-entries",
         "get /api/v1/admin/lexicon-next/sentences/by-referencing-entry",
         "get /api/v1/admin/lexicon-next/sentences/by-referencing-entry/{entry_id}",

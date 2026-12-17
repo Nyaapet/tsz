@@ -2,6 +2,231 @@ import { defineWebMessages } from "../catalog";
 export const webDictionary = /* @__PURE__ */ defineWebMessages(
   "webDictionary",
   {
+    lookup_audio_scope: [
+      "反馈会标记这段发音内容，编辑将核对它的所有音色和口音。",
+      "回報會標記這段發音內容，編輯將核對它的所有音色和口音。",
+      "This flags the pronunciation for review across all available voices and accents."
+    ],
+    lookup_refresh: ["刷新词条", "重新整理詞條", "Refresh entry"],
+    lookup_report_target: [
+      "选择具体内容",
+      "選擇具體內容",
+      "Select the affected item"
+    ],
+    lookup_pending_create: [
+      "上次新建《{{name}}》的结果尚未确认，请重试核对。",
+      "上次建立《{{name}}》的結果尚未確認，請重試核對。",
+      "Retry to verify your previous request to create “{{name}}”."
+    ],
+    lookup_no_storage: [
+      "无法暂存新建请求，请允许本机存储后重试。",
+      "無法暫存建立請求，請允許本機儲存後重試。",
+      "Enable session storage to create this list safely."
+    ],
+    lookup_select_again: [
+      "词条版本已变化，请刷新后重新确认。",
+      "詞條版本已變更，請重新整理後再次確認。",
+      "This version changed. Refresh and confirm again."
+    ],
+    lookup_missing: [
+      "暂未收录“{{term}}”",
+      "暫未收錄「{{term}}」",
+      "No exact match for “{{term}}”"
+    ],
+    lookup_english: [
+      "目前支持英文单词和短语，请输入英文查询。",
+      "目前支援英文單字與片語，請輸入英文查詢。",
+      "Enter an English word or phrase."
+    ],
+    lookup_empty_hint: [
+      "检查拼写，或申请补充这个词。",
+      "檢查拼字，或申請補充這個詞。",
+      "Check the spelling or request this entry."
+    ],
+    lookup_correct: ["你想查的是", "你想查的是", "Did you mean"],
+    lookup_prefix: ["以这些字母开头", "以這些字母開頭", "Starts with"],
+    lookup_contains: [
+      "包含这些字母的其他词条",
+      "包含這些字母的其他詞條",
+      "Other entries containing these letters"
+    ],
+    lookup_choose: [
+      "请选择符合原句的用法",
+      "請選擇符合原句的用法",
+      "Choose the use that fits your sentence"
+    ],
+    lookup_open: [
+      "选择词条查看详情",
+      "選擇詞條查看詳情",
+      "Select an entry to see details"
+    ],
+    lookup_clear: ["清空本机记录", "清空本機紀錄", "Clear local history"],
+    lookup_version: [
+      "词条已更新，以下为最新内容，请重新核对词义。",
+      "詞條已更新，以下為最新內容，請重新核對詞義。",
+      "This entry has changed. Review the latest meanings."
+    ],
+    lookup_regional: ["地区拼写", "地區拼法", "Regional spelling"],
+    lookup_form: ["词形", "詞形", "Word form"],
+    lookup_phrase: ["短语", "片語", "Phrase"],
+    lookup_past: ["过去式", "過去式", "Past tense"],
+    lookup_past_participle: ["过去分词", "過去分詞", "Past participle"],
+    lookup_present_participle: ["现在分词", "現在分詞", "Present participle"],
+    lookup_gerund: ["动名词", "動名詞", "Gerund"],
+    lookup_plural: ["复数", "複數", "Plural"],
+    lookup_third: ["第三人称单数", "第三人稱單數", "Third-person singular"],
+    lookup_comparative: ["比较级", "比較級", "Comparative"],
+    lookup_superlative: ["最高级", "最高級", "Superlative"],
+    lookup_forms: ["词形与读音", "詞形與讀音", "Forms and pronunciation"],
+    lookup_more: ["其他用法", "其他用法", "Other uses"],
+    lookup_alt: ["查看其他释义", "查看其他釋義", "More definitions"],
+    lookup_feedback: ["报告问题", "回報問題", "Report an issue"],
+    lookup_request: ["申请补词", "申請補詞", "Request an entry"],
+    lookup_missing_sense: [
+      "没找到需要的词义",
+      "沒找到需要的詞義",
+      "Missing meaning"
+    ],
+    lookup_definition: ["释义有误", "釋義有誤", "Incorrect definition"],
+    lookup_example: ["例句有误", "例句有誤", "Incorrect example"],
+    lookup_audio: ["发音有误", "發音有誤", "Incorrect pronunciation"],
+    lookup_confirm: ["确认提交", "確認提交", "Submit"],
+    lookup_report_term: [
+      "仅向编辑提交这个英文单词或短语，请勿填写姓名或联系方式。",
+      "僅向編輯提交這個英文單字或片語，請勿填寫姓名或聯絡方式。",
+      "Send only this word or phrase to the editor. Do not include names or contact details."
+    ],
+    lookup_report_entry: [
+      "将提交以下词条的位置、版本和问题类别。",
+      "將提交以下詞條的位置、版本和問題類別。",
+      "Send the entry location, version and issue type."
+    ],
+    lookup_received: [
+      "已收到，待编辑核对。",
+      "已收到，待編輯核對。",
+      "Received for editorial review."
+    ],
+    lookup_limited: [
+      "提交过于频繁，请稍后再试。",
+      "提交過於頻繁，請稍後再試。",
+      "Too many reports. Try again later."
+    ],
+    lookup_invalid: [
+      "请只提交英文单词或短语。",
+      "請只提交英文單字或片語。",
+      "Submit only an English word or phrase."
+    ],
+    lookup_retry: [
+      "暂未确认提交结果，请重试。",
+      "暫未確認提交結果，請重試。",
+      "Could not confirm your report. Try again."
+    ],
+    lookup_unavailable: [
+      "当前版本暂不支持反馈。",
+      "目前版本暫不支援回報。",
+      "Feedback is unavailable in this version."
+    ],
+    lookup_wait: ["提交中…", "提交中…", "Submitting…"],
+    lookup_no_entry: [
+      "此词条已下架或不存在，请重新查询。",
+      "此詞條已下架或不存在，請重新查詢。",
+      "This entry is no longer available. Search again."
+    ],
+    lookup_variant: [
+      "切换为{{variant}}",
+      "切換為{{variant}}",
+      "Switch to {{variant}}"
+    ],
+
+    add_meaning: ["加入词表", "加入詞表", "Add to word list"],
+    add_unavailable: [
+      "这个意思暂无可加入的中文释义",
+      "這個意思暫無可加入的中文釋義",
+      "No Chinese definition available to add"
+    ],
+    choose_definition: [
+      "选择要练习的中文释义",
+      "選擇要練習的中文釋義",
+      "Choose a Chinese definition to practise"
+    ],
+    choose_list: [
+      "选择我的草稿词表",
+      "選擇我的草稿詞表",
+      "Choose a draft word list"
+    ],
+    list_name: ["词表名称", "詞表名稱", "List name"],
+    new_list: ["新建词表", "新建詞表", "New list"],
+    create_and_add: ["创建并加入", "建立並加入", "Create and add"],
+    confirm_add: ["确认加入", "確認加入", "Confirm"],
+    existing: ["原有选择", "原有選擇", "Current selection"],
+    will_select: ["确认后的练习释义", "確認後的練習釋義", "New selection"],
+    no_selected: [
+      "未指定练习释义",
+      "未指定練習釋義",
+      "No definitions selected"
+    ],
+    cancel: ["取消", "取消", "Cancel"],
+    no_drafts: [
+      "此页没有可用草稿，可新建词表。",
+      "此頁沒有可用草稿，可建立詞表。",
+      "No editable drafts on this page. Create a list instead."
+    ],
+    more_lists: ["更多词表", "更多詞表", "More lists"],
+    list_busy: ["正在核对词表…", "正在核對詞表…", "Checking your list…"],
+    list_failed: [
+      "词表暂时无法读取，请重试。",
+      "詞表暫時無法讀取，請重試。",
+      "Could not load your list. Try again."
+    ],
+    list_invalid: [
+      "词表不完整、已满或不可编辑，请检查词表或换一张。",
+      "詞表不完整、已滿或無法編輯，請檢查詞表或改選其他詞表。",
+      "This list is incomplete, full or read-only. Check it or choose another."
+    ],
+    list_stale: [
+      "词条或词表已变化，请刷新后重新选择。",
+      "詞條或詞表已變更，請重新整理後再選擇。",
+      "The entry or list changed. Refresh and select again."
+    ],
+    list_full: [
+      "最多选择三个独立义项，请先到词表调整。",
+      "最多選擇三個獨立義項，請先到詞表調整。",
+      "Choose up to three distinct meanings. Edit your list first."
+    ],
+    list_conflict: [
+      "请检查释义是否重复、重叠或已不可用。",
+      "請檢查釋義是否重複、重疊或已不可用。",
+      "Check for overlapping, duplicate or unavailable definitions."
+    ],
+    list_unknown: [
+      "未能确认保存结果。重试会核对同一次请求。",
+      "無法確認儲存結果。重試會核對同一次請求。",
+      "Save status unknown. Retry to verify the same request."
+    ],
+    list_readback: [
+      "已提交，暂时无法核对词表。",
+      "已提交，暫時無法核對詞表。",
+      "Submitted. Could not verify the list yet."
+    ],
+    list_verify: ["重新核对", "重新核對", "Check again"],
+    list_saved: [
+      "已加入《{{name}}》",
+      "已加入《{{name}}》",
+      "Added to {{name}}"
+    ],
+    list_duplicate: [
+      "这个意思已在《{{name}}》中",
+      "這個意思已在《{{name}}》中",
+      "This meaning is already in {{name}}"
+    ],
+    view_list: ["查看词表", "查看詞表", "View list"],
+    practice_list: ["练这张词表", "練這張詞表", "Practise this list"],
+    practice_note: [
+      "练习范围是整张词表。拼写等题型可能考到同一词的其他意思。",
+      "練習範圍是整張詞表。拼字等題型可能考到同一個詞的其他意思。",
+      "Practice covers the entire list. Spelling and other exercises may include other meanings of this word."
+    ],
+    continue_lookup: ["继续查词", "繼續查詞", "Keep looking up words"],
     audio_provenance_for_this_content_is_unconfirmed_playback_is_unavailable: [
       "当前正文的音频来源未确认，暂不可播放",
       "當前正文的音訊來源未確認，暫不可播放",

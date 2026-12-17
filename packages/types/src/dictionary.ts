@@ -28,3 +28,60 @@ export interface DictionaryAudioUrl {
   expires_at: string;
   url_expires_in_seconds: number;
 }
+
+export type LookupRequest = {
+  q: string;
+  group?: "all" | "prefix" | "contains";
+  page?: number;
+  page_size?: number;
+};
+export interface LookupMatch {
+  kind: "headword" | "regional" | "inflection";
+  surface: string;
+  form_type?: string | null;
+  form_id?: string | null;
+  pos_id?: string | null;
+  dialect?: "uk" | "us" | "common" | null;
+  sense_ids: string[];
+}
+export interface LookupCandidate {
+  entry_id: string;
+  publication_id: string;
+  headword: string;
+  kind: "word" | "phrase";
+  matches: LookupMatch[];
+  senses: {
+    sense_id: string;
+    pos_id: string;
+    pos: string;
+    gloss: string;
+    level: string;
+  }[];
+}
+export interface LookupResponse {
+  outcome:
+    | "exact"
+    | "ambiguous"
+    | "suggested"
+    | "related_only"
+    | "empty"
+    | "unsupported";
+  has_related: boolean;
+  exact_groups: LookupCandidate[];
+  suggestions: { kind: "correction" | "prefix"; candidate: LookupCandidate }[];
+  related: LookupCandidate[];
+  pagination: { page: number; page_size: number; has_more: boolean };
+  index_version: string;
+}
+export interface DictionaryFeedback {
+  category:
+    "missing_word" | "missing_sense" | "definition" | "example" | "audio";
+  idempotency_key: string;
+  term?: string;
+  entry_id?: string;
+  publication_id?: string;
+  target_id?: string;
+}
+export interface LookupFeedbackReceipt {
+  receipt_id: string;
+}

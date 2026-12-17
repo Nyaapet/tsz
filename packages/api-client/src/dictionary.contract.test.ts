@@ -88,3 +88,40 @@ describe("词典请求契约", () => {
     ).toBe(false);
   });
 });
+it("分组查询与报错提交只用 POST，接受取消信号并拒绝无效回执", async () => {
+  const body = {
+    outcome: "empty",
+    exact_groups: [],
+    has_related: false,
+    suggestions: [],
+    related: [],
+    pagination: { page: 1, page_size: 20, has_more: false },
+    index_version: "v1"
+  };
+  const post = vi
+    .fn()
+    .mockResolvedValueOnce(body)
+    .mockResolvedValueOnce({ receipt_id: uuid })
+    .mockResolvedValue({});
+  const api = createEndpoints({ post } as unknown as HttpClient).dictionary;
+  const signal = new AbortController().signal;
+  await expect(
+    api.lookup({ q: "take off", page: 1, page_size: 20 }, { signal })
+  ).resolves.toEqual(body);
+  expect(post).toHaveBeenCalledWith(
+    "/dictionary/lookup",
+    { q: "take off", page: 1, page_size: 20 },
+    { signal }
+  );
+  const request = {
+    category: "missing_word" as const,
+    idempotency_key: uuid,
+    term: "apple"
+  };
+  await expect(api.feedback(request)).resolves.toEqual({ receipt_id: uuid });
+  expect(post).toHaveBeenCalledWith("/dictionary/feedback", request, {
+    headers: { "X-TSZ-Voice-Models": "v1" }
+  });
+  await expect(api.feedback(request)).rejects.toThrow();
+  await expect(api.lookup({ q: "went" })).rejects.toThrow();
+});

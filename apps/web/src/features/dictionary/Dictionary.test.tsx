@@ -3,11 +3,14 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DictionaryEntry } from "@tsz/types";
+import { HttpError } from "@tsz/api-client";
 import { Dictionary } from "./Dictionary";
 import { writeHistory } from "./history";
 import { DictionaryDetail } from "./DictionaryDetail";
 
-const { search, get, me, push } = vi.hoisted(() => ({
+const { lookup, feedback, search, get, me, push } = vi.hoisted(() => ({
+  lookup: vi.fn(),
+  feedback: vi.fn(),
   search: vi.fn(),
   get: vi.fn(),
   me: vi.fn(),
@@ -19,7 +22,7 @@ vi.mock("@/stores/user", () => ({
     select({ user: { id: "dictionary-user" } })
 }));
 vi.mock("@/lib/request", () => ({
-  api: { dictionary: { search, get }, auth: { me } }
+  api: { dictionary: { lookup, feedback, search, get }, auth: { me } }
 }));
 
 function observeEnd() {
@@ -72,6 +75,7 @@ beforeEach(() => {
   me.mockResolvedValue({
     learning_settings: { cefr_level: "B1", english_variant: "BrE" }
   });
+  lookup.mockRejectedValue(new HttpError(404, "unsupported"));
   search.mockResolvedValue(response("apple"));
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -221,7 +225,7 @@ describe("词典页面", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("宽屏展示第一条详情，换词不跳页，取消迟到的详情请求", async () => {
+  it("旧接口宽屏只展示完整匹配的第一条详情，换词不跳页，取消迟到的详情请求", async () => {
     vi.stubGlobal("matchMedia", () => ({
       matches: true,
       addEventListener: vi.fn(),
@@ -239,7 +243,7 @@ describe("词典页面", () => {
         return new Promise(() => {});
       })
       .mockResolvedValueOnce(response("storage").items[0]);
-    render(<Dictionary query="age" />, { wrapper });
+    render(<Dictionary query="stage" />, { wrapper });
     const first = await screen.findByRole("link", {
       name: /stage，查看词条详情/
     });
@@ -532,4 +536,325 @@ describe("词典页面", () => {
       await screen.findByRole("link", { name: /apple，查看词条详情/ })
     ).toBeInTheDocument();
   });
+});
+function candidate(headword: string, surface = headword) {
+  return {
+    entry_id: headword,
+    headword,
+    publication_id: "p",
+    kind: "word",
+    matches: [
+      {
+        kind: surface === headword ? "headword" : "inflection",
+        surface,
+        form_type: "past_tense",
+        sense_ids: ["s"]
+      }
+    ],
+    senses: [
+      {
+        sense_id: "s",
+        pos: "verb",
+        pos_id: "p",
+        gloss: headword === "see" ? "看见" : "锯开",
+        level: "A1"
+      }
+    ]
+  };
+}
+const emptyLookup = {
+  outcome: "empty",
+  exact_groups: [],
+  related: [],
+  has_related: false,
+  suggestions: [],
+  pagination: { page: 1, page_size: 20, has_more: false },
+  index_version: "v1"
+};
+function wideScreen() {
+  vi.stubGlobal("matchMedia", () => ({
+    matches: true,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn()
+  }));
+}
+describe("按匹配来源查词", () => {
+  it("仅包含 eat 的 beat 不会被当作答案或自动打开，主动展开后才能选", async () => {
+    wideScreen();
+    lookup
+      .mockResolvedValueOnce({
+        ...emptyLookup,
+        outcome: "related_only",
+        has_related: true
+      })
+      .mockResolvedValueOnce({
+        ...emptyLookup,
+        outcome: "related_only",
+        has_related: true,
+        related: [candidate("beat")]
+      });
+    render(<Dictionary query="eat" />, { wrapper });
+    expect(await screen.findByText(/暂未收录.*eat/)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /beat/ })).toBeNull();
+    expect(lookup).toHaveBeenCalledTimes(1);
+    await userEvent.click(screen.getByRole("button", { name: /包含这些字母/ }));
+    expect(
+      await screen.findByRole("link", { name: /beat/ })
+    ).toBeInTheDocument();
+    expect(lookup).toHaveBeenLastCalledWith(
+      expect.objectContaining({ group: "contains", page: 1 }),
+      expect.anything()
+    );
+    expect(get).not.toHaveBeenCalled();
+  });
+  it("旧接口的仅部分匹配不自动请求详情", async () => {
+    wideScreen();
+    search.mockResolvedValue(response("beat"));
+    render(<Dictionary query="eat" />, { wrapper });
+    await screen.findByRole("link", { name: /beat/ });
+    expect(get).not.toHaveBeenCalled();
+  });
+  it("saw 的独立词条与过去式同时可达，等待学生选词", async () => {
+    wideScreen();
+    lookup.mockResolvedValue({
+      ...emptyLookup,
+      outcome: "ambiguous",
+      exact_groups: [candidate("saw"), candidate("see", "saw")]
+    });
+    get.mockResolvedValue(response("see").items[0]);
+    render(<Dictionary query="saw" />, { wrapper });
+    await screen.findByText("看见");
+    expect(screen.getByText("锯开")).toBeInTheDocument();
+    expect(screen.getByText(/过去式/)).toBeInTheDocument();
+    expect(get).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("link", { name: /see/ }));
+    await screen.findByRole("heading", { name: "see" });
+  });
+  it("纠错候选由学生主动重查，未确认不写入历史", async () => {
+    lookup.mockResolvedValue({
+      ...emptyLookup,
+      outcome: "suggested",
+      suggestions: [{ kind: "correction", candidate: candidate("friend") }]
+    });
+    render(<Dictionary query="freind" />, { wrapper });
+    const suggestion = await screen.findByRole("button", { name: /friend/ });
+    expect(push).not.toHaveBeenCalled();
+    expect(get).not.toHaveBeenCalled();
+    await userEvent.click(suggestion);
+    expect(push).toHaveBeenCalledWith("/dictionary?q=friend");
+  });
+  it("无结果须明确确认后提交报缺，中文不作为缺词上报", async () => {
+    lookup.mockResolvedValue(emptyLookup);
+    feedback.mockResolvedValue({ receipt_id: "id" });
+    const view = render(<Dictionary query="apple" />, { wrapper });
+    await userEvent.click(
+      await screen.findByRole("button", { name: "申请补词" })
+    );
+    expect(feedback).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "确认提交" }));
+    await screen.findByText(/已收到/);
+    expect(feedback).toHaveBeenCalledWith({
+      category: "missing_word",
+      term: "apple",
+      idempotency_key: expect.any(String)
+    });
+    lookup.mockResolvedValue({ ...emptyLookup, outcome: "unsupported" });
+    view.rerender(<Dictionary query="银行" />);
+    await screen.findByText(/目前支持英文单词和短语/);
+    expect(screen.queryByRole("button", { name: "申请补词" })).toBeNull();
+  });
+  it("临时错误不降级，清空本机历史不触发查词", async () => {
+    lookup.mockRejectedValue(new HttpError(503, "offline"));
+    writeHistory("dictionary-user", ["apple", "other"]);
+    render(<Dictionary query="foo" />, { wrapper });
+    await screen.findByRole("alert");
+    expect(search).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "清空本机记录" }));
+    expect(screen.queryByRole("button", { name: "apple" })).toBeNull();
+    expect(push).not.toHaveBeenCalled();
+  });
+});
+it("按词形适用范围优先展示目标词义，反馈定位到发布版，旧链接版本变化有提醒", async () => {
+  const text = (value: string) => [
+    { dialect: "common", content: { version: 2, text: value, annotations: [] } }
+  ];
+  const sense = (id: string, value: string) => ({
+    id,
+    level: "A1",
+    definitions: [
+      {
+        id: id + "d",
+        definition_mode: "zh_definition",
+        texts: text(value),
+        level: "A1"
+      }
+    ]
+  });
+  get.mockResolvedValue({
+    content: {
+      entry_id: "go",
+      publication_id: "p2",
+      kind: "word",
+      label: "go",
+      pos: [
+        {
+          pos: "verb",
+          pos_id: "v",
+          grammar_structures: [],
+          forms: [
+            {
+              id: "f",
+              form_type: "past_tense",
+              label: "过去式",
+              sense_ids: ["move"],
+              variants: [
+                {
+                  id: "fv",
+                  dialect: "common",
+                  spelling: "went",
+                  pronunciations: []
+                }
+              ]
+            }
+          ],
+          senses: [sense("state", "变成"), sense("move", "去，前往")]
+        }
+      ]
+    },
+    audio: [],
+    examples: []
+  });
+  render(<DictionaryDetail id="go" query="went" expectedPublication="p1" />, {
+    wrapper
+  });
+  await screen.findByText(/词条已更新/);
+  expect(
+    screen
+      .getByText("去，前往")
+      .compareDocumentPosition(screen.getByText("变成")) &
+      Node.DOCUMENT_POSITION_FOLLOWING
+  ).toBeTruthy();
+  expect(screen.getByText("went")).toBeInTheDocument();
+  expect(screen.getAllByRole("button", { name: "加入词表" })).toHaveLength(2);
+  await userEvent.click(
+    screen.getAllByRole("button", { name: "报告问题" })[0]!
+  );
+  await userEvent.click(screen.getByRole("button", { name: "确认提交" }));
+  expect(feedback).toHaveBeenCalledWith(
+    expect.objectContaining({
+      entry_id: "go",
+      publication_id: "p2",
+      target_id: "move",
+      category: "definition"
+    })
+  );
+});
+it("可定位第二条例句并在版本失效后刷新，不误报同义项第一句", async () => {
+  const text = (value: string) => [
+    { dialect: "common", content: { version: 2, text: value, annotations: [] } }
+  ];
+  const item = {
+    content: {
+      entry_id: "go",
+      publication_id: "p",
+      label: "go",
+      kind: "word",
+      pos: [
+        {
+          pos: "verb",
+          pos_id: "v",
+          grammar_structures: [],
+          senses: [
+            {
+              id: "s",
+              level: "A1",
+              definitions: [
+                {
+                  id: "d",
+                  level: "A1",
+                  definition_mode: "zh_definition",
+                  texts: text("去")
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    audio: [],
+    examples: ["I go.", "We went."].map((str, i) => ({
+      id: "example" + i,
+      sense_id: "s",
+      texts: text(str),
+      translation: { version: 2, text: "", annotations: [] }
+    }))
+  };
+  get.mockResolvedValue(item);
+  feedback.mockRejectedValueOnce(new HttpError(409, "expired"));
+  render(<DictionaryDetail id="go" />, { wrapper });
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole("button", { name: "报告问题" }));
+  await user.click(screen.getByRole("radio", { name: "例句有误" }));
+  await user.click(screen.getByRole("radio", { name: "We went." }));
+  await user.click(screen.getByRole("button", { name: "确认提交" }));
+  expect(feedback).toHaveBeenCalledWith(
+    expect.objectContaining({ category: "example", target_id: "example1" })
+  );
+  await user.click(await screen.findByRole("button", { name: "刷新词条" }));
+  await waitFor(() => expect(get).toHaveBeenCalledTimes(2));
+  expect(feedback).toHaveBeenCalledTimes(1);
+});
+it("窄屏唯一准确命中显示同版目标义例句，保留详情入口", async () => {
+  const hit = candidate("see", "saw");
+  lookup.mockResolvedValue({
+    ...emptyLookup,
+    outcome: "exact",
+    exact_groups: [hit]
+  });
+  get.mockResolvedValue({
+    content: { ...response("see").items[0]!.content, publication_id: "p" },
+    audio: [],
+    examples: [
+      {
+        sense_id: "other",
+        id: "other",
+        texts: [
+          {
+            dialect: "common",
+            content: { version: 2, text: "Unrelated.", annotations: [] }
+          }
+        ],
+        translation: { version: 2, text: "", annotations: [] }
+      },
+      {
+        sense_id: "s",
+        id: "base",
+        texts: [
+          {
+            dialect: "common",
+            content: { version: 2, text: "I see a bird.", annotations: [] }
+          }
+        ],
+        translation: { version: 2, text: "我看见一只鸟。", annotations: [] }
+      },
+      {
+        sense_id: "s",
+        id: "example",
+        texts: [
+          {
+            dialect: "common",
+            content: { version: 2, text: "I saw a bird.", annotations: [] }
+          }
+        ],
+        translation: { version: 2, text: "我看见了一只鸟。", annotations: [] }
+      }
+    ]
+  });
+  render(<Dictionary query="saw" />, { wrapper });
+  await screen.findByText("我看见了一只鸟。");
+  expect(screen.queryByText("Unrelated.")).toBeNull();
+  expect(screen.getByRole("link", { name: /see/ })).toHaveAttribute(
+    "href",
+    "/dictionary/see?q=saw&page=1&publication=p"
+  );
 });

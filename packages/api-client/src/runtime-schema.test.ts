@@ -118,6 +118,8 @@ const ROOTS = [
   "MemoryItem",
   "ReviewSession",
   "ReviewReceipt",
+  "LookupResponse",
+  "LookupFeedbackReceipt",
   "DictionaryPage",
   "DictionaryEntry",
   "AudioAssetUrlResponse",

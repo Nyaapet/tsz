@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
-  "_source": "/Users/darwish/.codex/worktrees/account-preferences-lifecycle/tsz-rust/docs/openapi.json",
-  "_source_sha256": "4df97c3430ceea577a3dae58305bc874176e57af935aafe58b44d7f6a02e456d",
+  "_source": "/Users/darwish/.codex/worktrees/tsz-dict-v1/tsz-rust/docs/openapi.json",
+  "_source_sha256": "bc5a129041d0120d98b50bd4e9e58fb663377c53f372c8bdbe5b3ae69c519df0",
   "roots": [
     "LexiconTaxonomy",
     "LexiconTaxonomyKind",
@@ -85,6 +85,8 @@
     "MemoryItem",
     "ReviewSession",
     "ReviewReceipt",
+    "LookupResponse",
+    "LookupFeedbackReceipt",
     "DictionaryPage",
     "DictionaryEntry",
     "AudioAssetUrlResponse",
@@ -2379,6 +2381,8 @@
         "phone_binding_required",
         "phone_unbind_forbidden",
         "otp_rate_limited",
+        "dictionary_feedback_rate_limited",
+        "dictionary_feedback_conflict",
         "otp_unavailable",
         "class_code_rate_limited",
         "class_name_suggestions_rate_limited",
@@ -4413,6 +4417,138 @@
     "LoginRewardStatus": {
       "type": "string",
       "enum": ["awarded", "wallet_unavailable", "reward_disabled"]
+    },
+    "LookupCandidate": {
+      "type": "object",
+      "required": [
+        "entry_id",
+        "publication_id",
+        "headword",
+        "kind",
+        "matches",
+        "senses"
+      ],
+      "properties": {
+        "entry_id": { "type": "string", "format": "uuid" },
+        "headword": { "type": "string" },
+        "kind": { "$ref": "#/$defs/WordEntryKindV3" },
+        "matches": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/LookupMatch" }
+        },
+        "publication_id": { "type": "string", "format": "uuid" },
+        "senses": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/LookupSense" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "LookupFeedbackReceipt": {
+      "type": "object",
+      "required": ["receipt_id"],
+      "properties": { "receipt_id": { "type": "string", "format": "uuid" } },
+      "additionalProperties": false
+    },
+    "LookupMatch": {
+      "type": "object",
+      "required": ["kind", "surface", "sense_ids"],
+      "properties": {
+        "dialect": {
+          "oneOf": [{ "$ref": "#/$defs/Dialect" }, { "type": "null" }]
+        },
+        "form_id": { "type": ["string", "null"], "format": "uuid" },
+        "form_type": { "type": ["string", "null"] },
+        "kind": { "$ref": "#/$defs/LookupMatchKind" },
+        "pos_id": { "type": ["string", "null"], "format": "uuid" },
+        "sense_ids": {
+          "type": "array",
+          "items": { "type": "string", "format": "uuid" }
+        },
+        "surface": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "LookupMatchKind": {
+      "type": "string",
+      "enum": ["headword", "regional", "inflection"]
+    },
+    "LookupOutcome": {
+      "type": "string",
+      "enum": [
+        "exact",
+        "ambiguous",
+        "suggested",
+        "related_only",
+        "empty",
+        "unsupported"
+      ]
+    },
+    "LookupPagination": {
+      "type": "object",
+      "required": ["page", "page_size", "has_more"],
+      "properties": {
+        "has_more": { "type": "boolean" },
+        "page": { "type": "integer", "minimum": 0 },
+        "page_size": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "LookupResponse": {
+      "type": "object",
+      "required": [
+        "outcome",
+        "has_related",
+        "exact_groups",
+        "suggestions",
+        "related",
+        "pagination",
+        "index_version"
+      ],
+      "properties": {
+        "exact_groups": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/LookupCandidate" }
+        },
+        "has_related": { "type": "boolean" },
+        "index_version": { "type": "string" },
+        "outcome": { "$ref": "#/$defs/LookupOutcome" },
+        "pagination": { "$ref": "#/$defs/LookupPagination" },
+        "related": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/LookupCandidate" }
+        },
+        "suggestions": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/LookupSuggestion" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "LookupSense": {
+      "type": "object",
+      "required": ["sense_id", "pos_id", "pos", "gloss", "level"],
+      "properties": {
+        "gloss": { "type": "string" },
+        "level": { "type": "string" },
+        "pos": { "type": "string" },
+        "pos_id": { "type": "string", "format": "uuid" },
+        "sense_id": { "type": "string", "format": "uuid" }
+      },
+      "additionalProperties": false
+    },
+    "LookupSuggestion": {
+      "type": "object",
+      "required": ["kind", "candidate"],
+      "properties": {
+        "candidate": { "$ref": "#/$defs/LookupCandidate" },
+        "kind": { "$ref": "#/$defs/LookupSuggestionKind" }
+      },
+      "additionalProperties": false
+    },
+    "LookupSuggestionKind": {
+      "type": "string",
+      "enum": ["correction", "prefix"]
     },
     "ManualCoinOperation": {
       "type": "object",
