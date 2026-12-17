@@ -18,6 +18,7 @@ import { authRuntime } from "@/lib/auth";
 import { useUserStore } from "@/stores/user";
 import { interfacePreferences } from "@/lib/interface-preferences";
 import { GuestGuard } from "@/features/auth/components/GuestGuard";
+import { RouteGuard } from "@/features/auth/components/RouteGuard";
 import { WebLocaleEffects } from "./effects";
 import { WebLocaleBoundary, useWebLocaleReady } from "./boot";
 import { webLocaleBootScript, webLocaleBootStyle } from "./snapshot";
@@ -448,6 +449,47 @@ it("首次ready后登录再次pending，标题立即回品牌并拒绝迟到的�
   expect(document.title).toBe("天生会背");
   await act(async () => slowDirectory.resolve(directory));
   await waitFor(() => expect(document.title).toBe("Sign in | 天生会背"));
+});
+
+it.each([
+  "/account/wordlists",
+  "/account/wordlists/list/progress?space=owned&folder=folder"
+])("访客直达 %s 时同步语言不能覆盖登录跳转", async (target) => {
+  window.history.replaceState(null, "", target);
+  const write = vi.spyOn(window.history, "replaceState");
+  render(
+    <InterfacePreferencesProvider
+      controller={interfacePreferences}
+      sessionKey={interfacePreferences.sessionKey()}
+    >
+      <WebLocaleEffects />
+      <RouteGuard preserveSearch>
+        <Probe />
+      </RouteGuard>
+    </InterfacePreferencesProvider>
+  );
+  act(() => useUserStore.setState({ hydrated: true }));
+  await waitFor(() => expect(router.replace).toHaveBeenCalled());
+  expect(write).not.toHaveBeenCalled();
+  expect(router.replace).toHaveBeenCalledWith(
+    `/login?redirect=${encodeURIComponent(target)}`
+  );
+});
+
+it("登录后学习数据使用独立标题，返回目录后恢复我的词表标题", async () => {
+  window.history.replaceState(null, "", "/account/wordlists/list/progress");
+  vi.spyOn(authRuntime.api.interfacePreferences, "get").mockResolvedValue({
+    preferences: { interface_locale: "zh-Hans" }
+  });
+  useUserStore
+    .getState()
+    .setSession({ ...user, phone: "13800000000", roles: ["student"] }, true);
+  const view = render(<Harness effects />);
+  await waitFor(() => expect(document.title).toBe("学习数据 | 天生会背"));
+  expect(window.location.search).toBe("?lang=zh-Hans");
+  window.history.replaceState(null, "", "/account/wordlists");
+  view.rerender(<Harness effects />);
+  expect(document.title).toBe("我的词表 | 天生会背");
 });
 
 it.each(["/login", "/register", "/forgot-password"])(
