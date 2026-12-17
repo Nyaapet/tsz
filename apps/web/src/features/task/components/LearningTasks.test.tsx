@@ -370,7 +370,7 @@ it.each([
       focusManager.setFocused(false);
       try {
         focusManager.setFocused(true);
-        await screen.findByText("提示后用出目标词");
+        await screen.findByText("改写后用词正确");
         await act(async () => resolveOldRun());
         expect(
           await screen.findByRole("button", { name: "查看本轮总结" })
@@ -471,7 +471,7 @@ it.each([
         { timeout: 4000 }
       )
     ).toBeInTheDocument();
-    expect(screen.getByText("提示后用出目标词")).toBeInTheDocument();
+    expect(screen.getByText("改写后用词正确")).toBeInTheDocument();
     expect(screen.getByText(reference)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "查看本轮总结" }));
     expect(await screen.findByText("正确 1")).toBeInTheDocument();
@@ -519,7 +519,8 @@ it("preserves a retry key and lets the learner see the reference while translati
   expect(mocks.translation.mock.calls[1]![2]).toEqual(
     mocks.translation.mock.calls[0]![2]
   );
-  fireEvent.click(screen.getByRole("button", { name: "看参考句" }));
+  fireEvent.click(screen.getByRole("button", { name: "跳过并看参考句" }));
+  fireEvent.click(await screen.findByRole("button", { name: "跳过本题" }));
   expect(await screen.findByText("已跳过")).toBeInTheDocument();
   expect(mocks.translation.mock.calls[2]![2]).toMatchObject({
     action: "reveal"
@@ -956,7 +957,7 @@ it.each(["submit", "reveal"] as const)(
       fireEvent.change(input, { target: { value: reference } });
       fireEvent.click(screen.getByRole("button", { name: "提交答案" }));
     } else {
-      fireEvent.click(screen.getByRole("button", { name: "不确定" }));
+      fireEvent.click(screen.getByRole("button", { name: "跳过并看参考句" }));
     }
 
     await waitFor(() =>
