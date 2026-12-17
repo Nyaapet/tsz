@@ -31,6 +31,7 @@ const titles: [RegExp, import("./types").WebStaticKey<typeof webApp>][] = [
   ],
   [/^\/account\/wordlist-tips$/, "webApp:word_list_tips"],
   [/^\/account\/coins$/, "webApp:my_coins"],
+  [/^\/account\/wordlists\/[^/]+\/progress\/?$/, "webApp:learning_data"],
   [/^\/account\/wordlists(?:\/.*)?$/, "webApp:my_word_lists"]
 ];
 const descriptions: [RegExp, import("./types").WebStaticKey<typeof webApp>][] =
@@ -64,12 +65,19 @@ export function WebLocaleEffects() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const hydrated = useUserStore((state) => state.hydrated);
-  // GuestGuard 已经决定离开认证页。Next 会把 replaceState 当成新的
-  // 路由恢复并取消尚未完成的回跳，等目标页提交后再同步 lang。
-  const leavingAuthPage =
-    useUserStore(
-      (state) => state.hydrated && !!state.user && state.onboarded !== null
-    ) && /^\/(login|register|forgot-password)\/?$/.test(pathname);
+  // Next 会把 replaceState 当成路由恢复，取消守卫正在进行的登录跳转或回跳。
+  // 等目标页提交后再同步 lang。
+  const redirecting = useUserStore(({ hydrated, user, onboarded }) => {
+    if (!hydrated) return false;
+    if (!user)
+      return /^\/(account|student|teacher|dictionary|apply-teacher|bind-phone|onboarding)(\/|$)/.test(
+        pathname
+      );
+    return (
+      onboarded !== null &&
+      /^\/(login|register|forgot-password)\/?$/.test(pathname)
+    );
+  });
   const snapshot = useSyncExternalStore(
     interfacePreferences.subscribe,
     interfacePreferences.getSnapshot,
@@ -81,7 +89,7 @@ export function WebLocaleEffects() {
       document.documentElement.setAttribute("data-interface-locale-ready", "");
     } else
       document.documentElement.removeAttribute("data-interface-locale-ready");
-    if (ready && !leavingAuthPage) {
+    if (ready && !redirecting) {
       const url = new URL(window.location.href);
       if (url.searchParams.get("lang") !== locale) {
         url.searchParams.set("lang", locale);
@@ -150,7 +158,7 @@ export function WebLocaleEffects() {
       characterData: true
     });
     return () => observer.disconnect();
-  }, [locale, pathname, ready, searchParams, uiText, leavingAuthPage]);
+  }, [locale, pathname, ready, searchParams, uiText, redirecting]);
   useEffect(() => {
     if (
       !hydrated ||

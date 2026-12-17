@@ -135,6 +135,7 @@ export const webApp = /* @__PURE__ */ defineWebMessages(
     ],
     my_coins: ["我的天生币", "我的天生币", "My 天生币"],
     my_word_lists: ["我的词表", "我的詞表", "My word lists"],
+    learning_data: ["学习数据", "學習資料", "Learning data"],
     word_lists: ["单词表", "單詞表", "Word lists"],
     browse_english_word_lists_on_grouped_by_textbook_and_topic: [
       "浏览天生会背的英语单词表,按教材与主题分组,科学记忆每一个词。",
