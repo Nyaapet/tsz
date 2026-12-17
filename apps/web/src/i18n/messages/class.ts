@@ -262,8 +262,8 @@ export const webClass = /* @__PURE__ */ defineWebMessages("webClass", {
     "Select up to {{n}} lists"
   ],
   fixed: ["班级长期任务", "班級長期任務", "Ongoing class task"],
-  daily: ["每日作业", "每日作業", "Daily assignment"],
-  longterm: ["长期作业", "長期作業", "Long-term assignment"],
+  daily: ["每日任务", "每日任務", "Daily task"],
+  longterm: ["长期任务", "長期任務", "Long-term task"],
   fixed_note: ["随班级词表更新", "隨班級詞表更新", "Updates with class lists"],
   ready: ["进行中", "進行中", "In progress"],
   scheduled: ["未开始", "未開始", "Not started"],
@@ -307,6 +307,23 @@ export const webClass = /* @__PURE__ */ defineWebMessages("webClass", {
   task_name: ["任务名称", "任務名稱", "Task name"],
   kind: ["任务类型", "任務類型", "Task type"],
   format: ["题型", "題型", "Question format"],
+  format_unavailable: [
+    "当前未启用评阅服务",
+    "目前未啟用評閱服務",
+    "Assessment is not available"
+  ],
+  choose_formats: [
+    "至少选择一种题型。",
+    "至少選擇一種題型。",
+    "Select at least one question type."
+  ],
+  missing_formats: [
+    "以下题型无法出题：{{formats}}",
+    "以下題型無法出題：{{formats}}",
+    "No questions are available for: {{formats}}"
+  ],
+  configured_formats: ["组合题型", "組合題型", "Mixed question types"],
+  format_separator: ["、", "、", ", "],
   spelling: ["看中文写英文", "看中文寫英文", "English spelling"],
   mixed: ["单选和拼写", "單選和拼寫", "Choice and spelling"],
   choice: ["单选", "單選", "Multiple choice"],
@@ -326,27 +343,21 @@ export const webClass = /* @__PURE__ */ defineWebMessages("webClass", {
     "計畫天數不足，請延長日期或增加每日題量。",
     "Extend the schedule or increase the daily target."
   ],
+  task_dates: ["任务日期（选填）", "任務日期（選填）", "Task dates (optional)"],
   date_help: [
-    "日期可选。设置时请同时填写开始和截止日期，截止日期可与开始日期相同或更晚。学习日按北京时间 04:00 换日。",
-    "日期可選。設定時請同時填寫開始和截止日期，截止日期可與開始日期相同或更晚。學習日按北京時間 04:00 換日。",
-    "Dates are optional. Enter both or leave both blank. The end date can be the same as or later than the start date. Days start at 04:00 Beijing time."
+    "学习日按北京时间 04:00 换日。",
+    "學習日按北京時間 04:00 換日。",
+    "Learning days start at 04:00 Beijing time."
   ],
-  count_help: ["每天 1–200 题", "每天 1–200 題", "1–200 questions per day"],
+  count_help: [
+    "每天 1–{{max}} 题",
+    "每天 1–{{max}} 題",
+    "1–{{max}} questions per day"
+  ],
   count_invalid: [
-    "请输入 1–200 的整数。",
-    "請輸入 1–200 的整數。",
-    "Enter a whole number from 1 to 200."
-  ],
-  start_missing: [
-    "请选择开始日期。",
-    "請選擇開始日期。",
-    "Select a start date."
-  ],
-  end_missing: ["请选择截止日期。", "請選擇截止日期。", "Select an end date."],
-  end_before_start: [
-    "截止日期不能早于开始日期。",
-    "截止日期不能早於開始日期。",
-    "The end date cannot be before the start date."
+    "请输入 1–{{max}} 的整数。",
+    "請輸入 1–{{max}} 的整數。",
+    "Enter a whole number from 1 to {{max}}."
   ],
   partial: [
     "确认仅向符合条件的学生布置任务",
