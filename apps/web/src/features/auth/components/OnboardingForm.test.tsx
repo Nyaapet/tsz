@@ -5,12 +5,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { HttpError } from "@tsz/api-client";
 import type { LearningSettingsResponse, User } from "@tsz/types";
 import { renderWithProviders } from "@/test/render";
+import OnboardingPage from "@/app/onboarding/page";
 import { OnboardingForm } from "./OnboardingForm";
 import { useUserStore } from "@/stores/user";
 
 const mockReplace = vi.fn();
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ replace: mockReplace })
+  useRouter: () => ({ replace: mockReplace }),
+  usePathname: () => "/onboarding",
+  useSearchParams: () =>
+    new URLSearchParams("level=B2&redirect=%2Fstudent%2Fpractice")
 }));
 vi.mock("@/lib/request", () => ({
   api: { auth: { updateLearningSettings: vi.fn(), me: vi.fn() } }
@@ -20,6 +24,7 @@ const mockUpdate = vi.mocked(api.auth.updateLearningSettings);
 const mockMe = vi.mocked(api.auth.me);
 const USER: User = {
   id: "u1",
+  phone: "13800000000",
   display_name: "同学",
   avatar_url: "",
   roles: ["student"],
@@ -51,11 +56,12 @@ describe("OnboardingForm", () => {
 
   it("选齐后先确认不可修改规则；确认保存才完成引导", async () => {
     const user = userEvent.setup();
-    renderWithProviders(<OnboardingForm returnTo="/student/practice" />);
-    expect(screen.getByRole("link", { name: /1 分钟测一测/ })).toHaveAttribute(
-      "href",
-      "/placement?redirect=%2Fstudent%2Fpractice"
-    );
+    renderWithProviders(<OnboardingPage />);
+    expect(
+      screen
+        .getAllByRole("link")
+        .map((link) => link.getAttribute("href")?.split("?")[0])
+    ).not.toContain("/placement");
     await user.click(screen.getByRole("radio", { name: /B1/ }));
     await user.click(screen.getByRole("radio", { name: /英式英语/ }));
     await user.click(screen.getByRole("button", { name: "完成，开始学习" }));
@@ -93,17 +99,14 @@ describe("OnboardingForm", () => {
     });
   });
 
-  it("测评等级只预选，不自动保存，也不默认选择口音", () => {
-    renderWithProviders(<OnboardingForm initialLevel="B2" />);
-    expect(screen.getByRole("radio", { name: /B2/ })).toBeChecked();
-    expect(screen.getByRole("radio", { name: /英式英语/ })).not.toBeChecked();
+  it("旧测评链接不再预选等级，只选英美偏好不能提交", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<OnboardingPage />);
+    expect(screen.getByRole("radio", { name: /B2/ })).not.toBeChecked();
+    await user.click(screen.getByRole("radio", { name: /美式英语/ }));
     expect(
       screen.getByRole("button", { name: "完成，开始学习" })
     ).toBeDisabled();
-    expect(screen.getByRole("link", { name: /1 分钟测一测/ })).toHaveAttribute(
-      "href",
-      "/placement"
-    );
     expect(mockUpdate).not.toHaveBeenCalled();
   });
 
@@ -136,7 +139,8 @@ describe("OnboardingForm", () => {
       })
     );
     const user = userEvent.setup();
-    renderWithProviders(<OnboardingForm initialLevel="A2" />);
+    renderWithProviders(<OnboardingForm />);
+    await user.click(screen.getByRole("radio", { name: /A2/ }));
     await user.click(screen.getByRole("radio", { name: /英式英语/ }));
     await user.click(screen.getByRole("button", { name: "完成，开始学习" }));
     await user.click(screen.getByRole("button", { name: "确认并开始学习" }));
@@ -166,7 +170,8 @@ describe("OnboardingForm", () => {
       onboarded: true
     });
     const user = userEvent.setup();
-    renderWithProviders(<OnboardingForm initialLevel="C1" />);
+    renderWithProviders(<OnboardingForm />);
+    await user.click(screen.getByRole("radio", { name: /C1/ }));
     await user.click(screen.getByRole("radio", { name: /美式英语/ }));
     await user.click(screen.getByRole("button", { name: "完成，开始学习" }));
     await user.click(screen.getByRole("button", { name: "确认并开始学习" }));

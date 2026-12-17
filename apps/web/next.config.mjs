@@ -63,6 +63,11 @@ const nextConfig = {
   async redirects() {
     return [
       {
+        source: "/placement",
+        destination: "/onboarding",
+        permanent: false
+      },
+      {
         source: "/student/coins",
         destination: "/account/coins",
         permanent: true
