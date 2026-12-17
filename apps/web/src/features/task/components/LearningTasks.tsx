@@ -28,7 +28,7 @@ import {
   type MouseEventHandler,
   type ReactNode
 } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { onlineManager, useQuery, useQueryClient } from "@tanstack/react-query";
 import { flushSync } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -1093,6 +1093,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
     setReloadSuggested(learningReloadSuggested(cause));
   };
   const [locating, setLocating] = useState(false);
+  const [advancing, setAdvancing] = useState(false);
   const [busy, setBusy] = useState(false);
   const submitting = useRef(false);
   const [spellingInput, setSpellingInput] = useState<
@@ -1224,7 +1225,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
   // A confirmation from a later GET must outlive the current page's query cache.
   if (acceptedPending && intent?.spelling && !busy) {
     if (acceptedPending.content_available) setLastGraded(acceptedPending);
-    setDraft(null);
+    else setDraft(null);
     setIntent(null);
     updateError("");
     setReloadSuggested(false);
@@ -1290,10 +1291,11 @@ function Practice({ userId, id }: { userId: string; id: string }) {
   const current = revealed ?? (active && !checkingOther ? next : undefined);
   const focused = !!current || checkingOther;
   const spelling = isSpellingPrompt(current);
+  const draftQuestion = advancing ? next : current;
   const hasAnswerDraft =
-    !!current &&
-    !current.answered &&
-    draft?.questionId === current.id &&
+    !!draftQuestion &&
+    !draftQuestion.answered &&
+    draft?.questionId === draftQuestion.id &&
     draft.value.length > 0;
   useReloadProtection(
     "practice-answer",
@@ -1308,6 +1310,29 @@ function Practice({ userId, id }: { userId: string; id: string }) {
   );
   const refreshRun = run.refetch;
   const refreshQuestions = qs.refetch;
+  async function refreshSpellingProgress(background = false) {
+    const batch = refreshRun({ cancelRefetch: !background });
+    if (qs.data && qs.data.pagination.total_pages > 1) {
+      // A single page cannot be checked against the round's answered count.
+      // Start a fresh page read after the batch, not alongside an older read.
+      const result = await batch;
+      if (!op.current() || !result.isSuccess) return false;
+      const questions = await refreshQuestions();
+      if (!op.current() || !questions.isSuccess) return false;
+      // The last answer can also land after the batch read.
+      if (
+        result.data.state === "active" &&
+        !questions.data.items.some((q) => !q.answered && q.content_available)
+      )
+        return (await refreshRun()).isSuccess;
+      return true;
+    }
+    const [result, questions] = await Promise.all([
+      batch,
+      refreshQuestions({ cancelRefetch: !background })
+    ]);
+    return result.isSuccess && questions.isSuccess;
+  }
   const refreshTranslation = useCallback(async () => {
     // Read the round after its questions so a confirmed final answer has its summary.
     const questions = await refreshQuestions();
@@ -1339,17 +1364,52 @@ function Practice({ userId, id }: { userId: string; id: string }) {
   useEffect(() => {
     if (awaitingFinalRun && !busy) void refreshRun();
   }, [awaitingFinalRun, busy, refreshRun]);
-  useSpellingViewport(practiceArea, spelling ? current?.id : undefined);
   useEffect(() => {
     if (focused && !spelling && window.scrollY > 0) window.scrollTo(0, 0);
   }, [focused, spelling]);
   const feedbackId = revealed?.id;
   const readFailed = run.isError || qs.isError;
+  // A submission on another device can land between the two reads. Only
+  // compare counts when the page contains the entire round, never one slice.
+  const progressMismatch =
+    !feedbackId &&
+    !busy &&
+    !intent &&
+    !advancing &&
+    (active || completed) &&
+    !!run.data &&
+    !!qs.data &&
+    qs.data.pagination.total_pages === 1 &&
+    qs.data.items.length === qs.data.pagination.total &&
+    qs.data.items.some(isSpellingPrompt) &&
+    qs.data.items.filter((q) => q.answered).length !== run.data.answered_count;
+  useSpellingViewport(
+    practiceArea,
+    spelling && !progressMismatch ? current?.id : undefined
+  );
+  const readingProgress = run.isFetching || qs.isFetching;
+  const retriedProgress = useRef(false);
+  useEffect(() => {
+    if (!progressMismatch) {
+      retriedProgress.current = false;
+    } else if (!readingProgress && !readFailed && !retriedProgress.current) {
+      retriedProgress.current = true;
+      void Promise.all([refreshRun(), refreshQuestions()]);
+    }
+  }, [
+    progressMismatch,
+    readingProgress,
+    readFailed,
+    refreshRun,
+    refreshQuestions
+  ]);
   useEffect(() => {
     if (!feedbackId || busy || readFailed) return;
     if (
       spelling &&
-      (document.activeElement !== document.body ||
+      ((document.activeElement !== document.body &&
+        document.activeElement !==
+          practiceArea.current?.querySelector("[data-spelling-input]")) ||
         document.querySelector('dialog[open], [aria-modal="true"]'))
     )
       return;
@@ -1358,6 +1418,71 @@ function Practice({ userId, id }: { userId: string; id: string }) {
   const uncertain =
     !!pending && !pendingAccepted && !busy && (!intent?.spelling || active);
   const dirtySpelling = spelling && (hasAnswerDraft || spellingInput?.dirty);
+  // Two devices can stay visible at once. Only check an untouched question;
+  // feedback stays put until Continue and a draft belongs to its original ID.
+  const idleSpelling =
+    active &&
+    spelling &&
+    !feedbackId &&
+    !busy &&
+    !advancing &&
+    !uncertain &&
+    !dirtySpelling &&
+    !progressMismatch &&
+    !readFailed;
+  const refreshIdleSpelling = useEffectEvent(() => {
+    if (idleSpelling && document.visibilityState === "visible")
+      void refreshSpellingProgress(true);
+  });
+  useEffect(() => {
+    if (!idleSpelling || !run.data) return;
+    const previous = run.data;
+    const refresh = () => refreshIdleSpelling();
+    const restore = (event: PageTransitionEvent) => {
+      if (event.persisted) refresh();
+    };
+    const controller = new AbortController();
+    let checking = false;
+    const timer = window.setInterval(async () => {
+      if (
+        checking ||
+        document.visibilityState !== "visible" ||
+        !navigator.onLine
+      )
+        return;
+      checking = true;
+      try {
+        const latest = await api.learning.run(id, {
+          signal: controller.signal
+        });
+        if (
+          !controller.signal.aborted &&
+          (latest.answered_count !== previous.answered_count ||
+            latest.state !== previous.state ||
+            latest.target_count !== previous.target_count)
+        )
+          refresh();
+      } catch (error) {
+        // A failed probe must not remove an otherwise usable question.
+        if (
+          !controller.signal.aborted &&
+          error instanceof HttpError &&
+          [401, 403, 404].includes(error.status)
+        )
+          refresh();
+      } finally {
+        checking = false;
+      }
+    }, 15_000);
+    window.addEventListener("focus", refresh);
+    window.addEventListener("pageshow", restore);
+    return () => {
+      controller.abort();
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+      window.removeEventListener("pageshow", restore);
+    };
+  }, [id, idleSpelling, run.data]);
   function mayLeave() {
     if (busy) return false;
     if (uncertain && intent?.spelling)
@@ -1371,12 +1496,13 @@ function Practice({ userId, id }: { userId: string; id: string }) {
   }
   const accent = run.data?.settings.english_variant === "AmE" ? "us" : "uk";
   const hint = useQuery({
-    queryKey: ["learning", userId, "spelling-hint", id, next?.id, accent],
+    queryKey: ["learning", userId, "spelling-hint", id, current?.id, accent],
     enabled: false,
     retry: false,
     queryFn: ({ signal }) => {
-      if (!next?.form_spelling) throw new Error("Missing spelling question");
-      return api.learning.audio(id, next.id, accent, { signal });
+      if (!current?.form_spelling || current.answered)
+        throw new Error("Missing spelling question");
+      return api.learning.audio(id, current.id, accent, { signal });
     }
   });
   const choiceOptions =
@@ -1407,6 +1533,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
       run.isError ||
       qs.isError ||
       checkingSource ||
+      progressMismatch ||
       !active ||
       revealed ||
       !choiceOptions ||
@@ -1465,6 +1592,8 @@ function Practice({ userId, id }: { userId: string; id: string }) {
     const replaying = !!pending && !pendingAccepted;
     if (
       submitting.current ||
+      progressMismatch ||
+      advancing ||
       retry !== replaying ||
       revealed ||
       run.isError ||
@@ -1549,7 +1678,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
         ) {
           setLastGraded(receipt.question);
         }
-        setDraft(null);
+        if (!isSpellingPrompt(next)) setDraft(null);
         const refreshed = await refreshAfterAnswer(submission.question_id);
         if (!op.current()) return;
         if (!receipt?.question?.feedback) {
@@ -1578,7 +1707,8 @@ function Practice({ userId, id }: { userId: string; id: string }) {
             (accepted.feedback || isSpellingPrompt(accepted))
           )
             setLastGraded(accepted);
-          setDraft(null);
+          if (!accepted.content_available || !isSpellingPrompt(accepted))
+            setDraft(null);
           setError("");
         }
         if (
@@ -1670,29 +1800,40 @@ function Practice({ userId, id }: { userId: string; id: string }) {
     lastGraded?.answered && isSpellingPrompt(lastGraded);
   const canKeepInput =
     spelling &&
-    active &&
     !!qs.data &&
-    !revealed &&
-    !confirmedSpelling &&
-    transientReadError;
-  if (readFailed && !canKeepInput)
-    return (
-      <PageShell>
-        <PageNotice tone="error">
-          {confirmedSpelling && transientReadError && (
-            <p>{uiText("webTask:submitted_refresh")}</p>
+    transientReadError &&
+    (!!revealed || (active && !confirmedSpelling));
+  const progressPaused = run.isPaused || qs.isPaused;
+  const readProblem = (readFailed || progressMismatch) && (
+    <PageNotice tone="error">
+      {confirmedSpelling && transientReadError && (
+        <p>{uiText("webTask:submitted_refresh")}</p>
+      )}
+      {readFailed
+        ? uiText(learningError(readError))
+        : uiText(
+            progressPaused
+              ? "webTask:progress_offline"
+              : "webTask:progress_changed"
           )}
-          {uiText(learningError(run.error ?? qs.error))}
-          <button
-            className={retryLink}
-            onClick={() => void Promise.all([run.refetch(), qs.refetch()])}
-          >
-            {uiText("webTask:retry")}
-          </button>
-        </PageNotice>
-      </PageShell>
-    );
-  if (!run.data || !qs.data || awaitingFinalQuestion || checkingSource)
+      <button
+        type="button"
+        className={retryLink}
+        onClick={() => void Promise.all([run.refetch(), qs.refetch()])}
+      >
+        {uiText("webTask:retry")}
+      </button>
+    </PageNotice>
+  );
+  if ((readFailed && !canKeepInput) || (progressMismatch && !readingProgress))
+    return <PageShell>{readProblem}</PageShell>;
+  if (
+    !run.data ||
+    !qs.data ||
+    progressMismatch ||
+    awaitingFinalQuestion ||
+    checkingSource
+  )
     return (
       <PageShell>
         <PageNotice>
@@ -1700,7 +1841,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
         </PageNotice>
       </PageShell>
     );
-  const locked = busy || uncertain || readFailed;
+  const locked = busy || advancing || uncertain || readFailed;
   const r = run.data;
   const translationSummary = r.translation_summary;
   const translationGraded = translationSummary
@@ -1834,6 +1975,30 @@ function Practice({ userId, id }: { userId: string; id: string }) {
       : recordFilter === "correct"
         ? correctRecords
         : otherRecords;
+  const keyboardMode =
+    preferKeyboard ?? (!tablet && r.question_type !== "handwriting_zh_to_en");
+  const keyboardNext =
+    spelling &&
+    active &&
+    isSpellingPrompt(next) &&
+    (keyboardMode || !handwritingAvailable);
+  // Mount the actual answer field in the tap, not after the network round trip.
+  // Drafts are keyed to the proposed question, so a remote advance cannot carry text over.
+  const preparingInput =
+    advancing && keyboardNext && revealed ? next : undefined;
+  const displayResult = preparingInput ? undefined : revealed;
+  const submittedText = displayResult?.feedback?.submitted_answer;
+  const savedDraft =
+    draft?.questionId === displayResult?.id && typeof draft?.value === "string"
+      ? draft.value
+      : "";
+  const spellingValue = displayResult
+    ? submittedText === "不确定"
+      ? ""
+      : (submittedText ?? savedDraft)
+    : answer;
+  const spellingButton =
+    "col-start-2 min-h-11 w-36 gap-1 whitespace-normal px-2 py-1 leading-tight tracking-normal";
   const continueAction = (
     <Button
       ref={continueButton}
@@ -1843,7 +2008,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
         singleChoice
           ? "@max-[400px]:px-3"
           : spelling
-            ? "min-h-11 min-w-28"
+            ? spellingButton
             : undefined
       }
       onKeyDown={(event) => {
@@ -1854,24 +2019,44 @@ function Practice({ userId, id }: { userId: string; id: string }) {
         )
           event.preventDefault();
       }}
-      disabled={busy || readFailed}
-      onClick={(event) => {
+      disabled={busy || advancing || readFailed}
+      aria-busy={advancing}
+      onClick={async (event) => {
         if (singleChoice || spelling) advanceClick.remember(event);
-        const advance = () => {
-          setLastGraded(null);
-          setAdjustment(null);
-          setIntent(null);
-          setDraft(null);
-          setError("");
-        };
-        if (
-          isSpellingPrompt(next) &&
-          window.matchMedia?.("(pointer: coarse)").matches
-        ) {
-          flushSync(advance);
+        const touch = window.matchMedia?.("(pointer: coarse)").matches;
+        const focusInput = () =>
           practiceArea.current
             ?.querySelector<HTMLInputElement>("[data-spelling-input]")
             ?.focus({ preventScroll: true });
+        // The other device may have advanced while this feedback stayed visible.
+        if (spelling && active) {
+          if (!onlineManager.isOnline() || !navigator.onLine) {
+            setError(localText(webTask, "webTask:progress_offline"));
+            return;
+          }
+          setError("");
+          if (keyboardNext) {
+            flushSync(() => setAdvancing(true));
+            focusInput();
+          } else setAdvancing(true);
+          const ready = await refreshSpellingProgress();
+          if (!op.current()) return;
+          if (!ready) {
+            setAdvancing(false);
+            return;
+          }
+        }
+        const advance = () => {
+          setAdvancing(false);
+          setLastGraded(null);
+          setAdjustment(null);
+          setIntent(null);
+          if (!keyboardNext) setDraft(null);
+          setError("");
+        };
+        if (isSpellingPrompt(next) && touch) {
+          flushSync(advance);
+          if (document.activeElement === document.body) focusInput();
         } else advance();
       }}
     >
@@ -1882,24 +2067,18 @@ function Practice({ userId, id }: { userId: string; id: string }) {
             ? "webTask:next_question"
             : "webTask:continue_practice"
       )}
-      {singleChoice && (
+      {(singleChoice || spelling) && (
         <ArrowRight aria-hidden className="size-4 @max-[400px]:hidden" />
       )}
     </Button>
   );
-  const submissionProblem = readFailed ? (
-    <PageNotice tone="error">
-      {uiText(learningError(readError))}
-      <button
-        type="button"
-        className={retryLink}
-        onClick={() => void Promise.all([run.refetch(), qs.refetch()])}
-      >
-        {uiText("webTask:retry")}
-      </button>
-    </PageNotice>
-  ) : (
+  const submissionProblem = readProblem || (
     <>
+      {advancing && progressPaused && (
+        <p role="status" className={hintText}>
+          {uiText("webTask:progress_offline")}
+        </p>
+      )}
       {error && !pendingAccepted && (
         <p role="alert" className={`${alertText} text-center`}>
           {uiText(error)}
@@ -2265,6 +2444,14 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                     </span>
                     {multi ? (
                       <HighlightedUsage question={multi} />
+                    ) : preparingInput ? (
+                      <span
+                        role="status"
+                        className="inline-block h-5 w-24 rounded bg-muted"
+                        aria-label={uiText(
+                          "webTask:restoring_progress_from_the_server"
+                        )}
+                      />
                     ) : (
                       current.prompt?.definition
                     )}
@@ -2280,43 +2467,52 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                     />
                   )}
                 </div>
-                {current.form_spelling && !revealed && (
-                  <div className="flex flex-wrap items-center gap-2 text-sm text-foreground-muted">
-                    {hint.data ? (
-                      <>
-                        {hint.data.phonetic && (
-                          <span className="tsz-phonetics">
-                            {hint.data.phonetic}
-                          </span>
-                        )}
-                        {hint.data.audio && (
-                          <LearningPronunciationButton
-                            runId={id}
-                            questionId={current.id}
-                            accent={accent}
-                            prompt="word"
-                          />
-                        )}
-                        {!hint.data.phonetic &&
-                          !hint.data.audio &&
-                          uiText("webTask:pronunciation_hint_missing")}
-                      </>
-                    ) : (
-                      <Button
-                        type="button"
-                        size="compact"
-                        variant="ghost"
-                        className="touch-target -ml-3"
-                        disabled={locked || hint.isFetching}
-                        onClick={() => void hint.refetch()}
-                      >
-                        {uiText(
-                          hint.isError
-                            ? "webTask:pronunciation_hint_retry"
-                            : "webTask:reveal_spelling_hint"
-                        )}
-                      </Button>
-                    )}
+                {spelling && (
+                  <div className="flex min-h-11 flex-wrap items-center gap-2 text-sm text-foreground-muted group-data-compact/spell:empty:hidden [&>div]:mt-0">
+                    {current.form_spelling &&
+                      !preparingInput &&
+                      hint.data?.phonetic && (
+                        <span className="tsz-phonetics">
+                          {hint.data.phonetic}
+                        </span>
+                      )}
+                    {displayResult?.feedback ? (
+                      <LearningAnswerAudio
+                        runId={id}
+                        questionId={displayResult.id}
+                        userId={userId}
+                        available={displayResult.content_available}
+                        hideEmpty
+                        accent={accent}
+                      />
+                    ) : current.form_spelling && !revealed ? (
+                      !hint.data ? (
+                        <Button
+                          type="button"
+                          size="compact"
+                          variant="ghost"
+                          className="touch-target -ml-3"
+                          disabled={locked || hint.isFetching}
+                          onClick={() => void hint.refetch()}
+                        >
+                          {uiText(
+                            hint.isError
+                              ? "webTask:pronunciation_hint_retry"
+                              : "webTask:reveal_spelling_hint"
+                          )}
+                        </Button>
+                      ) : hint.data.audio ? (
+                        <LearningPronunciationButton
+                          runId={id}
+                          questionId={current.id}
+                          accent={accent}
+                          prompt="word"
+                        />
+                      ) : (
+                        !hint.data.phonetic &&
+                        uiText("webTask:pronunciation_hint_missing")
+                      )
+                    ) : null}
                   </div>
                 )}
                 {choiceTask &&
@@ -2337,58 +2533,27 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                     : "space-y-5"
                 }
               >
-                {revealed && !revealed.feedback ? (
-                  <>
-                    <p role="status">{uiText("webTask:saved_no_details")}</p>
-                    <div data-spelling-actions="" className="flex justify-end">
-                      {continueAction}
-                    </div>
-                  </>
-                ) : revealed?.feedback ? (
+                {multi && displayResult?.feedback ? (
                   <>
                     <div
                       role="status"
                       className="space-y-2 rounded-2xl border border-border bg-surface p-4"
                     >
-                      {spelling ? (
-                        <SpellingFeedback feedback={revealed.feedback} />
-                      ) : (
-                        <>
-                          <p
-                            className={cn(
-                              "font-semibold",
-                              revealed.feedback.is_correct
-                                ? "text-success"
-                                : "text-danger"
-                            )}
-                          >
-                            {uiText(
-                              revealed.feedback.is_correct
-                                ? "webTask:correct_2"
-                                : "webTask:incorrect"
-                            )}
-                          </p>
-                          <AnswerDetails question={revealed} />
-                        </>
-                      )}
-                      {adjustment?.questionId === revealed.id && (
-                        <p className="text-sm text-foreground-muted">
-                          {uiText("webTask:spelling_adjusted", {
-                            v0: adjustment.before,
-                            v1: adjustment.after
-                          })}
-                        </p>
-                      )}
-                      {!multi && (
-                        <LearningAnswerAudio
-                          runId={id}
-                          questionId={revealed.id}
-                          userId={userId}
-                          available={revealed.content_available}
-                          hideEmpty={spelling}
-                          accent={accent}
-                        />
-                      )}
+                      <p
+                        className={cn(
+                          "font-semibold",
+                          displayResult.feedback.is_correct
+                            ? "text-success"
+                            : "text-danger"
+                        )}
+                      >
+                        {uiText(
+                          displayResult.feedback.is_correct
+                            ? "webTask:correct_2"
+                            : "webTask:incorrect"
+                        )}
+                      </p>
+                      <AnswerDetails question={displayResult} />
                     </div>
                     <div data-spelling-actions="" className="flex justify-end">
                       {continueAction}
@@ -2403,61 +2568,91 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                   />
                 ) : (
                   <HandwritingAnswerField
-                    key={current.id}
+                    key={preparingInput?.id ?? current.id}
                     runId={id}
-                    questionId={current.id}
+                    questionId={preparingInput?.id ?? current.id}
                     onStateChange={onSpellingState}
-                    handwritingAvailable={handwritingAvailable}
-                    preferKeyboard={
-                      preferKeyboard ??
-                      (!tablet && r.question_type !== "handwriting_zh_to_en")
+                    handwritingAvailable={
+                      handwritingAvailable && !preparingInput
                     }
+                    preferKeyboard={keyboardMode}
                     onModeChange={setPreferKeyboard}
-                    value={answer}
-                    disabled={locked}
+                    value={spellingValue}
+                    feedback={displayResult?.feedback}
+                    disabled={!!displayResult || (locked && !preparingInput)}
                     onChange={(value) =>
-                      setDraft({ questionId: current.id, value })
+                      setDraft({
+                        questionId: preparingInput?.id ?? current.id,
+                        value
+                      })
                     }
                   />
                 )}
-                {!revealed && !uncertain && (
+                {(!displayResult || spelling) && !uncertain && (
                   <div
                     data-spelling-actions=""
-                    className="flex flex-wrap items-center justify-end gap-2 border-t border-border/60 pt-4 group-data-compact/spell:pt-2"
-                  >
-                    {r.practice_mode && (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        className="touch-target"
-                        disabled={
-                          locked || recognizingAnswer || hint.isFetching
-                        }
-                        onClick={() => void submit(true)}
-                      >
-                        {uiText("webTask:not_sure")}
-                      </Button>
+                    className={cn(
+                      "gap-2 border-t border-border/60 pt-4 group-data-compact/spell:pt-2",
+                      spelling
+                        ? "grid grid-cols-[minmax(0,1fr)_auto] items-start"
+                        : "flex flex-wrap items-center justify-end"
                     )}
-                    <Button
-                      className={
-                        spelling
-                          ? "min-h-11 min-w-28 max-sm:flex-1"
-                          : "min-w-28"
-                      }
-                      disabled={
-                        locked ||
-                        recognizingAnswer ||
-                        hint.isFetching ||
-                        !canSubmit
-                      }
-                      type="submit"
-                    >
-                      {busy
-                        ? uiText("webTask:submitting")
-                        : uiText("webTask:submit_answer")}
-                    </Button>
+                  >
+                    {spelling && displayResult ? (
+                      <>
+                        {displayResult.feedback && (
+                          <SpellingFeedback feedback={displayResult.feedback} />
+                        )}
+                        {continueAction}
+                      </>
+                    ) : (
+                      <>
+                        {r.practice_mode && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            className={
+                              spelling
+                                ? "touch-target -ml-3 justify-self-start"
+                                : "touch-target"
+                            }
+                            disabled={
+                              locked || recognizingAnswer || hint.isFetching
+                            }
+                            onClick={() => void submit(true)}
+                          >
+                            {uiText("webTask:not_sure")}
+                          </Button>
+                        )}
+                        <Button
+                          className={spelling ? spellingButton : "min-w-28"}
+                          onClick={spelling ? advanceClick.remember : undefined}
+                          disabled={
+                            locked ||
+                            recognizingAnswer ||
+                            hint.isFetching ||
+                            !canSubmit
+                          }
+                          type="submit"
+                        >
+                          {busy
+                            ? uiText("webTask:submitting")
+                            : uiText("webTask:submit_answer")}
+                        </Button>
+                      </>
+                    )}
                   </div>
                 )}
+                {spelling &&
+                  adjustment &&
+                  adjustment.questionId === displayResult?.id && (
+                    <p className="text-xs text-foreground-muted">
+                      {uiText("webTask:spelling_adjusted", {
+                        v0: adjustment.before,
+                        v1: adjustment.after
+                      })}
+                    </p>
+                  )}
                 {submissionProblem}
               </PracticeStageAction>
             </form>

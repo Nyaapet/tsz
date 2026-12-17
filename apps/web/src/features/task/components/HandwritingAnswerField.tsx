@@ -10,10 +10,11 @@ import {
   type PointerEvent
 } from "react";
 import { flushSync } from "react-dom";
-import { Keyboard, PenLine, RotateCcw, Trash2 } from "lucide-react";
+import { Check, Keyboard, PenLine, RotateCcw, Trash2, X } from "lucide-react";
 import { Button } from "@tsz/ui/components/button";
 import { Input } from "@tsz/ui/components/input";
-import type { RecognizeHandwriting } from "@tsz/types";
+import { cn } from "@tsz/ui/lib/cn";
+import type { LearningQuestion, RecognizeHandwriting } from "@tsz/types";
 import { useWebText } from "@/i18n/client";
 import { webTask } from "@/i18n/messages/task";
 import { api } from "@/lib/request";
@@ -163,6 +164,7 @@ export function HandwritingAnswerField({
   runId,
   questionId,
   value,
+  feedback,
   disabled,
   handwritingAvailable,
   preferKeyboard = false,
@@ -173,6 +175,7 @@ export function HandwritingAnswerField({
   runId: string;
   questionId: string;
   value: string;
+  feedback?: LearningQuestion["feedback"];
   disabled: boolean;
   handwritingAvailable: boolean;
   preferKeyboard?: boolean;
@@ -182,6 +185,9 @@ export function HandwritingAnswerField({
 }) {
   const text = useWebText(webTask);
   const answerId = useId();
+  const graded = feedback !== undefined;
+  const unsure = feedback?.submitted_answer === "不确定";
+  const verdict = feedback && !unsure ? feedback.is_correct : null;
   const board = useRef<HTMLCanvasElement>(null);
   const strokes = useRef<Stroke[]>([]);
   const active = useRef<{
@@ -198,13 +204,27 @@ export function HandwritingAnswerField({
   const input = useRef<HTMLInputElement>(null);
   const [keyMode, setKeyMode] = useState(preferKeyboard);
   useLayoutEffect(() => {
-    if (
-      !disabled &&
-      document.activeElement === document.body &&
-      !document.querySelector('dialog[open], [aria-modal="true"]') &&
-      !window.matchMedia?.("(pointer: coarse)").matches
-    )
-      input.current?.focus({ preventScroll: true });
+    const field = input.current;
+    if (disabled || !field || window.matchMedia?.("(pointer: coarse)").matches)
+      return;
+    const focus = () => {
+      if (
+        document.activeElement === document.body &&
+        !document.querySelector('dialog[open], [aria-modal="true"]')
+      ) {
+        field.focus({ preventScroll: true });
+      }
+    };
+    // A resumed question can load before the interface locale is ready.
+    const boundary = field.closest("[inert]");
+    if (!boundary) return focus();
+    const observer = new MutationObserver(() => {
+      if (boundary.hasAttribute("inert")) return;
+      observer.disconnect();
+      focus();
+    });
+    observer.observe(boundary, { attributeFilter: ["inert"] });
+    return () => observer.disconnect();
   }, [disabled]);
   const [ink, setInk] = useState(false);
   const [canRecognize, setCanRecognize] = useState(false);
@@ -225,7 +245,8 @@ export function HandwritingAnswerField({
   const working = drawing || loading;
   const blocked =
     working || needsConfirmation || (showBoard && (pendingInk || !!candidate));
-  const dirty = working || pendingInk || needsConfirmation || !!candidate;
+  const dirty =
+    !graded && (working || pendingInk || needsConfirmation || !!candidate);
   useReloadProtection("handwriting-answer", dirty ? "dirty" : "clean");
 
   if (wasAvailable !== handwritingAvailable) {
@@ -338,7 +359,7 @@ export function HandwritingAnswerField({
   }
 
   function start(event: PointerEvent<HTMLCanvasElement>) {
-    if (disabled || request.current) return;
+    if (graded || disabled || request.current) return;
     const native = event.nativeEvent;
     const pointerType = native.pointerType || "mouse";
     if (pointerType === "mouse" && event.button !== 0) return;
@@ -450,6 +471,7 @@ export function HandwritingAnswerField({
 
   function switchMode() {
     if (!keyMode) return switchToKeyboard();
+    input.current?.blur();
     onModeChange?.(false);
     setError(null);
     setKeyMode(false);
@@ -520,9 +542,15 @@ export function HandwritingAnswerField({
       className="grid w-full min-w-0 gap-2 sm:gap-3 group-data-compact/spell:gap-1"
       data-drawing={drawing ? "" : undefined}
     >
-      <div className="flex select-none flex-wrap items-center justify-between gap-2 [-webkit-touch-callout:none]">
+      <div className="flex min-h-11 select-none flex-wrap items-center justify-between gap-2 [-webkit-touch-callout:none]">
         {hasHandwriting ? (
-          <span className="px-1 text-sm font-medium text-foreground-muted">
+          <span
+            className={
+              showBoard && !graded
+                ? "sr-only sm:not-sr-only sm:text-sm sm:font-medium sm:text-foreground-muted"
+                : "px-1 text-sm font-medium text-foreground-muted"
+            }
+          >
             {text("webTask:practice_answer")}
           </span>
         ) : (
@@ -533,14 +561,97 @@ export function HandwritingAnswerField({
             {text("webTask:practice_answer")}
           </label>
         )}
-        {hasHandwriting && (
+        {graded && (
+          <span
+            role={feedback ? undefined : "status"}
+            className={cn(
+              "inline-flex items-center gap-1.5 text-sm font-semibold",
+              verdict === null
+                ? "text-foreground-muted"
+                : verdict
+                  ? "text-success"
+                  : "text-danger"
+            )}
+          >
+            {verdict === true && (
+              <Check aria-hidden className="size-5" strokeWidth={2.6} />
+            )}
+            {verdict === false && (
+              <X aria-hidden className="size-5" strokeWidth={2.6} />
+            )}
+            {text(
+              !feedback
+                ? "webTask:saved_no_details"
+                : unsure
+                  ? "webTask:not_sure"
+                  : verdict
+                    ? "webTask:correct_2"
+                    : "webTask:incorrect"
+            )}
+          </span>
+        )}
+        {showBoard && !graded && (
+          <div className="flex flex-wrap items-center gap-1 group-data-compact/spell:hidden sm:ml-auto">
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              className="touch-target text-foreground-muted hover:text-foreground"
+              aria-label={text("webTask:handwriting_undo")}
+              title={text("webTask:handwriting_undo")}
+              disabled={disabled || drawing || loading || !ink}
+              onClick={() => editInk(false)}
+            >
+              <RotateCcw className="size-4" aria-hidden />
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              className="touch-target text-foreground-muted hover:text-foreground"
+              aria-label={text("webTask:handwriting_clear")}
+              title={text("webTask:handwriting_clear")}
+              disabled={disabled || drawing || loading || !ink}
+              onClick={() => editInk(true)}
+            >
+              <Trash2 className="size-4" aria-hidden />
+            </Button>
+            <Button
+              className="touch-target"
+              type="button"
+              variant="outline"
+              size="compact"
+              disabled={disabled || drawing || loading || !canRecognize}
+              aria-label={text(
+                loading
+                  ? "webTask:handwriting_recognizing"
+                  : "webTask:handwriting_recognize"
+              )}
+              onClick={() => void recognize()}
+            >
+              {loading ? (
+                text("webTask:handwriting_recognizing")
+              ) : (
+                <>
+                  <span className="sm:hidden">
+                    {text("webTask:handwriting_recognize_short")}
+                  </span>
+                  <span className="hidden sm:inline">
+                    {text("webTask:handwriting_recognize")}
+                  </span>
+                </>
+              )}
+            </Button>
+          </div>
+        )}
+        {hasHandwriting && !graded && (
           <Button
             type="button"
             variant="secondary"
             size="compact"
             className={
               showBoard
-                ? "touch-target ml-auto group-data-compact/spell:hidden"
+                ? "touch-target ml-auto group-data-compact/spell:hidden sm:ml-0"
                 : "touch-target ml-auto"
             }
             disabled={disabled || drawing}
@@ -551,14 +662,16 @@ export function HandwritingAnswerField({
             ) : (
               <Keyboard className="size-4" aria-hidden />
             )}
-            {text(
-              keyMode
-                ? "webTask:handwriting_use_ink"
-                : "webTask:handwriting_use_keyboard"
+            {keyMode ? (
+              text("webTask:handwriting_use_ink")
+            ) : (
+              <span className="max-[420px]:sr-only">
+                {text("webTask:handwriting_use_keyboard")}
+              </span>
             )}
           </Button>
         )}
-        {showBoard && showInput && (
+        {showBoard && showInput && !graded && (
           <Button
             type="button"
             size="compact"
@@ -574,42 +687,21 @@ export function HandwritingAnswerField({
       {showBoard && (
         <>
           <div
-            className="group-data-compact/spell:hidden relative touch-none select-none overflow-hidden rounded-2xl border border-border bg-surface [-webkit-touch-callout:none]"
+            className={cn(
+              "group-data-compact/spell:hidden relative select-none overflow-hidden rounded-2xl border border-border bg-surface [-webkit-touch-callout:none]",
+              graded ? "pointer-events-none" : "touch-none",
+              verdict === true && "border-success",
+              verdict === false && "border-danger/60"
+            )}
             aria-busy={loading}
             onContextMenu={(event) => event.preventDefault()}
           >
-            <div className="flex justify-end gap-1 px-2 pt-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                className="touch-target text-foreground-muted hover:text-foreground"
-                aria-label={text("webTask:handwriting_undo")}
-                title={text("webTask:handwriting_undo")}
-                disabled={disabled || drawing || loading || !ink}
-                onClick={() => editInk(false)}
-              >
-                <RotateCcw className="size-4" aria-hidden />
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                className="touch-target text-foreground-muted hover:text-foreground"
-                aria-label={text("webTask:handwriting_clear")}
-                title={text("webTask:handwriting_clear")}
-                disabled={disabled || drawing || loading || !ink}
-                onClick={() => editInk(true)}
-              >
-                <Trash2 className="size-4" aria-hidden />
-              </Button>
-            </div>
             <div className="relative">
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-x-4 top-3/4 border-t border-dashed border-border"
               />
-              {!ink && !drawing && (
+              {!ink && !drawing && !graded && (
                 <span
                   aria-hidden
                   className="pointer-events-none absolute inset-x-6 top-1/2 -translate-y-1/2 text-center text-sm text-foreground-subtle"
@@ -632,28 +724,14 @@ export function HandwritingAnswerField({
               />
             </div>
           </div>
-          <Button
-            className="touch-target group-data-compact/spell:hidden justify-self-end"
-            type="button"
-            variant="outline"
-            size="compact"
-            disabled={disabled || drawing || loading || !canRecognize}
-            onClick={() => void recognize()}
-          >
-            {text(
-              loading
-                ? "webTask:handwriting_recognizing"
-                : "webTask:handwriting_recognize"
-            )}
-          </Button>
-          {ink && !canRecognize && !drawing && (
+          {!graded && ink && !canRecognize && !drawing && (
             <p className="text-sm text-foreground-muted">
               {text("webTask:ink_too_short")}
             </p>
           )}
         </>
       )}
-      {error && (
+      {!graded && error && (
         <p role="alert" className="text-sm text-danger">
           {text(
             error === "unavailable"
@@ -665,13 +743,19 @@ export function HandwritingAnswerField({
         </p>
       )}
       {showInput && (
-        <div className="grid gap-2">
+        <div
+          className={
+            showBoard && !candidate && !needsConfirmation
+              ? "flex min-w-0 items-center gap-2 sm:grid"
+              : "grid gap-2"
+          }
+        >
           {hasHandwriting && (
             <label
               htmlFor={answerId}
               className={
                 showBoard || needsConfirmation
-                  ? "text-sm font-medium"
+                  ? "shrink-0 text-sm font-medium"
                   : "sr-only"
               }
             >
@@ -704,21 +788,28 @@ export function HandwritingAnswerField({
             aria-label={
               hasHandwriting ? undefined : text("webTask:english_spelling")
             }
-            className={
+            className={cn(
               !showBoard
                 ? "font-[family-name:var(--tsz-font-words)] min-h-16 rounded-2xl px-4 text-xl sm:min-h-20 sm:px-6 sm:text-2xl group-data-compact/spell:min-h-12"
-                : "min-h-11 text-base"
-            }
+                : "min-h-11 text-base",
+              verdict === true &&
+                "border-success bg-success-muted ring-1 ring-success",
+              verdict === false &&
+                "border-danger/60 bg-danger-muted ring-1 ring-danger/60"
+            )}
+            readOnly={graded}
+            tabIndex={graded ? -1 : undefined}
             placeholder={
-              !showBoard
+              !showBoard && !graded
                 ? text("webTask:enter_the_english_spelling")
                 : undefined
             }
             value={value}
             onFocus={() => {
-              if (!handwritingAvailable) setKeyMode(true);
+              if (!graded && !handwritingAvailable) setKeyMode(true);
             }}
             onChange={(event) => {
+              if (graded) return;
               autoValue.current = null;
               setCandidate(null);
               setError(null);
@@ -729,7 +820,7 @@ export function HandwritingAnswerField({
               }
               onChange(event.target.value);
             }}
-            disabled={disabled || loading || drawing}
+            disabled={!graded && (disabled || loading || drawing)}
             autoCapitalize="none"
             autoComplete="off"
             autoCorrect="off"
@@ -737,43 +828,44 @@ export function HandwritingAnswerField({
             maxLength={200}
             type="text"
           />
-          {candidate ? (
-            <div className="flex flex-wrap items-center gap-2 text-sm">
-              <span role="status" className="w-full wrap-anywhere">
-                {text("webTask:handwriting_result")}：
-                <strong lang="en">{candidate}</strong>
-              </span>
-              <Button
-                type="button"
-                className="touch-target"
-                disabled={disabled}
-                onClick={() => adopt(candidate)}
-              >
-                {text("webTask:adopt_ink")}
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                className="touch-target"
-                disabled={disabled}
-                onClick={keepText}
-              >
-                {text("webTask:keep_input")}
-              </Button>
-            </div>
-          ) : (
-            needsConfirmation && (
-              <Button
-                type="button"
-                variant="outline"
-                className="touch-target"
-                disabled={disabled || working}
-                onClick={keepText}
-              >
-                {text("webTask:confirm_kept_text")}
-              </Button>
-            )
-          )}
+          {!graded &&
+            (candidate ? (
+              <div className="flex flex-wrap items-center gap-2 text-sm">
+                <span role="status" className="w-full wrap-anywhere">
+                  {text("webTask:handwriting_result")}：
+                  <strong lang="en">{candidate}</strong>
+                </span>
+                <Button
+                  type="button"
+                  className="touch-target"
+                  disabled={disabled}
+                  onClick={() => adopt(candidate)}
+                >
+                  {text("webTask:adopt_ink")}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="touch-target"
+                  disabled={disabled}
+                  onClick={keepText}
+                >
+                  {text("webTask:keep_input")}
+                </Button>
+              </div>
+            ) : (
+              needsConfirmation && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="touch-target"
+                  disabled={disabled || working}
+                  onClick={keepText}
+                >
+                  {text("webTask:confirm_kept_text")}
+                </Button>
+              )
+            ))}
         </div>
       )}
     </div>
