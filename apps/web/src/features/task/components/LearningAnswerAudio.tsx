@@ -20,6 +20,7 @@ type AudioProps = {
   accent: "uk" | "us";
   prompt?: "word" | "usage";
   history?: boolean;
+  hideEmpty?: boolean;
 };
 
 // Only cap background history requests. The current prompt and playback can
@@ -101,6 +102,7 @@ function VisibleHistoryAudio(props: AudioProps) {
 }
 
 function QuestionAudio({
+  hideEmpty,
   runId,
   questionId,
   userId,
@@ -123,6 +125,7 @@ function QuestionAudio({
       return history ? historyAudio(signal, load) : load();
     }
   });
+  if (hideEmpty && !audio.isError && !audio.data?.audio) return null;
   if (prompt && (!available || audio.isError || !audio.data?.audio))
     return null;
 

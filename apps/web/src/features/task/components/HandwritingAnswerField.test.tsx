@@ -72,7 +72,7 @@ describe("HandwritingAnswerField stylus support", () => {
         disabled={false}
         handwritingAvailable
         onChange={vi.fn()}
-        onRecognitionChange={vi.fn()}
+        onStateChange={vi.fn()}
       />
     );
     const canvas = screen.getByRole("img", {
