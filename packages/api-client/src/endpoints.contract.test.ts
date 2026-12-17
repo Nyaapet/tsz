@@ -894,7 +894,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
     // canary：把生成输入（后端 docs/openapi.json 的 sha256）钉成常量，后端 spec 变了就必须重新
     // sync 并显式改这里。每次契约同步后记得同步该值。
     expect(runtimeSchemaBundle._source_sha256).toBe(
-      "88152357d422dc6667c72acd7316c3ece678fee2d59427927cfd0a0e3ed3073f"
+      "44ed6a2206cd173337ed849a2f959024590a9e2146b824168b75ae79eedab796"
     );
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3");
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3Envelope");
@@ -1261,6 +1261,14 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
       required: false,
       schema: { type: ["string", "null"] }
     };
+    const grammarHeader = {
+      ...grammarSubPosHeader,
+      name: "x-tsz-next-grammar"
+    };
+    const multiSubPosHeader = {
+      ...grammarSubPosHeader,
+      name: "x-tsz-next-grammar-multi-sub-pos"
+    };
     const sectionCandidatesHeader = {
       name: "x-tsz-next-section-candidates",
       in: "header",
@@ -1354,6 +1362,8 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
         ...definitionHeaders,
         dialectPairsHeader,
         formQuestionsHeader,
+        grammarHeader,
+        multiSubPosHeader,
         publishedSentenceTextsHeader,
         senseGroupSubtitlesHeader,
         readingSpellingSpeechHeader
@@ -1370,6 +1380,8 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
       ],
       "post /admin/lexicon-next/entries/{id}/publication-preview": [
         followAlongReadinessHeader,
+        grammarHeader,
+        multiSubPosHeader,
         sentenceReviewItemsHeader,
         testRunHeader
       ],
@@ -1378,6 +1390,8 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
         dedicatedFormsHeader,
         ...definitionHeaders,
         formQuestionsHeader,
+        grammarHeader,
+        multiSubPosHeader,
         publishedSentenceTextsHeader,
         senseGroupSubtitlesHeader,
         readingSpellingSpeechHeader,
@@ -1514,6 +1528,8 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
             ...definitionHeaders,
             dialectPairsHeader,
             formQuestionsHeader,
+            grammarHeader,
+            multiSubPosHeader,
             {
               name: "x-tsz-next-relations",
               in: "header",
@@ -1543,6 +1559,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
         "grammar",
         "grammar-audio",
         "grammar-form-links",
+        "grammar-multi-sub-pos",
         "medium-ownership",
         "relations",
         "sense-group-subtitles",
@@ -1584,12 +1601,14 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
           required: false,
           schema: { type: ["string", "null"] }
         },
+        grammarHeader,
         {
           name: "x-tsz-next-grammar-form-links",
           in: "header",
           required: false,
           schema: { type: ["string", "null"] }
         },
+        multiSubPosHeader,
         {
           name: "x-tsz-next-relations",
           in: "header",

@@ -94,7 +94,9 @@ export interface NextGrammarVariant {
 export interface NextGrammarStructure {
   id: string;
   part_of_speech: string;
+  /** 旧版单标签和协商后的多标签字段互斥。 */
   sub_pos?: string;
+  sub_pos_codes?: string[];
   variants: NextGrammarVariant[];
 }
 export interface NextGrammarIssue {
@@ -261,6 +263,7 @@ export interface NextCapabilities {
   sense_metadata?: boolean;
   grammar_audio?: boolean;
   grammar_form_links?: boolean;
+  grammar_multi_sub_pos?: boolean;
   sentence_associations?: boolean;
   grammar_structures?: boolean;
   medium_ownership?: boolean;

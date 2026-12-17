@@ -107,6 +107,10 @@ function checkEntryAssistantTask(
 const dedicatedFormsHeader = { "x-tsz-next-dedicated-forms": "v1" };
 const senseGroupSubtitlesHeader = { "x-tsz-next-sense-group-subtitles": "v1" };
 const sentenceReviewItemsHeader = { "x-tsz-next-sentence-review-items": "v1" };
+const grammarHeaders = {
+  "x-tsz-next-grammar": "v1",
+  "x-tsz-next-grammar-multi-sub-pos": "v1"
+};
 
 /** Uses the admin HttpClient (baseUrl=/api/v1/admin). Capability failure (including 404 on an old backend) must not fall back to V3. */
 export function createLexiconNextEndpoints(http: HttpClient) {
@@ -124,6 +128,7 @@ export function createLexiconNextEndpoints(http: HttpClient) {
   const componentUsagesHeader = { "x-tsz-next-component-usages": "v1" };
   let dialectPairs = false;
   let grammarFormLinks = false;
+  let grammarMultiSubPos = false;
   let sentenceAssociations = false;
   let formQuestions = false;
   let creationSnapshot = false;
@@ -150,7 +155,7 @@ export function createLexiconNextEndpoints(http: HttpClient) {
       "x-tsz-next-equivalents": "v1",
       "x-tsz-next-equivalent-suggestions": "v1",
       "x-tsz-next-sense-metadata": "v1",
-      "x-tsz-next-grammar": "v1",
+      ...grammarHeaders,
       "x-tsz-next-grammar-audio": "v1",
       "x-tsz-next-grammar-form-links": "v1",
       "x-tsz-next-sentence-associations": "v1",
@@ -271,6 +276,7 @@ export function createLexiconNextEndpoints(http: HttpClient) {
       http
         .get<unknown>(`${entry(id)}/publication`, {
           headers: {
+            ...grammarHeaders,
             ...definitionHeaders,
             "X-TSZ-Reading-Spelling-Speech": "v1",
             "x-tsz-next-dialect-pairs": "v1",
@@ -343,7 +349,7 @@ export function createLexiconNextEndpoints(http: HttpClient) {
     publicationPreview: (id: string, input: NextPublicationBase) =>
       http
         .post<unknown>(`${entry(id)}/publication-preview`, input, {
-          headers: sentenceReviewItemsHeader
+          headers: { ...grammarHeaders, ...sentenceReviewItemsHeader }
         })
         .then((value) =>
           decode<NextPublicationPreview>("NextPublicationPreview", value)
@@ -352,6 +358,7 @@ export function createLexiconNextEndpoints(http: HttpClient) {
       http
         .post<unknown>(`${entry(id)}/publications`, input, {
           headers: {
+            ...grammarHeaders,
             ...definitionHeaders,
             "X-TSZ-Reading-Spelling-Speech": "v1",
             "x-tsz-next-form-questions": "v1",
@@ -504,6 +511,7 @@ export function createLexiconNextEndpoints(http: HttpClient) {
           relations = capabilities.relations === true;
           senseComponentUsages = capabilities.sense_component_usages === true;
           grammarFormLinks = capabilities.grammar_form_links === true;
+          grammarMultiSubPos = capabilities.grammar_multi_sub_pos === true;
           sentenceAssociations = capabilities.sentence_associations === true;
           return capabilities;
         }),
@@ -612,6 +620,18 @@ export function createLexiconNextEndpoints(http: HttpClient) {
       ) {
         return Promise.reject(
           new ClientResponseError("拓展词能力尚未确认，请重新打开词条")
+        );
+      }
+      if (
+        !grammarMultiSubPos &&
+        input.draft.grammar_structures?.some(
+          (grammar) => grammar.sub_pos_codes !== undefined
+        )
+      ) {
+        return Promise.reject(
+          new ClientResponseError(
+            "语法结构细分词性多选能力尚未确认，请重新打开词条"
+          )
         );
       }
       if (
