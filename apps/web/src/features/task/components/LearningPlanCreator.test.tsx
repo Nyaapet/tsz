@@ -380,6 +380,15 @@ it.each([false, true])(
     expect(assign).toHaveReturnedWith("dirty");
     expect(mocks.push).not.toHaveBeenCalled();
     expect(mocks.start).toHaveBeenCalledTimes(resume ? 0 : 1);
+    fireEvent(window, new PageTransitionEvent("pageshow", { persisted: true }));
+    const again = await screen.findByRole("button", { name: "开始练习" });
+    expect(again).toBeEnabled();
+    expect(mocks.create).toHaveBeenCalledOnce();
+    fireEvent.click(again);
+    await waitFor(() => expect(mocks.create).toHaveBeenCalledTimes(2));
+    expect(mocks.create.mock.calls[1]![0].idempotency_key).not.toBe(
+      mocks.create.mock.calls[0]![0].idempotency_key
+    );
   }
 );
 

@@ -311,6 +311,14 @@ it("录音权限分区下独立跟读直接打开新文档并保留来源", asyn
     )
   );
   expect(push).not.toHaveBeenCalled();
+  vi.mocked(api.followAlong.availability).mockResolvedValue({
+    available: true,
+    eligible_count: 2,
+    readiness: { state: "resume", locale: "en-GB" }
+  });
+  fireEvent(window, new PageTransitionEvent("pageshow", { persisted: true }));
+  expect(await screen.findByRole("button", { name: "继续跟读" })).toBeEnabled();
+  expect(api.followAlong.start).toHaveBeenCalledOnce();
 });
 
 it("offers to continue a round with its saved accent when new sessions are unavailable", async () => {

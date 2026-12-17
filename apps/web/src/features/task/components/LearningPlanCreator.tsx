@@ -36,7 +36,7 @@ import type {
 import { BookOpen, Minus, Plus, X } from "lucide-react";
 import { Button, Input } from "@tsz/ui/components";
 import { api } from "@/lib/request";
-import { openPracticeRun } from "@/lib/navigation";
+import { useOpenPracticeRun } from "@/features/practice/useOpenPracticeRun";
 import { useUserStore } from "@/stores/user";
 import {
   PageShell,
@@ -349,9 +349,15 @@ function PlanForm({
     "learning-plan",
     busy ? "saving" : unknown || (!createdPlan && changed) ? "dirty" : "clean"
   );
-  const openRun = (runId: string) =>
-    openPracticeRun(router, `/student/practice/${runId}`, clearProtection);
   const startIntent = useRef<StartLearningRun | null>(null);
+  const openPracticeRun = useOpenPracticeRun(() => {
+    intent.current = null;
+    startIntent.current = null;
+    setUnknown(false);
+    setCreatedPlan(null);
+  });
+  const openRun = (runId: string) =>
+    openPracticeRun(`/student/practice/${runId}`, clearProtection);
   const controller = useRef<AbortController | null>(null);
   useEffect(() => {
     const c = new AbortController();
