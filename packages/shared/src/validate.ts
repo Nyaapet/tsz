@@ -23,6 +23,11 @@ export function isCode(v: string): boolean {
   return CODE_RE.test(v);
 }
 
+// 五个零仅是临时 Mock 的输入格式。验证码是否已签发、有效由服务端判断。
+export function isAuthCode(value: string): boolean {
+  return value === "00000" || /^\d{6}$/.test(value);
+}
+
 export const PASSWORD_MIN_LENGTH = 15;
 export const PASSWORD_MAX_LENGTH = 128;
 export const PASSWORD_HINT = "15–128 个字符，区分大小写，支持符号和空格";

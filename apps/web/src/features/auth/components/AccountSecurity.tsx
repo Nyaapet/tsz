@@ -12,7 +12,7 @@ import { useWebText } from "@/i18n/client";
 import { webAuthSecurity as webAuth } from "@/i18n/messages/auth/security";
 
 import { HttpError } from "@tsz/api-client";
-import { isEmail, isPhone, isRegisterPassword } from "@tsz/shared";
+import { isAuthCode, isEmail, isPhone, isRegisterPassword } from "@tsz/shared";
 import type { ContactChannel, User } from "@tsz/types";
 import {
   Select,
@@ -311,7 +311,7 @@ export function ContactForm({
     (channel) => user[channel]
   );
   const codesValid =
-    /^\d{6}$/.test(verificationCode) && (unbind || /^\d{6}$/.test(code));
+    isAuthCode(verificationCode) && (unbind || isAuthCode(code));
 
   useEffect(() => {
     if (oldCountdown <= 0 && newCountdown <= 0) return;

@@ -2,6 +2,16 @@ import { defineWebMessages } from "../../catalog";
 export const webAuthProfile = /* @__PURE__ */ defineWebMessages(
   "webAuthProfile",
   {
+    deletion_deadline: [
+      "账号将于以下时间注销",
+      "帳號將於以下時間註銷",
+      "Account deletion scheduled for"
+    ],
+    review_deletion: [
+      "查看或撤销注销申请",
+      "查看或撤銷註銷申請",
+      "Review or cancel deletion"
+    ],
     only_jpg_png_and_webp_images_are_supported: [
       "仅支持 JPG / PNG / WebP 格式图片",
       "僅支援 JPG / PNG / WebP 格式圖片",

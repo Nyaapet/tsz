@@ -302,6 +302,40 @@ describe("后台用户学习配置契约", () => {
 });
 
 describe("个人学习配置契约", () => {
+  it("首次创建与口音修改不能互换，响应维持完整设置", () => {
+    const post = snapshot.operationSchemas["post /me/learning-settings"];
+    const patch = snapshot.operationSchemas["patch /me/learning-settings"];
+    expect(post.request).toEqual({
+      $ref: "#/components/schemas/LearningSettings"
+    });
+    expect(patch.request).toEqual({
+      $ref: "#/components/schemas/UpdateLearningVariant"
+    });
+    expect(snapshot.schemas.UpdateLearningVariant).toMatchObject({
+      additionalProperties: false,
+      required: ["english_variant"],
+      properties: {
+        english_variant: { $ref: "#/components/schemas/EnglishVariant" }
+      }
+    });
+    expect(
+      Object.keys(snapshot.schemas.UpdateLearningVariant.properties)
+    ).toEqual(["english_variant"]);
+    for (const operation of [post, patch]) {
+      expect(operation.responses["200"]).toEqual({
+        $ref: "#/components/schemas/LearningSettingsResponse"
+      });
+      expect(Object.keys(operation.responses)).toEqual(
+        expect.arrayContaining(["401", "403", "409", "422"])
+      );
+    }
+    expect(snapshot.schemas.ErrorCode.enum).toEqual(
+      expect.arrayContaining([
+        "learning_settings_already_initialized",
+        "learning_settings_required"
+      ])
+    );
+  });
   it("真实读取为必填可空配置，保存严格成对字段并公开锁定错误", () => {
     expect(specPaths["/me"]).toContain("get");
     expect(specPaths["/me/learning-settings"]).toContain("put");
@@ -894,7 +928,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
     // canary：把生成输入（后端 docs/openapi.json 的 sha256）钉成常量，后端 spec 变了就必须重新
     // sync 并显式改这里。每次契约同步后记得同步该值。
     expect(runtimeSchemaBundle._source_sha256).toBe(
-      "44ed6a2206cd173337ed849a2f959024590a9e2146b824168b75ae79eedab796"
+      "4df97c3430ceea577a3dae58305bc874176e57af935aafe58b44d7f6a02e456d"
     );
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3");
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3Envelope");

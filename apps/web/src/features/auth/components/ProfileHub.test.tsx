@@ -34,7 +34,7 @@ vi.mock("@/features/teacher-certification/TeacherIdentityProvider", () => ({
 }));
 
 vi.mock("@/lib/request", () => ({
-  api: { auth: { me: vi.fn() } }
+  api: { auth: { me: vi.fn(), accountDeletion: vi.fn() } }
 }));
 
 import { api } from "@/lib/request";
@@ -76,6 +76,13 @@ beforeEach(() => {
     select: vi.fn()
   });
   mockMe.mockResolvedValue(meResponse());
+  vi.mocked(api.auth.accountDeletion).mockResolvedValue({
+    request: null,
+    coin_balance: "0",
+    consent_text: "",
+    consent_version: "v1",
+    server_time: "2026-12-17T00:00:00Z"
+  });
 });
 
 describe("ProfileHub — 渲染", () => {
@@ -408,5 +415,33 @@ describe("ProfileHub — 交互", () => {
       expect(mockReplace).toHaveBeenCalledWith(destination);
       expect(mockBack).not.toHaveBeenCalled();
     }
+  );
+});
+
+it("待注销时在个人中心显示具体期限并可直达撤销页", async () => {
+  vi.mocked(api.auth.accountDeletion).mockResolvedValueOnce({
+    server_time: "2026-12-17T00:00:00Z",
+    coin_balance: "0",
+    consent_text: "",
+    consent_version: "v1",
+    request: {
+      id: "d1",
+      status: "pending",
+      requested_at: "2026-12-17T00:00:00Z",
+      effective_at: "2026-12-20T00:00:00Z",
+      confirmed_balance: "0",
+      waive_balance: false,
+      consent_text: "",
+      consent_version: "v1",
+      completed_at: null,
+      cancelled_at: null
+    }
+  });
+  render(<ProfileHub />);
+  const link = await screen.findByRole("link", { name: /撤销注销/ });
+  expect(link).toHaveAttribute("href", "/account/delete");
+  expect(link.querySelector("time")).toHaveAttribute(
+    "datetime",
+    "2026-12-20T00:00:00Z"
   );
 });

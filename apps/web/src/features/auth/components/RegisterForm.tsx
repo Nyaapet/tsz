@@ -10,7 +10,7 @@ import { webAuthAccess as webAuth } from "@/i18n/messages/auth/access";
 
 import { HttpError } from "@tsz/api-client";
 
-import { isEmail, isPhone, isRegisterPassword } from "@tsz/shared";
+import { isAuthCode, isEmail, isPhone, isRegisterPassword } from "@tsz/shared";
 import {
   Button,
   FormField,
@@ -35,7 +35,6 @@ import {
 } from "../shared";
 
 const CODE_COUNTDOWN = 60;
-const REGISTER_CODE_RE = /^\d{6}$/;
 
 const REGISTER_ERRORS: Record<string, WebNotice> = {
   "invalid code": localText(
@@ -117,7 +116,7 @@ export function RegisterForm({
     method === "email" ? contact.trim().toLowerCase() : contact.trim();
   const contactValid =
     method === "email" ? isEmail(identifier) : isPhone(identifier);
-  const codeValid = REGISTER_CODE_RE.test(code);
+  const codeValid = isAuthCode(code);
   const passwordValid = isRegisterPassword(password);
   const contactError =
     contact && !contactValid

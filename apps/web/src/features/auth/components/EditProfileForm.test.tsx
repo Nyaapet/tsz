@@ -1,5 +1,5 @@
 import { renderWithProviders as render } from "@/test/render";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { HttpError } from "@tsz/api-client";
@@ -18,7 +18,7 @@ vi.mock("@/lib/request", () => ({
     auth: {
       me: vi.fn(),
       updateProfile: vi.fn(),
-      updateLearningSettings: vi.fn()
+      updateEnglishVariant: vi.fn()
     }
   }
 }));
@@ -97,7 +97,7 @@ beforeEach(() => {
   // resetAllMocks 连实现一起清(clearAllMocks 只清 calls):
   // 防止 mockUploadAvatar 等的 mockResolvedValue/mockRejectedValue 跨用例泄漏。
   vi.resetAllMocks();
-  useUserStore.setState({ user: null });
+  useUserStore.setState({ user: userWith() });
   mockMe.mockResolvedValue(meResponse());
   mockUnavailable.mockReturnValue(false);
 });
@@ -125,10 +125,10 @@ describe("个人学习配置", () => {
     fireEvent.pointerDown(document.body);
     expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
     expect(mockUpdate).not.toHaveBeenCalled();
-    expect(api.auth.updateLearningSettings).not.toHaveBeenCalled();
+    expect(api.auth.updateEnglishVariant).not.toHaveBeenCalled();
   });
-  it("难度只读，保存偏好沿用已锁定难度，不提交昵称", async () => {
-    const save = vi.mocked(api.auth.updateLearningSettings);
+  it("难度只读，保存偏好只传口音，不提交昵称", async () => {
+    const save = vi.mocked(api.auth.updateEnglishVariant);
     save.mockResolvedValue({
       learning_settings: { cefr_level: "A1", english_variant: "AmE" },
       onboarded: true
@@ -145,7 +145,6 @@ describe("个人学习配置", () => {
     await user.click(screen.getByRole("button", { name: "保存偏好" }));
     expect(await screen.findByText("偏好已保存")).toBeVisible();
     expect(save).toHaveBeenCalledExactlyOnceWith({
-      cefr_level: "A1",
       english_variant: "AmE"
     });
     expect(mockUpdate).not.toHaveBeenCalled();
@@ -157,7 +156,7 @@ describe("个人学习配置", () => {
   });
 
   it("失败不丢失选择或改变难度，允许重试", async () => {
-    const save = vi.mocked(api.auth.updateLearningSettings);
+    const save = vi.mocked(api.auth.updateEnglishVariant);
     save.mockRejectedValueOnce(new Error("offline"));
     save.mockResolvedValueOnce({
       learning_settings: { cefr_level: "A1", english_variant: "AmE" },
@@ -838,7 +837,7 @@ describe("EditProfileForm — 头像上传", () => {
 
     expect(await screen.findByText("图片不能超过 5MB")).toBeInTheDocument();
     // 失败不 commit:store 不被写入,页面上也没有 <img>(初始 avatar_url 为空)。
-    expect(useUserStore.getState().user).toBeNull();
+    expect(useUserStore.getState().user).toEqual(userWith());
     expect(screen.queryByAltText("头像")).not.toBeInTheDocument();
   });
 
@@ -947,4 +946,45 @@ it("昵称草稿与偏好草稿独立提示，保存其中之一保留另一项"
   await screen.findByText("已保存");
   expect(screen.queryByText("昵称尚未保存")).toBeNull();
   expect(screen.getByText("偏好尚未保存")).toBeVisible();
+});
+
+it("昵称响应只覆盖昵称，不回滚另一个入口已保存的头像", async () => {
+  const avatar_url = "https://example.test/latest.webp";
+  useUserStore.setState({ user: userWith({ avatar_url }) });
+  mockMe.mockResolvedValue(meResponse({ user: userWith({ avatar_url }) }));
+  mockUpdate.mockResolvedValue({ user: userWith({ display_name: "Bob" }) });
+  render(<EditProfileForm />);
+  fireEvent.change(await screen.findByDisplayValue("Alice"), {
+    target: { value: "Bob" }
+  });
+  fireEvent.click(screen.getByRole("button", { name: "保存" }));
+  await screen.findByText("已保存");
+  expect(useUserStore.getState().user).toMatchObject({
+    avatar_url,
+    display_name: "Bob"
+  });
+  expect(screen.getByAltText("头像")).toHaveAttribute("src", avatar_url);
+});
+
+it("切号后丢弃未完成的昵称保存", async () => {
+  useUserStore.setState({ user: userWith() });
+  let finish!: (v: { user: User }) => void;
+  mockUpdate.mockImplementation(
+    () =>
+      new Promise((done) => {
+        finish = done;
+      })
+  );
+  render(<EditProfileForm />);
+  fireEvent.change(await screen.findByDisplayValue("Alice"), {
+    target: { value: "Bob" }
+  });
+  fireEvent.click(screen.getByRole("button", { name: "保存" }));
+  const other = userWith({ id: "another", display_name: "Carol" });
+  await act(async () => {
+    useUserStore.setState({ user: other });
+    finish({ user: userWith({ display_name: "Bob" }) });
+  });
+  expect(useUserStore.getState().user).toEqual(other);
+  expect(screen.queryByDisplayValue("Bob")).toBeNull();
 });

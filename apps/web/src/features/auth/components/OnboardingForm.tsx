@@ -5,6 +5,8 @@ import { localText, type WebNotice } from "@/i18n/catalog";
 import { useWebText } from "@/i18n/client";
 import { webAuthOnboarding as webAuth } from "@/i18n/messages/auth/onboarding";
 
+import { useQueryClient } from "@tanstack/react-query";
+import { applyLearningSettings, currentAccount } from "../learning-settings";
 import { HttpError } from "@tsz/api-client";
 import type { CEFRLevel, EnglishVariant } from "@tsz/types";
 import { useState } from "react";
@@ -94,29 +96,54 @@ export function OnboardingForm({ returnTo = "/" }: OnboardingFormProps = {}) {
     loading ? "saving" : level !== null || variant !== null ? "dirty" : "clean"
   );
   const [error, setError] = useState<WebNotice>("");
+  const client = useQueryClient();
   const setOnboarded = useUserStore((s) => s.setOnboarded);
   const router = useRouter();
   const canSubmit = level !== null && variant !== null && !loading;
 
   async function handleSubmit() {
     if (!confirming || !canSubmit || level === null || variant === null) return;
+    const userId = useUserStore.getState().user?.id;
+    if (!userId) return;
+    const currentAccountActive = currentAccount(userId);
     setError("");
     setLoading(true);
     try {
-      const result = await api.auth.updateLearningSettings({
+      const result = await api.auth.initializeLearningSettings({
         cefr_level: level,
         english_variant: variant
       });
+      if (!currentAccountActive()) return;
+      applyLearningSettings(client, userId, result);
       setOnboarded(result.onboarded);
       router.replace(returnTo);
     } catch (e: unknown) {
-      if (e instanceof HttpError && e.code === "cefr_level_locked") {
+      if (!currentAccountActive()) return;
+      const conflict =
+        e instanceof HttpError &&
+        (e.code === "cefr_level_locked" ||
+          e.code === "learning_settings_already_initialized");
+      if (conflict || !(e instanceof HttpError) || e.status >= 500) {
         const current = await api.auth.me().catch(() => null);
-        if (current?.onboarded) {
-          useUserStore.getState().setSession(current.user, current.onboarded);
-          router.replace("/account/profile");
+        if (!currentAccountActive()) return;
+        if (
+          current?.user.id === userId &&
+          current.onboarded &&
+          current.learning_settings
+        ) {
+          applyLearningSettings(client, userId, {
+            learning_settings: current.learning_settings,
+            onboarded: true
+          });
+          setOnboarded(true);
+          const same =
+            current.learning_settings.cefr_level === level &&
+            current.learning_settings.english_variant === variant;
+          router.replace(same ? returnTo : "/account/profile");
           return;
         }
+      }
+      if (conflict) {
         setError(
           localText(
             webAuth,

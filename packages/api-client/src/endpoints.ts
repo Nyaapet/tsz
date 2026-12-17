@@ -28,6 +28,7 @@ import type {
   RegisterPayload,
   LearningSettings,
   LearningSettingsResponse,
+  UpdateLearningVariant,
   MeResponse,
   User,
   Word
@@ -196,7 +197,13 @@ export function createEndpoints(http: HttpClient) {
         http.del<void>("/auth/account", input, {
           retryOnUnauthorized: false
         }),
-      /** PUT /me/learning-settings — 首次配置或在固定难度下修改英美偏好。 */
+      initializeLearningSettings: (settings: LearningSettings) =>
+        http.post<LearningSettingsResponse>("/me/learning-settings", settings),
+      updateEnglishVariant: ({ english_variant }: UpdateLearningVariant) =>
+        http.patch<LearningSettingsResponse>("/me/learning-settings", {
+          english_variant
+        }),
+      /** @deprecated 仅供旧客户端兼容。首次确认和日常修改须区分意图。 */
       updateLearningSettings: (settings: LearningSettings) =>
         http.put<LearningSettingsResponse>("/me/learning-settings", settings),
       /**

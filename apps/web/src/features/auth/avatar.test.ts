@@ -294,3 +294,20 @@ describe("uploadAvatar — 501 功能开关", () => {
     expect(isAvatarStorageUnavailable()).toBe(false);
   });
 });
+
+it("离开原会话后，不使用新账号确认旧头像上传", async () => {
+  const { authRuntime } = await import("@/lib/auth");
+  const generation = vi
+    .spyOn(authRuntime.tokens, "getSessionGeneration")
+    .mockReturnValue(1);
+  mockFetch.mockImplementationOnce(async () => {
+    generation.mockReturnValue(2);
+    return { ok: true };
+  });
+  try {
+    await expect(uploadAvatar(fileOf("image/png"))).rejects.toThrow();
+    expect(mockConfirm).not.toHaveBeenCalled();
+  } finally {
+    generation.mockRestore();
+  }
+});

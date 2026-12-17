@@ -25,7 +25,8 @@ import { useRouter } from "next/navigation";
 import type { EnglishVariant, MeResponse, User } from "@tsz/types";
 import { api } from "@/lib/request";
 import { useUserStore } from "@/stores/user";
-import { useQueryClient } from "@tanstack/react-query";
+import { currentAccount, saveEnglishVariant } from "../learning-settings";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { displayNameOf, maskContact, profileKey } from "@/lib/user";
 import {
   AVATAR_ACCEPT,
@@ -163,15 +164,27 @@ const AVATAR_ERRORS: Record<string, WebNotice> = {
 const NICKNAME_MAX = DISPLAY_NAME_MAX;
 
 export function EditProfileForm() {
+  const id = useUserStore((s) => s.user?.id);
+  return id ? <ProfileEditor key={id} userId={id} /> : null;
+}
+
+function ProfileEditor({ userId }: { userId: string }) {
   const uiText = useWebText(webAuth);
   const router = useRouter();
   const client = useQueryClient();
   const setUser = useUserStore((s) => s.setUser);
 
-  // 进入页面拉取的最新资料(含 learning_settings,store 不持有它)。
-  const [me, setMe] = useState<MeResponse | null>(null);
-  const [loadError, setLoadError] = useState(false);
-  const [variant, setVariant] = useState<EnglishVariant | null>(null);
+  const profile = useQuery({
+    queryKey: profileKey(userId),
+    queryFn: ({ signal }) => api.auth.me({ signal }),
+    refetchOnMount: "always",
+    refetchOnWindowFocus: "always",
+    retry: false
+  });
+  const me = profile.data?.user.id === userId ? profile.data : null;
+  const [variantDraft, setVariant] = useState<EnglishVariant | null>(null);
+  const variant =
+    variantDraft ?? me?.learning_settings?.english_variant ?? null;
   const [settingsSaving, setSettingsSaving] = useState(false);
   const [settingsError, setSettingsError] = useState<WebNotice>("");
   const [settingsSuccess, setSettingsSuccess] = useState(false);
@@ -199,7 +212,8 @@ export function EditProfileForm() {
   }, [difficultyHelpOpen]);
 
   // 表单字段。
-  const [displayName, setDisplayName] = useState("");
+  const [nameDraft, setDisplayName] = useState<string | null>(null);
+  const displayName = nameDraft ?? me?.user.display_name ?? "";
   const [saving, setSaving] = useState(false);
   const [nameError, setNameError] = useState<WebNotice>("");
   const [success, setSuccess] = useState(false);
@@ -225,26 +239,7 @@ export function EditProfileForm() {
         : "clean"
   );
 
-  // 拉取资料(GET /me)。RouteGuard 已保证登录态。
-  useEffect(() => {
-    let alive = true;
-    api.auth
-      .me()
-      .then((data) => {
-        if (!alive) return;
-        setMe(data);
-        setDisplayName(data.user.display_name ?? "");
-        setVariant(data.learning_settings?.english_variant ?? null);
-      })
-      .catch(() => {
-        if (alive) setLoadError(true);
-      });
-    return () => {
-      alive = false;
-    };
-  }, []);
-
-  if (loadError) {
+  if (!me && !profile.isPending) {
     return (
       <PageShell size="sm">
         <PageNotice tone="error">
@@ -291,17 +286,18 @@ export function EditProfileForm() {
     setSuccess(false);
   }
 
-  function commit(u: User) {
-    setUser(u);
-    client.setQueryData<MeResponse>(profileKey(u.id), (old) =>
-      old ? { ...old, user: u } : undefined
+  function commit(u: User, field: "avatar_url" | "display_name") {
+    const active = useUserStore.getState().user;
+    if (!active || active.id !== userId || u.id !== userId) return;
+    const change = { [field]: u[field] };
+    setUser({ ...active, ...change });
+    void client.cancelQueries({ queryKey: profileKey(userId), exact: true });
+    client.setQueryData<MeResponse>(profileKey(userId), (old) =>
+      old ? { ...old, user: { ...old.user, ...change } } : undefined
     );
-    setMe((prev) => (prev ? { ...prev, user: u } : prev));
   }
 
   function handleAvatar() {
-    // 与表单保存互斥:两条流程都用服务端回传的完整 user 快照 commit,
-    // 并发会互相覆盖(慢网上传中改昵称保存,后到的旧快照会盖掉新头像)。
     if (avatarUploading || saving || avatarFile) return;
     // 会话内已探测到存储未开通(501)→ 直接提示,不再弹选图、不再请求。
     if (isAvatarStorageUnavailable()) {
@@ -318,9 +314,28 @@ export function EditProfileForm() {
     if (!file || avatarUploading || saving) return;
     clearMessages();
     setAvatarUploading(true);
+    const current = currentAccount(userId);
     try {
-      commit(await uploadAvatar(file));
+      const saved = await uploadAvatar(file);
+      if (current()) commit(saved, "avatar_url");
     } catch (e: unknown) {
+      if (!current()) return;
+      if (
+        e instanceof TypeError ||
+        (e instanceof HttpError && e.status >= 500) ||
+        (e instanceof Error && e.name === "RequestTimeoutError")
+      ) {
+        await profile.refetch();
+        if (!current()) return;
+        const refreshed = client.getQueryData<MeResponse>(profileKey(userId));
+        if (
+          refreshed?.user.id === userId &&
+          refreshed.user.avatar_url !== user.avatar_url
+        ) {
+          commit(refreshed.user, "avatar_url");
+          return;
+        }
+      }
       setAvatarError(
         (e instanceof HttpError && e.code
           ? lookupWebNotice(AVATAR_CODE_ERRORS, e.code)
@@ -364,37 +379,14 @@ export function EditProfileForm() {
     setSettingsSuccess(false);
     setSettingsSaving(true);
     try {
-      const result = await api.auth.updateLearningSettings({
-        cefr_level: learning_settings.cefr_level,
-        english_variant: variant
-      });
-      setMe((prev) =>
-        prev
-          ? {
-              ...prev,
-              learning_settings: result.learning_settings,
-              onboarded: result.onboarded
-            }
-          : prev
-      );
-      client.setQueryData<MeResponse>(profileKey(user.id), (old) =>
-        old
-          ? {
-              ...old,
-              learning_settings: result.learning_settings,
-              onboarded: result.onboarded
-            }
-          : undefined
-      );
-      setVariant(result.learning_settings.english_variant);
+      await saveEnglishVariant(client, user.id, variant);
+      setVariant(null);
       setSettingsSuccess(true);
     } catch (error: unknown) {
       setSettingsError(
-        error instanceof HttpError && error.code === "cefr_level_locked"
-          ? localText(
-              webAuth,
-              "webAuthProfile:the_level_cannot_be_changed_after_confirmation_reload_and_try_again"
-            )
+        error instanceof HttpError &&
+          error.code === "learning_settings_required"
+          ? localText(webAuth, "webAuthProfile:complete_learning_settings")
           : localText(
               webAuth,
               "webAuthProfile:could_not_save_your_english_preference_try_again_later"
@@ -425,8 +417,11 @@ export function EditProfileForm() {
     try {
       if (nameChanged) {
         try {
+          const current = currentAccount(userId);
           const r = await api.auth.updateProfile(trimmedName);
-          commit(r.user);
+          if (!current()) return;
+          commit(r.user, "display_name");
+          setDisplayName(null);
         } catch (e: unknown) {
           const msg = e instanceof Error ? e.message : "";
           if (e instanceof HttpError && e.code === "invalid_display_name") {

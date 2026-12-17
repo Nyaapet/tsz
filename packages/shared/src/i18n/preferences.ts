@@ -61,6 +61,8 @@ export function createInterfacePreferences({
 }) {
   let snapshot = initial;
   let readEpoch = 0;
+  // 明确清空后，即使 localStorage 拒绝删除，也不再用旧值。
+  let clearedOwner: string | undefined;
   let guestPreference: InterfaceLocale | null | undefined;
   let ignorePublicLocale = false;
   let pending:
@@ -78,6 +80,7 @@ export function createInterfacePreferences({
     error instanceof Error ? error.message : "界面偏好暂不可用";
 
   function cached(accountId: string | null): InterfaceLocale | undefined {
+    if (accountId && clearedOwner === sessionKey()) return undefined;
     if (accountId === null && guestPreference !== undefined)
       return guestPreference ?? undefined;
     try {
@@ -90,6 +93,8 @@ export function createInterfacePreferences({
     }
   }
   function cache(accountId: string, locale: InterfaceLocale | null) {
+    if (accountId !== "guest")
+      clearedOwner = locale === null ? sessionKey() : undefined;
     try {
       const key = interfaceLocaleStorageKey(surface, accountId);
       if (locale === null) getStorage?.().removeItem(key);
@@ -156,12 +161,18 @@ export function createInterfacePreferences({
             (locale) =>
               locale === getPublicLocale?.() && supported.includes(locale)
           );
-      const preference = accountId
-        ? ((await (accountPreference ?? read())) ?? null)
+      const raw = accountId
+        ? await (accountPreference ?? read())
         : (cached(null) ?? null);
       if (!current()) return;
       // read 的 undefined 仅兼容旧 admin profile 缺字段；其他值仍须校验。
-      decodeInterfaceLocale(preference);
+      const preference = decodeInterfaceLocale(raw ?? null);
+      if (
+        accountId &&
+        raw !== undefined &&
+        (preference === null || supported.includes(preference))
+      )
+        cache(accountId, preference);
       const linkLocale =
         publicLocale && (!accountId || preference === null)
           ? publicLocale

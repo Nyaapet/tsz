@@ -17,10 +17,10 @@ vi.mock("next/navigation", () => ({
     new URLSearchParams("level=B2&redirect=%2Fstudent%2Fpractice")
 }));
 vi.mock("@/lib/request", () => ({
-  api: { auth: { updateLearningSettings: vi.fn(), me: vi.fn() } }
+  api: { auth: { initializeLearningSettings: vi.fn(), me: vi.fn() } }
 }));
 import { api } from "@/lib/request";
-const mockUpdate = vi.mocked(api.auth.updateLearningSettings);
+const mockUpdate = vi.mocked(api.auth.initializeLearningSettings);
 const mockMe = vi.mocked(api.auth.me);
 const USER: User = {
   id: "u1",
@@ -34,6 +34,12 @@ const USER: User = {
 beforeEach(() => {
   vi.resetAllMocks();
   useUserStore.setState({ user: USER, onboarded: false, hydrated: true });
+  mockMe.mockResolvedValue({
+    user: USER,
+    active_role: "student",
+    onboarded: false,
+    learning_settings: null
+  });
   mockUpdate.mockImplementation(async (settings) => ({
     learning_settings: settings,
     onboarded: true
@@ -159,29 +165,30 @@ describe("OnboardingForm", () => {
     );
   });
 
-  it("其他标签页已确认难度，重读真实配置而不覆盖", async () => {
-    mockUpdate.mockRejectedValueOnce(
-      new HttpError(409, "locked", [], "cefr_level_locked")
-    );
-    mockMe.mockResolvedValueOnce({
-      user: USER,
-      active_role: "student",
-      learning_settings: { cefr_level: "B1", english_variant: "BrE" },
-      onboarded: true
-    });
-    const user = userEvent.setup();
-    renderWithProviders(<OnboardingForm />);
-    await user.click(screen.getByRole("radio", { name: /C1/ }));
-    await user.click(screen.getByRole("radio", { name: /美式英语/ }));
-    await user.click(screen.getByRole("button", { name: "完成，开始学习" }));
-    await user.click(screen.getByRole("button", { name: "确认并开始学习" }));
-    await waitFor(() =>
-      expect(mockReplace).toHaveBeenCalledWith("/account/profile")
-    );
-    expect(mockMe).toHaveBeenCalledTimes(1);
-    expect(mockUpdate).toHaveBeenCalledTimes(1);
-    expect(useUserStore.getState().onboarded).toBe(true);
-  });
+  it.each(["cefr_level_locked", "learning_settings_already_initialized"])(
+    "其他标签页已确认，%s 时重读真实配置而不覆盖",
+    async (code) => {
+      mockUpdate.mockRejectedValueOnce(new HttpError(409, "locked", [], code));
+      mockMe.mockResolvedValueOnce({
+        user: USER,
+        active_role: "student",
+        learning_settings: { cefr_level: "B1", english_variant: "BrE" },
+        onboarded: true
+      });
+      const user = userEvent.setup();
+      renderWithProviders(<OnboardingForm />);
+      await user.click(screen.getByRole("radio", { name: /C1/ }));
+      await user.click(screen.getByRole("radio", { name: /美式英语/ }));
+      await user.click(screen.getByRole("button", { name: "完成，开始学习" }));
+      await user.click(screen.getByRole("button", { name: "确认并开始学习" }));
+      await waitFor(() =>
+        expect(mockReplace).toHaveBeenCalledWith("/account/profile")
+      );
+      expect(mockMe).toHaveBeenCalledTimes(1);
+      expect(mockUpdate).toHaveBeenCalledTimes(1);
+      expect(useUserStore.getState().onboarded).toBe(true);
+    }
+  );
 });
 
 it("selected badges do not change radio names when interface language changes", () => {

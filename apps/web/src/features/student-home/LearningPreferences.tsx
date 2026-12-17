@@ -8,47 +8,43 @@ import { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { HttpError } from "@tsz/api-client";
-import type { EnglishVariant, LearningSettings } from "@tsz/types";
+import type { EnglishVariant } from "@tsz/types";
 import { Button } from "@tsz/ui/components";
 import { api } from "@/lib/request";
 import { useUserStore } from "@/stores/user";
 import { InterfaceLanguage } from "@/i18n/InterfaceLanguage";
 import { ThemeModeControl } from "@/features/theme/ThemeModeControl";
-import { wordListKeys } from "@/features/wordlist/hooks/useWordLists";
+import { saveEnglishVariant } from "@/features/auth/learning-settings";
+import { profileKey } from "@/lib/user";
 
-export function LearningPreferences({
-  userId,
-  accentOnly = false
-}: {
+interface LearningPreferencesProps {
   userId: string;
   accentOnly?: boolean;
-}) {
+}
+
+export function LearningPreferences(props: LearningPreferencesProps) {
+  return <AccountPreferences key={props.userId} {...props} />;
+}
+
+function AccountPreferences({
+  userId,
+  accentOnly = false
+}: LearningPreferencesProps) {
   const uiText = useWebText(webStudentHome);
   const client = useQueryClient();
   const [draft, setDraft] = useState<EnglishVariant | null>(null);
-  const key = ["student-home", userId, "profile"];
+  const key = profileKey(userId);
   const profile = useQuery({
     queryKey: key,
     queryFn: ({ signal }) => api.auth.me({ signal }),
-    refetchOnMount: "always"
+    refetchOnMount: "always",
+    refetchOnWindowFocus: "always"
   });
   const save = useMutation({
-    mutationFn: (settings: LearningSettings) =>
-      api.auth.updateLearningSettings(settings),
-    onSuccess: (result) => {
-      if (useUserStore.getState().user?.id !== userId) return;
-      client.setQueryData(
-        key,
-        profile.data ? { ...profile.data, ...result } : undefined
-      );
-      setDraft(null);
-      void client.invalidateQueries({ queryKey: wordListKeys.mine(userId) });
-      void client.invalidateQueries({
-        queryKey: ["follow-along", userId, "availability"]
-      });
-      void client.invalidateQueries({
-        queryKey: ["learning-plans", userId, "v1", "preview"]
-      });
+    mutationFn: (variant: EnglishVariant) =>
+      saveEnglishVariant(client, userId, variant),
+    onSuccess: () => {
+      if (useUserStore.getState().user?.id === userId) setDraft(null);
     }
   });
   const settings = profile.data?.learning_settings;
@@ -107,10 +103,7 @@ export function LearningPreferences({
                 variant &&
                 variant !== settings.english_variant
               )
-                save.mutate({
-                  cefr_level: settings.cefr_level,
-                  english_variant: variant
-                });
+                save.mutate(variant);
             }}
           >
             <fieldset disabled={save.isPending} className="space-y-2">
@@ -168,9 +161,9 @@ export function LearningPreferences({
             {save.isError && (
               <p role="alert" className="text-sm text-danger">
                 {save.error instanceof HttpError &&
-                save.error.code === "cefr_level_locked"
+                save.error.code === "learning_settings_required"
                   ? uiText(
-                      "webStudentHomePreferences:your_level_was_confirmed_on_another_page_close_and_reopen_settings"
+                      "webStudentHomePreferences:complete_learning_settings"
                     )
                   : uiText(
                       "webStudentHomePreferences:could_not_save_try_again"

@@ -346,3 +346,55 @@ it("同身份短暂目录或偏好读取失败保留已确认语言，换号与�
     preference: null
   });
 });
+
+it.each(["web", "admin"] as const)(
+  "%s 读到另一台设备清空偏好时跳过旧缓存，即使无法删除也跟随浏览器",
+  async (surface) => {
+    const f = fixture();
+    const key = interfaceLocaleStorageKey(surface, "a");
+    const storage = f.options.getStorage();
+    const controller = createInterfacePreferences({
+      ...f.options,
+      surface,
+      getStorage: () => ({
+        ...storage,
+        removeItem: () => {
+          throw new Error("blocked");
+        }
+      })
+    });
+    await controller.refresh();
+    await controller.save("en-US");
+    expect(f.values.get(key)).toBe("en-US");
+    await controller.refresh();
+    expect(controller.getSnapshot()).toMatchObject({
+      preference: null,
+      locale: "zh-Hans"
+    });
+    await controller.save(null);
+    expect(controller.getSnapshot().locale).toBe("zh-Hans");
+    f.options.read.mockRejectedValueOnce(new Error("offline"));
+    await controller.refresh();
+    expect(controller.getSnapshot().locale).toBe("zh-Hans");
+  }
+);
+it("成功回读才同步本账号缓存，旧后台缺字段不能当作清空", async () => {
+  const f = fixture();
+  const key = interfaceLocaleStorageKey("admin", "a");
+  let value: "en-US" | null | undefined = "en-US";
+  const controller = createInterfacePreferences({
+    ...f.options,
+    surface: "admin",
+    read: async () => value
+  });
+  await controller.refresh();
+  expect(f.values.get(key)).toBe("en-US");
+  value = undefined;
+  await controller.refresh();
+  expect(controller.getSnapshot().locale).toBe("en-US");
+  expect(f.values.get(key)).toBe("en-US");
+  value = null;
+  await controller.refresh();
+  expect(f.values.has(key)).toBe(false);
+  expect(controller.getSnapshot().locale).toBe("zh-Hans");
+});

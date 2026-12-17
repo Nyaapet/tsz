@@ -25,9 +25,9 @@ export const webAuthAccess = /* @__PURE__ */ defineWebMessages(
     email: ["邮箱", "郵箱", "Email"],
     verification_code: ["验证码", "驗證碼", "Verification code"],
     enter_the_6_digit_code: [
-      "请输入 6 位验证码",
-      "請輸入 6 位驗證碼",
-      "Enter the 6-digit code"
+      "请输入验证码",
+      "請輸入驗證碼",
+      "Enter the verification code"
     ],
     resend_in_v0_s: ["{{v0}}s 后重发", "{{v0}}s 後重發", "Resend in {{v0}}s"],
     new_password: ["新密码", "新密碼", "New password"],
@@ -111,9 +111,9 @@ export const webAuthAccess = /* @__PURE__ */ defineWebMessages(
       "Invalid phone number"
     ],
     enter_the_6_digit_verification_code: [
-      "请输入 6 位数字验证码",
-      "請輸入 6 位數字驗證碼",
-      "Enter the 6-digit verification code"
+      "请输入有效的数字验证码",
+      "請輸入有效的數字驗證碼",
+      "Enter a valid numeric verification code"
     ],
     invalid_invitation_code_change_it_or_clear_it_and_try_again: [
       "邀请码无效，请修改或清空后重试",

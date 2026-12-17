@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
-  "_source": "/Users/darwish/.codex/worktrees/zentao-317-grammar-subpos/tsz-rust/docs/openapi.json",
-  "_source_sha256": "44ed6a2206cd173337ed849a2f959024590a9e2146b824168b75ae79eedab796",
+  "_source": "/Users/darwish/.codex/worktrees/account-preferences-lifecycle/tsz-rust/docs/openapi.json",
+  "_source_sha256": "4df97c3430ceea577a3dae58305bc874176e57af935aafe58b44d7f6a02e456d",
   "roots": [
     "LexiconTaxonomy",
     "LexiconTaxonomyKind",
@@ -2358,6 +2358,7 @@
         "follow_along_attempt_in_progress",
         "learning_run_unavailable",
         "learning_settings_required",
+        "learning_settings_already_initialized",
         "learning_insufficient_questions",
         "learning_already_answered",
         "handwriting_rate_limited",

@@ -12,6 +12,7 @@ import type { LearningTaskDetail, User } from "@tsz/types";
 import { renderWithProviders } from "@/test/render";
 import { useUserStore } from "@/stores/user";
 import { StudentHome } from "./StudentHome";
+import { LearningPreferences } from "./LearningPreferences";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
@@ -29,7 +30,7 @@ vi.mock("@/lib/request", () => ({
   api: {
     learning: { list: mocks.list },
     learningPlans: { list: mocks.plansList, featured: mocks.featured },
-    auth: { me: mocks.me, updateLearningSettings: mocks.save },
+    auth: { me: mocks.me, updateEnglishVariant: mocks.save },
     coins: { wallet: vi.fn().mockResolvedValue({ balance: "5" }) },
     teacherCertification: {
       notifications: vi
@@ -252,11 +253,12 @@ it("保存偏好保留固定难度，失败保留选择并支持重试，重新�
   await actions.click(await screen.findByRole("radio", { name: "美式英语" }));
   await actions.click(screen.getByRole("button", { name: "保存学习偏好" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("保存失败");
+  expect(mocks.me).toHaveBeenCalledTimes(2); // 网络失败后先回读，不自动重发
+  expect(mocks.save).toHaveBeenCalledTimes(1);
   expect(screen.getByRole("radio", { name: "美式英语" })).toBeChecked();
   await actions.click(screen.getByRole("button", { name: "保存学习偏好" }));
   await screen.findByText("英美偏好已保存");
   expect(mocks.save).toHaveBeenLastCalledWith({
-    cefr_level: "A2",
     english_variant: "AmE"
   });
   mocks.me.mockResolvedValue({
@@ -266,7 +268,7 @@ it("保存偏好保留固定难度，失败保留选择并支持重试，重新�
   });
   await actions.click(screen.getByRole("button", { name: "关闭偏好设置" }));
   await openPreferences(actions);
-  await waitFor(() => expect(mocks.me).toHaveBeenCalledTimes(2));
+  await waitFor(() => expect(mocks.me).toHaveBeenCalledTimes(3));
   expect(await screen.findByRole("radio", { name: "美式英语" })).toBeChecked();
 });
 
@@ -352,4 +354,22 @@ it("覆盖计划的每日完成不冒充整轮完成，跨日无 run 的整轮�
     "href",
     "/student/tasks/task-a"
   );
+});
+
+it("快捷设置保持打开时，换号后丢弃前一账号未保存的口音", async () => {
+  const view = renderWithProviders(
+    <LearningPreferences userId={user.id} accentOnly />
+  );
+  fireEvent.click(await screen.findByRole("radio", { name: "美式英语" }));
+  const nextUser = { ...user, id: "student-b" };
+  mocks.me.mockResolvedValue({
+    user: nextUser,
+    onboarded: true,
+    learning_settings: { cefr_level: "C1", english_variant: "BrE" }
+  });
+  act(() => useUserStore.setState({ user: nextUser }));
+  view.rerender(<LearningPreferences userId={nextUser.id} accentOnly />);
+  await screen.findByText("C1");
+  expect(screen.getByRole("radio", { name: "英式英语" })).toBeChecked();
+  expect(screen.getByRole("button", { name: "保存学习偏好" })).toBeDisabled();
 });
