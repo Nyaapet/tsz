@@ -21,6 +21,7 @@ import {
 import { useWebText } from "@/i18n/client";
 import { webClass } from "@/i18n/messages/class";
 import { webTask } from "@/i18n/messages/task";
+import { useAdvanceClickGuard } from "@/features/practice/useAdvanceClickGuard";
 import {
   ClassSpokenAnswer,
   ClassTranslationAnswer
@@ -310,6 +311,7 @@ function Exercise({
       }
     : { label: t("webClass:my_tasks"), href: "/student/practice" };
   const [round, advance] = useState(0);
+  const advanceClick = useAdvanceClickGuard();
   const q = useQuery({
     queryKey: ["class-turn", userId, id, round],
     queryFn: ({ signal }) => api.teacherClasses.next(id, { signal }),
@@ -327,7 +329,10 @@ function Exercise({
       {!data ? (
         <Load query={q} />
       ) : (
-        <section className={cn(panelClass, "space-y-5")}>
+        <section
+          className={cn(panelClass, "space-y-5")}
+          onClickCapture={advanceClick.guard}
+        >
           {exercise && data.work.status === "ready" ? (
             exercise.follow_along ? (
               <ClassSpokenAnswer
@@ -336,20 +341,19 @@ function Exercise({
                 userId={userId}
                 questionId={exercise.id}
                 question={exercise.follow_along}
+                rememberAdvance={advanceClick.remember}
                 next={advanceQuestion}
               />
             ) : exercise.translation ? (
-              <>
-                <WorkInfo work={data.work} />
-                <ClassTranslationAnswer
-                  key={exercise.id}
-                  work={data.work}
-                  userId={userId}
-                  questionId={exercise.id}
-                  question={exercise.translation}
-                  next={advanceQuestion}
-                />
-              </>
+              <ClassTranslationAnswer
+                key={exercise.id}
+                work={data.work}
+                userId={userId}
+                questionId={exercise.id}
+                question={exercise.translation}
+                renderProgress={(work) => <WorkInfo work={work} />}
+                next={advanceQuestion}
+              />
             ) : (
               <Answer
                 key={exercise.id}

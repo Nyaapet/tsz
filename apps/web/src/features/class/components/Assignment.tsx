@@ -46,7 +46,6 @@ import {
 type Context = { userId: string; classId?: string };
 type Selection = { id: string; name: string };
 const size = 8;
-const maxDailyCount = 999;
 export function Assignment({ classId }: { classId?: string }) {
   const userId = useUserStore((s) => s.user?.id);
   return userId ? (
@@ -66,8 +65,11 @@ function Editor({ userId, classId }: Context) {
     queryFn: ({ signal }) => api.teacherClasses.taskQuestionTypes({ signal }),
     retry: false
   });
-  const availableTypes = formats.data?.question_types;
+  const availableTypes = formats.isSuccess
+    ? formats.data.question_types
+    : undefined;
   const legacyTypes = httpStatus(formats.error) === 404;
+  const maxDailyCount = legacyTypes ? 200 : 999;
   const [count, setCount] = useState("20");
   const [dates, setDates] = useState<PlanDates | null>(null);
   const [countBlurred, setCountBlurred] = useState(false);

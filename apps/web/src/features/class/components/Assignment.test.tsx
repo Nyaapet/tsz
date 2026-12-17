@@ -1,4 +1,5 @@
-import { screen, within, waitFor } from "@testing-library/react";
+import { render, screen, within, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 import { HttpError } from "@tsz/api-client";
@@ -271,7 +272,38 @@ it("取消未填齐的日期后仍可预览，应用同日起止日期后可清�
   expect(preview).toBeEnabled();
 });
 
+it("能力查询回到旧 API 时清除缓存题型并恢复 200 题上限", async () => {
+  const room = { id: "a", name: "一班" };
+  c.list.mockResolvedValue({ items: [room], total: 1 });
+  c.detail.mockResolvedValue(room);
+  c.sources.mockResolvedValue({
+    items: [{ name: "课本", id: "s", available: true }]
+  });
+  const client = new QueryClient();
+  client.setQueryData(["teacher-classes", "u", "task-question-types"], {
+    question_types: ["single_choice", "multi_select", "spelling"]
+  });
+  render(
+    <QueryClientProvider client={client}>
+      <Assignment classId="a" />
+    </QueryClientProvider>
+  );
+  const actor = userEvent.setup();
+  expect(
+    await screen.findByRole("button", { name: "看中文写英文" })
+  ).toBeEnabled();
+  await actor.type(screen.getByLabelText("任务名称"), "复习");
+  await actor.click(await screen.findByRole("checkbox", { name: /课本/ }));
+  const count = screen.getByLabelText("每日题量");
+  await actor.clear(count);
+  await actor.type(count, "201");
+  expect(screen.getByRole("button", { name: "发布前预览" })).toBeDisabled();
+});
+
 it("每日题量接受 1 和 999，超出范围时禁止预览", async () => {
+  c.taskQuestionTypes.mockResolvedValue({
+    question_types: ["single_choice", "multi_select", "spelling"]
+  });
   const room = { id: "a", name: "一班" };
   c.list.mockResolvedValue({ items: [room], total: 1 });
   c.detail.mockResolvedValue(room);

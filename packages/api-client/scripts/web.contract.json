@@ -275,7 +275,7 @@
     "#/components/schemas/ClassAnswer": "3e47933a0e8f1b2e3a16a960bd2da2015adf0811e599534223a60a5001dfdd11",
     "#/components/schemas/ClassCodeInput": "e5de9e79f2da6956be1f81b55a9f782098f2cdeb3996cd84a3e38f8efcf40e25",
     "#/components/schemas/ClassDecision": "70f6b7aa3f111413aed1bb8296b7b3b36477c180cc962b9081339e0ed18a975c",
-    "#/components/schemas/ClassExercise": "f20080b33447042c69efb998d9b3b53b5bd252b75b50b93a14f30d5cd5573f92",
+    "#/components/schemas/ClassExercise": "daf078519890722f85a0f92de38df3ad1e762c368aa6c933dee50a64a4b8176f",
     "#/components/schemas/ClassMember": "1326b70091b5720b33b3621d48bcd351ad446577bfae971fbc155e3291fbb0bc",
     "#/components/schemas/ClassMembers": "2d42d5472df52bae716774b18a96a9659b9dd3ac89a31dfefcb582044b3ed5a1",
     "#/components/schemas/ClassNameKind": "925c82294fad2f2a3312224dead105a487254f9c6707ecdd221ade13a12bfdd3",

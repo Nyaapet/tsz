@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
   "_source": "/Users/darwish/orca/workspaces/tsz-rust/class-task-daily-limit/docs/openapi.json",
-  "_source_sha256": "b7a81db11bd68a3e6c8653e42616951356ed6dbf4933e0da84ae2d64e064e589",
+  "_source_sha256": "2501be931c19528c9d14321fa6e8c9ef54f068c3d1c9a891dd108c214fa47cdf",
   "roots": [
     "LexiconTaxonomy",
     "LexiconTaxonomyKind",
@@ -1279,7 +1279,7 @@
       "required": ["id", "definition", "part_of_speech", "options"],
       "properties": {
         "definition": { "type": "string" },
-        "follow_along": { "$ref": "#/$defs/FollowAlongQuestion" },
+        "follow_along": { "$ref": "#/$defs/LearningFollowAlongQuestion" },
         "id": { "type": "string", "format": "uuid" },
         "meaning_choice": { "$ref": "#/$defs/LearningMeaningChoice" },
         "multi_select": { "$ref": "#/$defs/LearningMultiSelect" },
