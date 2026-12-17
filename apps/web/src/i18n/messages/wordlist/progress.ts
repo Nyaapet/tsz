@@ -4,33 +4,37 @@ export const webWordProgress = /* @__PURE__ */ defineWebMessages(
   "webWordProgress",
   {
     data: ["学习数据", "學習資料", "Learning data"],
-    fold: ["收起数据", "收起資料", "Hide data"],
+    more: ["加载更多单词", "載入更多單字", "Load more words"],
+    restricted: [
+      "当前无法查看此词表的学习数据",
+      "目前無法查看此詞表的學習資料",
+      "Learning data is unavailable for this word list."
+    ],
     loading: [
       "正在读取学习数据…",
       "正在讀取學習資料…",
       "Loading learning data…"
     ],
-    next: ["下一页", "下一頁", "Next page"],
-    previous: ["上一页", "上一頁", "Previous page"],
     overview: ["我的练习", "我的練習", "My practice"],
-    words: ["练习进度", "練習進度", "Words practised"],
-    senses: ["学习进度", "學習進度", "Meanings studied"],
+    scope: [
+      "共 {{total}} 个词条，{{eligible}} 个可练",
+      "共 {{total}} 個詞條，{{eligible}} 個可練",
+      "Total entries: {{total}} · Eligible for practice: {{eligible}}"
+    ],
+    no_targets: [
+      "本词表暂无可计入进度的练习。旧版词库的词条仅供阅读，自定义词需要不含答案的中文释义才能用于拼写练习。",
+      "本詞表暫無可計入進度的練習。舊版詞庫的詞條僅供閱讀，自定義詞需要不含答案的中文釋義才能用於拼寫練習。",
+      "No exercises count towards progress yet. Legacy entries are for reading only. Custom words need a Chinese definition that does not reveal the answer."
+    ],
+    empty_list: [
+      "词表中还没有词条",
+      "詞表中還沒有詞條",
+      "This word list is empty."
+    ],
+    excluded: ["不计入练习进度", "不計入練習進度", "Excluded from progress"],
+    words: ["单词练习进度", "單字練習進度", "Words practised"],
+    senses: ["词义进度", "詞義進度", "Meanings studied"],
     accuracy: ["正确率", "正確率", "Accuracy"],
-    short_word_count: [
-      "{{done}}/{{total}} 词",
-      "{{done}}/{{total}} 詞",
-      "{{done}}/{{total}} words"
-    ],
-    short_sense_count: [
-      "{{done}}/{{total}} 词义",
-      "{{done}}/{{total}} 詞義",
-      "{{done}}/{{total}} meanings"
-    ],
-    short_correct_count: [
-      "{{done}}/{{total}} 题",
-      "{{done}}/{{total}} 題",
-      "{{done}}/{{total}} graded"
-    ],
     word_count: [
       "{{done}} / {{total}} 个词",
       "{{done}} / {{total}} 個詞",
@@ -58,7 +62,7 @@ export const webWordProgress = /* @__PURE__ */ defineWebMessages(
     not_started: ["未练习", "未練習", "Not started"],
     no_results: ["暂无判定结果", "暫無判定結果", "No graded attempts"],
     no_grade: ["未判定", "未判定", "Ungraded"],
-    unavailable: ["暂无可练内容", "暫無可練內容", "No practice available"],
+    no_senses: ["暂无可练词义", "暫無可練詞義", "No eligible meanings"],
     failed: [
       "暂时无法读取练习进度",
       "暫時無法讀取練習進度",

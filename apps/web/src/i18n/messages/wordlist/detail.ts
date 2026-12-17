@@ -133,11 +133,10 @@ export const webWordlistDetail = /* @__PURE__ */ defineWebMessages(
       "Could not load review history."
     ],
     entire_word_list: ["整张词表：", "整張詞表：", "Entire word list: "],
-    available_entries: ["个可用词条", "個可用詞條", "available entries"],
-    including_v0_custom_entries_eligible_for_spelling_practice: [
-      "，其中 {{v0}} 个自定义词条，可用于拼写练习",
-      "，其中 {{v0}} 個自定義詞條，可用於拼寫練習",
-      ", including {{v0}} custom entries eligible for spelling practice"
+    including_v0_custom_entries: [
+      "，其中 {{v0}} 个自定义词条",
+      "，其中 {{v0}} 個自定義詞條",
+      ", including {{v0}} custom entries"
     ],
     v0_unavailable_and_excluded_from_questions: [
       "，{{v0}} 个暂不可用，不参与出题",
@@ -162,11 +161,6 @@ export const webWordlistDetail = /* @__PURE__ */ defineWebMessages(
     standard: ["标准模式", "標準模式", "Standard"],
     full: ["完整模式", "完整模式", "Full"],
     sort: ["排序：", "排序：", "Sort: "],
-    definition_level_v0_v1: [
-      "释义等级 {{v0}}{{v1}}",
-      "釋義等級 {{v0}}{{v1}}",
-      "Definition level {{v0}}{{v1}}"
-    ],
     searching: ["正在搜索…", "正在搜尋…", "Searching…"],
     could_not_read_reading_settings_reload_definitions_for_unconfirmed_level: [
       "阅读设置读取失败，请刷新；尚未显示未确认等级的释义。",
@@ -308,10 +302,10 @@ export const webWordlistDetail = /* @__PURE__ */ defineWebMessages(
       "釋出版本暫不受支援",
       "This publication version is not supported yet"
     ],
-    entire_word_list_v0_available_entries: [
-      "整张词表：{{v0}} 个可用词条",
-      "整張詞表：{{v0}} 個可用詞條",
-      "Entire word list: {{v0}} available entries"
+    entire_word_list_v0_readable_entries: [
+      "整张词表：{{v0}} 个可读词条",
+      "整張詞表：{{v0}} 個可讀詞條",
+      "Entire word list: {{v0}} readable entries"
     ],
     original_position_v0_entry_unavailable: [
       "原位置 {{v0}} · 词条暂不可用",
@@ -335,14 +329,13 @@ export const webWordlistDetail = /* @__PURE__ */ defineWebMessages(
       "私密备注：{{v0}}",
       "私密備註：{{v0}}",
       "Private note: {{v0}}"
-    ],
-    preview_suffix: [" 预览", " 預覽", " (preview)"]
+    ]
   } as const,
   {},
   {
-    entire_word_list_v0_available_entries: {
+    entire_word_list_v0_readable_entries: {
       parameter: "v0",
-      one: "Entire word list: {{v0}} available entry"
+      one: "Entire word list: {{v0}} readable entry"
     },
     v0_v1_v2_entries: {
       parameter: "v2",
@@ -352,9 +345,9 @@ export const webWordlistDetail = /* @__PURE__ */ defineWebMessages(
       parameter: "v0",
       one: "{{v0}} entry loaded"
     },
-    including_v0_custom_entries_eligible_for_spelling_practice: {
+    including_v0_custom_entries: {
       parameter: "v0",
-      one: ", including {{v0}} custom entry eligible for spelling practice"
+      one: ", including {{v0}} custom entry"
     }
   }
 );

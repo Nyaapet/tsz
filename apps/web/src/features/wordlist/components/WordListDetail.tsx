@@ -10,11 +10,11 @@ import { phoneBindingRedirect } from "@tsz/shared/auth";
 import { webWordlistDetail as webWordlist } from "@/i18n/messages/wordlist/detail";
 
 import { webWordProgress } from "@/i18n/messages/wordlist/progress";
-import { ProgressPanel, summarizeList } from "./WordProgress";
+import { useWordlistReader } from "../hooks/useWordlistReader";
 import { DetailInteractions } from "./WordlistInteractions";
 import { useEffect, useRef, useState, type ReactNode, Suspense } from "react";
 import Link from "next/link";
-import { ChartColumn, ChevronDown, Ellipsis, PencilLine } from "lucide-react";
+import { ChartColumn, ChevronRight, Ellipsis, PencilLine } from "lucide-react";
 import { ReadingControls } from "./ReadingControls";
 import { compactWordlistQuery, useMedia } from "../hooks/useMedia";
 import { HttpError } from "@tsz/api-client";
@@ -44,12 +44,10 @@ import type {
   WordlistView,
   WordlistSort,
   MyWordlistItem,
-  MyWordlistDetail,
   SubmitWordlist
 } from "@tsz/types";
 import { api } from "@/lib/request";
 import { useUserStore } from "@/stores/user";
-import { useTeacherIdentity } from "@/features/teacher-certification/TeacherIdentityProvider";
 import { wordListKeys } from "../hooks/useWordLists";
 import { buttonClass, textButtonClass } from "../reading";
 import { SearchField } from "@/features/shell/SearchField";
@@ -98,12 +96,14 @@ export function WordListDetail({
   mine = false,
   embedded = false,
   workspaceActions,
+  folder,
   editHref
 }: {
   id: string;
   mine?: boolean;
   embedded?: boolean;
   workspaceActions?: ReactNode;
+  folder?: string | null;
   editHref?: string;
 }) {
   const userId = useUserStore((s) => s.user?.id);
@@ -115,6 +115,7 @@ export function WordListDetail({
       userId={userId}
       embedded={embedded}
       workspaceActions={workspaceActions}
+      folder={folder}
       editHref={editHref}
     />
   );
@@ -125,6 +126,7 @@ function Detail({
   userId,
   embedded,
   workspaceActions,
+  folder,
   editHref
 }: {
   id: string;
@@ -132,6 +134,7 @@ function Detail({
   userId?: string;
   embedded?: boolean;
   workspaceActions?: ReactNode;
+  folder?: string | null;
   editHref?: string;
 }) {
   const uiText = useWebText(webWordlist);
@@ -140,24 +143,17 @@ function Detail({
   const compact = singleColumn || !!embedded;
   const searchRef = useReadingSearch();
   const progressText = useWebText(webWordProgress);
-  const [showProgress, setShowProgress] = useState(false);
   const [practiceOpen, setPracticeOpen] = useState(false);
   const canOpenPractice = useUserStore(
     (s) =>
       s.onboarded === true &&
       !phoneBindingRedirect(s.user, "/student/practice/new")
   );
-  const progressButton = useRef<HTMLButtonElement>(null);
   const toolbar = useRef<HTMLDivElement>(null);
   const [narrow, setNarrow] = useState(false);
   const compactTools = singleColumn || narrow;
 
   const client = useQueryClient();
-  const identity = useTeacherIdentity();
-  const hydrated = useUserStore((s) => s.hydrated);
-  const canPractice = useUserStore(
-    (s) => s.user?.roles.includes("student") === true
-  );
   const loadMoreRef = useRef<HTMLDivElement>(null);
   const lastAvailabilityRefresh = useRef(0);
   const [unavailableOpen, setUnavailableOpen] = useState<boolean>();
@@ -175,16 +171,8 @@ function Detail({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<WebNotice>("");
   const [submit, setSubmit] = useState<SubmitWordlist | null>(null);
-  const keys = mine ? wordListKeys.mine(userId) : wordListKeys.public;
-  const meta = useQuery<MyWordlistDetail>({
-    queryKey: [...keys, "detail", id],
-    enabled: !mine || !!userId,
-    refetchOnMount: "always",
-    queryFn: ({ signal }) =>
-      mine
-        ? api.wordList.myDetail(id, { signal })
-        : api.wordList.get(id, { signal })
-  });
+  const { keys, meta, profile, identity, hydrated, canSeeProgress } =
+    useWordlistReader(id, mine, userId);
   const availability = useQuery({
     queryKey: [...keys, "availability", id, meta.data?.revision],
     enabled: meta.isSuccess,
@@ -203,21 +191,6 @@ function Detail({
     requestView
   } as const;
   const items = useWordlistItems(source, q, meta.isSuccess);
-  const profile = useQuery({
-    queryKey: [...wordListKeys.mine(userId), "reading-settings"],
-    enabled: !!userId,
-    refetchOnMount: "always",
-    queryFn: ({ signal }) => api.auth.me({ signal })
-  });
-  const canSeeProgress =
-    hydrated &&
-    canPractice &&
-    !!userId &&
-    meta.isSuccess &&
-    profile.isSuccess &&
-    !!profile.data.learning_settings &&
-    identity.ready &&
-    identity.identity === "student";
   useEffect(() => {
     const target = toolbar.current;
     if (!target || typeof ResizeObserver === "undefined") return;
@@ -227,47 +200,11 @@ function Detail({
     observer.observe(target);
     return () => observer.disconnect();
   }, [meta.isSuccess]);
-  const progress = useQuery({
-    queryKey: [
-      ...wordListKeys.mine(userId),
-      "progress",
-      id,
-      meta.data?.revision,
-      profile.data?.learning_settings
-    ],
-    enabled: canSeeProgress && showProgress,
-    staleTime: 0,
-    refetchOnMount: "always",
-    retry: false,
-    queryFn: async ({ signal }) => {
-      const data = await api.wordList.learningProgress(id, { signal });
-      if (data.revision !== meta.data?.revision)
-        throw new WordlistContentChangedError();
-      return data;
-    },
-    select: summarizeList
-  });
   const firstPage = items.data?.pages[0];
   const availabilityVersionChanged =
     !!availability.data && availability.data.revision !== meta.data?.revision;
   const readingVersionChanged =
     !!firstPage && firstPage.revision !== meta.data?.revision;
-  const progressVersionChanged =
-    readingVersionChanged ||
-    progress.error instanceof WordlistContentChangedError;
-  const summary =
-    canSeeProgress &&
-    progress.isSuccess &&
-    !progressVersionChanged &&
-    !availabilityVersionChanged
-      ? progress.data
-      : undefined;
-  const progressAvailable =
-    canSeeProgress &&
-    !(
-      progress.error instanceof HttpError &&
-      [403, 404].includes(progress.error.status)
-    );
   const canManage = mine && !meta.data?.practice_expires_at;
   const reviews = useQuery({
     queryKey: [...keys, "reviews", id],
@@ -340,7 +277,6 @@ function Detail({
     if (!playback.session) return;
     setQuery("");
     setQ("");
-    setShowProgress(false);
     setSort(playback.session.source.sort);
     if (
       (filtered || !activeVisible) &&
@@ -426,7 +362,6 @@ function Detail({
     if (result.isSuccess && result.data.revision === revision) {
       await Promise.all([
         refetchAvailability(),
-        ...(canSeeProgress && showProgress ? [progress.refetch()] : []),
         client.resetQueries({ queryKey: [...keys, "items", "infinite", id] })
       ]);
     }
@@ -546,6 +481,10 @@ function Detail({
       </PageShell>
     );
   const list = meta.data;
+  const origin = new URLSearchParams();
+  if (mine || embedded) origin.set("space", mine ? "owned" : "favorites");
+  if (folder) origin.set("folder", folder);
+  const progressHref = `/account/wordlists/${encodeURIComponent(id)}/progress${origin.has("space") ? "?" + origin : ""}`;
   const description = uiText("webWordlistDetail:v0_v1_v2_entries", {
     v0: list.owner_name,
     v1: list.practice_expires_at
@@ -654,15 +593,6 @@ function Detail({
   };
   const togglePublication = () =>
     void action(canWithdraw ? "withdraw" : "submit");
-  const levelLabel =
-    ready &&
-    uiText("webWordlistDetail:definition_level_v0_v1", {
-      v0: level,
-      v1:
-        !profile.data?.learning_settings && identity.identity !== "teacher"
-          ? uiText("webWordlistDetail:preview_suffix")
-          : ""
-    });
   return (
     <PageShell size="xl" embedded={embedded}>
       {practiceOpen && inlinePractice && userId && (
@@ -875,18 +805,15 @@ function Detail({
                 }
               >
                 {uiText(
-                  "webWordlistDetail:entire_word_list_v0_available_entries",
+                  "webWordlistDetail:entire_word_list_v0_readable_entries",
                   {
                     v0: availabilityData.available_count
                   }
                 )}
                 {!!availabilityData.custom_count &&
-                  uiText(
-                    "webWordlistDetail:including_v0_custom_entries_eligible_for_spelling_practice",
-                    {
-                      v0: availabilityData.custom_count
-                    }
-                  )}
+                  uiText("webWordlistDetail:including_v0_custom_entries", {
+                    v0: availabilityData.custom_count
+                  })}
                 {availabilityData.unavailable_count > 0 &&
                   uiText(
                     "webWordlistDetail:v0_unavailable_and_excluded_from_questions",
@@ -951,88 +878,25 @@ function Detail({
           onViewChange={setView}
           sort={sort}
           onSortChange={setSort}
-          levelLabel={levelLabel}
         />
-        {progressAvailable && (
+        {canSeeProgress && (
           <Button
-            ref={progressButton}
+            asChild
             variant="ghost"
             size="compact"
-            aria-expanded={showProgress}
-            aria-controls="wordlist-progress"
-            className="ml-auto min-h-11 gap-1 px-1 text-sm aria-expanded:bg-primary-muted aria-expanded:text-primary sm:min-h-11 sm:gap-2 sm:px-3"
-            onClick={() => {
-              playback.setFollow(false);
-              setShowProgress((value) => !value);
-            }}
+            className="ml-auto min-h-11 gap-1 px-1 text-sm sm:gap-2 sm:px-3"
           >
-            <ChartColumn
-              className="size-[18px] max-[360px]:hidden"
-              aria-hidden
-            />
-            {progressText("webWordProgress:data")}
-            <ChevronDown
-              className={showProgress ? "size-4 rotate-180" : "size-4"}
-              aria-hidden
-            />
+            <Link href={progressHref} prefetch={false}>
+              <ChartColumn
+                className="size-[18px] max-[360px]:hidden"
+                aria-hidden
+              />
+              {progressText("webWordProgress:data")}
+              <ChevronRight className="size-4" aria-hidden />
+            </Link>
           </Button>
         )}
       </div>
-      {progressAvailable && (
-        <div id="wordlist-progress" hidden={!showProgress || listChanged}>
-          {showProgress &&
-            (progress.isError ? (
-              <div
-                role="status"
-                className="mb-4 flex items-center gap-2 text-sm text-foreground-muted"
-              >
-                {progressVersionChanged
-                  ? uiText("webWordlistDetail:the_word_list_changed_reload_it")
-                  : progressText("webWordProgress:failed")}
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() =>
-                    void (progressVersionChanged
-                      ? reloadWordlist()
-                      : progress.refetch())
-                  }
-                >
-                  {progressVersionChanged
-                    ? uiText("webWordlistDetail:reload_word_list")
-                    : progressText("webWordProgress:retry")}
-                </Button>
-              </div>
-            ) : summary ? (
-              <ProgressPanel
-                key={JSON.stringify([q, sort, list.revision])}
-                items={loadedItems.filter(
-                  (item) => item.entry || item.custom_word
-                )}
-                summary={summary}
-                compact={compact}
-                loadMore={
-                  items.hasNextPage && !updatingSearch && !items.isFetching
-                    ? async () => {
-                        const result = await fetchNextPage({
-                          cancelRefetch: false
-                        });
-                        return !result.isError;
-                      }
-                    : undefined
-                }
-                onFold={() => {
-                  setShowProgress(false);
-                  progressButton.current?.focus();
-                }}
-              />
-            ) : (
-              <p role="status" className="mb-4 text-sm text-foreground-muted">
-                {progressText("webWordProgress:loading")}
-              </p>
-            ))}
-        </div>
-      )}
       {updatingSearch && (
         <p role="status" className="mb-5 text-xs text-foreground-muted">
           {uiText("webWordlistDetail:searching")}

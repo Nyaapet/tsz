@@ -1,6 +1,4 @@
-import { useState } from "react";
-import { Button } from "@tsz/ui/components";
-import { ChevronLeft, ChevronRight, ChevronDown } from "lucide-react";
+import { BookOpen, Languages, Target, ChevronDown } from "lucide-react";
 import type {
   WordlistItem,
   WordlistLearningProgress,
@@ -73,55 +71,61 @@ function Bar({
 
 export function ProgressSummary({
   summary: s,
-  compact
+  itemCount
 }: {
   summary: Summary;
-  compact: boolean;
+  itemCount: number;
 }) {
   const t = useWebText(webWordProgress);
+  const scope = t("webWordProgress:scope", {
+    total: itemCount,
+    eligible: s.items.size
+  });
+  if (!s.items.size)
+    return (
+      <section
+        aria-label={t("webWordProgress:overview")}
+        className="glass rounded-3xl border border-border/60 p-5 shadow-glass sm:p-8"
+      >
+        <p className="text-lg font-semibold tabular-nums">{scope}</p>
+        <p className="mt-2 text-sm leading-6 text-foreground-muted">
+          {t("webWordProgress:no_targets")}
+        </p>
+      </section>
+    );
   const metrics = [
     {
+      icon: BookOpen,
       label: t("webWordProgress:words"),
       done: s.practiced,
       total: s.items.size,
-      caption: t(
-        compact
-          ? "webWordProgress:short_word_count"
-          : "webWordProgress:word_count",
-        {
-          done: s.practiced,
-          total: s.items.size
-        }
-      )
+      caption: t("webWordProgress:word_count", {
+        done: s.practiced,
+        total: s.items.size
+      })
     },
     {
+      icon: Languages,
       label: t("webWordProgress:senses"),
       done: s.studied,
       total: s.total,
-      caption: t(
-        compact
-          ? "webWordProgress:short_sense_count"
-          : "webWordProgress:sense_count",
-        {
-          done: s.studied,
-          total: s.total
-        }
-      )
+      caption: s.total
+        ? t("webWordProgress:sense_count", {
+            done: s.studied,
+            total: s.total
+          })
+        : t("webWordProgress:no_senses")
     },
     {
+      icon: Target,
       label: t("webWordProgress:accuracy"),
       done: s.correct,
       total: s.graded,
       caption: s.graded
-        ? t(
-            compact
-              ? "webWordProgress:short_correct_count"
-              : "webWordProgress:correct_count",
-            {
-              done: s.correct,
-              total: s.graded
-            }
-          )
+        ? t("webWordProgress:correct_count", {
+            done: s.correct,
+            total: s.graded
+          })
         : t("webWordProgress:no_results"),
       success: true
     }
@@ -129,31 +133,44 @@ export function ProgressSummary({
   return (
     <section
       aria-label={t("webWordProgress:overview")}
-      className="px-4 py-4 sm:px-7 sm:py-5"
+      className="glass rounded-3xl border border-border/60 px-4 pt-4 pb-1 shadow-glass sm:px-8 sm:pt-6 sm:pb-2"
     >
+      {s.items.size < itemCount && (
+        <p className="mb-4 text-sm text-foreground-muted">{scope}</p>
+      )}
       <dl className="grid grid-cols-3 gap-3 tabular-nums sm:gap-10">
         {metrics.map((m) => (
           <div key={m.label} className="min-w-0">
-            <dt className="text-xs font-medium text-foreground-muted sm:text-sm">
+            <dt className="flex items-center gap-2 text-xs font-medium sm:text-sm">
+              <m.icon
+                aria-hidden
+                className={
+                  m.success
+                    ? "hidden sm:block size-4 text-success"
+                    : "hidden sm:block size-4 text-primary"
+                }
+              />
               {m.label}
             </dt>
-            <dd>
-              <span className="mb-1 block text-xl font-semibold tracking-tight sm:mb-2 sm:mt-1 sm:text-3xl">
+            <dd className="mt-1 flex flex-col gap-1.5 sm:mt-3 sm:gap-2">
+              <span className="text-xl font-semibold tracking-tight sm:text-4xl">
                 {percent(m.done, m.total)}
               </span>
-              <Bar done={m.done} total={m.total} success={m.success} />
-              <span className="mt-1 block text-balance text-xs leading-5 text-foreground-muted [overflow-wrap:anywhere] sm:mt-2">
+              <span className="order-last text-xs text-foreground-muted [overflow-wrap:anywhere] sm:text-sm">
                 {m.caption}
               </span>
+              <div className="sm:mt-1">
+                <Bar done={m.done} total={m.total} success={m.success} />
+              </div>
             </dd>
           </div>
         ))}
       </dl>
-      <details className="mt-1 text-xs leading-5 sm:mt-3 text-foreground-muted">
-        <summary className="w-fit cursor-pointer py-1 hover:text-primary sm:py-0">
+      <details className="mt-3 border-t border-border/60 text-xs leading-5 sm:mt-5 text-foreground-muted">
+        <summary className="cursor-pointer py-3 hover:text-primary">
           {t("webWordProgress:rules")}
         </summary>
-        <p className="mt-1">{t("webWordProgress:description")}</p>
+        <p className="pb-3">{t("webWordProgress:description")}</p>
       </details>
     </section>
   );
@@ -171,7 +188,6 @@ function Unit({
     <li className="grid gap-2 border-t border-border/50 py-3 text-sm first:border-0 sm:grid-cols-[minmax(0,2fr)_3fr] sm:gap-6">
       <span className="break-words">{definition}</span>
       <div className="space-y-2 text-foreground-muted">
-        {!results.length && <span>{t("webWordProgress:not_started")}</span>}
         {results.map((r) => (
           <div
             key={r.question_type}
@@ -200,100 +216,14 @@ function Unit({
 
 const columns =
   "grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.72fr)_1rem] items-center gap-2 px-4 sm:gap-8 sm:px-7";
-const pageSize = 4;
-export function ProgressPanel({
+export function WordProgress({
   items,
   summary,
-  compact,
-  loadMore,
-  onFold
+  expanded,
+  onToggleWord
 }: {
-  items: WordlistItem[];
-  summary: Summary;
-  compact: boolean;
-  loadMore?: () => Promise<boolean>;
-  onFold: () => void;
-}) {
-  const t = useWebText(webWordProgress);
-  const [page, setPage] = useState(0);
-  const [pending, setPending] = useState(false);
-  const pages = Math.ceil(items.length / pageSize);
-  const current = Math.min(page, Math.max(pages - 1, 0));
-  const next = async () => {
-    if (
-      current + 1 < pages &&
-      (!loadMore || (current + 2) * pageSize <= items.length)
-    ) {
-      setPage(current + 1);
-      return;
-    }
-    if (!loadMore) return;
-    setPending(true);
-    try {
-      if ((await loadMore()) || current + 1 < pages) setPage(current + 1);
-    } finally {
-      setPending(false);
-    }
-  };
-  return (
-    <div className="glass mb-4 mt-2 overflow-hidden rounded-3xl border border-border/60">
-      <ProgressSummary summary={summary} compact={compact} />
-      {!!pages && (
-        <>
-          <h2 className="px-4 pb-2 font-semibold sm:px-7">
-            {t("webWordProgress:details")}
-          </h2>
-          <WordProgress
-            items={items.slice(current * pageSize, (current + 1) * pageSize)}
-            summary={summary}
-          />
-        </>
-      )}
-      <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1">
-        {(pages > 1 || loadMore || pending) && (
-          <div className="flex items-center text-sm tabular-nums">
-            <Button
-              size="icon"
-              className="size-11"
-              variant="ghost"
-              disabled={pending || !current}
-              aria-label={t("webWordProgress:previous")}
-              onClick={() => setPage(current - 1)}
-            >
-              <ChevronLeft aria-hidden />
-            </Button>
-            <span aria-live="polite">
-              {current + 1}
-              {!loadMore && !pending && ` / ${pages}`}
-            </span>
-            <Button
-              size="icon"
-              className="size-11"
-              variant="ghost"
-              disabled={pending || (!loadMore && current + 1 >= pages)}
-              aria-label={t("webWordProgress:next")}
-              onClick={() => void next()}
-            >
-              <ChevronRight aria-hidden />
-            </Button>
-          </div>
-        )}
-        <Button
-          variant="ghost"
-          className="ml-auto min-h-11 text-primary"
-          onClick={onFold}
-        >
-          {t("webWordProgress:fold")}
-        </Button>
-      </div>
-    </div>
-  );
-}
-
-function WordProgress({
-  items,
-  summary
-}: {
+  expanded: ReadonlySet<string>;
+  onToggleWord: (id: string, open: boolean) => void;
   items: WordlistItem[];
   summary: Summary;
 }) {
@@ -301,21 +231,27 @@ function WordProgress({
 
   return (
     <section
-      aria-label={t("webWordProgress:details")}
-      className="overflow-hidden bg-surface tabular-nums"
+      aria-label={t(
+        summary.items.size
+          ? "webWordProgress:details"
+          : "webWordProgress:reading"
+      )}
+      className="overflow-hidden rounded-3xl border border-border/70 bg-surface shadow-glass tabular-nums"
     >
-      <div
-        className={`${columns} bg-muted/60 py-2 text-xs font-medium text-foreground-muted sm:py-3 sm:text-sm`}
-      >
-        <span>{t("webWordProgress:word")}</span>
-        <span>{t("webWordProgress:senses")}</span>
-        <span className="text-right">{t("webWordProgress:accuracy")}</span>
-      </div>
+      {!!summary.items.size && (
+        <div
+          className={`${columns} bg-muted/60 py-2 text-xs font-medium text-foreground-muted sm:py-3 sm:text-sm`}
+        >
+          <span>{t("webWordProgress:word")}</span>
+          <span>{t("webWordProgress:senses")}</span>
+          <span className="text-right">{t("webWordProgress:accuracy")}</span>
+        </div>
+      )}
       {items.map((item) => {
         const id = item.item_id ?? item.entry_id!;
         const word = summary.items.get(id);
         const label = (
-          <span className="tsz-words min-w-0 break-words text-lg font-bold">
+          <span className="tsz-words min-w-0 [overflow-wrap:anywhere] text-base sm:text-lg font-bold">
             {item.custom_word?.word ?? item.entry?.label}
           </span>
         );
@@ -323,12 +259,16 @@ function WordProgress({
           return (
             <div
               key={id}
-              className={`${columns} border-t border-border/60 py-3 sm:py-5`}
+              className={`${columns} border-t border-border/60 py-3 first:border-0 sm:py-5`}
             >
-              {label}
-              <span className="col-span-2 text-sm text-foreground-muted">
-                {t("webWordProgress:unavailable")}
+              <span className={summary.items.size ? "" : "col-span-full"}>
+                {label}
               </span>
+              {!!summary.items.size && (
+                <span className="col-span-2 text-sm text-foreground-muted">
+                  {t("webWordProgress:excluded")}
+                </span>
+              )}
             </div>
           );
         const {
@@ -338,8 +278,14 @@ function WordProgress({
           correct,
           item: { units, read_aloud }
         } = word;
+        const pending = units.filter((unit) => !unit.results.length);
         return (
-          <details key={id} className="group border-t border-border/60">
+          <details
+            key={id}
+            open={expanded.has(id)}
+            onToggle={(event) => onToggleWord(id, event.currentTarget.open)}
+            className="group border-t border-border/60"
+          >
             <summary
               className={`${columns} cursor-pointer list-none py-2.5 text-sm sm:py-4 hover:bg-muted/40 focus-visible:outline-offset-[-2px] [&::-webkit-details-marker]:hidden`}
             >
@@ -373,14 +319,31 @@ function WordProgress({
               />
             </summary>
             <ul className="mx-3 mb-3 rounded-2xl bg-muted/60 px-4 sm:mx-5">
-              {units.map((unit, index) => (
-                <Unit key={index} {...unit} />
-              ))}
+              {units.map(
+                (unit, index) =>
+                  unit.results.length > 0 && <Unit key={index} {...unit} />
+              )}
               {read_aloud && (
                 <Unit
                   definition={t("webWordProgress:pronunciation")}
                   results={[read_aloud]}
                 />
+              )}
+              {pending.length > 0 && (
+                <li className="border-t border-border/50 py-3 first:border-0">
+                  {answered > 0 && (
+                    <p className="mb-1 text-xs font-medium text-foreground-muted">
+                      {t("webWordProgress:not_started")}
+                    </p>
+                  )}
+                  <ul className="list-disc space-y-1 pl-4 text-sm leading-6 marker:text-foreground-muted">
+                    {pending.map((unit, index) => (
+                      <li className="[overflow-wrap:anywhere]" key={index}>
+                        {unit.definition}
+                      </li>
+                    ))}
+                  </ul>
+                </li>
               )}
             </ul>
           </details>

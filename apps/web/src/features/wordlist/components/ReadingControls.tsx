@@ -20,15 +20,13 @@ export function ReadingControls({
   view,
   onViewChange,
   sort,
-  onSortChange,
-  levelLabel
+  onSortChange
 }: {
   compact: boolean;
   view?: ReadingMode;
   onViewChange: (value: ReadingMode) => void;
   sort: WordlistSort;
   onSortChange: (value: WordlistSort) => void;
-  levelLabel: string | false;
 }) {
   const t = useWebText(webWordlistDetail);
   const modes = [
@@ -93,11 +91,6 @@ export function ReadingControls({
                   {view === value && check}
                 </DropdownMenuItem>
               ))}
-              {levelLabel && (
-                <p className="px-3 py-1 text-xs text-foreground-muted">
-                  {levelLabel}
-                </p>
-              )}
               <DropdownMenuSeparator />
             </div>
           )}
@@ -121,11 +114,6 @@ export function ReadingControls({
           </div>
         </DropdownMenuContent>
       </DropdownMenu>
-      {!compact && levelLabel && (
-        <span className="rounded-full bg-muted px-3 py-1.5 text-xs font-medium tracking-wide text-foreground-muted">
-          {levelLabel}
-        </span>
-      )}
     </div>
   );
 }

@@ -620,6 +620,7 @@ function Library({ userId }: { userId: string }) {
                 />
               ) : (
                 <WordListDetail
+                  folder={currentFolder}
                   embedded
                   id={locateId!}
                   workspaceActions={
