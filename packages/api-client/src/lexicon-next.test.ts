@@ -1467,6 +1467,69 @@ it("协商语义区间副标题后回读，旧服务缺少能力时保留草稿�
   );
 });
 
+it("语法结构多选仅在能力确认后提交，旧服务仍可保存单标签", async () => {
+  const capabilities = {
+    schema_version: 1,
+    language_rules_version: "lexicon-next-en-zh-1",
+    languages: [],
+    manual_drafts: true,
+    generation: false,
+    publishing: true,
+    grammar_structures: true
+  };
+  const grammar = { id: uuid(501), part_of_speech: "noun", variants: [] };
+  const request = {
+    expected_revision: 2,
+    draft: {
+      ...draft,
+      grammar_structures: [
+        { ...grammar, sub_pos_codes: ["N-COUNT", "N-UNCOUNT"] }
+      ]
+    }
+  };
+  const legacy = {
+    ...draft,
+    grammar_structures: [{ ...grammar, sub_pos: "N-COUNT" }]
+  };
+  const { api, fetch } = client({ ...entry, draft: legacy });
+  fetch.mockResolvedValueOnce(Response.json(capabilities));
+  await api.capabilities();
+  await expect(api.save(entry.id, request)).rejects.toThrow(/细分词性/);
+  expect(fetch).toHaveBeenCalledTimes(1);
+  expect(
+    (await api.save(entry.id, { expected_revision: 2, draft: legacy })).draft
+  ).toEqual(legacy);
+
+  const saved = { ...entry, draft: request.draft };
+  const selection = { target_locale: "en-GB", medium_locale: "zh-Hans" };
+  const view = {
+    entry_id: entry.id,
+    revision: 2,
+    ...selection,
+    forms: [],
+    missing_forms: true,
+    grammar_structures: request.draft.grammar_structures,
+    senses: []
+  };
+  fetch
+    .mockResolvedValueOnce(
+      Response.json({ ...capabilities, grammar_multi_sub_pos: true })
+    )
+    .mockResolvedValueOnce(Response.json(saved))
+    .mockResolvedValueOnce(Response.json(saved))
+    .mockResolvedValueOnce(Response.json(view));
+  await api.capabilities();
+  await expect(api.save(entry.id, request)).resolves.toEqual(saved);
+  expect(JSON.parse(fetch.mock.calls.at(-1)![1].body)).toEqual(request);
+  await expect(api.get(entry.id)).resolves.toEqual(saved);
+  await expect(api.view(entry.id, selection)).resolves.toEqual(view);
+  for (const [, options] of fetch.mock.calls.slice(-4)) {
+    expect(
+      new Headers(options.headers).get("x-tsz-next-grammar-multi-sub-pos")
+    ).toBe("v1");
+  }
+});
+
 it("语法扩展读取保持闭合契约、存量可省略且拒绝 null", () => {
   const extended = structuredClone(entry);
   extended.draft.grammar_structures = [
@@ -1491,6 +1554,19 @@ it("语法扩展读取保持闭合契约、存量可省略且拒绝 null", () =>
   extended.draft.senses[0]!.definitions[0]!.grammar_structure_id = uuid(501);
   expect(decodeNextEntry(extended)).toEqual(extended);
   expect(decodeNextEntry(entry)).toEqual(entry);
+  const { sub_pos: legacyCode, ...grammar } =
+    extended.draft.grammar_structures[0]!;
+  for (const sub_pos_codes of [null, legacyCode, [legacyCode, null]]) {
+    expect(() =>
+      decodeNextEntry({
+        ...extended,
+        draft: {
+          ...extended.draft,
+          grammar_structures: [{ ...grammar, sub_pos_codes }]
+        }
+      })
+    ).toThrow(/接口契约/);
+  }
   for (const field of ["grammar_structures", "unknown_grammar"]) {
     expect(() =>
       decodeNextEntry({
@@ -1992,6 +2068,11 @@ it("新版发布走独立契约，保留幂等身份和冻结内容；拒绝损�
     ...current,
     current: textOnly
   });
+  for (const wire of [restricted.fetch, published.fetch, checked.fetch]) {
+    const headers = new Headers(wire.mock.calls[0]![1].headers);
+    expect(headers.get("x-tsz-next-grammar")).toBe("v1");
+    expect(headers.get("x-tsz-next-grammar-multi-sub-pos")).toBe("v1");
+  }
   for (const wire of [restricted.fetch, published.fetch]) {
     expect(
       new Headers(wire.mock.calls[0]![1].headers).get(

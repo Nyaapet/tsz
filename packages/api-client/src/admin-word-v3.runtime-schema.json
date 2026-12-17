@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
-  "_source": "/Users/darwish/.codex/worktrees/learning-flow-speed/tsz-rust/docs/openapi.json",
-  "_source_sha256": "88152357d422dc6667c72acd7316c3ece678fee2d59427927cfd0a0e3ed3073f",
+  "_source": "/Users/darwish/.codex/worktrees/zentao-317-grammar-subpos/tsz-rust/docs/openapi.json",
+  "_source_sha256": "44ed6a2206cd173337ed849a2f959024590a9e2146b824168b75ae79eedab796",
   "roots": [
     "LexiconTaxonomy",
     "LexiconTaxonomyKind",
@@ -5016,6 +5016,7 @@
         "generation_candidates": { "type": "boolean" },
         "grammar_audio": { "type": "boolean" },
         "grammar_form_links": { "type": "boolean" },
+        "grammar_multi_sub_pos": { "type": "boolean" },
         "grammar_structures": { "type": "boolean" },
         "language_rules_version": { "type": "string" },
         "languages": {
@@ -5585,6 +5586,7 @@
         "id": { "type": "string", "format": "uuid" },
         "part_of_speech": { "type": "string" },
         "sub_pos": { "type": "string" },
+        "sub_pos_codes": { "type": "array", "items": { "type": "string" } },
         "variants": {
           "type": "array",
           "items": { "$ref": "#/$defs/NextGrammarVariant" }

@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED from backend docs/openapi.json via `pnpm --filter @tsz/api-client sync:openapi`. 勿手改。",
-  "_source": "/Users/darwish/.codex/worktrees/learning-flow-speed/tsz-rust/docs/openapi.json",
-  "_generatedAt": "2026-12-16T14:41:26.056Z",
+  "_source": "/Users/darwish/.codex/worktrees/zentao-317-grammar-subpos/tsz-rust/docs/openapi.json",
+  "_generatedAt": "2026-12-17T01:54:40.591Z",
   "paths": {
     "/admin/admins": ["get", "post"],
     "/admin/admins/create-code": ["post"],
@@ -482,7 +482,19 @@
         "schema": { "type": ["string", "null"] }
       },
       {
+        "name": "x-tsz-next-grammar",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
         "name": "x-tsz-next-grammar-form-links",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
+        "name": "x-tsz-next-grammar-multi-sub-pos",
         "in": "header",
         "required": false,
         "schema": { "type": ["string", "null"] }
@@ -576,6 +588,18 @@
         "schema": { "type": ["string", "null"] }
       },
       {
+        "name": "x-tsz-next-grammar",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
+        "name": "x-tsz-next-grammar-multi-sub-pos",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
         "name": "x-tsz-next-relations",
         "in": "header",
         "required": false,
@@ -644,6 +668,18 @@
         "schema": { "type": ["string", "null"] }
       },
       {
+        "name": "x-tsz-next-grammar",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
+        "name": "x-tsz-next-grammar-multi-sub-pos",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
         "name": "x-tsz-next-relations",
         "in": "header",
         "required": false,
@@ -707,6 +743,18 @@
       },
       {
         "name": "x-tsz-next-form-questions",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
+        "name": "x-tsz-next-grammar",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
+        "name": "x-tsz-next-grammar-multi-sub-pos",
         "in": "header",
         "required": false,
         "schema": { "type": ["string", "null"] }
@@ -876,6 +924,18 @@
         "schema": { "type": ["string", "null"] }
       },
       {
+        "name": "x-tsz-next-grammar",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
+        "name": "x-tsz-next-grammar-multi-sub-pos",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
         "name": "x-tsz-next-published-sentence-texts",
         "in": "header",
         "required": false,
@@ -897,6 +957,18 @@
     "post /admin/lexicon-next/entries/{id}/publication-preview": [
       {
         "name": "x-tsz-follow-along-readiness",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
+        "name": "x-tsz-next-grammar",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
+        "name": "x-tsz-next-grammar-multi-sub-pos",
         "in": "header",
         "required": false,
         "schema": { "type": ["string", "null"] }
@@ -941,6 +1013,18 @@
       },
       {
         "name": "x-tsz-next-form-questions",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
+        "name": "x-tsz-next-grammar",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
+        "name": "x-tsz-next-grammar-multi-sub-pos",
         "in": "header",
         "required": false,
         "schema": { "type": ["string", "null"] }
@@ -1023,6 +1107,12 @@
       },
       {
         "name": "x-tsz-next-grammar-form-links",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
+        "name": "x-tsz-next-grammar-multi-sub-pos",
         "in": "header",
         "required": false,
         "schema": { "type": ["string", "null"] }
@@ -4317,7 +4407,8 @@
         "200": { "$ref": "#/components/schemas/NextEntry" },
         "401": { "$ref": "#/components/schemas/ProblemDetails" },
         "403": { "$ref": "#/components/schemas/ProblemDetails" },
-        "404": { "$ref": "#/components/schemas/ProblemDetails" }
+        "404": { "$ref": "#/components/schemas/ProblemDetails" },
+        "422": { "$ref": "#/components/schemas/ProblemDetails" }
       }
     },
     "put /admin/lexicon-next/entries/{id}": {
@@ -4465,7 +4556,8 @@
         "200": { "$ref": "#/components/schemas/NextPublicationState" },
         "401": { "$ref": "#/components/schemas/ProblemDetails" },
         "403": { "$ref": "#/components/schemas/ProblemDetails" },
-        "404": { "$ref": "#/components/schemas/ProblemDetails" }
+        "404": { "$ref": "#/components/schemas/ProblemDetails" },
+        "422": { "$ref": "#/components/schemas/ProblemDetails" }
       }
     },
     "post /admin/lexicon-next/entries/{id}/publication-preview": {
@@ -11159,6 +11251,11 @@
         "id": { "type": "string", "format": "uuid" },
         "part_of_speech": { "type": "string" },
         "sub_pos": { "type": "string" },
+        "sub_pos_codes": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Negotiated with x-tsz-next-grammar-multi-sub-pos: v1. Mutually exclusive with sub_pos.\nUnique nonempty codes under this part of speech. An empty array clears the selection."
+        },
         "variants": {
           "type": "array",
           "items": { "$ref": "#/components/schemas/NextGrammarVariant" }
