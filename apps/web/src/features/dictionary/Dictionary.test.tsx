@@ -651,7 +651,9 @@ describe("按匹配来源查词", () => {
       await screen.findByRole("button", { name: "申请补词" })
     );
     expect(feedback).not.toHaveBeenCalled();
-    await userEvent.click(screen.getByRole("button", { name: "确认提交" }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "确认提交" })
+    );
     await screen.findByText(/已收到/);
     expect(feedback).toHaveBeenCalledWith({
       category: "missing_word",
@@ -724,7 +726,7 @@ it("按词形适用范围优先展示目标词义，反馈定位到发布版，�
     audio: [],
     examples: []
   });
-  render(<DictionaryDetail id="go" query="went" expectedPublication="p1" />, {
+  render(<DictionaryDetail id="go" query="went!" expectedPublication="p1" />, {
     wrapper
   });
   await screen.findByText(/词条已更新/);
@@ -739,7 +741,9 @@ it("按词形适用范围优先展示目标词义，反馈定位到发布版，�
   await userEvent.click(
     screen.getAllByRole("button", { name: "报告问题" })[0]!
   );
-  await userEvent.click(screen.getByRole("button", { name: "确认提交" }));
+  await userEvent.click(
+    await screen.findByRole("button", { name: "确认提交" })
+  );
   expect(feedback).toHaveBeenCalledWith(
     expect.objectContaining({
       entry_id: "go",
@@ -796,7 +800,7 @@ it("可定位第二条例句并在版本失效后刷新，不误报同义项第�
   await user.click(await screen.findByRole("button", { name: "报告问题" }));
   await user.click(screen.getByRole("radio", { name: "例句有误" }));
   await user.click(screen.getByRole("radio", { name: "We went." }));
-  await user.click(screen.getByRole("button", { name: "确认提交" }));
+  await user.click(await screen.findByRole("button", { name: "确认提交" }));
   expect(feedback).toHaveBeenCalledWith(
     expect.objectContaining({ category: "example", target_id: "example1" })
   );
@@ -857,4 +861,83 @@ it("窄屏唯一准确命中显示同版目标义例句，保留详情入口", a
     "href",
     "/dictionary/see?q=saw&page=1&publication=p"
   );
+});
+it("词形前缀使用实际拼写补全并重查", async () => {
+  lookup.mockResolvedValue({
+    ...emptyLookup,
+    outcome: "suggested",
+    suggestions: [{ kind: "prefix", candidate: candidate("go", "went") }]
+  });
+  render(<Dictionary query="wen" />, { wrapper });
+  await userEvent.click(await screen.findByRole("button", { name: "went" }));
+  expect(push).toHaveBeenCalledWith("/dictionary?q=went");
+});
+it("补词确认使用清理后的词面，不发送外层标点", async () => {
+  lookup.mockResolvedValue(emptyLookup);
+  feedback.mockResolvedValue({ receipt_id: "id" });
+  render(<Dictionary query="“notebook”！" />, { wrapper });
+  await userEvent.click(
+    await screen.findByRole("button", { name: "申请补词" })
+  );
+  expect(await screen.findByText("notebook")).toBeVisible();
+  await userEvent.click(
+    await screen.findByRole("button", { name: "确认提交" })
+  );
+  expect(feedback).toHaveBeenCalledWith(
+    expect.objectContaining({ term: "notebook" })
+  );
+});
+it("降级到旧查询接口时不提供不可用的反馈入口", async () => {
+  wideScreen();
+  const item = response("bank").items[0]!;
+  get.mockResolvedValue({
+    ...item,
+    content: {
+      ...item.content,
+      publication_id: "p",
+      pos: [
+        {
+          pos: "noun",
+          pos_id: "n",
+          grammar_structures: [],
+          senses: [{ id: "s", definitions: [] }]
+        }
+      ]
+    }
+  });
+  search.mockResolvedValue(response("bank"));
+  render(<Dictionary query="bank" />, { wrapper });
+  await screen.findByRole("heading", { name: "bank" });
+  expect(screen.queryByRole("button", { name: "报告问题" })).toBeNull();
+});
+
+it("直达详情的旧服务缺反馈路由时不提示反复刷新词条", async () => {
+  const item = response("bank").items[0]!;
+  get.mockResolvedValue({
+    ...item,
+    content: {
+      ...item.content,
+      publication_id: "p",
+      pos: [
+        {
+          pos: "noun",
+          pos_id: "n",
+          grammar_structures: [],
+          senses: [{ id: "s", definitions: [] }]
+        }
+      ]
+    }
+  });
+  feedback.mockRejectedValue(new HttpError(404, "not supported"));
+  render(<DictionaryDetail id="bank" />, { wrapper });
+  await userEvent.click(
+    await screen.findByRole("button", { name: "报告问题" })
+  );
+  await userEvent.click(
+    await screen.findByRole("button", { name: "确认提交" })
+  );
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "当前版本暂不支持反馈"
+  );
+  expect(screen.queryByRole("button", { name: "刷新词条" })).toBeNull();
 });

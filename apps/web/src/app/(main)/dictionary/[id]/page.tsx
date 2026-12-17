@@ -16,7 +16,12 @@ export default async function DictionaryEntryPage({
   searchParams
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ q?: string; page?: string; publication?: string }>;
+  searchParams: Promise<{
+    q?: string;
+    page?: string;
+    legacy?: string;
+    publication?: string;
+  }>;
 }) {
   const { id } = await params;
   const search = await searchParams;
@@ -25,6 +30,7 @@ export default async function DictionaryEntryPage({
     <RouteGuard>
       <DictionaryDetail
         id={id}
+        legacy={search.legacy === "1"}
         back={back}
         query={typeof search.q === "string" ? search.q : ""}
         expectedPublication={

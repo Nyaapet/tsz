@@ -26,6 +26,7 @@ import {
   baseForms,
   dictionaryDefinition,
   dictionarySpellings,
+  lookupTerm,
   formMessage,
   surfaceKey,
   senseExamples,
@@ -198,7 +199,16 @@ export function DictionaryResults({
   const showPane = wide && !!(entries.size || (expanded && related.size));
   const corrections =
     lookup?.suggestions.filter((s) => s.kind === "correction") ?? [];
-  const prefixes = lookup?.suggestions.filter((s) => s.kind === "prefix") ?? [];
+  const prefixes =
+    lookup?.suggestions
+      .filter((s) => s.kind === "prefix")
+      .map(({ candidate: c }) => ({
+        id: c.entry_id,
+        term:
+          c.matches.find((m) => m.kind === "headword")?.surface ??
+          c.matches[0]?.surface ??
+          c.headword
+      })) ?? [];
   function row(id: string, item: DictionaryEntry | LookupCandidate) {
     const props = {
       query,
@@ -279,20 +289,20 @@ export function DictionaryResults({
                 </p>
               )}
             </div>
-            <Feedback target={{ term: query }} />
+            <Feedback target={{ term: lookupTerm(query) }} />
           </div>
         )}
         {!!prefixes.length && (
           <div className="flex flex-wrap items-center gap-2 border-t border-border p-4 text-sm text-foreground-muted">
             {uiText("webDictionary:lookup_prefix")}
-            {prefixes.map(({ candidate: c }) => (
+            {prefixes.map((c) => (
               <Button
                 className="tsz-words"
                 variant="outline"
-                key={c.entry_id}
-                onClick={() => onSearch(c.headword)}
+                key={c.id}
+                onClick={() => onSearch(c.term)}
               >
-                {c.headword}
+                {c.term}
               </Button>
             ))}
           </div>
@@ -384,6 +394,7 @@ export function DictionaryResults({
           <DictionaryDetail
             id={current}
             embedded
+            legacy={!lookup}
             query={query}
             expectedPublication={
               activeItem && "publication_id" in activeItem
@@ -435,7 +446,7 @@ function Result({
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <Link
             data-entry={entry.entry_id}
-            href={`/dictionary/${entry.entry_id}?${new URLSearchParams({ q: query, page: String(page) })}`}
+            href={`/dictionary/${entry.entry_id}?${new URLSearchParams({ q: query, page: String(page), legacy: "1" })}`}
             prefetch={false}
             aria-label={`${primary}${uiText("webDictionary:view_entry_details")}`}
             aria-current={active || undefined}

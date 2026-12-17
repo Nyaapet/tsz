@@ -44,7 +44,7 @@ export const webDictionary = /* @__PURE__ */ defineWebMessages(
       "Check the spelling or request this entry."
     ],
     lookup_correct: ["你想查的是", "你想查的是", "Did you mean"],
-    lookup_prefix: ["以这些字母开头", "以這些字母開頭", "Starts with"],
+    lookup_prefix: ["拼写建议", "拼字建議", "Spelling suggestions"],
     lookup_contains: [
       "包含这些字母的其他词条",
       "包含這些字母的其他詞條",

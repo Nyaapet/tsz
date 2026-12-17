@@ -25,6 +25,7 @@ import { api } from "@/lib/request";
 import { selectTexts } from "@/features/wordlist/reading";
 import {
   baseForms,
+  matchedSpelling,
   formMessage,
   surfaceKey,
   senseExamples,
@@ -139,12 +140,14 @@ export function DictionaryDetail({
   id,
   back = "/dictionary",
   query = "",
+  legacy = false,
   expectedPublication,
   embedded = false
 }: {
   id: string;
   back?: string;
   query?: string;
+  legacy?: boolean;
   expectedPublication?: string;
   embedded?: boolean;
 }) {
@@ -192,7 +195,8 @@ export function DictionaryDetail({
   const level = profile.data?.learning_settings?.cefr_level ?? "A1";
   const item = result.data;
   const spelling = item && dictionarySpellings(item.content, variant);
-  const entry = item && prepareEntry(item, level, variant, query);
+  const matched = item ? matchedSpelling(item.content, query) : query;
+  const entry = item && prepareEntry(item, level, variant, matched);
   const hasVariants =
     item?.content.pos.some((p) =>
       p.forms?.some((f) => f.variants.some((v) => v.dialect !== "common"))
@@ -331,7 +335,8 @@ export function DictionaryDetail({
                 <PartOfSpeech
                   key={item.content.publication_id + pos.pos_id}
                   entry={item.content}
-                  query={query}
+                  query={matched}
+                  legacy={legacy}
                   multiple={entry.parts.length > 1}
                   pos={pos}
                   variant={variant}
@@ -347,6 +352,7 @@ export function DictionaryDetail({
 }
 
 function PartOfSpeech({
+  legacy,
   entry,
   query,
   pos,
@@ -355,6 +361,7 @@ function PartOfSpeech({
   spelling,
   missingAudio
 }: {
+  legacy: boolean;
   entry: WordlistEntry;
   query: string;
   pos: ReturnType<typeof prepareEntry>["parts"][number];
@@ -600,25 +607,28 @@ function PartOfSpeech({
                 sense={sense}
                 selectedId={definition?.id}
               />
-              <Feedback
-                target={{
-                  entryId,
-                  publicationId: entry.publication_id,
-                  senseId: sense.id,
-                  label: [spelling, definition?.texts[0]?.content.text]
-                    .filter(Boolean)
-                    .join(" · "),
-                  examples: examples.map((e) => ({
-                    id: e.id,
-                    label:
-                      selectTexts(e.texts, variant)[0]?.content.text ?? spelling
-                  })),
-                  recordings: Array.from(recordings, ([id, label]) => ({
-                    id,
-                    label
-                  }))
-                }}
-              />
+              {!legacy && (
+                <Feedback
+                  target={{
+                    entryId,
+                    publicationId: entry.publication_id,
+                    senseId: sense.id,
+                    label: [spelling, definition?.texts[0]?.content.text]
+                      .filter(Boolean)
+                      .join(" · "),
+                    examples: examples.map((e) => ({
+                      id: e.id,
+                      label:
+                        selectTexts(e.texts, variant)[0]?.content.text ??
+                        spelling
+                    })),
+                    recordings: Array.from(recordings, ([id, label]) => ({
+                      id,
+                      label
+                    }))
+                  }}
+                />
+              )}
             </div>
           </div>
         );

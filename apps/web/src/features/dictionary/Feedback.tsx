@@ -84,7 +84,11 @@ export function Feedback({ target }: { target: Target }) {
       setOpen(false);
     } catch (e) {
       const status = e instanceof HttpError ? e.status : 0;
-      if (!missing && (status === 409 || status === 404)) {
+      if (
+        !missing &&
+        (status === 409 ||
+          (status === 404 && e instanceof HttpError && e.code === "not_found"))
+      ) {
         setStale(true);
         attempt.current = null;
         setError(t("webDictionary:lookup_select_again"));

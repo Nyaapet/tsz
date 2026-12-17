@@ -162,3 +162,42 @@ export function formMessage(type?: string | null) {
       return "webDictionary:lookup_form";
   }
 }
+
+// Mirror the server's punctuation fallback. Keep the raw query for navigation.
+export function lookupTerm(query: string) {
+  const trimEnd = (value: string) => {
+    const word = value
+      .trim()
+      .replace(/[,!?:;]+$/u, "")
+      .trimEnd();
+    return /^(?:[A-Za-z]\.){2,}$/u.test(word)
+      ? word
+      : word.replace(/\.+$/u, "").trimEnd();
+  };
+  const word = trimEnd(query.normalize("NFKC"));
+  for (const pair of ['""', "''", "“”", "‘’", "「」", "『』"]) {
+    if (
+      word.length >= 2 &&
+      word.startsWith(pair[0]!) &&
+      word.endsWith(pair[1]!)
+    )
+      return trimEnd(word.slice(1, -1));
+  }
+  return word;
+}
+
+export function matchedSpelling(entry: WordlistEntry, query: string) {
+  const spellings = [
+    entry.label,
+    ...entry.pos.flatMap(
+      (p) => p.forms?.flatMap((f) => f.variants.map((v) => v.spelling)) ?? []
+    )
+  ];
+  const raw = surfaceKey(query);
+  const clean = surfaceKey(lookupTerm(query));
+  return (
+    spellings.find((v) => surfaceKey(v) === raw) ??
+    spellings.find((v) => surfaceKey(v) === clean) ??
+    query
+  );
+}
