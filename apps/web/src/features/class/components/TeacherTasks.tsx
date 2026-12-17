@@ -20,6 +20,7 @@ import { webClass } from "@/i18n/messages/class";
 import { api } from "@/lib/request";
 import { useUserStore } from "@/stores/user";
 import { MemberRows } from "./Members";
+import { assignmentQuestionTypes } from "./assignment-question-types";
 import {
   type Filters,
   ClassAccess,
@@ -289,11 +290,17 @@ function TaskCard({
               <TaskKind kind={a.kind} />
             )}{" "}
             ·{" "}
-            {t(
-              a.question_type === "mixed"
-                ? "webClass:mixed"
-                : "webClass:spelling"
-            )}
+            {a.question_types?.length
+              ? a.question_types
+                  .map((type) => t(assignmentQuestionTypes[type][0]))
+                  .join(t("webClass:format_separator"))
+              : t(
+                  a.question_type === "mixed"
+                    ? "webClass:mixed"
+                    : a.question_type === "configured"
+                      ? "webClass:configured_formats"
+                      : "webClass:spelling"
+                )}
           </p>
           {link && (
             <h3 className="mt-2 break-words text-xl font-semibold tracking-tight">

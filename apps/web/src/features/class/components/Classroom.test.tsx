@@ -1,4 +1,11 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within
+} from "@testing-library/react";
+import type { MouseEvent } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
@@ -26,6 +33,8 @@ const c = vi.hoisted(() => ({
   apply: vi.fn(),
   next: vi.fn(),
   answer: vi.fn(),
+  submitTranslation: vi.fn(),
+  translation: vi.fn(),
   detail: vi.fn(),
   updateCampus: vi.fn(),
   members: vi.fn(),
@@ -51,6 +60,19 @@ vi.mock("@/stores/user", () => ({
     (select: (s: unknown) => unknown) =>
       select({ user: { id: "u", roles: ["student"] } }),
     { getState: () => ({ user: { id: "u" } }) }
+  )
+}));
+vi.mock("@/features/practice/components/FollowAlongQuestion", () => ({
+  FollowAlongQuestion: ({
+    question,
+    onAdvance
+  }: {
+    question: { word: string };
+    onAdvance: (attempt: null, event: MouseEvent) => void;
+  }) => (
+    <button type="button" onClick={(event) => onAdvance(null, event)}>
+      跳过 {question.word}
+    </button>
   )
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
@@ -1069,6 +1091,132 @@ const question = {
   options: [],
   part_of_speech: "n."
 };
+it("班级多选题提交选项 ID 而非选项文字", async () => {
+  c.next.mockResolvedValue({
+    work: dailyWork,
+    question: {
+      ...question,
+      question_type: "multi_select",
+      multi_select: {
+        text: "This is fine.",
+        highlight_start: 8,
+        highlight_end: 12,
+        options: [
+          { option_id: "a", definition: "不错" },
+          { option_id: "b", definition: "精细" },
+          { option_id: "c", definition: "坏" }
+        ]
+      }
+    }
+  });
+  c.answer
+    .mockReset()
+    .mockResolvedValue({ answer: "不错 / 精细", correct: true });
+  const actor = userEvent.setup();
+  renderWithProviders(<StudentExercise id="d" />);
+  await actor.click(await screen.findByRole("checkbox", { name: "不错" }));
+  await actor.click(screen.getByRole("checkbox", { name: "精细" }));
+  await actor.click(screen.getByRole("button", { name: "提交答案" }));
+  expect(await screen.findByText("答对了")).toBeVisible();
+  expect(c.answer).toHaveBeenLastCalledWith(
+    "d",
+    expect.objectContaining({
+      answer: "",
+      selected_option_ids: ["a", "b"]
+    })
+  );
+});
+
+it("班级跟读连续点同一位置只跳过当前题", async () => {
+  c.next
+    .mockReset()
+    .mockResolvedValueOnce({
+      work: dailyWork,
+      question: { ...question, follow_along: { word: "apple" } }
+    })
+    .mockResolvedValue({
+      work: dailyWork,
+      question: { ...question, id: "second", follow_along: { word: "pear" } }
+    });
+  c.answer
+    .mockReset()
+    .mockResolvedValue({ answer: "", correct: false, graded: false });
+  renderWithProviders(<StudentExercise id="d" />);
+  fireEvent.click(await screen.findByRole("button", { name: "跳过 apple" }), {
+    detail: 1,
+    clientX: 20,
+    clientY: 20
+  });
+  const second = await screen.findByRole("button", { name: "跳过 pear" });
+  fireEvent.click(second, { detail: 2, clientX: 20, clientY: 20 });
+  expect(c.answer).toHaveBeenCalledTimes(1);
+  fireEvent.click(second, { detail: 0 });
+  await waitFor(() => expect(c.answer).toHaveBeenCalledTimes(2));
+});
+
+it("班级翻译回执读取失败时重试本题而不是取下一题", async () => {
+  const translation = {
+    stage: "checking",
+    clues: [{ text: "把书放到中央。", style: "balanced_fluency" }],
+    can_retry: false
+  };
+  c.next.mockReset().mockResolvedValue({
+    work: dailyWork,
+    question: { ...question, question_type: "translation", translation }
+  });
+  c.translation
+    .mockReset()
+    .mockRejectedValueOnce(new Error("timeout"))
+    .mockResolvedValue({
+      work: { ...dailyWork, today_answered: 1 },
+      question: {
+        ...translation,
+        stage: "complete",
+        reference: "Centre the book."
+      }
+    });
+  const actor = userEvent.setup();
+  renderWithProviders(<StudentExercise id="d" />);
+  await actor.click(
+    await screen.findByRole("button", { name: "重试" }, { timeout: 3000 })
+  );
+  expect(await screen.findByText("Centre the book.")).toBeVisible();
+  expect(screen.getByText("今日进度 1 / 2")).toBeVisible();
+  expect(c.next).toHaveBeenCalledTimes(1);
+});
+
+it("班级翻译提交结果未知时用原请求键重试，并展示服务端评阅", async () => {
+  const translation = {
+    stage: "answer",
+    clues: [{ text: "把书放到中央。", style: "balanced_fluency" }],
+    can_retry: false
+  };
+  c.next.mockResolvedValue({
+    work: dailyWork,
+    question: { ...question, question_type: "translation", translation }
+  });
+  c.submitTranslation
+    .mockReset()
+    .mockRejectedValueOnce(new Error("timeout"))
+    .mockResolvedValue({
+      work: dailyWork,
+      question: {
+        ...translation,
+        stage: "complete",
+        reference: "Centre the book."
+      }
+    });
+  const actor = userEvent.setup();
+  renderWithProviders(<StudentExercise id="d" />);
+  await actor.type(await screen.findByRole("textbox"), "Centre the book.");
+  await actor.click(screen.getByRole("button", { name: "提交答案" }));
+  await actor.click(await screen.findByRole("button", { name: /重试原/ }));
+  expect(await screen.findByText("Centre the book.")).toBeVisible();
+  expect(c.submitTranslation.mock.calls[1]).toEqual(
+    c.submitTranslation.mock.calls[0]
+  );
+});
+
 it("服务器拒绝无效答案后允许修正重新提交，未成功前不计入进度", async () => {
   c.next.mockResolvedValue({ work: dailyWork, question });
   c.answer

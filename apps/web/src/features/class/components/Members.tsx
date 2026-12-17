@@ -17,6 +17,7 @@ import { Pager } from "@/features/shell/Page";
 import { LibraryDialog } from "@/features/wordlist/components/LibraryDialog";
 import { useWebText, useWebLocale } from "@/i18n/client";
 import { webClass } from "@/i18n/messages/class";
+import { assignmentQuestionTypes } from "./assignment-question-types";
 import { api } from "@/lib/request";
 import {
   type ClassContext,
@@ -498,13 +499,17 @@ export function Units({ list }: { list: ClassStudyList }) {
             <span className="tsz-words font-medium">{u.word}</span>{" "}
             {u.definition}
             <p className={hint}>
-              {t(
-                u.question_type === "choice"
-                  ? "webClass:choice"
-                  : "webClass:spelling"
-              )}{" "}
+              {u.question_type === "multi_select" ||
+              u.question_type === "follow_along" ||
+              u.question_type === "translation"
+                ? t(assignmentQuestionTypes[u.question_type][0])
+                : t(
+                    u.question_type === "choice"
+                      ? "webClass:choice"
+                      : "webClass:spelling"
+                  )}{" "}
               · {t("webClass:answered")} {u.answered} · {t("webClass:accuracy")}{" "}
-              {ratio(u.correct, u.answered)}
+              {ratio(u.correct, u.graded ?? u.answered)}
             </p>
           </li>
         ))}

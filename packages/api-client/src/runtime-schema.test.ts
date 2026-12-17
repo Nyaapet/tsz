@@ -190,10 +190,12 @@ const ROOTS = [
   "ClassSources",
   "SourcePreview",
   "ClassTaskDetail",
+  "ClassTaskQuestionTypes",
   "TaskPreview",
   "ClassTask",
   "ClassTurn",
   "ClassAnswer",
+  "ClassTranslationReceipt",
   "JoinList",
   "ClassRequests",
   "ClassMembers",
@@ -351,6 +353,38 @@ beforeAll(async () => {
 });
 
 describe("OpenAPI generated runtime schema", () => {
+  it("班级第 11 道跟读题有效，独立跟读仍最多 10 道", () => {
+    const spoken = {
+      ...(buildValidValue(
+        runtimeSchemaBundle.$defs.FollowAlongQuestion!
+      ) as object),
+      position: 11
+    };
+    const turn = {
+      ...(validFixture("ClassTurn") as object),
+      question: {
+        ...(buildValidValue(
+          runtimeSchemaBundle.$defs.ClassExercise!
+        ) as object),
+        question_type: "follow_along",
+        follow_along: spoken
+      }
+    };
+    expect(validateRuntimeSchema("ClassTurn", turn)).toEqual({ valid: true });
+    const standalone = validFixture("FollowAlongRun") as object;
+    expect(
+      validateRuntimeSchema("FollowAlongRun", {
+        ...standalone,
+        current_question: { ...spoken, position: 10 }
+      })
+    ).toEqual({ valid: true });
+    expect(
+      validateRuntimeSchema("FollowAlongRun", {
+        ...standalone,
+        current_question: spoken
+      })
+    ).toMatchObject({ valid: false, path: "$.current_question" });
+  });
   it("允许旧的生成请求，选用工作台规则时要求 1 至 4000 个字符", () => {
     const input = validFixture("NextAgentInput") as Record<string, unknown>;
     expect(validateRuntimeSchema("NextAgentInput", input).valid).toBe(true);

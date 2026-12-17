@@ -35,6 +35,7 @@ export function PlanDateRange({
   today,
   minimumDays = 1,
   invalid,
+  ariaDescribedBy = "plan-dates-message",
   onChange
 }: {
   value: PlanDates | null;
@@ -42,6 +43,7 @@ export function PlanDateRange({
   today?: string;
   minimumDays?: number;
   invalid?: boolean;
+  ariaDescribedBy?: string;
   onChange: (value: PlanDates | null) => void;
 }) {
   const uiText = useWebText(webTask);
@@ -55,7 +57,7 @@ export function PlanDateRange({
           className="rounded-xl"
           disabled={disabled}
           aria-invalid={invalid}
-          aria-describedby="plan-dates-message"
+          aria-describedby={ariaDescribedBy}
           aria-haspopup="dialog"
           aria-expanded={open}
           onClick={() => setOpen(true)}
