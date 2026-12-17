@@ -10,7 +10,8 @@ import {
   waitFor
 } from "@testing-library/react";
 import type { FollowAlongRun } from "@tsz/types";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, onTestFinished, vi } from "vitest";
+import { site } from "@/lib/site";
 import { api } from "@/lib/request";
 import { useUserStore } from "@/stores/user";
 import { recordFollowAlong } from "../follow-along-recording";
@@ -286,6 +287,38 @@ it("shows the selected accent and no start or retry action for an empty list", a
   expect(screen.queryByRole("button", { name: "开始跟读" })).toBeNull();
   expect(screen.queryByRole("button", { name: "重试" })).toBeNull();
   expect(api.followAlong.start).not.toHaveBeenCalled();
+});
+
+it("录音权限分区下独立跟读直接打开新文档并保留来源", async () => {
+  const previous = site.url;
+  Object.assign(site, { url: "https://test.tianshengzhi.com" });
+  onTestFinished(() => {
+    Object.assign(site, { url: previous });
+  });
+  const assign = vi.fn();
+  vi.stubGlobal("location", { ...location, assign });
+  const id = "01a24a5e-f11d-7256-aa2f-85f821109b4e";
+  vi.mocked(api.followAlong.availability).mockResolvedValue({
+    available: true,
+    eligible_count: 2
+  });
+  vi.mocked(api.followAlong.start).mockResolvedValue({ ...firstRun, id });
+  open(<WordFollowAlongStart wordlistId="list" owned={false} />);
+  fireEvent.click(await screen.findByRole("button", { name: "开始跟读" }));
+  await waitFor(() =>
+    expect(assign).toHaveBeenCalledWith(
+      `/student/follow-along/${id}?source=public`
+    )
+  );
+  expect(push).not.toHaveBeenCalled();
+  vi.mocked(api.followAlong.availability).mockResolvedValue({
+    available: true,
+    eligible_count: 2,
+    readiness: { state: "resume", locale: "en-GB" }
+  });
+  fireEvent(window, new PageTransitionEvent("pageshow", { persisted: true }));
+  expect(await screen.findByRole("button", { name: "继续跟读" })).toBeEnabled();
+  expect(api.followAlong.start).toHaveBeenCalledOnce();
 });
 
 it("offers to continue a round with its saved accent when new sessions are unavailable", async () => {

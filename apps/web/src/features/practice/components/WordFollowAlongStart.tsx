@@ -5,7 +5,7 @@ import { useState } from "react";
 import { HttpError } from "@tsz/api-client";
 import { Button } from "@tsz/ui/components";
 import { LearningPreferences } from "@/features/student-home/LearningPreferences";
-import { useRouter } from "next/navigation";
+import { useOpenPracticeRun } from "../useOpenPracticeRun";
 import {
   PageHeader,
   PageNotice,
@@ -53,7 +53,6 @@ function Start({
   userId: string;
 }) {
   const uiText = useWebText(webFollowAlong);
-  const router = useRouter();
   const [opening, setOpening] = useState(false);
   const [preferencesOpen, setPreferencesOpen] = useState(false);
   const [emptyAfterStart, setEmptyAfterStart] = useState(false);
@@ -62,12 +61,16 @@ function Start({
     userId,
     !!wordlistId
   );
+  const openPracticeRun = useOpenPracticeRun(() => {
+    setOpening(false);
+    void availability.refetch();
+  });
   const start = useFollowAlongWrite<{ operation_id: string }>(
     (operation, signal) =>
       api.followAlong.start(wordlistId, operation, { signal }),
     (run) => {
       setOpening(true);
-      router.push(
+      openPracticeRun(
         `/student/follow-along/${encodeURIComponent(run.id)}?source=${owned ? "owned" : "public"}`
       );
     },

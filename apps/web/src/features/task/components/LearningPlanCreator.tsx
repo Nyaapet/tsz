@@ -36,6 +36,7 @@ import type {
 import { BookOpen, Minus, Plus, X } from "lucide-react";
 import { Button, Input } from "@tsz/ui/components";
 import { api } from "@/lib/request";
+import { useOpenPracticeRun } from "@/features/practice/useOpenPracticeRun";
 import { useUserStore } from "@/stores/user";
 import {
   PageShell,
@@ -344,11 +345,19 @@ function PlanForm({
     !!dates ||
     selected.length !== (initialWordlist ? 1 : 0) ||
     selected.some((item) => item.wordlist.id !== initialWordlist?.id);
-  useReloadProtection(
+  const clearProtection = useReloadProtection(
     "learning-plan",
     busy ? "saving" : unknown || (!createdPlan && changed) ? "dirty" : "clean"
   );
   const startIntent = useRef<StartLearningRun | null>(null);
+  const openPracticeRun = useOpenPracticeRun(() => {
+    intent.current = null;
+    startIntent.current = null;
+    setUnknown(false);
+    setCreatedPlan(null);
+  });
+  const openRun = (runId: string) =>
+    openPracticeRun(`/student/practice/${runId}`, clearProtection);
   const controller = useRef<AbortController | null>(null);
   useEffect(() => {
     const c = new AbortController();
@@ -582,7 +591,7 @@ function PlanForm({
       if (directPractice) {
         setCreatedPlan(result);
         if (result.current_run?.state === "active") {
-          router.push(`/student/practice/${result.current_run.id}`);
+          openRun(result.current_run.id);
           return;
         }
         if (result.can_start === false) {
@@ -599,7 +608,7 @@ function PlanForm({
           startIntent.current,
           { signal: controller.current?.signal }
         );
-        if (current()) router.push(`/student/practice/${run.id}`);
+        if (current()) openRun(run.id);
       } else {
         router.push(`/student/tasks/${result.task.id}`);
       }
