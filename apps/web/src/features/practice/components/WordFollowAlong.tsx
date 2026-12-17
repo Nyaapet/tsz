@@ -23,6 +23,7 @@ import {
   useFollowAlongWrite
 } from "../follow-along";
 import { FollowAlongQuestion } from "./FollowAlongQuestion";
+import { useAdvanceClickGuard } from "../useAdvanceClickGuard";
 import { SummaryRatioCard } from "./PracticeStage";
 
 export function FollowAlongStudent({
@@ -100,6 +101,7 @@ function Run({
     },
     storeRun
   );
+  const advanceClick = useAdvanceClickGuard();
   const run = query.data;
   const question = run?.current_question;
 
@@ -135,24 +137,29 @@ function Run({
       ) : run.state === "completed" ? (
         <Summary run={run} owned={owned} />
       ) : question ? (
-        <FollowAlongQuestion
-          key={`${question.id}:${question.content_available}`}
-          runId={id}
-          question={question}
-          handled={run.handled_count}
-          total={run.total_count}
-          progressState={progress.state}
-          onRefresh={async (signal) => storeRun(await refreshRun(signal))}
-          onAdvance={(attempt_id) =>
-            void progress.submit({
-              operation_id: randomUuid(),
-              question_id: question.id,
-              attempt_id
-            })
-          }
-          onFinish={() => void progress.submit({ operation_id: randomUuid() })}
-          onRetry={() => void progress.submit()}
-        />
+        <div onClickCapture={advanceClick.guard}>
+          <FollowAlongQuestion
+            key={`${question.id}:${question.content_available}`}
+            runId={id}
+            question={question}
+            handled={run.handled_count}
+            total={run.total_count}
+            progressState={progress.state}
+            onRefresh={async (signal) => storeRun(await refreshRun(signal))}
+            onAdvance={(attempt_id, event) => {
+              advanceClick.remember(event);
+              void progress.submit({
+                operation_id: randomUuid(),
+                question_id: question.id,
+                attempt_id
+              });
+            }}
+            onFinish={() =>
+              void progress.submit({ operation_id: randomUuid() })
+            }
+            onRetry={() => void progress.submit()}
+          />
+        </div>
       ) : (
         <PageNotice tone="error">
           {uiText("webFollowAlong:load_failed")}

@@ -89,6 +89,52 @@ export const webFollowAlong = /* @__PURE__ */ defineWebMessages(
     ],
     more_meanings: ["更多释义", "更多釋義", "More meanings"],
     fewer_meanings: ["收起释义", "收起釋義", "Show fewer meanings"],
+    microphone_notice: [
+      "需使用麦克风，录音将用于语音评测。",
+      "需使用麥克風，錄音將用於語音評估。",
+      "A microphone is required. Recordings are sent for assessment."
+    ],
+    practice_rule: [
+      "每次最多 20 题。未确认和跳过的词可在结束后单独练习。",
+      "每次最多 20 題。未確認和跳過的詞可在結束後單獨練習。",
+      "Up to 20 questions per session. Practise unconfirmed and skipped items separately afterwards."
+    ],
+    autoplay: ["自动播放示范", "自動播放示範", "Auto-play examples"],
+    autoplay_short: ["自动播放", "自動播放", "Auto-play"],
+    compare: [
+      "对比示范和自己的录音，再试一次。",
+      "對比示範和自己的錄音，再試一次。",
+      "Compare your recording with the example and try again."
+    ],
+    replay_failed: [
+      "无法回放，请重试。",
+      "無法回放，請重試。",
+      "Could not play your recording. Try again."
+    ],
+    finish: ["完成练习", "完成練習", "Finish practice"],
+    finish_records_result: [
+      "点「完成练习」记录最后一题。",
+      "點「完成練習」記錄最後一題。",
+      "Choose Finish practice to save the last result."
+    ],
+    review: [
+      "重练 {{count}} 个词条",
+      "重練 {{count}} 個詞條",
+      "Practise again ({{count}})"
+    ],
+    review_title: ["跟读自练", "跟讀自練", "Self-practice"],
+    review_note: [
+      "仅在本机录音回听，不计入成绩。",
+      "僅在本機錄音回聽，不計入成績。",
+      "Record and listen on this device only. No grades are changed."
+    ],
+    review_done: ["完成自练", "完成自練", "Finish self-practice"],
+    review_back: ["返回结果", "返回結果", "Back to results"],
+    recorded: [
+      "已录好，听听自己的发音",
+      "已錄好，聽聽自己的發音",
+      "Listen to your pronunciation"
+    ],
     start_recording: ["开始录音", "開始錄音", "Start recording"],
     stop_recording: ["停止录音", "停止錄音", "Stop recording"],
     record_again: ["重新录音", "重新錄音", "Record again"],
@@ -118,7 +164,12 @@ export const webFollowAlong = /* @__PURE__ */ defineWebMessages(
       "暫時無法確認是否已取消評估，請重試。",
       "Could not confirm cancellation. Try cancelling again."
     ],
-    confirmed: ["已听到目标内容", "已聽到目標內容", "Target content heard"],
+    processing: ["正在处理录音…", "正在處理錄音…", "Processing recording…"],
+    confirmed: [
+      "已识别到 {{word}}",
+      "已辨識到 {{word}}",
+      "Recognised {{word}}"
+    ],
     uncertain: [
       "这次跟读未确认",
       "這次跟讀未確認",
@@ -189,6 +240,11 @@ export const webFollowAlong = /* @__PURE__ */ defineWebMessages(
     count_confirmed: ["已确认", "已確認", "Confirmed"],
     count_uncertain: ["未确认", "未確認", "Unconfirmed"],
     confirmation_rate: ["确认率", "確認率", "Confirmation rate"],
+    rate_basis: [
+      "确认率只统计已评测的录音。自练不会更改本轮结果。",
+      "確認率只統計已評估的錄音。自練不會更改本輪結果。",
+      "Only assessed recordings count towards this rate. Self-practice does not change your results."
+    ],
     count_skipped: ["已跳过", "已跳過", "Skipped"],
     count_unpracticed: ["未练习", "未練習", "Unpractised"],
     restart: ["再练一轮", "再練一輪", "Practise again"],

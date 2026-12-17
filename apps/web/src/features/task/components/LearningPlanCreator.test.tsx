@@ -517,6 +517,25 @@ it("keeps direct practice and plan readiness separate for the same preview input
   expect(mocks.preview.mock.lastCall![0]).toEqual(directInput);
 });
 
+it("词表只选跟读时直接显示口音和麦克风要求，不承诺当轮错题重练", async () => {
+  mocks.capabilities.mockResolvedValue({
+    question_types: ["spelling_zh_to_en", "follow_along"],
+    practice_features: ["resume_wordlist_v1"],
+    practice_modes: ["mastery_v1"]
+  });
+  renderWithProviders(
+    <LearningTaskCreator wordlistId="list" owned directPractice />
+  );
+  fireEvent.click(await screen.findByRole("checkbox", { name: /^跟读 / }));
+  fireEvent.click(screen.getByRole("checkbox", { name: /^拼写 / }));
+  expect(await screen.findByText(/英音.*麦克风/)).toBeVisible();
+  expect(screen.queryByText(/错题重练/)).not.toBeInTheDocument();
+  expect(mocks.preview).toHaveBeenLastCalledWith(
+    expect.objectContaining({ follow_along_mode: "only_v1" }),
+    expect.anything()
+  );
+});
+
 it("offers all five question types in direct practice and preserves the selection", async () => {
   mocks.capabilities.mockResolvedValue({
     question_types: [

@@ -158,6 +158,7 @@ export function VoiceWaveButton({
           type="button"
           size="icon"
           disabled={disabled}
+          id={`${labelId}-button`}
           aria-labelledby={labelId}
           aria-describedby={describedById || undefined}
           onClick={onClick}

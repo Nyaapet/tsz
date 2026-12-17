@@ -549,6 +549,100 @@ it("unknown answer result retains input and retries the original intent", async 
   expect(mocks.answer.mock.calls[1]![1]).toEqual(first[1]);
 });
 
+it("词表跟读连点跳过只提交第一题", async () => {
+  const next = {
+    ...readAloudQuestion,
+    id: "q2",
+    position: 1,
+    follow_along: {
+      ...readAloudQuestion.follow_along,
+      id: "q2",
+      position: 2,
+      word: "pear"
+    }
+  };
+  const pagination = { total_pages: 1 };
+  mocks.questions.mockResolvedValue({
+    items: [readAloudQuestion, next],
+    pagination
+  });
+  mocks.answer.mockImplementation(async () => {
+    const advanced = { ...run, answered_count: 1 };
+    mocks.run.mockResolvedValue(advanced);
+    mocks.questions.mockResolvedValue({
+      items: [skippedReadAloud, next],
+      pagination
+    });
+    return { run: advanced, question: skippedReadAloud };
+  });
+  renderWithProviders(<LearningPractice id="run" />);
+  const tap = { detail: 1, clientX: 301, clientY: 686 };
+  fireEvent.click(await screen.findByRole("button", { name: "跳过本题" }), tap);
+  await screen.findByRole("heading", { name: /pear/ });
+  const skip = screen.getByRole("button", { name: "跳过本题" });
+  await waitFor(() => expect(skip).toBeEnabled());
+  fireEvent.click(skip, { ...tap, detail: 2 });
+  expect(mocks.answer).toHaveBeenCalledTimes(1);
+});
+
+it("纯跟读分开统计，未确认和跳过可以本机重练，不重评、不提交或重放撤回题", async () => {
+  const items = (["confirmed", "uncertain", "skipped", "skipped"] as const).map(
+    (outcome, i) => ({
+      ...skippedReadAloud,
+      id: `q${i}`,
+      position: i,
+      content_available: i !== 3,
+      follow_along: {
+        ...readAloudQuestion.follow_along,
+        id: `q${i}`,
+        position: i + 1,
+        word: ["pass", "pear", "cat", "withdrawn"][i]!,
+        content_available: i !== 3
+      },
+      feedback:
+        i === 3
+          ? null
+          : {
+              ...skippedReadAloud.feedback,
+              is_correct: i === 0,
+              follow_along_outcome: outcome
+            }
+    })
+  );
+  mocks.run.mockResolvedValue({
+    ...run,
+    state: "completed",
+    target_count: 4,
+    answered_count: 4,
+    correct_count: 1,
+    practice_mode: "mastery_v1"
+  });
+  mocks.questions.mockResolvedValue({ items, pagination: { total_pages: 1 } });
+  renderWithProviders(<LearningPractice id="run" />);
+  const review = await screen.findByRole("button", { name: /重练.*2/ });
+  expect(screen.getByRole("button", { name: /未确认.*1/ })).toBeVisible();
+  expect(screen.getByRole("button", { name: /已跳过.*1/ })).toBeVisible();
+  expect(screen.getByText("50%")).toBeVisible();
+  expect(screen.queryByText("withdrawn")).toBeNull();
+  expect(screen.queryByText(/错题隔/)).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: /未确认.*1/ }));
+  expect(screen.getByText("pear")).toBeVisible();
+  expect(screen.queryByText("cat")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: /全部.*4/ }));
+  fireEvent.click(review);
+  expect(await screen.findByRole("heading", { name: /pear/ })).toBeVisible();
+  expect(screen.getByText(/不计入成绩/)).toBeVisible();
+  mocks.captureFollowAlong.mockResolvedValueOnce(new Blob(["local"]));
+  fireEvent.click(screen.getByRole("button", { name: "开始录音" }));
+  await screen.findByRole("button", { name: "听我的录音" });
+  fireEvent.click(screen.getByRole("button", { name: "下一题" }));
+  await screen.findByRole("heading", { name: /cat/ });
+  fireEvent.click(screen.getByRole("button", { name: "跳过本题" }));
+  expect(await screen.findByRole("button", { name: /重练.*2/ })).toBeVisible();
+  expect(mocks.assessFollowAlong).not.toHaveBeenCalled();
+  expect(mocks.answer).not.toHaveBeenCalled();
+});
+
 it.each(["skipped", "uncertain"] as const)(
   "replays the read-aloud answer (%s) and continues to spelling",
   async (outcome) => {
