@@ -19,6 +19,21 @@ export const webTeacherCertificationNotifications =
         "教師資格已撤銷",
         "Teacher qualification revoked"
       ],
+      wordlist_approved: [
+        "词表公开申请已通过",
+        "詞表公開申請已通過",
+        "Word list publication approved"
+      ],
+      wordlist_rejected: [
+        "词表公开申请已驳回",
+        "詞表公開申請已駁回",
+        "Word list publication rejected"
+      ],
+      wordlist_review_body: [
+        "词表「{{wordlist}}」的公开申请已审核。",
+        "詞表「{{wordlist}}」的公開申請已審核。",
+        "The publication request for “{{wordlist}}” has been reviewed."
+      ],
       word_list_liked: ["词表收到点赞", "詞表收到點贊", "Word list liked"],
       word_list_tipped: ["词表收到投币", "詞表收到投幣", "Word list tipped"],
       a_word_list_you_use_was_deleted: [

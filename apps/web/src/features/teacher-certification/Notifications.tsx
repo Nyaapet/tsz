@@ -39,6 +39,14 @@ const titles = {
     webTeacherCertification,
     "webTeacherCertificationNotifications:teacher_qualification_revoked"
   ),
+  wordlist_approved: localText(
+    webTeacherCertification,
+    "webTeacherCertificationNotifications:wordlist_approved"
+  ),
+  wordlist_rejected: localText(
+    webTeacherCertification,
+    "webTeacherCertificationNotifications:wordlist_rejected"
+  ),
   wordlist_liked: localText(
     webTeacherCertification,
     "webTeacherCertificationNotifications:word_list_liked"
@@ -189,6 +197,23 @@ export function Notifications() {
                                 "webTeacherCertificationNotifications:deleted"
                               ),
                             amount: item.amount ? formatCoins(item.amount) : ""
+                          }
+                        )}
+                      </p>
+                    )}
+                  {(item.localized?.locale !== locale ||
+                    !item.localized.body) &&
+                    (item.kind === "wordlist_approved" ||
+                      item.kind === "wordlist_rejected") && (
+                      <p className="mt-3 text-sm leading-6">
+                        {uiText(
+                          "webTeacherCertificationNotifications:wordlist_review_body",
+                          {
+                            wordlist:
+                              item.wordlist_name ??
+                              uiText(
+                                "webTeacherCertificationNotifications:deleted"
+                              )
                           }
                         )}
                       </p>

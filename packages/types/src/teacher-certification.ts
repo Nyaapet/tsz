@@ -57,6 +57,8 @@ export interface UserNotification {
     | "teacher_approved"
     | "teacher_rejected"
     | "teacher_revoked"
+    | "wordlist_approved"
+    | "wordlist_rejected"
     | "wordlist_liked"
     | "wordlist_tipped"
     | "wordlist_deleted";
