@@ -13,7 +13,9 @@ import {
   QueryClient,
   QueryClientProvider
 } from "@tanstack/react-query";
-import { beforeEach, it, expect, vi } from "vitest";
+import { beforeEach, it, expect, onTestFinished, vi } from "vitest";
+import { getReloadProtection } from "@tsz/shared/recovery";
+import { site } from "@/lib/site";
 import { HttpError } from "@tsz/api-client";
 import { renderWithProviders } from "@/test/render";
 const mocks = vi.hoisted(() => ({
@@ -342,6 +344,45 @@ it("restores selected practice types on reload before requesting a preview", asy
     "mixed_tiered_v1"
   );
 });
+it.each([false, true])(
+  "录音权限分区下直接加载练习文档，跳转前只解除已保存的表单保护（续练=%s）",
+  async (resume) => {
+    const previous = site.url;
+    Object.assign(site, { url: "https://test.tianshengzhi.com" });
+    const protection = getReloadProtection(window);
+    const other = Symbol("another draft");
+    onTestFinished(() => {
+      Object.assign(site, { url: previous });
+      protection.setState(other, "clean");
+      vi.unstubAllGlobals();
+    });
+    const id = "01a24a5e-f11d-7256-aa2f-85f821109b4e";
+    const assign = vi.fn(() => protection.getState());
+    vi.stubGlobal("location", { ...location, assign });
+    protection.setState(other, "dirty");
+    if (resume) {
+      mocks.create.mockResolvedValueOnce({
+        task: { id: "existing", revision: 1 },
+        current_run: { id, state: "active" }
+      });
+    } else {
+      mocks.start.mockResolvedValueOnce({ id });
+    }
+    renderWithProviders(
+      <LearningTaskCreator wordlistId="list" owned directPractice />
+    );
+    await screen.findByText("可练习 35 项内容");
+    fireEvent.click(screen.getByRole("button", { name: "开始练习" }));
+    expect(protection.getState()).toBe("saving");
+    await waitFor(() =>
+      expect(assign).toHaveBeenCalledWith(`/student/practice/${id}`)
+    );
+    expect(assign).toHaveReturnedWith("dirty");
+    expect(mocks.push).not.toHaveBeenCalled();
+    expect(mocks.start).toHaveBeenCalledTimes(resume ? 0 : 1);
+  }
+);
+
 it("opens the reused active run and keeps its saved progress without starting a new batch", async () => {
   mocks.create.mockResolvedValue({
     task: { id: "existing", revision: 3 },

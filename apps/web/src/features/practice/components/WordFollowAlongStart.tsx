@@ -15,6 +15,7 @@ import {
 import { useWebText } from "@/i18n/client";
 import { webFollowAlong } from "@/i18n/messages/wordlist/follow-along";
 import { api } from "@/lib/request";
+import { openPracticeRun } from "@/lib/navigation";
 import {
   followAlongWordlistHref,
   useFollowAlongAvailability,
@@ -67,7 +68,8 @@ function Start({
       api.followAlong.start(wordlistId, operation, { signal }),
     (run) => {
       setOpening(true);
-      router.push(
+      openPracticeRun(
+        router,
         `/student/follow-along/${encodeURIComponent(run.id)}?source=${owned ? "owned" : "public"}`
       );
     },

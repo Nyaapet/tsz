@@ -4,7 +4,7 @@ import { resourceRecoveryScript } from "@tsz/shared/recovery";
 import type { Metadata, Viewport } from "next";
 import "./preflight.css";
 import "./globals.css";
-import { site } from "@/lib/site";
+import { hasPracticeDocumentPolicy, site } from "@/lib/site";
 import { themeInitScript } from "@/lib/theme";
 import {
   openGraphLocale,
@@ -99,8 +99,6 @@ export default async function RootLayout({
   const content = (
     <Providers initialLocale={initialLocale}>{children}</Providers>
   );
-  const hasPracticeDocumentPolicy =
-    new URL(site.url).hostname === "test.tianshengzhi.com";
   return (
     <html lang={initialLocale} suppressHydrationWarning>
       <head>
@@ -124,7 +122,7 @@ export default async function RootLayout({
           aria-hidden
         />
         <WebVitals />
-        {hasPracticeDocumentPolicy ? (
+        {hasPracticeDocumentPolicy() ? (
           <PracticeDocumentBoundary>{content}</PracticeDocumentBoundary>
         ) : (
           content
