@@ -80,26 +80,18 @@ const ONBOARDING_ERRORS: Record<string, WebNotice> = {
 };
 
 interface OnboardingFormProps {
-  initialLevel?: CEFRLevel;
   returnTo?: string;
 }
 
-export function OnboardingForm({
-  initialLevel,
-  returnTo = "/"
-}: OnboardingFormProps = {}) {
+export function OnboardingForm({ returnTo = "/" }: OnboardingFormProps = {}) {
   const uiText = useWebText(webAuth);
-  const [level, setLevel] = useState<CEFRLevel | null>(initialLevel ?? null);
+  const [level, setLevel] = useState<CEFRLevel | null>(null);
   const [variant, setVariant] = useState<EnglishVariant | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [loading, setLoading] = useState(false);
   useReloadProtection(
     "onboarding",
-    loading
-      ? "saving"
-      : level !== (initialLevel ?? null) || variant !== null
-        ? "dirty"
-        : "clean"
+    loading ? "saving" : level !== null || variant !== null ? "dirty" : "clean"
   );
   const [error, setError] = useState<WebNotice>("");
   const setOnboarded = useUserStore((s) => s.setOnboarded);
@@ -201,18 +193,6 @@ export function OnboardingForm({
                   "webAuthOnboarding:choose_according_to_your_ability_the_level_cannot_be_changed_once_confir"
                 )}
               </p>
-              <Link
-                href={
-                  returnTo === "/"
-                    ? "/placement"
-                    : `/placement?redirect=${encodeURIComponent(returnTo)}`
-                }
-                className="mt-2 inline-block text-sm font-medium text-primary underline-offset-4 hover:underline"
-              >
-                {uiText(
-                  "webAuthOnboarding:not_sure_take_a_one_minute_assessment"
-                )}
-              </Link>
               <div
                 className="mt-6 space-y-2"
                 role="radiogroup"

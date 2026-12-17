@@ -4,7 +4,6 @@ import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { OnboardingForm } from "@/features/auth/components/OnboardingForm";
 import { RouteGuard } from "@/features/auth/components/RouteGuard";
-import { isBand } from "@/features/placement";
 
 import { useUserStore } from "@/stores/user";
 import { postAuthPath } from "@/features/auth/shared";
@@ -18,10 +17,8 @@ function OnboardingInner() {
     if (wasConfiguredOnEntry) router.replace("/account/profile");
   }, [wasConfiguredOnEntry, router]);
   if (wasConfiguredOnEntry || onboarded !== false) return null;
-  const level = searchParams.get("level");
   return (
     <OnboardingForm
-      initialLevel={isBand(level) ? level : undefined}
       returnTo={postAuthPath(true, searchParams.get("redirect"))}
     />
   );

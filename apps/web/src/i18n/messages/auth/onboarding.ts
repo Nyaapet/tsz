@@ -56,11 +56,6 @@ export const webAuthOnboarding = /* @__PURE__ */ defineWebMessages(
       "根據自身水平選擇。難度首次確認後不可修改，請慎重選擇。",
       "Choose according to your ability. The level cannot be changed once confirmed."
     ],
-    not_sure_take_a_one_minute_assessment: [
-      "不确定选哪个？1 分钟测一测",
-      "不確定選哪個？1 分鐘測一測",
-      "Not sure? Take a one-minute assessment"
-    ],
     selected: ["已选", "已選", "Selected"],
     school_stages_are_a_guide_choose_based_on_your_english_ability: [
       "学段仅作参考，请以实际英语水平为准。",
