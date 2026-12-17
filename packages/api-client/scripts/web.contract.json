@@ -409,7 +409,7 @@
     "#/components/schemas/LibraryOperation": "57830ed941c7cf2a4d5962b3863f03cac88f59badfe11b0275d8c6c5d439f059",
     "#/components/schemas/LibraryPage": "b58ab6be43cd4321bcce6ce4780b26e52932707e19a5988e997bce095a7cce5d",
     "#/components/schemas/LibraryRename": "8134701dccda201eeb9d38245d4518bfbb7a9c5bd524e0180c3dddfa2d200e1b",
-    "#/components/schemas/LibrarySelection": "cb3d96ade1d4ee770a2a8da9acc3b2d26395ba882ef49578597458ae981f5969",
+    "#/components/schemas/LibrarySelection": "c0cc575a07ef9e44f881242b158f47e68d5989025531eef4fc35b43627eb4303",
     "#/components/schemas/LibrarySelectionInput": "e08b2e8fdd69b4b642d025259a08958a9a71e4fa3667ddb9fcdb00074e4abbf1",
     "#/components/schemas/LibrarySpace": "ec05ab111aec039d290a2f62edf5482c73a5151fddd1a12051222b3e761c87d3",
     "#/components/schemas/LocalizedNotification": "2cd517ccfbdcf8080c364d96d7b76529680aedc4656f6863b68f44955610a464",

@@ -84,8 +84,12 @@
 
 ### 本地验证（2026-12-17）
 
-- Web 全量 Vitest 186 个文件、2,903 项通过（含 API 客户端 959 项）。全仓类型检查、改动文件 ESLint、Prettier 和 Web 生产构建通过。
-- Rust 1.98.0：格式与全目标 Clippy 通过。lib、bins、`learning_runs_handler`、`teacher_certification_handler`、`wordlists_handler` 合计 826 项通过，未运行其他集成测试。OpenAPI SHA-256 `2154b2b9c61087419f42204d927f71d6b61aad9719a0cc2a0dd1bac0918075aa` 与运行时快照一致。
+- Web 全量 Vitest 186 个文件、2,906 项通过（含 API 客户端 959 项）。全仓类型检查、改动文件 ESLint、Prettier 和 Web 生产构建通过。
+- Rust 1.98.0：格式与全目标 Clippy 通过。lib、bins、`learning_runs_handler`、`teacher_certification_handler`、`wordlists_handler` 合计 826 项通过，未运行其他集成测试。审查修复后重跑三个接口测试目标，161 项通过。OpenAPI SHA-256 `35ac88a322b633d612f0d6d672671a68212d045b8f9cb06dbaac9f4e1a4d10c9` 与运行时快照一致。
 - 本机生产构建接本次 Rust API，独立 PostgreSQL、Redis，无接口模拟。教师从 8 份中取消子目录 6 份，父目录半选，保存 2 份；再从「我的词表」向两班分别补 6、8 份，逐班授权并回读每班各 8 份、1 项固定任务。甲班移除 1 份后反向入口显示只补 1 份，词表详情补回成功，乙班始终只读。教师布置作业选 8 份被拦截，单选、查看已选及返回可用。
 - 学生在 390px 窄屏选目录，一次确认后预览并创建长期任务；重开详情核对两份来源 ID，班级词表回读 8 份，个人目录菜单无教师入口。并发变更、重新授权及网络失败重试由组件测试覆盖，未在真实环境注入故障或模拟学习进度。临时账号、数据、进程及浏览器环境已清理。
 - 后续发布应先 API 再 Web，回退顺序相反。旧请求不附加新响应字段；新页面依赖目录查询参数和两个教师接口。涉及 Web 和 Rust，不需要更新后台。
+
+### PR 配套契约
+
+Web 预检目标为 Rust `2165655eef054d9c5c6236ac3e843dc5f700ceeb`，不是当前线上版本。旧目标缺少两个教师接口。新版教师展开仅在有不可新增的词表时附 `unshareable_wordlist_ids`，复用实际分享判定，覆盖改名后仍有拒审历史的草稿；勾选文件夹时排除已有项再校验，不部分添加。已用真实 SQLx 接口测试和 Web 组件测试分别验证，审查增量未重复浏览器联调。

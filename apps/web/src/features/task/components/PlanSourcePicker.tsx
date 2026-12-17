@@ -166,6 +166,7 @@ export function PlanSourcePicker({
         return;
       }
       if (
+        expanded.unshareable_wordlist_ids?.some((id) => target.has(id)) ||
         additions.length + draft.length !== total ||
         additions.some((w) => !w.item_count)
       ) {

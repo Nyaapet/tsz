@@ -1309,7 +1309,11 @@ it("勾选整目录排除班级已有项，取消其中一份后半选且一次�
     ],
     pagination: { total_pages: 1 }
   });
-  c.wordlistSelection.mockResolvedValueOnce({ version: "v", wordlists: words });
+  c.wordlistSelection.mockResolvedValueOnce({
+    version: "v",
+    wordlists: words,
+    unshareable_wordlist_ids: ["已在班级"]
+  });
   const actor = userEvent.setup();
   const confirm = vi.fn();
   renderWithProviders(
@@ -1330,4 +1334,58 @@ it("勾选整目录排除班级已有项，取消其中一份后半选且一次�
   expect(folder).toBePartiallyChecked();
   await actor.click(screen.getByRole("button", { name: "确认选择" }));
   expect(confirm).toHaveBeenCalledWith([{ id: "词表甲", name: "词表甲" }]);
+});
+
+it("教师目录含历史拒审草稿时整批不勾选，保留原有选择", async () => {
+  const [before, valid, blocked] = ["先选", "可用", "改名后的草稿"].map(
+    (id) => ({
+      id,
+      name: id,
+      owner_user_id: "u",
+      state: "draft",
+      item_count: 1
+    })
+  );
+  c.library.mockResolvedValueOnce({
+    version: "v",
+    ancestors: [],
+    pagination: { total_pages: 1 },
+    items: [
+      {
+        id: "node",
+        wordlist_id: before!.id,
+        name: before!.name,
+        wordlist: before,
+        path: []
+      },
+      {
+        id: "folder",
+        name: "复习",
+        wordlist_id: null,
+        path: [],
+        descendant_wordlist_ids: [valid!.id, blocked!.id]
+      }
+    ]
+  });
+  c.wordlistSelection.mockResolvedValueOnce({
+    version: "v",
+    wordlists: [valid, blocked],
+    unshareable_wordlist_ids: [blocked!.id]
+  });
+  const actor = userEvent.setup();
+  const confirm = vi.fn();
+  renderWithProviders(
+    <ChooseSources
+      userId="u"
+      existing={[]}
+      limit={5}
+      close={vi.fn()}
+      confirm={confirm}
+    />
+  );
+  await actor.click(await screen.findByRole("checkbox", { name: /先选/ }));
+  await actor.click(screen.getByRole("checkbox", { name: /选择文件夹 复习/ }));
+  expect(await screen.findByRole("alert")).toHaveTextContent(/不可用/);
+  await actor.click(screen.getByRole("button", { name: "确认选择" }));
+  expect(confirm).toHaveBeenCalledWith([{ id: "先选", name: "先选" }]);
 });

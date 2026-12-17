@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
   "_source": "../../../../tsz-rust/class-wordlist-picker/docs/openapi.json",
-  "_source_sha256": "2154b2b9c61087419f42204d927f71d6b61aad9719a0cc2a0dd1bac0918075aa",
+  "_source_sha256": "35ac88a322b633d612f0d6d672671a68212d045b8f9cb06dbaac9f4e1a4d10c9",
   "roots": [
     "LexiconTaxonomy",
     "LexiconTaxonomyKind",
@@ -4369,6 +4369,10 @@
       "type": "object",
       "required": ["version", "wordlists"],
       "properties": {
+        "unshareable_wordlist_ids": {
+          "type": "array",
+          "items": { "type": "string", "format": "uuid" }
+        },
         "version": { "type": "string" },
         "wordlists": {
           "type": "array",

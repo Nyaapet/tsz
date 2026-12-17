@@ -59,6 +59,7 @@ export interface LibrarySelectionInput {
   node_ids: string[];
 }
 export interface LibrarySelection {
+  unshareable_wordlist_ids?: string[];
   version: string;
   wordlists: Wordlist[];
 }
