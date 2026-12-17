@@ -1488,7 +1488,11 @@ function PlanForm({
           e.preventDefault();
           void submit();
         }}
-        className={onClose ? "flex min-h-0 flex-col" : "mx-auto max-w-[800px]"}
+        className={
+          onClose
+            ? "flex min-h-0 flex-col [@media(max-height:20rem)]:shrink-0"
+            : "mx-auto max-w-[800px]"
+        }
       >
         {onClose ? (
           <DialogScrollBody

@@ -1610,6 +1610,8 @@ it.each([
     for (const word of accepted) expect(status.textContent).toContain(word);
     if (detail) expect(status).toHaveTextContent(detail);
     else expect(status.textContent).not.toMatch(/漏写|多写|少写|改为|顺序颠倒/);
+    if (submitted === "handd")
+      expect(status.querySelector(".line-through")).toBeNull();
     if (graded.feedback.is_correct)
       expect(status.textContent?.match(/hand/g)).toHaveLength(1);
   }
@@ -1648,12 +1650,11 @@ it("题量仅在同轮提交并回读确认后更新，不按错误次数推算"
   expect(screen.queryByText(/从 16 题调整为 17 题/)).not.toBeInTheDocument();
 });
 
-it.each([true, false])(
-  "拼写提交已成功但读取失败时只重读，不能重新发答案（有反馈=%s）",
+it.each(["回执", "重读", "无反馈"])(
+  "拼写提交已成功但读取失败时只重读，不能重新发答案（%s）",
   async (feedback) => {
-    const saved = feedback
-      ? recoveredQuestion
-      : { ...question, answered: true };
+    const saved =
+      feedback === "回执" ? recoveredQuestion : { ...question, answered: true };
     mocks.answer.mockImplementationOnce(async () => {
       mocks.questions.mockRejectedValueOnce(new Error("offline"));
       return { question: saved };
@@ -1668,13 +1669,17 @@ it.each([true, false])(
       screen.queryByRole("button", { name: "重试原答案" })
     ).not.toBeInTheDocument();
     mocks.questions.mockResolvedValue({
-      items: [saved, { ...question, id: "q2", position: 1 }],
+      items: [
+        feedback === "重读" ? recoveredQuestion : saved,
+        { ...question, id: "q2", position: 1 }
+      ],
       pagination: { total_pages: 1 }
     });
     fireEvent.click(screen.getByRole("button", { name: "重试" }));
     await screen.findByRole("button", { name: "下一题" });
-    if (!feedback)
-      expect(screen.getByRole("status")).toHaveTextContent(/已保存/);
+    expect(screen.getByRole("status")).toHaveTextContent(
+      feedback === "无反馈" ? /已保存/ : /正确.*apple/
+    );
     expect(mocks.answer).toHaveBeenCalledOnce();
   }
 );
@@ -1756,6 +1761,47 @@ it("原题全部失权且没有 next 时仍可核对未确认请求", async () =
   expect(mocks.answer.mock.calls[1]![1]).toEqual(
     mocks.answer.mock.calls[0]![1]
   );
+});
+
+it("定位期间不允许翻页，当前页恢复可答后忽略迟到的定位结果", async () => {
+  const { QueryClient, QueryClientProvider } =
+    await import("@tanstack/react-query");
+  const { render } = await import("@testing-library/react");
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } }
+  });
+  const pagination = { total_pages: 2 };
+  let finish!: () => void;
+  mocks.questions
+    .mockResolvedValueOnce({ items: [], pagination })
+    .mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = () =>
+            resolve({
+              items: [{ ...question, id: "q2", position: 1 }],
+              pagination
+            });
+        })
+    );
+  render(
+    <QueryClientProvider client={client}>
+      <LearningPractice id="run" />
+    </QueryClientProvider>
+  );
+  fireEvent.click(await screen.findByRole("button", { name: "定位可答题" }));
+  expect(screen.getByRole("button", { name: "下一页" })).toBeDisabled();
+  await act(async () => {
+    client.setQueryData(["learning", "learner-a", "questions", "run", 1], {
+      items: [question],
+      pagination
+    });
+  });
+  const input = await screen.findByLabelText("英文拼写");
+  fireEvent.change(input, { target: { value: "app" } });
+  await act(async () => finish());
+  expect(screen.getByLabelText("英文拼写")).toHaveValue("app");
+  expect(screen.getByRole("button", { name: "下一页" })).toBeEnabled();
 });
 
 it("定位可答题会采用刚读取的权威结果，替换目标页的未过期失权缓存", async () => {
@@ -2991,6 +3037,45 @@ it("同一笔迹再次识别失败后不能直接提交旧结果，确认后可�
   expect(screen.getByDisplayValue("apple")).toBeVisible();
   expect(submit).toBeEnabled();
 });
+
+it.each([429, 403])(
+  "读取失败 %s 后不能直接提交待确认的识别文字",
+  async (status) => {
+    const draw = await startTabletSpelling();
+    draw();
+    mocks.recognizeHandwriting
+      .mockResolvedValueOnce({ text: "apple" })
+      .mockRejectedValueOnce(new Error("offline"));
+    const recognize = screen.getByRole("button", { name: "识别笔迹" });
+    fireEvent.click(recognize);
+    await screen.findByDisplayValue("apple");
+    fireEvent.click(recognize);
+    await screen.findByRole("alert");
+    mocks.questions.mockRejectedValueOnce(new HttpError(status, "读取失败"));
+    onTestFinished(() => focusManager.setFocused(undefined));
+    await act(async () => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+    });
+    const retry = await screen.findByRole("button", { name: "重试" });
+    fireEvent.click(retry);
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("button", { name: "重试" })
+      ).not.toBeInTheDocument()
+    );
+    const submit = screen.getByRole("button", { name: "提交答案" });
+    expect(submit).toBeDisabled();
+    fireEvent.submit(submit.closest("form")!);
+    expect(mocks.answer).not.toHaveBeenCalled();
+    if (status === 429) {
+      expect(screen.getByDisplayValue("apple")).toBeVisible();
+      expect(
+        screen.getByRole("button", { name: "使用这段文字" })
+      ).toBeEnabled();
+    } else expect(screen.queryByDisplayValue("apple")).not.toBeInTheDocument();
+  }
+);
 
 it("移开焦点后判题回执不能抢焦点", async () => {
   let finish!: () => void;

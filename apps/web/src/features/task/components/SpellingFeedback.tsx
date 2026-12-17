@@ -12,12 +12,10 @@ function singleEdit(typed: string, word: string) {
     const [longer, shorter] = missing ? [word, typed] : [typed, word];
     if (longer.slice(start + 1) !== shorter.slice(start)) return;
     const letter = longer[start]!;
-    let first = start;
-    while (first > 0 && longer[first - 1] === letter) first--;
-    const repeated = first !== start;
+    const repeated = start > 0 && longer[start - 1] === letter;
     return {
       word,
-      start: first,
+      start: repeated ? null : start,
       end: start + 1,
       key: missing
         ? repeated
@@ -90,7 +88,12 @@ export function SpellingFeedback({
   );
   const diff = !correct && !unsure ? difference(typed, accepted) : undefined;
   function highlight(value: string, extra: boolean) {
-    if (!diff || diff.extra !== extra || (!extra && diff.word !== value))
+    if (
+      !diff ||
+      diff.start === null ||
+      diff.extra !== extra ||
+      (!extra && diff.word !== value)
+    )
       return value;
     return (
       <>

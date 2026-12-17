@@ -1100,6 +1100,10 @@ function Practice({ userId, id }: { userId: string; id: string }) {
   const onSpellingState = useCallback(
     (questionId: string, state: SpellingInputState | null) => {
       if (!state && questionId !== inputLock.current?.questionId) return;
+      // The confirmation lock belongs to the mounted field. Never restore its text without it.
+      if (!state && inputLock.current?.blocked) {
+        setDraft((old) => (old?.questionId === questionId ? null : old));
+      }
       inputLock.current = state && { questionId, ...state };
       setSpellingInput(inputLock.current);
     },
@@ -1169,7 +1173,13 @@ function Practice({ userId, id }: { userId: string; id: string }) {
     retry: false
   });
   async function locate() {
-    if (!qs.data) return;
+    if (!qs.data || locating) return;
+    // A focus refresh may have made the original page answerable during the scan.
+    const stillCurrent = () =>
+      op.current() &&
+      client.getQueryData(["learning", userId, "questions", id, page]) ===
+        qs.data &&
+      client.getQueryData(["learning", userId, "run", id]) === run.data;
     setLocating(true);
     setError("");
     try {
@@ -1182,7 +1192,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                 { page: p, page_size: 50 },
                 op.options()
               );
-        if (!op.current()) return;
+        if (!stillCurrent()) return;
         if (result.items.some((q) => !q.answered && q.content_available)) {
           client.setQueryData(["learning", userId, "questions", id, p], result);
           setIntent(null);
@@ -1199,7 +1209,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
         )
       );
     } catch (e) {
-      if (op.current()) setError(learningError(e), e);
+      if (stillCurrent()) setError(learningError(e), e);
     } finally {
       if (op.current()) setLocating(false);
     }
@@ -1236,10 +1246,20 @@ function Practice({ userId, id }: { userId: string; id: string }) {
     active && !acceptedTranslation ? translationIntent?.data : undefined;
   // A read-aloud result advances directly. Its receipt must not hide feedback
   // from the following translation.
+  const recoveredFeedback =
+    lastGraded && !lastGraded.feedback
+      ? qs.data?.items.find(
+          (q) =>
+            q.id === lastGraded.id &&
+            q.answered &&
+            q.content_available &&
+            q.feedback
+        )
+      : undefined;
   const revealed =
     active || completed
       ? [
-          lastGraded,
+          recoveredFeedback ?? lastGraded,
           acceptedPending,
           trackedTranslation?.answered ? trackedTranslation : undefined
         ].find(
@@ -1643,7 +1663,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
     (reason) =>
       !reason ||
       (reason instanceof HttpError
-        ? reason.status >= 500 || reason.status === 408
+        ? reason.status >= 500 || reason.status === 408 || reason.status === 429
         : !(reason instanceof ClientResponseError))
   );
   const confirmedSpelling =
@@ -2531,7 +2551,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
           <Pager
             page={page}
             total={qs.data.pagination.total_pages}
-            disabled={locked || !!pendingTranslation}
+            disabled={locked || locating || !!pendingTranslation}
             onChange={(p) => {
               if (spelling && !mayLeave()) return;
               setLastGraded(null);
@@ -2668,7 +2688,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
             <Pager
               page={page}
               total={qs.data.pagination.total_pages}
-              disabled={busy || uncertain || !!pendingTranslation}
+              disabled={busy || uncertain || locating || !!pendingTranslation}
               onChange={(p) => {
                 setLastGraded(null);
                 setIntent(null);
