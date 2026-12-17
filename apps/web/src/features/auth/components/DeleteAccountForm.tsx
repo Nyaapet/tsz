@@ -276,29 +276,29 @@ function AccountDeletionForm() {
     function visible() {
       if (document.visibilityState === "visible") check();
     }
-    const request = deletionState.request;
-    const delay =
-      request?.status === "pending"
-        ? Date.parse(request.effective_at) -
-          Date.parse(deletionState.server_time)
-        : 0;
-    const timer =
-      request?.status === "pending" && delay > 0
-        ? window.setTimeout(() => {
-            setDeadlineReached(deletionState);
-            setError("");
-            check();
-          }, delay)
-        : undefined;
+    if (deadlineReached === deletionState) check();
     window.addEventListener("focus", check);
     document.addEventListener("visibilitychange", visible);
     return () => {
       active = false;
-      window.clearTimeout(timer);
       window.removeEventListener("focus", check);
       document.removeEventListener("visibilitychange", visible);
     };
-  }, [deletionState, deleting, sending]);
+  }, [deletionState, deleting, sending, deadlineReached]);
+
+  // 只在取得新的服务端时间后重设计时器。撤销和回读期间仍按原截止时间等待。
+  useEffect(() => {
+    if (deletionState?.request?.status !== "pending") return;
+    const remaining =
+      Date.parse(deletionState.request.effective_at) -
+      Date.parse(deletionState.server_time);
+    if (remaining <= 0) return;
+    const timer = window.setTimeout(() => {
+      setDeadlineReached(deletionState);
+      setError("");
+    }, remaining);
+    return () => window.clearTimeout(timer);
+  }, [deletionState]);
 
   async function cancelDeletion() {
     if (deletionState?.request?.status !== "pending" || deleting) return;
@@ -443,21 +443,27 @@ function AccountDeletionForm() {
     };
     try {
       const request = await api.auth.requestAccountDeletion(input);
-      setDeletionState({
-        ...deletionState,
-        request,
-        server_time: request.requested_at
-      });
       changedDeletion();
       setConfirmOpen(false);
       if (request.status === "pending") {
-        setMessage(
-          localText(
-            webAuth,
-            "webAuthSecurity:deletion_request_saved_your_current_session_remains_active"
-          )
-        );
+        // 幂等重放也返回原申请时间，不能用它代表当前服务器时间。
+        resetProof();
+        setLoading(true);
+        try {
+          const latest = await reloadState();
+          if (latest.request?.id !== request.id) {
+            setError(localText(webAuth, "webAuthSecurity:request_changed"));
+          } else if (latest.request.status === "cancelled") {
+            reportCancelled();
+          }
+        } catch (readError) {
+          setDeletionState(null);
+          handleRequestError(readError);
+        } finally {
+          setLoading(false);
+        }
       } else {
+        setDeletionState({ ...deletionState, request });
         // A replay can return a historical request cancelled in another tab.
         intentRef.current = null;
         setCode("");

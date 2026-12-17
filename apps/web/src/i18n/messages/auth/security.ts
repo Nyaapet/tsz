@@ -247,11 +247,6 @@ export const webAuthSecurity = /* @__PURE__ */ defineWebMessages(
       "驗證碼已傳送至繫結的{{v0}}，請查收。",
       "A code was sent to your bound {{v0}}. Check for it."
     ],
-    deletion_request_saved_your_current_session_remains_active: [
-      "注销申请已保存，当前会话保留。",
-      "註銷申請已儲存，當前會話保留。",
-      "Deletion request saved. Your current session remains active."
-    ],
     this_deletion_request_was_cancelled_request_a_new_code_and_agree_again_t: [
       "这份注销申请已撤销。如需重新申请，请重新获取验证码并签署。",
       "這份註銷申請已撤銷。如需重新申請，請重新獲取驗證碼並簽署。",
