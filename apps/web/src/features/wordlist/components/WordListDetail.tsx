@@ -9,6 +9,7 @@ import dynamic from "next/dynamic";
 import { phoneBindingRedirect } from "@tsz/shared/auth";
 import { webWordlistDetail as webWordlist } from "@/i18n/messages/wordlist/detail";
 
+import { webWordlistLibrary } from "@/i18n/messages/wordlist/library";
 import { webWordProgress } from "@/i18n/messages/wordlist/progress";
 import { useWordlistReader } from "../hooks/useWordlistReader";
 import { DetailInteractions } from "./WordlistInteractions";
@@ -53,6 +54,9 @@ import { buttonClass, textButtonClass } from "../reading";
 import { SearchField } from "@/features/shell/SearchField";
 import { PageHeader, PageNotice, PageShell } from "@/features/shell/Page";
 
+const AddToClassesDialog = dynamic(
+  () => import("@/features/class/components/AddToClassesDialog")
+);
 const PracticeDialog = dynamic(() =>
   import("@/features/task/components/LearningPlanCreator").then(
     (m) => m.LearningPlanCreator
@@ -143,6 +147,8 @@ function Detail({
   const compact = singleColumn || !!embedded;
   const searchRef = useReadingSearch();
   const progressText = useWebText(webWordProgress);
+  const [adding, setAdding] = useState(false);
+  const libraryText = useWebText(webWordlistLibrary);
   const [practiceOpen, setPracticeOpen] = useState(false);
   const canOpenPractice = useUserStore(
     (s) =>
@@ -206,6 +212,11 @@ function Detail({
   const readingVersionChanged =
     !!firstPage && firstPage.revision !== meta.data?.revision;
   const canManage = mine && !meta.data?.practice_expires_at;
+  const canAdd =
+    canManage &&
+    identity.ready &&
+    identity.verified &&
+    identity.identity === "teacher";
   const reviews = useQuery({
     queryKey: [...keys, "reviews", id],
     enabled: canManage && !!userId && !!meta.data,
@@ -595,6 +606,13 @@ function Detail({
     void action(canWithdraw ? "withdraw" : "submit");
   return (
     <PageShell size="xl" embedded={embedded}>
+      {canAdd && adding && userId && (
+        <AddToClassesDialog
+          userId={userId}
+          source={{ name: list.name, wordlist: list }}
+          onClose={() => setAdding(false)}
+        />
+      )}
       {practiceOpen && inlinePractice && userId && (
         <Suspense
           fallback={
@@ -650,6 +668,11 @@ function Detail({
                       {editLink && (
                         <DropdownMenuItem asChild>{editLink}</DropdownMenuItem>
                       )}
+                      {canAdd && (
+                        <DropdownMenuItem onSelect={() => setAdding(true)}>
+                          {libraryText("webWordlistLibrary:add_to_classes")}
+                        </DropdownMenuItem>
+                      )}
                       {pageLink && (
                         <DropdownMenuItem asChild>{pageLink}</DropdownMenuItem>
                       )}
@@ -701,6 +724,15 @@ function Detail({
           actions={
             <>
               {practiceActions}
+              {canAdd && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setAdding(true)}
+                >
+                  {libraryText("webWordlistLibrary:add_to_classes")}
+                </Button>
+              )}
               {editLink && (
                 <Button asChild variant="outline">
                   {editLink}

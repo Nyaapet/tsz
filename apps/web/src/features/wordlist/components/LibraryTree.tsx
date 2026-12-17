@@ -45,6 +45,7 @@ type Props = {
   onMove: (ids: string[], target: string | null) => void;
   onCreateFolder: (parent?: string) => void;
   onCreateWordlist: (parent?: string) => void;
+  onAddToClasses?: (item: LibraryItem, version: string) => void;
   onAction: (action: LibraryTreeAction, item: LibraryItem) => void;
   onRefresh: () => void;
 };
@@ -233,6 +234,7 @@ function TreeLevel(props: TreeProps & { parent?: string; depth: number }) {
         {uiText("webWordlistLibrary:loading_2")}
       </ListSkeleton>
     );
+  const { version } = result.data;
   const lastPage = Math.max(1, result.data.pagination.total_pages);
   return (
     <ul
@@ -243,7 +245,7 @@ function TreeLevel(props: TreeProps & { parent?: string; depth: number }) {
       }
     >
       {result.data.items.map((item) => (
-        <TreeItem key={item.id} {...props} item={item} />
+        <TreeItem key={item.id} {...props} item={item} version={version} />
       ))}
       {!result.data.items.length && (
         <li className="px-4 py-3 text-xs text-foreground-subtle">
@@ -278,7 +280,9 @@ function TreeLevel(props: TreeProps & { parent?: string; depth: number }) {
     </ul>
   );
 }
-function TreeItem(props: TreeProps & { item: LibraryItem; depth: number }) {
+function TreeItem(
+  props: TreeProps & { item: LibraryItem; depth: number; version: string }
+) {
   const uiText = useWebText(webWordlist);
   const { item } = props;
   const folder = !item.wordlist_id;
@@ -466,6 +470,13 @@ function TreeItem(props: TreeProps & { item: LibraryItem; depth: number }) {
             </>
           ) : (
             <>
+              {props.onAddToClasses && (
+                <DropdownMenuItem
+                  onSelect={() => props.onAddToClasses?.(item, props.version)}
+                >
+                  {uiText("webWordlistLibrary:add_to_classes")}
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem
                 data-leaves-page
                 onSelect={() => action("rename")}

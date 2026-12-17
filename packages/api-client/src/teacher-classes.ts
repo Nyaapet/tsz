@@ -11,6 +11,9 @@ import type {
   ClassStudy,
   ClassStudyList,
   ClassSources,
+  ClassWordlistQuery,
+  LibrarySelectionInput,
+  LibrarySelection,
   ClassTask,
   TaskDraft,
   TaskPreview,
@@ -40,6 +43,7 @@ type Responses = {
   ClassStudy: ClassStudy;
   ClassStudyList: ClassStudyList;
   ClassSources: ClassSources;
+  LibrarySelection: LibrarySelection;
   SourcePreview: SourcePreview;
   ClassTaskDetail: ClassTaskDetail;
   TaskPreview: TaskPreview;
@@ -166,6 +170,22 @@ export function createTeacherClassEndpoints(http: HttpClient) {
           opts
         )
         .then((value) => decode("ClassStudy", value)),
+    wordlistSelection: (input: LibrarySelectionInput, opts?: Options) =>
+      http
+        .post<unknown>("/teacher/classes/wordlist-selection", input, opts)
+        .then((value) => decode("LibrarySelection", value)),
+    wordlistMatches: (
+      input: ClassWordlistQuery,
+      query: ClassSearch = {},
+      opts?: Options
+    ) =>
+      http
+        .post<unknown>(
+          "/teacher/classes/wordlist-matches" + search(query),
+          input,
+          opts
+        )
+        .then((value) => decode("TeacherClassList", value)),
     sources: (id: string, opts?: Options) =>
       http
         .get<unknown>(classPath(id) + "/wordlists", opts)
