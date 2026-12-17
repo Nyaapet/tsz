@@ -25,10 +25,8 @@ export function useSpellingViewport(
       const height = viewport?.height ?? window.innerHeight;
       if (root.querySelector("[data-drawing]")) return;
       const zoomed = viewport && viewport.scale !== 1;
-      const compact =
-        !zoomed &&
-        editing &&
-        (window.innerHeight - height > 100 || height < 540);
+      const keyboardVisible = window.innerHeight - height > 100;
+      const compact = !zoomed && editing && (keyboardVisible || height < 540);
       root.toggleAttribute("data-compact", compact);
       if (zoomed) return;
       const top =
@@ -44,8 +42,10 @@ export function useSpellingViewport(
       // draft below the board is not a focused field: never pan down to it.
       const fits = (y: number) => actions.bottom - y <= bottom - top;
       const field = input?.getBoundingClientRect();
-      if (!editing && !wasEditing && !root.querySelector("canvas")) return;
-      wasEditing = editing;
+      if (!editing && !wasEditing) return;
+      // Stop correcting the header once the keyboard closes. Tool focus and
+      // feedback resizing must not undo a deliberate scroll down to the board.
+      wasEditing = editing || keyboardVisible;
       const start =
         !editing || fits(header.top)
           ? header.top
@@ -63,6 +63,11 @@ export function useSpellingViewport(
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(align);
     };
+    const onBlur = (event: FocusEvent) => {
+      if (event.target instanceof HTMLInputElement && !event.target.readOnly)
+        wasEditing = true;
+      schedule();
+    };
     const onPan = () => {
       if (wasEditing) schedule();
     };
@@ -73,7 +78,7 @@ export function useSpellingViewport(
         : null;
     observer?.observe(root);
     root.addEventListener("focusin", schedule);
-    root.addEventListener("focusout", schedule);
+    root.addEventListener("focusout", onBlur);
     viewport?.addEventListener("resize", schedule);
     viewport?.addEventListener("scroll", onPan);
     window.addEventListener("resize", schedule);
@@ -81,7 +86,7 @@ export function useSpellingViewport(
       cancelAnimationFrame(frame);
       observer?.disconnect();
       root.removeEventListener("focusin", schedule);
-      root.removeEventListener("focusout", schedule);
+      root.removeEventListener("focusout", onBlur);
       viewport?.removeEventListener("resize", schedule);
       viewport?.removeEventListener("scroll", onPan);
       window.removeEventListener("resize", schedule);

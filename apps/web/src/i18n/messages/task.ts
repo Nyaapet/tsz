@@ -156,6 +156,16 @@ export const webTask = /* @__PURE__ */ defineWebMessages(
       "已提交，請重新讀取進度。",
       "Answer submitted. Reload your progress."
     ],
+    progress_changed: [
+      "练习进度不一致，请重试。",
+      "練習進度不一致，請重試。",
+      "Practice progress is out of sync. Try again."
+    ],
+    progress_offline: [
+      "当前离线，请联网后继续。",
+      "目前離線，請連線後繼續。",
+      "You’re offline. Reconnect to continue."
+    ],
     back_to_board: ["返回白板", "返回白板", "Back to board"],
     handwriting_board: ["手写白板", "手寫白板", "Handwriting board"],
     handwriting_use_keyboard: ["使用键盘", "使用鍵盤", "Use keyboard"],
@@ -163,6 +173,7 @@ export const webTask = /* @__PURE__ */ defineWebMessages(
     handwriting_undo: ["撤销一笔", "復原一筆", "Undo stroke"],
     handwriting_clear: ["清空白板", "清空白板", "Clear board"],
     handwriting_recognize: ["识别笔迹", "辨識筆跡", "Recognize handwriting"],
+    handwriting_recognize_short: ["识别", "辨識", "Recognize"],
     handwriting_recognizing: ["识别中…", "辨識中…", "Recognizing…"],
     handwriting_empty_result: [
       "没看清笔迹，请重写或使用键盘。",

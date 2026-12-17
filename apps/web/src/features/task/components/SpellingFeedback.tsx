@@ -87,6 +87,20 @@ export function SpellingFeedback({
     (word) => !correct || word !== typed
   );
   const diff = !correct && !unsure ? difference(typed, accepted) : undefined;
+  function explanationForEdit(edit: NonNullable<typeof diff>) {
+    if (!edit.extra || edit.start === null)
+      return text(edit.key, { v0: edit.v0, v1: edit.v1 });
+    const [before, after] = text(edit.key, { v0: "{letter}" }).split(
+      "{letter}"
+    );
+    return (
+      <>
+        {before}
+        <del className="font-semibold text-danger">{edit.v0}</del>
+        {after}
+      </>
+    );
+  }
   function highlight(value: string) {
     if (!diff || diff.start === null || diff.extra || diff.word !== value)
       return value;
@@ -138,9 +152,7 @@ export function SpellingFeedback({
         </p>
       )}
       {diff && (
-        <p className="text-foreground-muted">
-          {text(diff.key, { v0: diff.v0, v1: diff.v1 })}
-        </p>
+        <p className="text-foreground-muted">{explanationForEdit(diff)}</p>
       )}
       {explanation && (
         <p className="mt-1 whitespace-pre-line text-foreground-muted">

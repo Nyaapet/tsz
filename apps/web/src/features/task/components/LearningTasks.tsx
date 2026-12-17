@@ -28,7 +28,7 @@ import {
   type MouseEventHandler,
   type ReactNode
 } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { onlineManager, useQuery, useQueryClient } from "@tanstack/react-query";
 import { flushSync } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -1291,10 +1291,11 @@ function Practice({ userId, id }: { userId: string; id: string }) {
   const current = revealed ?? (active && !checkingOther ? next : undefined);
   const focused = !!current || checkingOther;
   const spelling = isSpellingPrompt(current);
+  const draftQuestion = advancing ? next : current;
   const hasAnswerDraft =
-    !!current &&
-    !current.answered &&
-    draft?.questionId === current.id &&
+    !!draftQuestion &&
+    !draftQuestion.answered &&
+    draft?.questionId === draftQuestion.id &&
     draft.value.length > 0;
   useReloadProtection(
     "practice-answer",
@@ -1340,12 +1341,45 @@ function Practice({ userId, id }: { userId: string; id: string }) {
   useEffect(() => {
     if (awaitingFinalRun && !busy) void refreshRun();
   }, [awaitingFinalRun, busy, refreshRun]);
-  useSpellingViewport(practiceArea, spelling ? current?.id : undefined);
   useEffect(() => {
     if (focused && !spelling && window.scrollY > 0) window.scrollTo(0, 0);
   }, [focused, spelling]);
   const feedbackId = revealed?.id;
   const readFailed = run.isError || qs.isError;
+  // A submission on another device can land between the two reads. Only
+  // compare counts when the page contains the entire round, never one slice.
+  const progressMismatch =
+    !feedbackId &&
+    !busy &&
+    !intent &&
+    !advancing &&
+    (active || completed) &&
+    !!run.data &&
+    !!qs.data &&
+    qs.data.pagination.total_pages === 1 &&
+    qs.data.items.length === qs.data.pagination.total &&
+    qs.data.items.some(isSpellingPrompt) &&
+    qs.data.items.filter((q) => q.answered).length !== run.data.answered_count;
+  useSpellingViewport(
+    practiceArea,
+    spelling && !progressMismatch ? current?.id : undefined
+  );
+  const readingProgress = run.isFetching || qs.isFetching;
+  const retriedProgress = useRef(false);
+  useEffect(() => {
+    if (!progressMismatch) {
+      retriedProgress.current = false;
+    } else if (!readingProgress && !readFailed && !retriedProgress.current) {
+      retriedProgress.current = true;
+      void Promise.all([refreshRun(), refreshQuestions()]);
+    }
+  }, [
+    progressMismatch,
+    readingProgress,
+    readFailed,
+    refreshRun,
+    refreshQuestions
+  ]);
   useEffect(() => {
     if (!feedbackId || busy || readFailed) return;
     if (
@@ -1371,6 +1405,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
     !advancing &&
     !uncertain &&
     !dirtySpelling &&
+    !progressMismatch &&
     !readFailed;
   useEffect(() => {
     if (!idleSpelling || !run.data) return;
@@ -1475,6 +1510,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
       run.isError ||
       qs.isError ||
       checkingSource ||
+      progressMismatch ||
       !active ||
       revealed ||
       !choiceOptions ||
@@ -1533,6 +1569,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
     const replaying = !!pending && !pendingAccepted;
     if (
       submitting.current ||
+      progressMismatch ||
       advancing ||
       retry !== replaying ||
       revealed ||
@@ -1743,12 +1780,19 @@ function Practice({ userId, id }: { userId: string; id: string }) {
     !!qs.data &&
     transientReadError &&
     (!!revealed || (active && !confirmedSpelling));
-  const readProblem = readFailed && (
+  const progressPaused = run.isPaused || qs.isPaused;
+  const readProblem = (readFailed || progressMismatch) && (
     <PageNotice tone="error">
       {confirmedSpelling && transientReadError && (
         <p>{uiText("webTask:submitted_refresh")}</p>
       )}
-      {uiText(learningError(readError))}
+      {readFailed
+        ? uiText(learningError(readError))
+        : uiText(
+            progressPaused
+              ? "webTask:progress_offline"
+              : "webTask:progress_changed"
+          )}
       <button
         type="button"
         className={retryLink}
@@ -1758,8 +1802,15 @@ function Practice({ userId, id }: { userId: string; id: string }) {
       </button>
     </PageNotice>
   );
-  if (readFailed && !canKeepInput) return <PageShell>{readProblem}</PageShell>;
-  if (!run.data || !qs.data || awaitingFinalQuestion || checkingSource)
+  if ((readFailed && !canKeepInput) || (progressMismatch && !readingProgress))
+    return <PageShell>{readProblem}</PageShell>;
+  if (
+    !run.data ||
+    !qs.data ||
+    progressMismatch ||
+    awaitingFinalQuestion ||
+    checkingSource
+  )
     return (
       <PageShell>
         <PageNotice>
@@ -1956,6 +2007,11 @@ function Practice({ userId, id }: { userId: string; id: string }) {
             ?.focus({ preventScroll: true });
         // The other device may have advanced while this feedback stayed visible.
         if (spelling && active) {
+          if (!onlineManager.isOnline() || !navigator.onLine) {
+            setError(localText(webTask, "webTask:progress_offline"));
+            return;
+          }
+          setError("");
           if (keyboardNext) {
             flushSync(() => setAdvancing(true));
             focusInput();
@@ -1998,6 +2054,11 @@ function Practice({ userId, id }: { userId: string; id: string }) {
   );
   const submissionProblem = readProblem || (
     <>
+      {advancing && progressPaused && (
+        <p role="status" className={hintText}>
+          {uiText("webTask:progress_offline")}
+        </p>
+      )}
       {error && !pendingAccepted && (
         <p role="alert" className={`${alertText} text-center`}>
           {uiText(error)}

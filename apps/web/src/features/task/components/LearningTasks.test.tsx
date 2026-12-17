@@ -4,7 +4,8 @@ import {
   HttpError
 } from "@tsz/api-client";
 import { InterfaceI18nProvider } from "@tsz/shared/i18n/react";
-import { focusManager } from "@tanstack/react-query";
+import { focusManager, onlineManager } from "@tanstack/react-query";
+import { getReloadProtection } from "@tsz/shared/recovery";
 import { Profiler } from "react";
 import {
   act,
@@ -1630,7 +1631,7 @@ async function spellingFeedbackBeforeHandoff() {
   };
   const firstPage = {
     items: [recoveredQuestion, second, third],
-    pagination: { total_pages: 1 }
+    pagination: { page: 1, page_size: 50, total: 3, total_pages: 1 }
   };
   const latest = {
     ...firstPage,
@@ -1650,8 +1651,73 @@ async function spellingFeedbackBeforeHandoff() {
   await waitFor(() => expect(advance).toBeEnabled());
   mocks.run.mockResolvedValue({ ...run, target_count: 3, answered_count: 2 });
   mocks.questions.mockResolvedValue(latest);
-  return { advance, latest };
+  return { advance, latest, firstPage };
 }
+
+it("批次已前进但题页仍旧时重新读取，持续不一致不能开放旧题", async () => {
+  const { advance, firstPage, latest } = await spellingFeedbackBeforeHandoff();
+  mocks.questions.mockResolvedValue(firstPage);
+  const reads = mocks.questions.mock.calls.length;
+  fireEvent.click(advance);
+  const retry = await screen.findByRole("button", { name: "重试" });
+  expect(mocks.questions).toHaveBeenCalledTimes(reads + 2);
+  expect(screen.queryByText("旧设备的下一题")).not.toBeInTheDocument();
+  mocks.questions.mockResolvedValue(latest);
+  fireEvent.click(retry);
+  await screen.findByText("最新待答题");
+  expect(mocks.answer).toHaveBeenCalledOnce();
+});
+
+it("题页已全答但批次读取较早时，自动再核对后显示总结", async () => {
+  const { advance, latest } = await spellingFeedbackBeforeHandoff();
+  mocks.run
+    .mockResolvedValueOnce({ ...run, target_count: 3, answered_count: 2 })
+    .mockResolvedValue({
+      ...run,
+      target_count: 3,
+      answered_count: 3,
+      state: "completed"
+    });
+  mocks.questions.mockResolvedValue({
+    ...latest,
+    items: latest.items.map((q) => ({ ...q, answered: true }))
+  });
+  fireEvent.click(advance);
+  await screen.findByRole("heading", { name: "本批次已完成" });
+  expect(mocks.answer).toHaveBeenCalledOnce();
+});
+
+it("后台同步读到旧题页时即使批次不再变化也能恢复", async () => {
+  const pagination = { page: 1, page_size: 50, total: 2, total_pages: 1 };
+  const second = { ...question, id: "q2", position: 1 };
+  const stale = { items: [question, second], pagination };
+  mocks.questions.mockResolvedValue(stale);
+  renderWithProviders(<LearningPractice id="run" />);
+  await screen.findByLabelText("英文拼写");
+  mocks.run.mockResolvedValue({ ...run, answered_count: 1 });
+  mocks.questions
+    .mockResolvedValueOnce(stale)
+    .mockResolvedValue({ items: [recoveredQuestion, second], pagination });
+  fireEvent(window, new PageTransitionEvent("pageshow", { persisted: true }));
+  await screen.findByRole("heading", { name: /第 2 题/ });
+  expect(mocks.answer).not.toHaveBeenCalled();
+});
+
+it("离线继续时保留反馈并提示联网，恢复后可主动继续", async () => {
+  const { advance } = await spellingFeedbackBeforeHandoff();
+  onlineManager.setOnline(false);
+  try {
+    fireEvent.click(advance);
+    expect(await screen.findByText(/离线/)).toBeVisible();
+    expect(screen.getByDisplayValue("apple")).toHaveAttribute("readonly");
+    expect(advance).toBeEnabled();
+  } finally {
+    await act(async () => onlineManager.setOnline(true));
+  }
+  fireEvent.click(advance);
+  await screen.findByText("最新待答题");
+  expect(mocks.answer).toHaveBeenCalledOnce();
+});
 
 it("另一设备答题后，未失焦的反馈页继续前重新核对进度，不能先展示旧题", async () => {
   const { advance, latest } = await spellingFeedbackBeforeHandoff();
@@ -1675,6 +1741,7 @@ it("另一设备答题后，未失焦的反馈页继续前重新核对进度，�
   await act(async () => finish());
   await screen.findByText("最新待答题");
   expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "2");
+  expect(getReloadProtection(window).getState()).toBe("clean");
   expect(screen.getByLabelText("英文拼写")).toHaveValue("");
   expect(screen.getByLabelText("英文拼写")).toHaveFocus();
   expect(mocks.answer).toHaveBeenCalledOnce();
@@ -1685,18 +1752,13 @@ it("触屏继续时在点击手势内聚焦，核对期间不能提交，题目�
   onTestFinished(() => {
     vi.unstubAllGlobals();
   });
-  const { advance, latest } = await spellingFeedbackBeforeHandoff();
+  const { advance, firstPage } = await spellingFeedbackBeforeHandoff();
+  mocks.run.mockResolvedValue({ ...run, target_count: 3, answered_count: 1 });
   let finish!: () => void;
   mocks.questions.mockImplementationOnce(
     () =>
       new Promise((resolve) => {
-        finish = () =>
-          resolve({
-            ...latest,
-            items: latest.items.map((q) =>
-              q.id === "q2" ? { ...q, answered: false } : q
-            )
-          });
+        finish = () => resolve(firstPage);
       })
   );
   fireEvent.click(advance);
@@ -1705,6 +1767,12 @@ it("触屏继续时在点击手势内聚焦，核对期间不能提交，题目�
   fireEvent.change(input, { target: { value: "a" } });
   fireEvent.submit(input.closest("form")!);
   expect(mocks.answer).toHaveBeenCalledOnce();
+  expect(getReloadProtection(window).getState()).toBe("dirty");
+  const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+  onTestFinished(() => confirm.mockRestore());
+  fireEvent.click(screen.getByRole("link", { name: "退出练习" }));
+  expect(confirm).toHaveBeenCalledOnce();
+  expect(input).toHaveValue("a");
   await act(async () => finish());
   await screen.findByText("旧设备的下一题");
   expect(screen.getByLabelText("英文拼写")).toBe(input);
@@ -1935,6 +2003,7 @@ it("拼写原请求失权后先按原键核对，再允许后续翻译题作答"
 it.each([
   ["han", ["hand"], "末尾漏写了 d"],
   ["handd", ["hand"], "多写了一个 d"],
+  ["hanxd", ["hand"], "多写了 x"],
   ["hend", ["hand"], "把 e 改为 a"],
   ["hnad", ["hand"], "n 和 a 的顺序颠倒了"],
   ["aple", ["apple"], "少写了一个 p"],
@@ -1980,8 +2049,9 @@ it.each([
     for (const word of accepted) expect(status.textContent).toContain(word);
     if (detail) expect(status).toHaveTextContent(detail);
     else expect(status.textContent).not.toMatch(/漏写|多写|少写|改为|顺序颠倒/);
-    if (submitted === "handd")
-      expect(status.querySelector(".line-through")).toBeNull();
+    if (submitted === "handd") expect(status.querySelector("del")).toBeNull();
+    if (submitted === "hanxd")
+      expect(status.querySelector("del")).toHaveTextContent(/^x$/);
     if (graded.feedback.is_correct)
       expect(status.textContent?.match(/hand/g)).toHaveLength(1);
   }
@@ -3580,6 +3650,12 @@ async function startTabletSpelling() {
 }
 
 it("键盘草稿切到手写后不为露出提交按钮卷走题号，收键盘后修正遮挡", async () => {
+  const viewport = Object.assign(new EventTarget(), {
+    height: 360,
+    offsetTop: 0,
+    scale: 1
+  });
+  vi.stubGlobal("visualViewport", viewport);
   await startTabletSpelling();
   fireEvent.click(screen.getByRole("button", { name: "使用键盘" }));
   const input = screen.getByLabelText("英文拼写");
@@ -3614,11 +3690,22 @@ it("键盘草稿切到手写后不为露出提交按钮卷走题号，收键盘�
   frame(0);
   expect(scroll).not.toHaveBeenCalled();
   top = -31;
+  viewport.height = 664;
   fireEvent(window, new Event("resize"));
   frame(16);
   expect(scroll).toHaveBeenCalledOnce();
   expect(scroll.mock.calls[0]![0].top).toBeLessThan(0);
   expect(screen.getByDisplayValue("hea")).toBeVisible();
+  // The learner has scrolled the board into view, below a long prompt.
+  top = -230;
+  viewport.height = 390;
+  vi.stubGlobal("innerHeight", 390);
+  vi.spyOn(actions, "getBoundingClientRect").mockReturnValue(
+    new DOMRect(0, 300, 328, 61)
+  );
+  fireEvent.focusIn(screen.getByRole("button", { name: "使用键盘" }));
+  frame(32);
+  expect(scroll).toHaveBeenCalledOnce();
 });
 
 it("手写误触和撤销不丢键盘草稿，未采用新笔迹时不能提交旧文字", async () => {

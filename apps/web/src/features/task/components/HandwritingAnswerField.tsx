@@ -622,12 +622,24 @@ export function HandwritingAnswerField({
               variant="outline"
               size="compact"
               disabled={disabled || drawing || loading || !canRecognize}
-              onClick={() => void recognize()}
-            >
-              {text(
+              aria-label={text(
                 loading
                   ? "webTask:handwriting_recognizing"
                   : "webTask:handwriting_recognize"
+              )}
+              onClick={() => void recognize()}
+            >
+              {loading ? (
+                text("webTask:handwriting_recognizing")
+              ) : (
+                <>
+                  <span className="sm:hidden">
+                    {text("webTask:handwriting_recognize_short")}
+                  </span>
+                  <span className="hidden sm:inline">
+                    {text("webTask:handwriting_recognize")}
+                  </span>
+                </>
               )}
             </Button>
           </div>
@@ -650,10 +662,12 @@ export function HandwritingAnswerField({
             ) : (
               <Keyboard className="size-4" aria-hidden />
             )}
-            {text(
-              keyMode
-                ? "webTask:handwriting_use_ink"
-                : "webTask:handwriting_use_keyboard"
+            {keyMode ? (
+              text("webTask:handwriting_use_ink")
+            ) : (
+              <span className="max-[420px]:sr-only">
+                {text("webTask:handwriting_use_keyboard")}
+              </span>
             )}
           </Button>
         )}
