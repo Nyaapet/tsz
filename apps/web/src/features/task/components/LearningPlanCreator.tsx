@@ -17,6 +17,7 @@ import {
 import { useWebText } from "@/i18n/client";
 import { useReloadProtection } from "@tsz/shared/recovery";
 import { webTask } from "@/i18n/messages/task";
+import { webFollowAlong } from "@/i18n/messages/wordlist/follow-along";
 
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -499,6 +500,9 @@ function PlanForm({
   const canPickDates =
     dateInputsValid && !pendingPreview && (datePreview?.can_create || !!dates);
   const locked = busy || unknown || !!createdPlan;
+  const followText = useWebText(webFollowAlong);
+  const directFollow =
+    directPractice && followAlong && questionTypes.length === 1;
   const directSingleChoice =
     directPractice && choice && questionTypes.length === 1;
   const partialChoice = (preview.data?.choice?.unavailable_count ?? 0) > 0;
@@ -1312,6 +1316,17 @@ function PlanForm({
                                 v0: preview.data.eligible_count
                               })}
                         </p>
+                        {directFollow && preview.data.eligible_count > 0 && (
+                          <p className="basis-full text-xs leading-5 text-foreground-muted">
+                            {followText(
+                              preview.data.settings.english_variant === "BrE"
+                                ? "webFollowAlong:british"
+                                : "webFollowAlong:american"
+                            )}
+                            {" · "}
+                            {followText("webFollowAlong:microphone_notice")}
+                          </p>
+                        )}
                         {directPractice &&
                           spelling &&
                           questionTypes.length === 1 &&
@@ -1377,17 +1392,19 @@ function PlanForm({
                                 )
                               ))}
                             <p>
-                              {masterySupported
-                                ? uiText(
-                                    "webTask:new_words_reviews_and_retries_follow_mastery_each_practice_starts_with_u"
-                                  )
-                                : kind === "daily"
+                              {directFollow && masterySupported
+                                ? followText("webFollowAlong:practice_rule")
+                                : masterySupported
                                   ? uiText(
-                                      "webTask:cover_a_cycle_using_the_daily_question_count_the_final_day_covers_only_t"
+                                      "webTask:new_words_reviews_and_retries_follow_mastery_each_practice_starts_with_u"
                                     )
-                                  : uiText(
-                                      "webTask:cover_a_full_cycle_continue_across_days"
-                                    )}
+                                  : kind === "daily"
+                                    ? uiText(
+                                        "webTask:cover_a_cycle_using_the_daily_question_count_the_final_day_covers_only_t"
+                                      )
+                                    : uiText(
+                                        "webTask:cover_a_full_cycle_continue_across_days"
+                                      )}
                             </p>
                           </div>
                         </details>

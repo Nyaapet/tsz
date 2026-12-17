@@ -163,6 +163,9 @@ function Start({
             </p>
           )}
           {accent && <p>{uiText("webFollowAlong:round_accent", { accent })}</p>}
+          <p className="mt-2 text-sm text-foreground-muted">
+            {uiText("webFollowAlong:microphone_notice")}
+          </p>
           {start.state === "retry" && (
             <p className="mt-3 text-sm text-danger" role="alert">
               {uiText("webFollowAlong:start_failed")}

@@ -69,6 +69,8 @@ import {
   translationVerdicts
 } from "./TranslationQuestion";
 import { FollowAlongQuestion } from "@/features/practice/components/FollowAlongQuestion";
+import { useAdvanceClickGuard } from "@/features/practice/useAdvanceClickGuard";
+import { FollowAlongRecap } from "@/features/practice/components/FollowAlongRecap";
 import {
   PracticeStage,
   PracticeStageAction,
@@ -1135,9 +1137,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
       ).matches
   );
   const [checkingSource, setCheckingSource] = useState(false);
-  const advanceClick = useRef<{ x: number; y: number; time: number } | null>(
-    null
-  );
+  const advanceClick = useAdvanceClickGuard();
   const [recordFilter, setRecordFilter] = useState<"all" | "wrong" | "correct">(
     "all"
   );
@@ -1710,11 +1710,69 @@ function Practice({ userId, id }: { userId: string; id: string }) {
   const singleChoice = !!(current?.meaning_choice || current?.options);
   const multi = current?.multi_select;
   const taskHref = `/student/tasks/${r.task_id}`;
-  const deadline =
-    r.expires_at &&
-    new Date(r.expires_at).toLocaleString(locale, {
-      timeZone: "Asia/Shanghai"
-    });
+  const deadline = r.expires_at && (
+    <>
+      {uiText("webTask:deadline")}
+      {new Date(r.expires_at).toLocaleString(locale, {
+        timeZone: "Asia/Shanghai"
+      })}
+      {uiText("webTask:beijing_time")}
+    </>
+  );
+  const cycle = plan.data?.current_cycle;
+  const cycleSummary = !focused &&
+    r.task_type === "daily" &&
+    cycle &&
+    !r.practice_mode && (
+      <div className="rounded-2xl bg-muted/70 p-4 text-sm">
+        <p>
+          {uiText("webTask:task_cycle_v0_v1_v2_covered_v3_unavailable", {
+            v0: cycle.cycle_number,
+            v1: cycle.covered_count,
+            v2: cycle.total_count,
+            v3: cycle.blocked_count
+          })}
+        </p>
+        <p>
+          {uiText(
+            "webTask:today_s_batch_and_cycle_coverage_are_tracked_separately_partial_valid_an"
+          )}
+        </p>
+      </div>
+    );
+  const rewardSummary = !focused &&
+    r.task_type === "daily" &&
+    r.business_day && (
+      <LearningRewardSummary
+        key={`${userId}:${r.business_day}`}
+        userId={userId}
+        businessDay={r.business_day}
+        completionId={r.completion_id}
+      />
+    );
+  // Only use per-question totals when the whole round is present, not one page of a mixed task.
+  if (
+    completed &&
+    !focused &&
+    qs.data.pagination.total_pages === 1 &&
+    qs.data.items.length > 0 &&
+    qs.data.items.every(
+      (q) => q.answered && (q.follow_along || q.feedback?.follow_along_outcome)
+    )
+  ) {
+    return (
+      <FollowAlongRecap
+        runId={id}
+        taskHref={taskHref}
+        questions={qs.data.items}
+        confirmed={r.correct_count}
+        deadline={deadline}
+      >
+        {cycleSummary}
+        {rewardSummary}
+      </FollowAlongRecap>
+    );
+  }
   const choice = multi || singleChoice;
   const choiceTask =
     r.question_type === "choice_en_to_zh" ||
@@ -1798,10 +1856,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
       }}
       disabled={busy || readFailed}
       onClick={(event) => {
-        advanceClick.current =
-          (singleChoice || spelling) && event.detail > 0
-            ? { x: event.clientX, y: event.clientY, time: event.timeStamp }
-            : null;
+        if (singleChoice || spelling) advanceClick.remember(event);
         const advance = () => {
           setLastGraded(null);
           setAdjustment(null);
@@ -1953,34 +2008,14 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                   )
                 : !translationSummary &&
                   uiText("webTask:completion_counts_valid_answers")}
-              {deadline && (
-                <>
-                  {uiText("webTask:deadline")}
-                  {deadline}
-                  {uiText("webTask:beijing_time")}
-                </>
-              )}
+              {deadline}
             </>
           }
         />
       )}
       <div
         ref={practiceArea}
-        onClickCapture={(event) => {
-          // The next question can place a live answer under the previous Next button.
-          const previous = advanceClick.current;
-          advanceClick.current = null;
-          if (
-            previous &&
-            event.detail > 0 &&
-            event.timeStamp - previous.time < 400 &&
-            Math.hypot(event.clientX - previous.x, event.clientY - previous.y) <
-              12
-          ) {
-            event.preventDefault();
-            event.stopPropagation();
-          }
-        }}
+        onClickCapture={advanceClick.guard}
         className={
           spelling
             ? "group/spell -mx-3 space-y-4 sm:mx-0 sm:pt-[clamp(0px,5dvh-32px,48px)] any-pointer-coarse:[&_button]:min-h-11 any-pointer-coarse:[&_button]:min-w-11"
@@ -2081,7 +2116,10 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                 ]);
                 signal.throwIfAborted();
               }}
-              onAdvance={(attemptId) => void submit(false, attemptId)}
+              onAdvance={(attemptId, event) => {
+                advanceClick.remember(event);
+                void submit(false, attemptId);
+              }}
               onRetry={retryAnswer}
             />
           </>
@@ -2563,36 +2601,8 @@ function Practice({ userId, id }: { userId: string; id: string }) {
             }}
           />
         )}
-        {!focused &&
-          r.task_type === "daily" &&
-          plan.data?.current_cycle &&
-          !r.practice_mode && (
-            <div className="rounded-2xl bg-muted/70 p-4 text-sm">
-              <p>
-                {uiText("webTask:task_cycle_v0_v1_v2_covered_v3_unavailable", {
-                  v0: plan.data.current_cycle.cycle_number,
-                  v1: plan.data.current_cycle.covered_count,
-                  v2: plan.data.current_cycle.total_count,
-                  v3: plan.data.current_cycle.blocked_count
-                })}
-              </p>
-              {r.task_type === "daily" && (
-                <p>
-                  {uiText(
-                    "webTask:today_s_batch_and_cycle_coverage_are_tracked_separately_partial_valid_an"
-                  )}
-                </p>
-              )}
-            </div>
-          )}
-        {!focused && r.task_type === "daily" && r.business_day && (
-          <LearningRewardSummary
-            key={`${userId}:${r.business_day}`}
-            userId={userId}
-            businessDay={r.business_day}
-            completionId={r.completion_id}
-          />
-        )}
+        {cycleSummary}
+        {rewardSummary}
         {!focused && (
           <div className={box}>
             <h2 className={sectionTitle}>

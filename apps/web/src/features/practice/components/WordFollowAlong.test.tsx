@@ -130,6 +130,7 @@ function stubPlayback() {
     play = vi.fn().mockResolvedValue(undefined);
     ended = false;
     onended: (() => void) | null = null;
+    onerror: (() => void) | null = null;
 
     constructor() {
       players.push(this);
@@ -152,6 +153,109 @@ function stubPlayback() {
   );
   return players;
 }
+
+it("点击音标和录音文字即可操作，最后一题明确保存并完成", async () => {
+  vi.mocked(api.followAlong.run).mockResolvedValue({
+    ...firstRun,
+    total_count: 1
+  });
+  vi.mocked(api.followAlong.audio).mockResolvedValue({
+    url: "demo",
+    expires_at: ""
+  });
+  const players = stubPlayback();
+  open();
+  fireEvent.click(await screen.findByText(firstQuestion.ipa));
+  await screen.findByText("正在播放示范");
+  fireEvent.click(screen.getByText("开始录音"));
+  fireEvent.click(await screen.findByText("停止录音"));
+  const finish = await screen.findByRole("button", { name: "完成练习" });
+  expect(players[0]!.pause).toHaveBeenCalled();
+  expect(finish).toHaveAccessibleDescription(/完成练习/);
+  expect(api.followAlong.advance).not.toHaveBeenCalled();
+  fireEvent.click(finish);
+  expect(api.followAlong.advance).toHaveBeenCalledWith(
+    "run",
+    expect.objectContaining({
+      attempt_id: vi.mocked(api.followAlong.assess).mock.calls[0]![2]
+    }),
+    expect.anything()
+  );
+});
+
+it("键盘停止录音后焦点移到下一题，回放失败时可以重试", async () => {
+  const players = stubPlayback();
+  open();
+  fireEvent.click(await screen.findByRole("button", { name: "开始录音" }));
+  const stop = await screen.findByRole("button", { name: "停止录音" });
+  stop.focus();
+  fireEvent.click(stop);
+  expect(await screen.findByRole("button", { name: "下一题" })).toHaveFocus();
+  fireEvent.click(screen.getByRole("button", { name: "听我的录音" }));
+  act(() => players[0]!.onerror!());
+  expect(screen.getByRole("alert")).toHaveTextContent(/无法回放/);
+  fireEvent.click(screen.getByRole("button", { name: "听我的录音" }));
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(players).toHaveLength(2);
+});
+
+it("聚焦重新录音后可以用同一个键停止重录", async () => {
+  stubPlayback();
+  open();
+  await record();
+  const again = await screen.findByRole("button", { name: "重新录音" });
+  again.focus();
+  fireEvent.click(again, { detail: 0 });
+  const stop = await screen.findByRole("button", { name: "停止录音" });
+  expect(stop).toHaveFocus();
+  fireEvent.click(stop, { detail: 0 });
+  expect(await screen.findByRole("button", { name: "下一题" })).toHaveFocus();
+});
+
+it("自动播放只在开启和进入新题时触发，录音后不重播也不开麦", async () => {
+  const players = stubPlayback();
+  vi.mocked(api.followAlong.audio).mockResolvedValue({
+    url: "demo",
+    expires_at: ""
+  });
+  vi.mocked(api.followAlong.advance).mockResolvedValue({
+    ...firstRun,
+    handled_count: 1,
+    current_question: secondQuestion
+  });
+  open();
+  const auto = await screen.findByRole("switch", { name: "自动播放示范" });
+  expect(auto).not.toBeChecked();
+  expect(api.followAlong.audio).not.toHaveBeenCalled();
+  fireEvent.click(auto);
+  await screen.findByText("正在播放示范");
+  expect(recordFollowAlong).not.toHaveBeenCalled();
+  await record();
+  fireEvent.click(await screen.findByRole("button", { name: "下一题" }));
+  await screen.findByRole("heading", { name: /hour/ });
+  await screen.findByText("正在播放示范");
+  expect(players).toHaveLength(2);
+  expect(recordFollowAlong).toHaveBeenCalledTimes(1);
+  fireEvent.click(screen.getByRole("switch", { name: "自动播放示范" }));
+  expect(players[1]!.pause).toHaveBeenCalled();
+});
+
+it("快速连点跳过不会误跳新题，键盘操作仍可推进", async () => {
+  vi.mocked(api.followAlong.advance).mockResolvedValue({
+    ...firstRun,
+    handled_count: 1,
+    current_question: secondQuestion
+  });
+  open();
+  const tap = { detail: 1, clientX: 310, clientY: 688 };
+  fireEvent.click(await screen.findByRole("button", { name: "跳过本题" }), tap);
+  await screen.findByRole("heading", { name: /hour/ });
+  const skip = screen.getByRole("button", { name: "跳过本题" });
+  fireEvent.click(skip, tap);
+  expect(api.followAlong.advance).toHaveBeenCalledTimes(1);
+  fireEvent.click(skip, { detail: 0 });
+  expect(api.followAlong.advance).toHaveBeenCalledTimes(2);
+});
 
 it("refreshes the preview when a student reopens the same wordlist", async () => {
   const client = new QueryClient({ defaultOptions: browserQueryDefaults });
@@ -383,7 +487,7 @@ it("announces each result and records only the latest attempt on Next", async ()
   open();
   await record();
 
-  const confirmed = await screen.findByText("已听到目标内容");
+  const confirmed = await screen.findByText("已识别到 centre");
   expect(confirmed.closest('[role="status"]')).toBeInTheDocument();
   expect(
     screen.getByRole("button", { name: "下一题" })
@@ -394,7 +498,7 @@ it("announces each result and records only the latest attempt on Next", async ()
   await record("重新录音");
   const uncertain = await screen.findByText("这次跟读未确认");
   expect(uncertain.closest('[role="status"]')).toBeInTheDocument();
-  expect(screen.queryByText("已听到目标内容")).not.toBeInTheDocument();
+  expect(screen.queryByText("已识别到 centre")).not.toBeInTheDocument();
   expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "0");
   expect(api.followAlong.advance).not.toHaveBeenCalled();
 
@@ -454,7 +558,7 @@ it("keeps the same recording available after reaching the assessment rate limit"
   await screen.findByText("刚刚评测次数较多，请稍后重试。");
 
   fireEvent.click(screen.getByRole("button", { name: "重试评测" }));
-  await screen.findByText("已听到目标内容");
+  await screen.findByText("已识别到 centre");
   const [initial, retry] = vi.mocked(api.followAlong.assess).mock.calls;
   expect(retry?.slice(0, 4)).toEqual(initial?.slice(0, 4));
 });
@@ -516,6 +620,35 @@ it("reloads the next question if another tab advances while this tab cancels", a
 
   await screen.findByRole("heading", { name: /hour/ });
   expect(screen.getByRole("button", { name: "开始录音" })).toBeEnabled();
+});
+
+it("提交结果丢失时保留评测结果与本机录音，原请求重试后才换题", async () => {
+  const players = stubPlayback();
+  const saved = deferred<FollowAlongRun>();
+  vi.mocked(api.followAlong.advance)
+    .mockRejectedValueOnce(new TypeError("Network response lost"))
+    .mockReturnValueOnce(saved.promise);
+  open();
+  await record();
+  const next = await screen.findByRole("button", { name: "下一题" });
+  fireEvent.click(next);
+  const retry = await screen.findByRole("button", { name: "重试加载进度" });
+  expect(screen.getByText("已识别到 centre")).toBeVisible();
+  expect(screen.getByRole("button", { name: "重新录音" })).toBeDisabled();
+  fireEvent.click(screen.getByRole("button", { name: "听我的录音" }));
+  expect(screen.getByRole("button", { name: "停止回放" })).toBeVisible();
+  fireEvent.click(retry);
+  expect(players[0]!.pause).toHaveBeenCalledOnce();
+  saved.resolve({
+    ...firstRun,
+    handled_count: 1,
+    confirmed_count: 1,
+    current_question: secondQuestion
+  });
+  await screen.findByRole("heading", { name: /hour/ });
+  const [first, second] = vi.mocked(api.followAlong.advance).mock.calls;
+  expect(second?.[1]).toEqual(first?.[1]);
+  expect(screen.queryByRole("button", { name: "停止回放" })).toBeNull();
 });
 
 it("replays a pending advance with the same operation after a lost response", async () => {
@@ -668,7 +801,7 @@ it("omits the redundant recording notice in ready state while keeping assessment
   expect(idleStatuses).toContain(liveRegion);
 
   fireEvent.click(stop);
-  await waitFor(() => expect(liveRegion).toHaveTextContent("已听到目标内容"));
+  await waitFor(() => expect(liveRegion).toHaveTextContent("已识别到 centre"));
 });
 
 it("keeps skip outside the main question card and promotes next after a result", async () => {

@@ -43,13 +43,14 @@ type Assessment =
       attemptId: string;
       wav: Blob;
     }
+  | { phase: "recorded"; wav: Blob }
   | { phase: "recording_error"; reason: RecordingFailure };
 
 export function useFollowAlongAttempt(
   runId: string,
   questionId: string,
   refreshQuestion: (signal: AbortSignal) => Promise<void>,
-  transport: FollowAlongTransport
+  transport: FollowAlongTransport | null
 ) {
   const [assessment, setAssessment] = useState<Assessment>({ phase: "ready" });
   const [elapsed, setElapsed] = useState(0);
@@ -91,6 +92,10 @@ export function useFollowAlongAttempt(
   }
 
   async function assess(attempt: Attempt, controller: AbortController) {
+    if (!transport) {
+      setAssessment({ phase: "recorded", wav: attempt.wav });
+      return;
+    }
     setAssessment({ phase: "assessing", attempt });
     try {
       const result = await transport.assess(
@@ -218,7 +223,7 @@ export function useFollowAlongAttempt(
         : assessment.phase === "cancel_assessment_failed"
           ? assessment.attemptId
           : null;
-    if (!attemptId) return;
+    if (!attemptId || !transport) return;
     request.current?.abort();
     const controller = new AbortController();
     request.current = controller;

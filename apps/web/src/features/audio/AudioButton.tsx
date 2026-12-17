@@ -8,14 +8,16 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type ReactNode,
   type Ref
 } from "react";
-import { Volume2 } from "lucide-react";
+import { AudioLines, LoaderCircle, Volume2 } from "lucide-react";
 import { Button } from "@tsz/ui/components";
 import { authRuntime } from "@/lib/auth";
 
 export interface AudioButtonHandle {
   stop: () => void;
+  play: () => Promise<void>;
 }
 
 interface AudioButtonProps {
@@ -23,6 +25,7 @@ interface AudioButtonProps {
   sign: (signal: AbortSignal) => Promise<{ url: string; expires_at?: string }>;
   resourceKey?: string;
   showPlaybackStatus?: boolean;
+  children?: ReactNode;
   ref?: Ref<AudioButtonHandle>;
   onPlayRequest?: (handle: AudioButtonHandle) => void;
 }
@@ -36,6 +39,7 @@ function AudioPlayback({
   sign,
   resourceKey,
   showPlaybackStatus,
+  children,
   ref,
   onPlayRequest
 }: AudioButtonProps) {
@@ -79,10 +83,9 @@ function AudioPlayback({
     setBusy(false);
     setPlaying(false);
   }, [stopPlayback]);
-  useImperativeHandle(ref, () => ({ stop }), [stop]);
   async function play() {
     if (request.current) return;
-    onPlayRequest?.({ stop });
+    onPlayRequest?.({ stop, play });
     stopPlayback();
     const controller = new AbortController();
     const session = authRuntime.tokens.getSessionGeneration();
@@ -160,17 +163,38 @@ function AudioPlayback({
       if (request.current === controller) request.current = null;
     }
   }
+  useImperativeHandle(ref, () => ({ stop, play }));
   return (
-    <span className="inline-flex flex-wrap items-center gap-1">
+    <span className="inline-flex max-w-full flex-wrap items-center justify-center gap-1">
       <Button
         type="button"
-        size="icon"
+        size={children ? "default" : "icon"}
         variant="ghost"
+        className={
+          children
+            ? "min-h-11 max-w-full border border-border/80 bg-muted/60 px-4 py-1 whitespace-normal text-foreground data-[playing=true]:bg-primary-muted data-[playing=true]:text-primary"
+            : undefined
+        }
         disabled={busy}
+        data-playing={playing}
+        aria-busy={busy}
         aria-label={label}
         onClick={() => void play()}
       >
-        <Volume2 className="size-4" aria-hidden />
+        {children && busy ? (
+          <LoaderCircle
+            className="size-4 motion-safe:animate-spin"
+            aria-hidden
+          />
+        ) : children && playing ? (
+          <AudioLines
+            className="size-4 motion-safe:animate-pulse"
+            aria-hidden
+          />
+        ) : (
+          <Volume2 className="size-4" aria-hidden />
+        )}
+        {children}
       </Button>
       {showPlaybackStatus && (
         <span role="status" className="sr-only">
