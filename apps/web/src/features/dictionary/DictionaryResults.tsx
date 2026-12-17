@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useQueryClient } from "@tanstack/react-query";
-import { ChevronRight } from "lucide-react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { ChevronRight, ChevronDown, SearchX } from "lucide-react";
 import type {
   CEFRLevel,
   DictionaryEntry,
   DictionaryPage,
+  LookupResponse,
+  LookupCandidate,
   EnglishVariant
 } from "@tsz/types";
 import { Button } from "@tsz/ui/components";
@@ -16,12 +18,18 @@ import { useUserStore } from "@/stores/user";
 import { useMedia } from "@/features/wordlist/hooks/useMedia";
 import { selectTexts } from "@/features/wordlist/reading";
 import { Phonetic, TargetAudio, Texts } from "./Content";
+import { api } from "@/lib/request";
+import { Feedback } from "./Feedback";
 import { DictionaryDetail } from "./DictionaryDetail";
 import type { ReturnPosition } from "./history";
 import {
   baseForms,
   dictionaryDefinition,
   dictionarySpellings,
+  lookupTerm,
+  formMessage,
+  surfaceKey,
+  senseExamples,
   POS_ABBR
 } from "./reading";
 
@@ -31,6 +39,7 @@ export function DictionaryResults({
   query,
   page,
   pages,
+  onSearch,
   level,
   variant,
   hasMore,
@@ -40,7 +49,8 @@ export function DictionaryResults({
 }: Preferences & {
   query: string;
   page: number;
-  pages: DictionaryPage[];
+  pages: (DictionaryPage | LookupResponse)[];
+  onSearch: (term: string) => void;
   hasMore: boolean;
   loading: boolean;
   failed: boolean;
@@ -53,20 +63,74 @@ export function DictionaryResults({
   const client = useQueryClient();
   const userId = useUserStore((s) => s.user?.id);
   const [selected, setSelected] = useState<string>();
-  const entries = new Map(
-    pages.flatMap(({ items }) =>
-      items.map((item) => [item.content.entry_id, item] as const)
-    )
-  );
-  const current =
-    selected && entries.has(selected)
-      ? selected
-      : pages[0]?.items[0]?.content.entry_id;
-
+  const first = pages[0];
+  const lookup = first && "outcome" in first ? first : undefined;
+  const exact = lookup?.exact_groups ?? [];
+  const entries = new Map<string, DictionaryEntry | LookupCandidate>();
+  for (const item of exact) entries.set(item.entry_id, item);
+  const related = new Map<string, LookupCandidate>();
+  for (const batch of pages) {
+    if ("items" in batch) {
+      for (const item of batch.items) entries.set(item.content.entry_id, item);
+    } else {
+      for (const item of batch.related)
+        if (!entries.has(item.entry_id)) related.set(item.entry_id, item);
+    }
+  }
+  // Legacy responses have no match metadata. Only open a verified unique spelling.
+  const verified = lookup
+    ? exact.map((item) => item.entry_id)
+    : Array.from(entries.values())
+        .filter(
+          (item): item is DictionaryEntry =>
+            "content" in item &&
+            (surfaceKey(item.content.label) === surfaceKey(query) ||
+              item.content.pos.some((p) =>
+                p.forms?.some((f) =>
+                  f.variants.some(
+                    (v) => surfaceKey(v.spelling) === surfaceKey(query)
+                  )
+                )
+              ))
+        )
+        .map((item) => item.content.entry_id);
   // 每个账号只保留最近一次返回坐标，不延长词条内容的缓存时间。
   const [position] = useState(() =>
     client.getQueryData<ReturnPosition>(["dictionary", userId, "scroll"])
   );
+  const [expanded, setExpanded] = useState(
+    () =>
+      !!position?.expanded && position.query === query && position.page === page
+  );
+  const current =
+    selected && (entries.has(selected) || (expanded && related.has(selected)))
+      ? selected
+      : verified.length === 1 &&
+          page === 1 &&
+          (!lookup || lookup.outcome === "exact")
+        ? verified[0]
+        : undefined;
+  const activeItem = current
+    ? (entries.get(current) ?? related.get(current))
+    : undefined;
+  const noAnswer = !!lookup && !exact.length;
+  const showMore = !lookup || expanded;
+  const onSelect = (id: string) => {
+    if (wide) {
+      setSelected(id);
+      return;
+    }
+    const key = ["dictionary", userId, "scroll"];
+    client.setQueryDefaults(key, { gcTime: Infinity });
+    client.setQueryData<ReturnPosition>(key, {
+      entryId: id,
+      query,
+      page,
+      pageCount: pages.length,
+      scroll: window.scrollY,
+      expanded
+    });
+  };
   useEffect(() => {
     const key = ["dictionary", userId, "scroll"];
     if (!position || client.getQueryData(key) !== position) return;
@@ -79,6 +143,12 @@ export function DictionaryResults({
       return;
     }
     const frame = requestAnimationFrame(() => {
+      list.current
+        ?.querySelectorAll<HTMLAnchorElement>("a[data-entry]")
+        .forEach((link) => {
+          if (link.dataset.entry === position.entryId)
+            link.focus({ preventScroll: true });
+        });
       window.scrollTo(0, position.scroll);
       client.removeQueries({ queryKey: key, exact: true });
     });
@@ -115,95 +185,223 @@ export function DictionaryResults({
     );
     observer.observe(target);
     return () => observer.disconnect();
-  }, [hasMore, loading, failed, fetchNextPage, wide]);
+  }, [hasMore, loading, failed, fetchNextPage, wide, showMore]);
 
+  if (lookup?.outcome === "unsupported")
+    return (
+      <div
+        role="status"
+        className="rounded-2xl border border-border bg-surface p-6 text-center"
+      >
+        {uiText("webDictionary:lookup_english")}
+      </div>
+    );
+  const showPane = wide && !!(entries.size || (expanded && related.size));
+  const corrections =
+    lookup?.suggestions.filter((s) => s.kind === "correction") ?? [];
+  const prefixes =
+    lookup?.suggestions
+      .filter((s) => s.kind === "prefix")
+      .map(({ candidate: c }) => ({
+        id: c.entry_id,
+        term:
+          c.matches.find((m) => m.kind === "headword")?.surface ??
+          c.matches[0]?.surface ??
+          c.headword
+      })) ?? [];
+  function row(id: string, item: DictionaryEntry | LookupCandidate) {
+    const props = {
+      query,
+      page,
+      active: wide && id === current,
+      onSelect: () => onSelect(id),
+      wide
+    };
+    return "content" in item ? (
+      <Result key={id} item={item} level={level} variant={variant} {...props} />
+    ) : (
+      <Candidate
+        key={id}
+        item={item}
+        variant={variant}
+        preview={!wide && lookup?.outcome === "exact" && current === id}
+        {...props}
+      />
+    );
+  }
   return (
     <div
       className={cn(
-        "overflow-hidden border border-border bg-surface",
-        wide
-          ? "grid grid-cols-[minmax(17rem,36%)_minmax(0,1fr)] rounded-3xl [--pane-height:clamp(24rem,calc(var(--tsz-viewport-height)-16rem),52rem)]"
-          : "rounded-[20px]"
+        "overflow-hidden rounded-[20px] border border-border bg-surface",
+        showPane &&
+          "grid grid-cols-[minmax(17rem,36%)_minmax(0,1fr)] rounded-3xl [--pane-height:clamp(24rem,calc(var(--tsz-viewport-height)-16rem),52rem)]"
       )}
     >
       <div
         ref={list}
+        onKeyDown={(e) => {
+          if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+          const links = Array.from(
+            e.currentTarget.querySelectorAll<HTMLAnchorElement>("a[data-entry]")
+          );
+          const i = links.findIndex((link) => link === e.target);
+          if (i < 0) return;
+          e.preventDefault();
+          links[
+            (i + (e.key === "ArrowDown" ? 1 : -1) + links.length) % links.length
+          ]?.focus();
+        }}
         className={cn(
           "min-w-0",
-          wide && "max-h-(--pane-height) overflow-y-auto border-r border-border"
+          showPane &&
+            "max-h-(--pane-height) overflow-y-auto border-r border-border"
         )}
       >
-        {Array.from(entries, ([id, item]) => (
-          <Result
-            key={id}
-            item={item}
-            level={level}
-            variant={variant}
-            query={query}
-            page={page}
-            active={wide && id === current}
-            onSelect={() => {
-              if (wide) setSelected(id);
-              else {
-                const key = ["dictionary", userId, "scroll"];
-                client.setQueryDefaults(key, { gcTime: Infinity });
-                client.setQueryData<ReturnPosition>(key, {
-                  entryId: id,
-                  query,
-                  page,
-                  pageCount: pages.length,
-                  scroll: window.scrollY
-                });
-              }
-            }}
-            wide={wide}
-          />
-        ))}
-        {hasMore ? (
-          <div
-            ref={end}
-            className="flex flex-wrap items-center justify-center gap-2 border-t border-border px-3 py-2 text-sm text-foreground-muted"
-          >
-            {failed && (
-              <span role="alert">
-                {uiText("webDictionary:load_more_failed")}
-              </span>
-            )}
-            {loading ? (
-              <span className="py-2" role="status">
-                {uiText("webDictionary:loading_more")}
-              </span>
-            ) : (
-              <Button
-                type="button"
-                variant="link"
-                onClick={() => void fetchNextPage({ cancelRefetch: false })}
+        {noAnswer && (
+          <div className="flex flex-wrap items-center justify-between gap-4 p-5 sm:p-7">
+            <div className="min-w-0 space-y-2">
+              <h2
+                role="status"
+                className="flex items-center gap-2 text-lg font-semibold [overflow-wrap:anywhere]"
               >
-                {uiText(
-                  failed ? "webDictionary:retry" : "webDictionary:load_more"
-                )}
-              </Button>
-            )}
+                <SearchX
+                  aria-hidden
+                  className="size-5 shrink-0 text-foreground-muted"
+                />
+                {uiText("webDictionary:lookup_missing", { term: query })}
+              </h2>
+              {corrections.length ? (
+                <div className="flex flex-wrap items-center gap-2 text-foreground-muted">
+                  {uiText("webDictionary:lookup_correct")}
+                  {corrections.map(({ candidate: c }) => (
+                    <Button
+                      className="tsz-words text-lg"
+                      key={c.entry_id}
+                      onClick={() => onSearch(c.headword)}
+                    >
+                      {c.headword}
+                    </Button>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-sm text-foreground-muted">
+                  {uiText("webDictionary:lookup_empty_hint")}
+                </p>
+              )}
+            </div>
+            <Feedback target={{ term: lookupTerm(query) }} />
           </div>
-        ) : (
-          page === 1 &&
-          pages.length > 1 && (
-            <p
-              role="status"
-              className="border-t border-border px-4 py-3 text-center text-xs text-foreground-muted"
-            >
-              {uiText("webDictionary:end_of_results", { v0: entries.size })}
-            </p>
-          )
         )}
+        {!!prefixes.length && (
+          <div className="flex flex-wrap items-center gap-2 border-t border-border p-4 text-sm text-foreground-muted">
+            {uiText("webDictionary:lookup_prefix")}
+            {prefixes.map((c) => (
+              <Button
+                className="tsz-words"
+                variant="outline"
+                key={c.id}
+                onClick={() => onSearch(c.term)}
+              >
+                {c.term}
+              </Button>
+            ))}
+          </div>
+        )}
+        {lookup?.outcome === "ambiguous" && (
+          <p className="bg-muted px-5 py-3 text-sm" role="status">
+            {uiText("webDictionary:lookup_choose")}
+          </p>
+        )}
+        {!lookup && !verified.length && page === 1 && (
+          <p className="bg-muted px-5 py-3 text-sm" role="status">
+            {uiText("webDictionary:lookup_missing", { term: query })}
+          </p>
+        )}
+        {Array.from(entries, ([id, item]) => row(id, item))}
+        {lookup?.has_related && (
+          <button
+            type="button"
+            aria-expanded={expanded}
+            className="flex min-h-12 w-full items-center justify-between gap-2 border-t border-border px-5 text-left text-sm text-foreground-muted hover:bg-muted"
+            onClick={() => {
+              setExpanded(!expanded);
+              if (!expanded && pages.length === 1 && hasMore && !loading)
+                void fetchNextPage({ cancelRefetch: false });
+              if (expanded && selected && related.has(selected))
+                setSelected(undefined);
+            }}
+          >
+            {uiText("webDictionary:lookup_contains")}
+            <ChevronDown
+              className={cn("size-4", expanded && "rotate-180")}
+              aria-hidden
+            />
+          </button>
+        )}
+        {expanded && Array.from(related, ([id, item]) => row(id, item))}
+        {showMore &&
+          (hasMore ? (
+            <div
+              ref={end}
+              className="flex flex-wrap items-center justify-center gap-2 border-t border-border px-3 py-2 text-sm text-foreground-muted"
+            >
+              {failed && (
+                <span role="alert">
+                  {uiText("webDictionary:load_more_failed")}
+                </span>
+              )}
+              {loading ? (
+                <span className="py-2" role="status">
+                  {uiText("webDictionary:loading_more")}
+                </span>
+              ) : (
+                <Button
+                  type="button"
+                  variant="link"
+                  onClick={() => void fetchNextPage({ cancelRefetch: false })}
+                >
+                  {uiText(
+                    failed ? "webDictionary:retry" : "webDictionary:load_more"
+                  )}
+                </Button>
+              )}
+            </div>
+          ) : (
+            page === 1 &&
+            pages.length > 1 && (
+              <p
+                role="status"
+                className="border-t border-border px-4 py-3 text-center text-xs text-foreground-muted"
+              >
+                {uiText("webDictionary:end_of_results", {
+                  v0: entries.size + related.size
+                })}
+              </p>
+            )
+          ))}
       </div>
-      {wide && current && (
+      {showPane && !current && (
+        <p className="m-auto p-6 text-sm text-foreground-muted">
+          {uiText("webDictionary:lookup_open")}
+        </p>
+      )}
+      {showPane && current && (
         <div
           key={current}
           className="min-w-0 max-h-(--pane-height) overflow-y-auto"
           aria-live="polite"
         >
-          <DictionaryDetail id={current} embedded />
+          <DictionaryDetail
+            id={current}
+            embedded
+            legacy={!lookup}
+            query={query}
+            expectedPublication={
+              activeItem && "publication_id" in activeItem
+                ? activeItem.publication_id
+                : undefined
+            }
+          />
         </div>
       )}
     </div>
@@ -247,7 +445,8 @@ function Result({
       <div className="space-y-1.5 py-4 pr-5 [overflow-wrap:anywhere]">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <Link
-            href={`/dictionary/${entry.entry_id}?${new URLSearchParams({ q: query, page: String(page) })}`}
+            data-entry={entry.entry_id}
+            href={`/dictionary/${entry.entry_id}?${new URLSearchParams({ q: query, page: String(page), legacy: "1" })}`}
             prefetch={false}
             aria-label={`${primary}${uiText("webDictionary:view_entry_details")}`}
             aria-current={active || undefined}
@@ -357,5 +556,156 @@ function Result({
         )}
       />
     </article>
+  );
+}
+
+function Candidate({
+  item,
+  preview,
+  variant,
+  query,
+  page,
+  active,
+  onSelect,
+  wide
+}: {
+  item: LookupCandidate;
+  preview: boolean;
+  variant: EnglishVariant | null;
+  query: string;
+  page: number;
+  active: boolean;
+  onSelect: () => void;
+  wide: boolean;
+}) {
+  const t = useWebText(webDictionary);
+  const headword = item.matches.some((m) => m.kind === "headword");
+  const inflections = item.matches.filter(
+    (m) =>
+      m.kind === "inflection" &&
+      (!!m.form_type || (!headword && !item.matches.some((v) => v.form_type)))
+  );
+  const regional = item.matches.find((m) => m.kind === "regional");
+  const labels = new Set(inflections.map((m) => t(formMessage(m.form_type))));
+  if (regional && !headword) labels.add(t("webDictionary:lookup_regional"));
+  if (item.kind === "phrase") labels.add(t("webDictionary:lookup_phrase"));
+  const ids = new Set(item.matches.flatMap((m) => m.sense_ids));
+  const senses = item.senses.filter(
+    (s) => headword || !ids.size || ids.has(s.sense_id)
+  );
+  const surface = inflections[0]?.surface ?? regional?.surface;
+  return (
+    <Link
+      data-entry={item.entry_id}
+      href={`/dictionary/${item.entry_id}?${new URLSearchParams({ q: query, page: String(page), publication: item.publication_id })}`}
+      aria-current={active || undefined}
+      prefetch={false}
+      onClick={(e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0)
+          return;
+        if (wide) e.preventDefault();
+        onSelect();
+      }}
+      className={cn(
+        "group flex min-h-16 items-center gap-3 border-b border-border/70 px-5 py-4 last:border-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary",
+        active ? "bg-primary-muted" : "hover:bg-muted"
+      )}
+    >
+      <div className="min-w-0 flex-1 space-y-1.5 [overflow-wrap:anywhere]">
+        <div className="flex flex-wrap items-baseline gap-2">
+          {surface && !headword && (
+            <span
+              lang="en"
+              className="tsz-words text-base text-foreground-muted"
+            >
+              {surface} →
+            </span>
+          )}
+          <span className="tsz-words text-xl font-bold" lang="en">
+            {item.headword}
+          </span>
+          {Array.from(labels, (label) => (
+            <span
+              key={label}
+              className="rounded-md bg-primary-muted px-2 py-0.5 text-xs font-medium text-primary"
+            >
+              {label}
+            </span>
+          ))}
+        </div>
+        {senses.map((s) => (
+          <div
+            key={s.sense_id}
+            className="flex items-baseline gap-2 text-sm leading-6"
+          >
+            <span className="shrink-0 text-foreground-muted italic">
+              {POS_ABBR[s.pos] ??
+                (item.kind === "phrase"
+                  ? t("webDictionary:lookup_phrase")
+                  : s.pos)}
+            </span>
+            <span>{s.gloss}</span>
+          </div>
+        ))}
+        {preview && senses[0] && (
+          <ExamplePreview
+            item={item}
+            senseId={senses[0].sense_id}
+            variant={variant}
+            word={surface ?? item.headword}
+          />
+        )}
+      </div>
+      <ChevronRight
+        className="size-4 shrink-0 text-foreground-muted group-hover:text-primary"
+        aria-hidden
+      />
+    </Link>
+  );
+}
+
+// Keep the preview on the same frozen publication and sense as the summary.
+function ExamplePreview({
+  item,
+  senseId,
+  variant,
+  word
+}: {
+  item: LookupCandidate;
+  senseId: string;
+  variant: EnglishVariant | null;
+  word: string;
+}) {
+  const userId = useUserStore((s) => s.user?.id);
+  const detail = useQuery({
+    queryKey: ["dictionary", userId, "entry", item.entry_id],
+    enabled: !!userId,
+    queryFn: ({ signal }) => api.dictionary.get(item.entry_id, { signal }),
+    retry: false
+  });
+  if (
+    !detail.isSuccess ||
+    detail.data.content.publication_id !== item.publication_id
+  )
+    return null;
+  const example = senseExamples(
+    detail.data.examples,
+    senseId,
+    variant,
+    word
+  )[0];
+  if (!example) return null;
+  return (
+    <div className="mt-3 space-y-1 border-l-2 border-primary pl-3 text-sm leading-6">
+      <Texts
+        texts={example.texts}
+        variant={variant}
+        textRole="example"
+        exampleWord={word}
+      />
+      {example.translation.text.trim() && (
+        <p className="text-foreground-muted">{example.translation.text}</p>
+      )}
+    </div>
   );
 }

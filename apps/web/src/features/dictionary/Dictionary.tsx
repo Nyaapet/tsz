@@ -3,6 +3,7 @@ import { useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { HttpError } from "@tsz/api-client";
 import { SearchX } from "lucide-react";
 import { Button } from "@tsz/ui/components";
 import { cn } from "@tsz/ui/lib/cn";
@@ -25,6 +26,7 @@ import {
 import { DictionaryResults } from "./DictionaryResults";
 import { SearchHistory } from "./SearchHistory";
 
+type ResultsCursor = { page: number; group: "legacy" | "all" | "contains" };
 export function Dictionary({
   query = "",
   page = 1
@@ -50,6 +52,7 @@ function DictionaryBody({
 }) {
   const uiText = useWebText(webDictionary);
   const router = useRouter();
+  const composing = useRef(false);
   const searchInput = useRef<HTMLInputElement>(null);
   const [input, setInput] = useState(query);
   const snapshot = useSyncExternalStore(
@@ -68,23 +71,56 @@ function DictionaryBody({
   const results = useInfiniteQuery({
     queryKey: ["dictionary", userId, "search", query, page],
     enabled: !!userId && !!query,
-    initialPageParam: page,
-    queryFn: ({ signal, pageParam }) =>
-      api.dictionary.search(query, pageParam, { signal }),
-    getNextPageParam: ({ pagination, items }) =>
-      items.length && pagination.page < pagination.total_pages
-        ? pagination.page + 1
-        : undefined,
+    initialPageParam: {
+      page,
+      group: page === 1 ? "all" : "legacy"
+    } as ResultsCursor,
+    queryFn: async ({ signal, pageParam }) => {
+      // Old deep links refer to the original, ungrouped pagination.
+      if (pageParam.group !== "legacy") {
+        try {
+          return await api.dictionary.lookup(
+            {
+              q: query,
+              page: pageParam.page,
+              group: pageParam.group,
+              page_size: 20
+            },
+            { signal }
+          );
+        } catch (e) {
+          if (
+            pageParam.group !== "all" ||
+            !(e instanceof HttpError && e.status === 404)
+          )
+            throw e;
+        }
+      }
+      return api.dictionary.search(query, pageParam.page, { signal });
+    },
+    getNextPageParam: (result, _pages, cursor): ResultsCursor | undefined => {
+      if ("outcome" in result) {
+        if (cursor.group === "all")
+          return result.has_related
+            ? { page: 1, group: "contains" }
+            : undefined;
+        return result.pagination.has_more
+          ? { page: cursor.page + 1, group: "contains" }
+          : undefined;
+      }
+      const { items, pagination } = result;
+      return items.length && pagination.page < pagination.total_pages
+        ? { page: pagination.page + 1, group: "legacy" }
+        : undefined;
+    },
     staleTime: 0
   });
-  const total = results.data?.pages[0]?.pagination.total;
-  const failed =
-    profile.isError || (results.isError && !results.isFetchNextPageError);
-  const hasResults = !!profile.data && !!results.data?.pages[0]?.items.length;
-
+  const first = results.data?.pages[0];
+  const failed = results.isError && !results.isFetchNextPageError;
+  const hasResults = first && ("outcome" in first || first.items.length);
   function search(term: string) {
     const q = normalizeTerm(term);
-    if (!q || q.length > 100) {
+    if (!q || Array.from(q).length > 100 || /\p{Cc}/u.test(term)) {
       setInvalid(true);
       return;
     }
@@ -124,7 +160,7 @@ function DictionaryBody({
           role="search"
           onSubmit={(e) => {
             e.preventDefault();
-            search(input);
+            if (!composing.current) search(input);
           }}
           className={cn(
             "min-w-0",
@@ -145,7 +181,12 @@ function DictionaryBody({
               ref={searchInput}
               id="dictionary-search"
               value={input}
-              maxLength={100}
+              onCompositionStart={() => {
+                composing.current = true;
+              }}
+              onCompositionEnd={() => {
+                composing.current = false;
+              }}
               onValueChange={(value) => {
                 setInput(value);
                 setInvalid(false);
@@ -176,14 +217,27 @@ function DictionaryBody({
             </p>
           )}
         </form>
-        {!!query && !failed && !!total && (
-          <p role="status" className="text-sm text-foreground-muted">
-            {uiText("webDictionary:v0_entries_found", { v0: total })}
-          </p>
-        )}
       </div>
       {history.length > 0 && (
-        <SearchHistory terms={history} onSearch={search} onRemove={remove} />
+        <div className="flex items-center gap-2">
+          <div className="min-w-0 flex-1">
+            <SearchHistory
+              terms={history}
+              onSearch={search}
+              onRemove={remove}
+            />
+          </div>
+          <Button
+            size="compact"
+            variant="ghost"
+            className="mt-2 shrink-0 text-xs text-foreground-muted"
+            onClick={() => {
+              if (userId) writeHistory(userId, []);
+            }}
+          >
+            {uiText("webDictionary:lookup_clear")}
+          </Button>
+        </div>
       )}
       {query && (
         <section
@@ -220,13 +274,14 @@ function DictionaryBody({
           {failed && !hasResults ? null : results.isPending ||
             profile.isPending ? (
             <ListSkeleton>{uiText("webDictionary:searching")}</ListSkeleton>
-          ) : results.data?.pages[0]?.items.length ? (
+          ) : hasResults && results.data ? (
             <DictionaryResults
               key={`${query}:${page}`}
               query={query}
               page={page}
               pages={results.data.pages}
-              level={profile.data?.learning_settings?.cefr_level ?? "C2"}
+              onSearch={search}
+              level={profile.data?.learning_settings?.cefr_level ?? "A1"}
               variant={profile.data?.learning_settings?.english_variant ?? null}
               hasMore={results.hasNextPage}
               loading={results.isFetching}

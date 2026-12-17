@@ -16,14 +16,29 @@ export default async function DictionaryEntryPage({
   searchParams
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ q?: string; page?: string }>;
+  searchParams: Promise<{
+    q?: string;
+    page?: string;
+    legacy?: string;
+    publication?: string;
+  }>;
 }) {
   const { id } = await params;
   const search = await searchParams;
   const back = `/dictionary?${new URLSearchParams({ q: typeof search.q === "string" ? search.q.slice(0, 100) : "", page: String(Math.max(1, Math.floor((typeof search.page === "string" ? Number(search.page) : 1) || 1))) })}`;
   return (
     <RouteGuard>
-      <DictionaryDetail id={id} back={back} />
+      <DictionaryDetail
+        id={id}
+        legacy={search.legacy === "1"}
+        back={back}
+        query={typeof search.q === "string" ? search.q : ""}
+        expectedPublication={
+          typeof search.publication === "string"
+            ? search.publication
+            : undefined
+        }
+      />
     </RouteGuard>
   );
 }

@@ -1,5 +1,6 @@
 import type {
   CEFRLevel,
+  DictionaryExample,
   EnglishVariant,
   WordlistDefinition,
   WordlistEntry,
@@ -22,19 +23,8 @@ export function emphasizeExample(
 ): WordlistText["content"] {
   if (!spelling || content.version !== 2 || content.annotations.length)
     return content;
-  const words = associationWords(content.text);
-  const points = Array.from(content.text);
+  const match = matchedWord(content.text, spelling);
   const length = Array.from(spelling).length;
-  const ends = new Set(words.map((word) => word.end));
-  const target = spelling.toLowerCase();
-  const match = words.find(
-    ({ start }) =>
-      ends.has(start + length) &&
-      points
-        .slice(start, start + length)
-        .join("")
-        .toLowerCase() === target
-  );
   if (!match) return content;
   const { start } = match;
   const end = start + length;
@@ -42,6 +32,37 @@ export function emphasizeExample(
     ...content,
     annotations: [{ type: "emphasis", level: "core", start, end }]
   };
+}
+
+function matchedWord(text: string, spelling: string) {
+  const words = associationWords(text);
+  const points = Array.from(text);
+  const length = Array.from(spelling).length;
+  const ends = new Set(words.map((word) => word.end));
+  const target = spelling.toLowerCase();
+  return words.find(
+    ({ start }) =>
+      ends.has(start + length) &&
+      points
+        .slice(start, start + length)
+        .join("")
+        .toLowerCase() === target
+  );
+}
+
+export function senseExamples(
+  examples: DictionaryExample[],
+  senseId: string,
+  variant: EnglishVariant | null,
+  word: string
+) {
+  const items = examples.filter((e) => e.sense_id === senseId);
+  if (!word || items.length < 2) return items;
+  const match = items.findIndex((e) =>
+    selectTexts(e.texts, variant).some((t) => matchedWord(t.content.text, word))
+  );
+  if (match > 0) items.unshift(...items.splice(match, 1));
+  return items;
 }
 
 const LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"];
@@ -96,3 +117,87 @@ export const POS_ABBR: Record<string, string> = {
   determiner: "det.",
   numeral: "num."
 };
+
+export function surfaceKey(s: string) {
+  return s
+    .normalize("NFKC")
+    .trim()
+    .replace(/\s+/g, " ")
+    .replace(/[‘’ʼ]/g, "'")
+    .replace(/[‐‑‒–—−]/g, "-")
+    .toLowerCase();
+}
+
+export function formMessage(type?: string | null) {
+  switch (
+    type?.replace(
+      /^phrase_(past_ten|past_par|third_pe|gerund|present_|plural)_.+$/,
+      "$1"
+    )
+  ) {
+    case "past_ten":
+    case "past_tense":
+      return "webDictionary:lookup_past";
+    case "past_par":
+    case "past_participle":
+      return "webDictionary:lookup_past_participle";
+    case "present_":
+    case "present_participle":
+      return "webDictionary:lookup_present_participle";
+    case "gerund":
+    case "verb_gerund":
+      return "webDictionary:lookup_gerund";
+    case "plural":
+      return "webDictionary:lookup_plural";
+    case "third_pe":
+    case "third_person_singular":
+      return "webDictionary:lookup_third";
+    case "comparative":
+    case "adjective_comparative":
+      return "webDictionary:lookup_comparative";
+    case "superlative":
+    case "adjective_superlative":
+      return "webDictionary:lookup_superlative";
+    default:
+      return "webDictionary:lookup_form";
+  }
+}
+
+// Mirror the server's punctuation fallback. Keep the raw query for navigation.
+export function lookupTerm(query: string) {
+  const trimEnd = (value: string) => {
+    const word = value
+      .trim()
+      .replace(/[,!?:;]+$/u, "")
+      .trimEnd();
+    return /^(?:[A-Za-z]\.){2,}$/u.test(word)
+      ? word
+      : word.replace(/\.+$/u, "").trimEnd();
+  };
+  const word = trimEnd(query.normalize("NFKC"));
+  for (const pair of ['""', "''", "“”", "‘’", "「」", "『』"]) {
+    if (
+      word.length >= 2 &&
+      word.startsWith(pair[0]!) &&
+      word.endsWith(pair[1]!)
+    )
+      return trimEnd(word.slice(1, -1));
+  }
+  return word;
+}
+
+export function matchedSpelling(entry: WordlistEntry, query: string) {
+  const spellings = [
+    entry.label,
+    ...entry.pos.flatMap(
+      (p) => p.forms?.flatMap((f) => f.variants.map((v) => v.spelling)) ?? []
+    )
+  ];
+  const raw = surfaceKey(query);
+  const clean = surfaceKey(lookupTerm(query));
+  return (
+    spellings.find((v) => surfaceKey(v) === raw) ??
+    spellings.find((v) => surfaceKey(v) === clean) ??
+    query
+  );
+}

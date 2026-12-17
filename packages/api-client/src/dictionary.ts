@@ -1,6 +1,10 @@
 import { ClientResponseError } from "./client-response-error";
 import type {
   DictionaryEntry,
+  LookupResponse,
+  LookupRequest,
+  DictionaryFeedback,
+  LookupFeedbackReceipt,
   DictionaryPage,
   DictionaryAudioUrl
 } from "@tsz/types";
@@ -17,6 +21,16 @@ function decode<T>(name: RuntimeSchemaRoot, value: unknown): T {
 }
 export function createDictionaryEndpoints(http: HttpClient) {
   return {
+    lookup: (input: LookupRequest, options?: { signal?: AbortSignal }) =>
+      http
+        .post<unknown>("/dictionary/lookup", input, options)
+        .then((v) => decode<LookupResponse>("LookupResponse", v)),
+    feedback: (input: DictionaryFeedback) =>
+      http
+        .post<unknown>("/dictionary/feedback", input, {
+          headers: { "X-TSZ-Voice-Models": "v1" }
+        })
+        .then((v) => decode<LookupFeedbackReceipt>("LookupFeedbackReceipt", v)),
     search: (q: string, page = 1, options?: { signal?: AbortSignal }) =>
       http
         .get<unknown>(

@@ -148,6 +148,8 @@ const RUNTIME_SCHEMA_ROOTS = [
   "MemoryItem",
   "ReviewSession",
   "ReviewReceipt",
+  "LookupResponse",
+  "LookupFeedbackReceipt",
   "DictionaryPage",
   "DictionaryEntry",
   "AudioAssetUrlResponse",

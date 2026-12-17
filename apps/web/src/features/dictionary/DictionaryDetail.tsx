@@ -1,5 +1,5 @@
 "use client";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -9,8 +9,12 @@ import type {
   CEFRLevel,
   DictionaryEntry,
   EnglishVariant,
+  WordlistEntry,
   WordlistText
 } from "@tsz/types";
+import { HttpError } from "@tsz/api-client";
+import { AddMeaning } from "./AddMeaning";
+import { Feedback } from "./Feedback";
 import { Button } from "@tsz/ui/components";
 import { cn } from "@tsz/ui/lib/cn";
 import { RichTextReadOnly } from "@tsz/voice-editor/reader";
@@ -21,6 +25,10 @@ import { api } from "@/lib/request";
 import { selectTexts } from "@/features/wordlist/reading";
 import {
   baseForms,
+  matchedSpelling,
+  formMessage,
+  surfaceKey,
+  senseExamples,
   dictionaryDefinition,
   dictionarySpellings,
   POS_ABBR
@@ -31,7 +39,8 @@ import { AudioControls, Phonetic, selectAudio, Texts } from "./Content";
 function prepareEntry(
   item: DictionaryEntry,
   level: CEFRLevel,
-  variant: EnglishVariant | null
+  variant: EnglishVariant | null,
+  query: string
 ) {
   let missingAudio = true;
   function resolve(
@@ -54,7 +63,22 @@ function prepareEntry(
     );
   }
   const parts = item.content.pos.map((pos) => {
-    const forms = baseForms(pos, variant).map((form) => {
+    const variations = (pos.forms ?? []).filter((f) => f.form_type !== "base");
+    const matching = variations.filter((f) =>
+      f.variants.some((v) => surfaceKey(v.spelling) === surfaceKey(query))
+    );
+    const scope = new Set(matching.flatMap((f) => f.sense_ids));
+    const forms = [
+      ...baseForms(pos, variant).map((v) => ({ ...v, type: "base" })),
+      ...variations.flatMap((f) => {
+        const matched = f.variants.filter(
+          (v) => surfaceKey(v.spelling) === surfaceKey(query)
+        );
+        return selectTexts(matched.length ? matched : f.variants, variant).map(
+          (v) => ({ ...v, type: f.form_type })
+        );
+      })
+    ].map((form) => {
       const dialects: WordlistText["dialect"][] = [form.dialect];
       if (form.dialect === "common") {
         if (variant !== "AmE") dialects.push("uk");
@@ -69,40 +93,62 @@ function prepareEntry(
         }))
       };
     });
-    const senses = pos.senses.map((sense) => {
-      const definition = dictionaryDefinition(sense.definitions, level);
-      const grammar = pos.grammar_structures.find(
-        (g) => g.id === definition?.grammar_structure_id
-      );
-      const examples = item.examples.filter((e) => e.sense_id === sense.id);
-      return {
-        ...sense,
-        definition: definition && {
-          ...definition,
-          selection: textAudio(definition.id, definition.texts)
-        },
-        grammar: grammar && {
-          ...grammar,
-          selection: textAudio(grammar.id, grammar.variants)
-        },
-        examples: examples.map((e) => ({
-          ...e,
-          selection: textAudio(e.id, e.texts)
-        }))
-      };
-    });
-    return { ...pos, forms, senses };
+    const senses = [...pos.senses]
+      .sort((a, b) => Number(scope.has(b.id)) - Number(scope.has(a.id)))
+      .map((sense) => {
+        const chinese = sense.definitions.filter(
+          (d) =>
+            d.definition_mode === "zh_definition" &&
+            d.texts.some((v) => v.content.text.trim())
+        );
+        const definition = dictionaryDefinition(
+          chinese.length ? chinese : sense.definitions,
+          level
+        );
+        const grammar = pos.grammar_structures.find(
+          (g) => g.id === definition?.grammar_structure_id
+        );
+        const examples = senseExamples(
+          item.examples,
+          sense.id,
+          variant,
+          matching.length ? query : item.content.label
+        );
+        return {
+          ...sense,
+          definition: definition && {
+            ...definition,
+            selection: textAudio(definition.id, definition.texts)
+          },
+          grammar: grammar && {
+            ...grammar,
+            selection: textAudio(grammar.id, grammar.variants)
+          },
+          examples: examples.map((e) => ({
+            ...e,
+            selection: textAudio(e.id, e.texts)
+          }))
+        };
+      });
+    return { ...pos, forms, senses, matched: matching.length > 0 };
   });
+  parts.sort((a, b) => Number(b.matched) - Number(a.matched));
   return { parts, missingAudio };
 }
 
 export function DictionaryDetail({
   id,
   back = "/dictionary",
+  query = "",
+  legacy = false,
+  expectedPublication,
   embedded = false
 }: {
   id: string;
   back?: string;
+  query?: string;
+  legacy?: boolean;
+  expectedPublication?: string;
   embedded?: boolean;
 }) {
   const uiText = useWebText(webDictionary);
@@ -143,11 +189,19 @@ export function DictionaryDetail({
     refetchOnMount: embedded ? false : "always"
   });
   const Heading = embedded ? "h2" : "h1";
-  const variant = profile.data?.learning_settings?.english_variant ?? null;
-  const level = profile.data?.learning_settings?.cefr_level ?? "C2";
+  const [manualVariant, setVariant] = useState<EnglishVariant | null>(null);
+  const variant =
+    manualVariant ?? profile.data?.learning_settings?.english_variant ?? null;
+  const level = profile.data?.learning_settings?.cefr_level ?? "A1";
   const item = result.data;
   const spelling = item && dictionarySpellings(item.content, variant);
-  const entry = item && prepareEntry(item, level, variant);
+  const matched = item ? matchedSpelling(item.content, query) : query;
+  const entry = item && prepareEntry(item, level, variant, matched);
+  const hasVariants =
+    item?.content.pos.some((p) =>
+      p.forms?.some((f) => f.variants.some((v) => v.dialect !== "common"))
+    ) ||
+    item?.audio.some((a) => a.accent_group === "us" || a.accent_group === "uk");
   const firstReading = entry?.parts.find((pos) => pos.forms.length);
   const missingAudio = entry?.missingAudio && (
     <VolumeX
@@ -201,14 +255,16 @@ export function DictionaryDetail({
             {uiText("webDictionary:loading_entry_details")}
           </p>
         )}
-        {(result.isError || profile.isLoadingError) && (
+        {result.isError && (
           <div role="alert">
             <Heading className="text-xl font-semibold">
               {uiText("webDictionary:entry_details_unavailable")}
             </Heading>
             <p className="mt-3 text-sm text-foreground-muted">
               {uiText(
-                "webDictionary:the_entry_may_have_been_withdrawn_or_the_network_is_unavailable"
+                result.error instanceof HttpError && result.error.status === 404
+                  ? "webDictionary:lookup_no_entry"
+                  : "webDictionary:the_entry_may_have_been_withdrawn_or_the_network_is_unavailable"
               )}
             </p>
             <Button
@@ -224,53 +280,90 @@ export function DictionaryDetail({
             </Button>
           </div>
         )}
-        {result.isSuccess && profile.data && entry && spelling && (
-          <>
-            <div className="flex items-center gap-3">
-              <Heading
-                lang="en"
-                className="tsz-words min-w-0 font-bold tracking-tight"
-              >
-                <span className="text-4xl leading-tight sm:text-[42px]">
-                  {spelling.primary}
-                </span>
-              </Heading>
-              {!firstReading && missingAudio}
-            </div>
-            {spelling.alternate && (
-              <p className="mt-2 text-sm text-foreground-muted">
-                {uiText("webDictionary:other_spellings_v0", {
-                  v0: spelling.alternate
-                })}
-              </p>
-            )}
-            {entry.parts.map((pos) => (
-              <PartOfSpeech
-                key={pos.pos_id}
-                entryId={id}
-                multiple={entry.parts.length > 1}
-                pos={pos}
-                variant={variant}
-                spelling={spelling.primary}
-                missingAudio={pos === firstReading && missingAudio}
-              />
-            ))}
-          </>
-        )}
+        {result.isSuccess &&
+          !profile.isPending &&
+          item &&
+          entry &&
+          spelling && (
+            <>
+              {expectedPublication &&
+                expectedPublication !== item.content.publication_id && (
+                  <p
+                    className="mb-4 rounded-xl bg-muted p-3 text-sm"
+                    role="status"
+                  >
+                    {uiText("webDictionary:lookup_version")}
+                  </p>
+                )}
+              <div className="flex flex-wrap items-center gap-3">
+                <Heading
+                  lang="en"
+                  className="tsz-words min-w-0 font-bold tracking-tight"
+                >
+                  <span className="text-4xl leading-tight sm:text-[42px]">
+                    {spelling.primary}
+                  </span>
+                </Heading>
+                {!firstReading && missingAudio}
+                {hasVariants && (
+                  <Button
+                    size="compact"
+                    variant="outline"
+                    className="ml-auto"
+                    onClick={() =>
+                      setVariant(variant === "AmE" ? "BrE" : "AmE")
+                    }
+                  >
+                    {uiText("webDictionary:lookup_variant", {
+                      variant: uiText(
+                        variant === "AmE"
+                          ? "webDictionary:british"
+                          : "webDictionary:american"
+                      )
+                    })}
+                  </Button>
+                )}
+              </div>
+              {spelling.alternate && (
+                <p className="mt-2 text-sm text-foreground-muted">
+                  {uiText("webDictionary:other_spellings_v0", {
+                    v0: spelling.alternate
+                  })}
+                </p>
+              )}
+              {entry.parts.map((pos) => (
+                <PartOfSpeech
+                  key={item.content.publication_id + pos.pos_id}
+                  entry={item.content}
+                  query={matched}
+                  legacy={legacy}
+                  multiple={entry.parts.length > 1}
+                  pos={pos}
+                  variant={variant}
+                  spelling={spelling.primary}
+                  missingAudio={pos === firstReading && missingAudio}
+                />
+              ))}
+            </>
+          )}
       </article>
     </div>
   );
 }
 
 function PartOfSpeech({
-  entryId,
+  legacy,
+  entry,
+  query,
   pos,
   variant,
   multiple,
   spelling,
   missingAudio
 }: {
-  entryId: string;
+  legacy: boolean;
+  entry: WordlistEntry;
+  query: string;
   pos: ReturnType<typeof prepareEntry>["parts"][number];
   variant: EnglishVariant | null;
   multiple: boolean;
@@ -278,54 +371,112 @@ function PartOfSpeech({
   missingAudio: React.ReactNode;
 }) {
   const uiText = useWebText(webDictionary);
-  const label = POS_ABBR[pos.pos] ?? pos.label ?? pos.pos;
+  const entryId = entry.entry_id;
+  const label =
+    POS_ABBR[pos.pos] ??
+    pos.label ??
+    (entry.kind === "phrase" ? uiText("webDictionary:lookup_phrase") : pos.pos);
+  const key = surfaceKey(query);
+  const primary = pos.forms.filter(
+    (v) => v.type === "base" || surfaceKey(v.spelling) === key
+  );
+  const others = pos.forms.filter((v) => !primary.includes(v));
+  function formLine(v: (typeof pos.forms)[number], index: number) {
+    return (
+      <div
+        key={v.type + v.id}
+        className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-foreground-muted"
+      >
+        {v.type !== "base" && (
+          <span className="rounded-md bg-primary-muted px-2 py-0.5 text-xs font-medium text-primary">
+            {uiText(formMessage(v.type))}
+          </span>
+        )}
+        <span>
+          {v.dialect === "uk"
+            ? uiText("webDictionary:british")
+            : v.dialect === "us"
+              ? uiText("webDictionary:american")
+              : uiText("webDictionary:common")}
+        </span>
+        {(v.spelling !== spelling || v.type !== "base") && (
+          <span lang="en" className="tsz-words">
+            {v.spelling}
+          </span>
+        )}
+        <AudioControls
+          entryId={entryId}
+          selection={v.selection}
+          label={uiText("webDictionary:play_v0_spelling", { v0: v.spelling })}
+        />
+        {v.pronunciations.map((p) => (
+          <div
+            key={p.id}
+            className="flex min-w-0 flex-wrap items-center gap-x-1 text-lg leading-7 text-foreground empty:hidden"
+          >
+            <Phonetic pronunciation={p} />
+            <AudioControls
+              entryId={entryId}
+              selection={p.selection}
+              label={uiText("webDictionary:play_v0_pronunciation", {
+                v0: v.spelling
+              })}
+            />
+          </div>
+        ))}
+        {index === 0 && primary.includes(v) && missingAudio}
+      </div>
+    );
+  }
   return (
     <section className={multiple ? "mt-6 border-t border-border pt-5" : "mt-2"}>
       {multiple && (
         <h3 className="mb-2 text-lg font-semibold italic">{label}</h3>
       )}
-      {pos.forms.map((v, index) => (
-        <div
-          key={v.id}
-          className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-foreground-muted"
-        >
-          <span>
-            {v.dialect === "uk"
-              ? uiText("webDictionary:british")
-              : v.dialect === "us"
-                ? uiText("webDictionary:american")
-                : uiText("webDictionary:common")}
-          </span>
-          {v.spelling !== spelling && (
-            <span lang="en" className="tsz-words">
-              {v.spelling}
-            </span>
-          )}
-          <AudioControls
-            entryId={entryId}
-            selection={v.selection}
-            label={uiText("webDictionary:play_v0_spelling", { v0: v.spelling })}
-          />
-          {v.pronunciations.map((p) => (
-            <div
-              key={p.id}
-              className="flex min-w-0 flex-wrap items-center gap-x-1 text-lg leading-7 text-foreground empty:hidden"
-            >
-              <Phonetic pronunciation={p} />
-              <AudioControls
-                entryId={entryId}
-                selection={p.selection}
-                label={uiText("webDictionary:play_v0_pronunciation", {
-                  v0: v.spelling
-                })}
-              />
-            </div>
-          ))}
-          {index === 0 && missingAudio}
-        </div>
-      ))}
+      {primary.map(formLine)}
+      {!!others.length && (
+        <details className="mt-2 text-sm text-foreground-muted">
+          <summary className="cursor-pointer py-2">
+            {uiText("webDictionary:lookup_forms")}
+          </summary>
+          <div className="space-y-2">{others.map(formLine)}</div>
+        </details>
+      )}
       {pos.senses.map((sense, index) => {
         const { definition, grammar, examples } = sense;
+        const targets = [
+          ...pos.forms.flatMap((v) => [
+            { label: v.spelling, selection: v.selection },
+            ...v.pronunciations.map((p) => ({
+              label: v.spelling + " /" + p.dict_phonetic + "/",
+              selection: p.selection
+            }))
+          ]),
+          ...[definition, grammar].flatMap((x) =>
+            x
+              ? [
+                  {
+                    label:
+                      x.id === definition?.id
+                        ? uiText("webDictionary:meaning")
+                        : uiText("webDictionary:grammar_structures"),
+                    selection: x.selection
+                  }
+                ]
+              : []
+          ),
+          ...examples.map((e) => ({
+            label: selectTexts(e.texts, variant)[0]?.content.text ?? spelling,
+            selection: e.selection
+          }))
+        ];
+        const recordings = new Map<string, string>();
+        for (const { selection, label } of targets) {
+          for (const audio of [selection.primary, ...selection.supplemental]) {
+            if (audio && !recordings.has(audio.target_id))
+              recordings.set(audio.target_id, label);
+          }
+        }
         return (
           <div
             key={sense.id}
@@ -377,6 +528,27 @@ function PartOfSpeech({
                 </p>
               )}
             </div>
+            {sense.definitions.length > 1 && (
+              <details className="mt-1 text-sm">
+                <summary className="cursor-pointer py-2 text-foreground-muted">
+                  {uiText("webDictionary:lookup_alt")}
+                </summary>
+                {sense.definitions
+                  .filter((d) => d.id !== definition?.id)
+                  .map((d) => (
+                    <div key={d.id} className="flex items-start gap-2 py-1">
+                      <span className="rounded bg-muted px-1 text-xs">
+                        {d.level}
+                      </span>
+                      <Texts
+                        texts={d.texts}
+                        variant={variant}
+                        textRole="definition"
+                      />
+                    </div>
+                  ))}
+              </details>
+            )}
             {grammar && (
               <div className="mt-4">
                 <h4 className="mb-1 text-sm font-medium text-foreground-muted">
@@ -408,7 +580,7 @@ function PartOfSpeech({
                           texts={e.texts}
                           variant={variant}
                           textRole="example"
-                          exampleWord={spelling}
+                          exampleWord={pos.matched ? query : spelling}
                         />
                         <AudioControls
                           entryId={entryId}
@@ -429,6 +601,35 @@ function PartOfSpeech({
                 </div>
               </div>
             )}
+            <div className="mt-3 flex flex-wrap items-center gap-1">
+              <AddMeaning
+                entry={entry}
+                sense={sense}
+                selectedId={definition?.id}
+              />
+              {!legacy && (
+                <Feedback
+                  target={{
+                    entryId,
+                    publicationId: entry.publication_id,
+                    senseId: sense.id,
+                    label: [spelling, definition?.texts[0]?.content.text]
+                      .filter(Boolean)
+                      .join(" · "),
+                    examples: examples.map((e) => ({
+                      id: e.id,
+                      label:
+                        selectTexts(e.texts, variant)[0]?.content.text ??
+                        spelling
+                    })),
+                    recordings: Array.from(recordings, ([id, label]) => ({
+                      id,
+                      label
+                    }))
+                  }}
+                />
+              )}
+            </div>
           </div>
         );
       })}
