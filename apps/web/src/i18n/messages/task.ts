@@ -122,6 +122,41 @@ export const webTask = /* @__PURE__ */ defineWebMessages(
       "僅用可練內容開始新一輪",
       "Start the next cycle with eligible items only"
     ],
+    ink_too_short: [
+      "继续书写或撤销这一笔。",
+      "繼續書寫或復原這一筆。",
+      "Keep writing or undo this stroke."
+    ],
+    ink_unavailable: [
+      "手写暂不可用，请使用键盘。",
+      "手寫暫不可用，請使用鍵盤。",
+      "Handwriting is unavailable. Use the keyboard instead."
+    ],
+    adopt_ink: ["采用识别结果", "採用辨識結果", "Use recognition result"],
+    keep_input: ["保留输入", "保留輸入", "Keep my input"],
+    kept_text: ["保留的文字", "保留的文字", "Saved input"],
+    confirm_kept_text: ["使用这段文字", "使用這段文字", "Use this text"],
+    leave_spelling: [
+      "已提交的进度会保留，本题未提交的内容将丢失。仍要离开吗？",
+      "已提交的進度會保留，本題未提交的內容將遺失。仍要離開嗎？",
+      "Submitted answers are saved. Leave and discard your unfinished answer?"
+    ],
+    leave_unconfirmed: [
+      "提交结果未确认，建议先核对进度。仍要离开吗？",
+      "提交結果未確認，建議先核對進度。仍要離開嗎？",
+      "Submission is unconfirmed. Check your progress before leaving. Leave anyway?"
+    ],
+    saved_no_details: [
+      "已保存，暂无判题详情。",
+      "已儲存，暫無評分詳情。",
+      "Answer saved. Feedback is unavailable."
+    ],
+    submitted_refresh: [
+      "已提交，请重新读取进度。",
+      "已提交，請重新讀取進度。",
+      "Answer submitted. Reload your progress."
+    ],
+    back_to_board: ["返回白板", "返回白板", "Back to board"],
     handwriting_board: ["手写白板", "手寫白板", "Handwriting board"],
     handwriting_use_keyboard: ["使用键盘", "使用鍵盤", "Use keyboard"],
     handwriting_use_ink: ["使用手写", "使用手寫", "Use handwriting"],
@@ -129,11 +164,6 @@ export const webTask = /* @__PURE__ */ defineWebMessages(
     handwriting_clear: ["清空白板", "清空白板", "Clear board"],
     handwriting_recognize: ["识别笔迹", "辨識筆跡", "Recognize handwriting"],
     handwriting_recognizing: ["识别中…", "辨識中…", "Recognizing…"],
-    handwriting_cloud: [
-      "笔迹会发送至服务器识别。",
-      "筆跡會傳送至伺服器辨識。",
-      "Handwriting is sent to the server for recognition."
-    ],
     handwriting_empty_result: [
       "没看清笔迹，请重写或使用键盘。",
       "未能辨識筆跡，請重寫或使用鍵盤。",
@@ -145,11 +175,6 @@ export const webTask = /* @__PURE__ */ defineWebMessages(
       "Recognition failed. Your handwriting is still here. Try again."
     ],
     handwriting_result: ["识别结果", "辨識結果", "Recognized text"],
-    handwriting_confirm_result: [
-      "请核对识别结果，必要时可更正。",
-      "請核對辨識結果，必要時可更正。",
-      "Check the result and correct it if needed."
-    ],
     no_meanings_or_forms_apply_to_the_current_level_or_tier: [
       "当前等级或档位下没有适用的词义和词形",
       "當前等級或檔位下沒有適用的詞義和詞形",
@@ -800,6 +825,47 @@ export const webTask = /* @__PURE__ */ defineWebMessages(
       "來源內容當前不可訪問",
       "Source content is currently inaccessible"
     ],
+    spelling_range_mastery: [
+      "每次最多 20 题，重练另计。",
+      "每次最多 20 題，重練另計。",
+      "Up to 20 questions, plus retries."
+    ],
+    spelling_adjusted: [
+      "本次从 {{v0}} 题调整为 {{v1}} 题。",
+      "本次從 {{v0}} 題調整為 {{v1}} 題。",
+      "This session changed from {{v0}} to {{v1}} questions."
+    ],
+    spell_missing_end: [
+      "末尾漏写了 {{v0}}",
+      "末尾漏寫了 {{v0}}",
+      "Add {{v0}} at the end."
+    ],
+    spell_missing: [
+      "漏写了 {{v0}}",
+      "漏寫了 {{v0}}",
+      "Missing letter: {{v0}}."
+    ],
+    spell_missing_one: [
+      "少写了一个 {{v0}}",
+      "少寫了一個 {{v0}}",
+      "One {{v0}} is missing."
+    ],
+    spell_extra_one: [
+      "多写了一个 {{v0}}",
+      "多寫了一個 {{v0}}",
+      "One extra {{v0}}."
+    ],
+    spell_extra: ["多写了 {{v0}}", "多寫了 {{v0}}", "Remove {{v0}}."],
+    spell_replace: [
+      "把 {{v0}} 改为 {{v1}}",
+      "把 {{v0}} 改為 {{v1}}",
+      "Change {{v0}} to {{v1}}."
+    ],
+    spell_swap: [
+      "{{v0}} 和 {{v1}} 的顺序颠倒了",
+      "{{v0}} 和 {{v1}} 的順序顛倒了",
+      "Swap {{v0}} and {{v1}}."
+    ],
     correct_2: ["正确", "正確", "Correct"],
     incorrect: ["回答有误", "回答有誤", "Incorrect"],
     your_answer: ["你的答案：", "你的答案：", "Your answer: "],
@@ -1037,11 +1103,7 @@ export const webTask = /* @__PURE__ */ defineWebMessages(
       "播放單詞發音",
       "Play word pronunciation"
     ],
-    write_answer_here: [
-      "在这里书写答案",
-      "在這裡書寫答案",
-      "Write your answer here"
-    ],
+    write_answer_here: ["在此手写", "在此手寫", "Write here"],
     practice_answer: ["你的答案", "你的答案", "Your answer"],
     read_chinese_choose_english: [
       "看中文，选英文",

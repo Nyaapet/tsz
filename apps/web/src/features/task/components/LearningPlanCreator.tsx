@@ -1,7 +1,10 @@
 "use client";
 
 import { ListSkeleton } from "@/features/shell/Loading";
-import { LibraryDialog } from "@/features/wordlist/components/LibraryDialog";
+import {
+  DialogScrollBody,
+  LibraryDialog
+} from "@/features/wordlist/components/LibraryDialog";
 import { randomUuid } from "@tsz/shared";
 import {
   webCommon,
@@ -658,9 +661,60 @@ function PlanForm({
       "webTask:the_prompt_contains_the_answer"
     )
   };
-  const content = (
+  const actions = (
+    <div
+      className={
+        onClose
+          ? "flex shrink-0 justify-end gap-2 border-t border-border pt-3"
+          : "flex justify-end gap-2"
+      }
+    >
+      {onClose ? (
+        <Button variant="ghost" type="button" onClick={onClose} disabled={busy}>
+          {uiText("webTask:cancel")}
+        </Button>
+      ) : (
+        <Button asChild variant="ghost">
+          <Link href={back.href}>{uiText("webTask:cancel")}</Link>
+        </Button>
+      )}
+      <Button
+        type="submit"
+        className={onClose ? "min-h-11 flex-1" : "rounded-xl"}
+        disabled={
+          busy ||
+          (!unknown &&
+            !createdPlan &&
+            (sourceUnavailable ||
+              pendingPreview ||
+              !validQuestionTypes ||
+              unsupportedSelection ||
+              !!dateError ||
+              preview.isError ||
+              !validCount ||
+              !preview.data?.can_create ||
+              (needsChoiceConfirmation && !acceptedChoice)))
+        }
+      >
+        {directPractice
+          ? busy
+            ? uiText("webTask:starting")
+            : unknown || createdPlan
+              ? uiText("webTask:retry_starting_practice")
+              : uiText(
+                  onClose ? "webTask:enter_practice" : "webTask:start_practice"
+                )
+          : busy
+            ? uiText("webTask:creating")
+            : unknown
+              ? uiText("webTask:retry_original_creation_request")
+              : uiText("webTask:create_task")}
+      </Button>
+    </div>
+  );
+  const fields = (
     <>
-      <div className="mx-auto max-w-[800px]">
+      <div className="mx-auto w-full max-w-[800px]">
         {onClose ? (
           <p className="mb-3 break-words text-sm text-foreground-muted">
             {initialWordlist?.name}
@@ -680,7 +734,11 @@ function PlanForm({
             {uiText(
               "webTask:could_not_load_practice_options_retry_before_starting"
             )}
-            <Button variant="link" onClick={() => void capabilities.refetch()}>
+            <Button
+              type="button"
+              variant="link"
+              onClick={() => void capabilities.refetch()}
+            >
               {uiText("webTask:reload_practice_options")}
             </Button>
           </PageNotice>
@@ -724,18 +782,12 @@ function PlanForm({
               : uiText(
                   "webTask:could_not_confirm_word_list_availability_your_draft_is_preserved_retry_o"
                 )}
-            <Button variant="link" onClick={onRetrySource}>
+            <Button type="button" variant="link" onClick={onRetrySource}>
               {uiText("webTask:retry")}
             </Button>
           </PageNotice>
         )}
-        <form
-          ref={form}
-          noValidate
-          onSubmit={(e) => {
-            e.preventDefault();
-            void submit();
-          }}
+        <div
           className={
             onClose
               ? undefined
@@ -878,7 +930,7 @@ function PlanForm({
                 }
                 className={
                   onClose
-                    ? "grid gap-2"
+                    ? "grid gap-2 max-sm:[&>label]:min-h-14 max-sm:[&>label]:py-1.5"
                     : multiSupported || multi
                       ? "grid gap-3 sm:grid-cols-3"
                       : "grid grid-cols-2 gap-3"
@@ -1198,7 +1250,11 @@ function PlanForm({
               <section
                 aria-label={uiText("webTask:question_preview")}
                 aria-live="polite"
-                className="border-b border-border py-4 text-sm"
+                className={
+                  onClose
+                    ? "py-2 text-sm"
+                    : "border-b border-border py-4 text-sm"
+                }
               >
                 {pendingPreview ? (
                   <p role="status" className="text-foreground-muted">
@@ -1256,6 +1312,15 @@ function PlanForm({
                                 v0: preview.data.eligible_count
                               })}
                         </p>
+                        {directPractice &&
+                          spelling &&
+                          questionTypes.length === 1 &&
+                          masterySupported &&
+                          preview.data.eligible_count > 0 && (
+                            <p className="basis-full text-xs text-foreground-muted">
+                              {uiText("webTask:spelling_range_mastery")}
+                            </p>
+                          )}
                         <details className="min-w-0 flex-1 basis-44 text-xs text-foreground-muted">
                           <summary className="w-fit cursor-pointer py-1">
                             {uiText(
@@ -1384,7 +1449,7 @@ function PlanForm({
                 )}
               </section>
             )}
-          <div className="space-y-3 py-4">
+          <div className={onClose ? "space-y-3" : "space-y-3 py-4"}>
             {error && (
               <p role="alert" className="text-sm text-danger">
                 {uiText(error)}
@@ -1408,59 +1473,35 @@ function PlanForm({
                 </Link>
               </Button>
             )}
-            <div className="flex justify-end gap-2">
-              {onClose ? (
-                <Button
-                  variant="ghost"
-                  type="button"
-                  onClick={onClose}
-                  disabled={busy}
-                >
-                  {uiText("webTask:cancel")}
-                </Button>
-              ) : (
-                <Button asChild variant="ghost">
-                  <Link href={back.href}>{uiText("webTask:cancel")}</Link>
-                </Button>
-              )}
-              <Button
-                type="submit"
-                className={onClose ? "min-h-11 flex-1" : "rounded-xl"}
-                disabled={
-                  busy ||
-                  (!unknown &&
-                    !createdPlan &&
-                    (sourceUnavailable ||
-                      pendingPreview ||
-                      !validQuestionTypes ||
-                      unsupportedSelection ||
-                      !!dateError ||
-                      preview.isError ||
-                      !validCount ||
-                      !preview.data?.can_create ||
-                      (needsChoiceConfirmation && !acceptedChoice)))
-                }
-              >
-                {directPractice
-                  ? busy
-                    ? uiText("webTask:starting")
-                    : unknown || createdPlan
-                      ? uiText("webTask:retry_starting_practice")
-                      : uiText(
-                          onClose
-                            ? "webTask:enter_practice"
-                            : "webTask:start_practice"
-                        )
-                  : busy
-                    ? uiText("webTask:creating")
-                    : unknown
-                      ? uiText("webTask:retry_original_creation_request")
-                      : uiText("webTask:create_task")}
-              </Button>
-            </div>
+            {!onClose && actions}
           </div>
-        </form>
+        </div>
       </div>
+    </>
+  );
+  const content = (
+    <>
+      <form
+        ref={form}
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          void submit();
+        }}
+        className={onClose ? "flex min-h-0 flex-col" : "mx-auto max-w-[800px]"}
+      >
+        {onClose ? (
+          <DialogScrollBody
+            label={uiText("webTask:choose_types")}
+            className="min-h-0"
+          >
+            {fields}
+          </DialogScrollBody>
+        ) : (
+          fields
+        )}
+        {onClose && actions}
+      </form>
       {picker && (
         <PlanSourcePicker
           userId={userId}
@@ -1481,6 +1522,8 @@ function PlanForm({
   return onClose ? (
     <LibraryDialog
       sheet
+      fitKeyboard
+      className="max-h-[92vh] supports-[height:1dvh]:max-h-[92dvh]"
       title={uiText("webTask:choose_types")}
       busy={busy}
       onClose={onClose}

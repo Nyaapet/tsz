@@ -2216,7 +2216,13 @@ it("词表内选题沿用直练预览，取消后保留原页面且不创建练�
   );
   const panel = within(await screen.findByRole("dialog", { name: "选择题型" }));
   expect(await panel.findByText("可练习 35 项内容")).toBeVisible();
-  expect(panel.getByRole("checkbox", { name: /拼写/ })).toBeChecked();
+  const spelling = panel.getByRole("checkbox", { name: /拼写/ });
+  expect(spelling).toBeChecked();
+  const scrollBody = spelling.closest("[data-dialog-scroll]");
+  const start = panel.getByRole("button", { name: "进入练习" });
+  expect(scrollBody).not.toBeNull();
+  expect(scrollBody).not.toContainElement(start);
+  expect(start.closest("form")).toBe(spelling.closest("form"));
   fireEvent.click(panel.getByRole("button", { name: "取消" }));
   expect(onClose).toHaveBeenCalledOnce();
   expect(mocks.create).not.toHaveBeenCalled();
