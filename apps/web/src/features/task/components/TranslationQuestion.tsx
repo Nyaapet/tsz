@@ -238,6 +238,7 @@ export function TranslationQuestion({
       : uiText("webTask:translation_try_word", { v0: target_word }));
   const [confirmReveal, setConfirmReveal] = useState(false);
   const cancelRef = useRef<HTMLButtonElement>(null);
+  const retryRef = useRef<HTMLButtonElement>(null);
   function reveal() {
     setConfirmReveal(false);
     onAction({ action: "reveal" });
@@ -413,6 +414,7 @@ export function TranslationQuestion({
               </Button>
               {retrySubmission ? (
                 <Button
+                  ref={retryRef}
                   type="button"
                   disabled={busy}
                   onClick={() => onAction()}
@@ -452,7 +454,7 @@ export function TranslationQuestion({
           )}
           className="max-w-sm"
           initialFocusRef={cancelRef}
-          returnFocusRef={inputRef}
+          returnFocusRef={retrySubmission ? retryRef : inputRef}
           onClose={() => setConfirmReveal(false)}
         >
           <p className="text-sm leading-6">
@@ -469,7 +471,11 @@ export function TranslationQuestion({
               variant="outline"
               onClick={() => setConfirmReveal(false)}
             >
-              {uiText("webTask:translation_keep_editing")}
+              {uiText(
+                retrySubmission
+                  ? "webTask:cancel"
+                  : "webTask:translation_keep_editing"
+              )}
             </Button>
             <Button type="button" disabled={busy} onClick={reveal}>
               {uiText(

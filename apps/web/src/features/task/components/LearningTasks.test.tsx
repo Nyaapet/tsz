@@ -520,6 +520,11 @@ it("preserves a retry key and lets the learner see the reference while translati
     mocks.translation.mock.calls[0]![2]
   );
   fireEvent.click(screen.getByRole("button", { name: "跳过并看参考句" }));
+  fireEvent.click(await screen.findByRole("button", { name: "取消" }));
+  expect(retry).toHaveFocus();
+  expect(input).toBeDisabled();
+  expect(input).toHaveValue(reference);
+  fireEvent.click(screen.getByRole("button", { name: "跳过并看参考句" }));
   fireEvent.click(await screen.findByRole("button", { name: "跳过本题" }));
   expect(await screen.findByText("已跳过")).toBeInTheDocument();
   expect(mocks.translation.mock.calls[2]![2]).toMatchObject({
