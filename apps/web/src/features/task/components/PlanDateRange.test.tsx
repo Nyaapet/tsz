@@ -66,7 +66,10 @@ it("moves keyboard focus across a month boundary without committing the draft an
   expect(trigger).toHaveFocus();
 });
 
-it("counts shortcut dates inclusively using the Beijing 04:00 boundary and supports explicit clearing", () => {
+it.each([
+  [7, "2026-11-07"],
+  [14, "2026-11-14"]
+])("counts the %i-day shortcut and clears dates", (days, endDate) => {
   vi.spyOn(Date, "now").mockReturnValue(
     new Date("2026-11-01T19:59:59Z").getTime()
   );
@@ -86,12 +89,12 @@ it("counts shortcut dates inclusively using the Beijing 04:00 boundary and suppo
   }
   render(<Form />);
   fireEvent.click(screen.getByRole("button", { name: /选择起止日期/ }));
-  fireEvent.click(screen.getByRole("button", { name: "未来 7 天" }));
+  fireEvent.click(screen.getByRole("button", { name: `未来 ${days} 天` }));
   expect(change).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "应用日期" }));
   expect(change).toHaveBeenLastCalledWith({
     start_date: "2026-11-01",
-    end_date: "2026-11-07"
+    end_date: endDate
   });
   fireEvent.click(screen.getByRole("button", { name: "清除日期" }));
   expect(change).toHaveBeenLastCalledWith(null);

@@ -300,7 +300,7 @@ function RangeCalendar({
             variant="ghost"
             onClick={() => {
               setStart(today);
-              setEnd(shift(today, days - 1));
+              setEnd(firstEndDate(today, days));
               focusDate(today);
             }}
           >
