@@ -1710,6 +1710,36 @@ function Practice({ userId, id }: { userId: string; id: string }) {
   const singleChoice = !!(current?.meaning_choice || current?.options);
   const multi = current?.multi_select;
   const taskHref = `/student/tasks/${r.task_id}`;
+  const deadline = r.expires_at && (
+    <>
+      {uiText("webTask:deadline")}
+      {new Date(r.expires_at).toLocaleString(locale, {
+        timeZone: "Asia/Shanghai"
+      })}
+      {uiText("webTask:beijing_time")}
+    </>
+  );
+  const cycle = plan.data?.current_cycle;
+  const cycleSummary = !focused &&
+    r.task_type === "daily" &&
+    cycle &&
+    !r.practice_mode && (
+      <div className="rounded-2xl bg-muted/70 p-4 text-sm">
+        <p>
+          {uiText("webTask:task_cycle_v0_v1_v2_covered_v3_unavailable", {
+            v0: cycle.cycle_number,
+            v1: cycle.covered_count,
+            v2: cycle.total_count,
+            v3: cycle.blocked_count
+          })}
+        </p>
+        <p>
+          {uiText(
+            "webTask:today_s_batch_and_cycle_coverage_are_tracked_separately_partial_valid_an"
+          )}
+        </p>
+      </div>
+    );
   const rewardSummary = !focused &&
     r.task_type === "daily" &&
     r.business_day && (
@@ -1735,16 +1765,14 @@ function Practice({ userId, id }: { userId: string; id: string }) {
         runId={id}
         taskHref={taskHref}
         questions={qs.data.items}
+        confirmed={r.correct_count}
+        deadline={deadline}
       >
+        {cycleSummary}
         {rewardSummary}
       </FollowAlongRecap>
     );
   }
-  const deadline =
-    r.expires_at &&
-    new Date(r.expires_at).toLocaleString(locale, {
-      timeZone: "Asia/Shanghai"
-    });
   const choice = multi || singleChoice;
   const choiceTask =
     r.question_type === "choice_en_to_zh" ||
@@ -1980,13 +2008,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                   )
                 : !translationSummary &&
                   uiText("webTask:completion_counts_valid_answers")}
-              {deadline && (
-                <>
-                  {uiText("webTask:deadline")}
-                  {deadline}
-                  {uiText("webTask:beijing_time")}
-                </>
-              )}
+              {deadline}
             </>
           }
         />
@@ -2579,28 +2601,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
             }}
           />
         )}
-        {!focused &&
-          r.task_type === "daily" &&
-          plan.data?.current_cycle &&
-          !r.practice_mode && (
-            <div className="rounded-2xl bg-muted/70 p-4 text-sm">
-              <p>
-                {uiText("webTask:task_cycle_v0_v1_v2_covered_v3_unavailable", {
-                  v0: plan.data.current_cycle.cycle_number,
-                  v1: plan.data.current_cycle.covered_count,
-                  v2: plan.data.current_cycle.total_count,
-                  v3: plan.data.current_cycle.blocked_count
-                })}
-              </p>
-              {r.task_type === "daily" && (
-                <p>
-                  {uiText(
-                    "webTask:today_s_batch_and_cycle_coverage_are_tracked_separately_partial_valid_an"
-                  )}
-                </p>
-              )}
-            </div>
-          )}
+        {cycleSummary}
         {rewardSummary}
         {!focused && (
           <div className={box}>

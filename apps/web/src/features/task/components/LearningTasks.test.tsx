@@ -585,6 +585,79 @@ it("词表跟读连点跳过只提交第一题", async () => {
   expect(mocks.answer).toHaveBeenCalledTimes(1);
 });
 
+it("纯跟读反馈齐全时确认率不计跳过题", async () => {
+  const items = (["confirmed", "uncertain", "skipped"] as const).map(
+    (outcome, i) => ({
+      ...skippedReadAloud,
+      id: `q${i}`,
+      position: i,
+      follow_along: {
+        ...readAloudQuestion.follow_along,
+        id: `q${i}`,
+        position: i + 1
+      },
+      feedback: {
+        ...skippedReadAloud.feedback,
+        is_correct: i === 0,
+        follow_along_outcome: outcome
+      }
+    })
+  );
+  mocks.run.mockResolvedValue({
+    ...run,
+    state: "completed",
+    answered_count: 3,
+    target_count: 3,
+    correct_count: 1
+  });
+  mocks.questions.mockResolvedValue({ items, pagination: { total_pages: 1 } });
+  renderWithProviders(<LearningPractice id="run" />);
+  expect(await screen.findByText("50%")).toBeVisible();
+});
+
+it("已确认题被撤回后展示服务端确认数，不用剩余反馈重算确认率", async () => {
+  mocks.run.mockResolvedValue({
+    ...run,
+    state: "completed",
+    answered_count: 2,
+    correct_count: 1
+  });
+  mocks.questions.mockResolvedValue({
+    items: [
+      {
+        ...skippedReadAloud,
+        content_available: false,
+        feedback: null,
+        follow_along: {
+          ...readAloudQuestion.follow_along,
+          content_available: false,
+          word: ""
+        }
+      },
+      {
+        ...skippedReadAloud,
+        id: "q2",
+        position: 1,
+        follow_along: {
+          ...readAloudQuestion.follow_along,
+          id: "q2",
+          position: 2,
+          word: "pear"
+        },
+        feedback: {
+          ...skippedReadAloud.feedback,
+          follow_along_outcome: "uncertain"
+        }
+      }
+    ],
+    pagination: { total_pages: 1 }
+  });
+  renderWithProviders(<LearningPractice id="run" />);
+  await screen.findByRole("button", { name: /重练.*1/ });
+  expect(screen.queryByText(/\d+%/)).toBeNull();
+  expect(screen.getByText(/本轮已确认 1 题/)).toBeVisible();
+});
+
 it("纯跟读分开统计，未确认和跳过可以本机重练，不重评、不提交或重放撤回题", async () => {
   const items = (["confirmed", "uncertain", "skipped", "skipped"] as const).map(
     (outcome, i) => ({
@@ -622,7 +695,7 @@ it("纯跟读分开统计，未确认和跳过可以本机重练，不重评、�
   const review = await screen.findByRole("button", { name: /重练.*2/ });
   expect(screen.getByRole("button", { name: /未确认.*1/ })).toBeVisible();
   expect(screen.getByRole("button", { name: /已跳过.*1/ })).toBeVisible();
-  expect(screen.getByText("50%")).toBeVisible();
+  expect(screen.queryByText(/\d+%/)).toBeNull();
   expect(screen.queryByText("withdrawn")).toBeNull();
   expect(screen.queryByText(/错题隔/)).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: /未确认.*1/ }));
@@ -1932,6 +2005,35 @@ it("定位可答题会采用刚读取的权威结果，替换目标页的未过�
   ).toBeInTheDocument();
   expect(screen.getByLabelText("英文拼写")).toBeEnabled();
 });
+it("纯跟读每日任务结算保留截止时间与任务当前轮次", async () => {
+  mocks.plansDetail.mockResolvedValue({
+    task: { id: "task" },
+    current_cycle: {
+      cycle_number: 2,
+      covered_count: 1,
+      total_count: 35,
+      blocked_count: 0
+    }
+  });
+  mocks.run.mockResolvedValue({
+    ...run,
+    task_type: "daily",
+    business_day: "2026-10-17",
+    expires_at: "2026-10-17T20:00:00Z",
+    state: "completed",
+    answered_count: 1,
+    target_count: 1
+  });
+  mocks.questions.mockResolvedValue({
+    items: [skippedReadAloud],
+    pagination: { total_pages: 1 }
+  });
+  renderWithProviders(<LearningPractice id="run" />);
+  await screen.findByText("本轮练习结束");
+  expect(screen.getByText(/截止：.*北京时间/)).toBeVisible();
+  expect(await screen.findByText(/任务当前第 2 轮已覆盖/)).toBeVisible();
+});
+
 it("历史批次的全局摘要明确标注任务当前轮次", async () => {
   mocks.plansDetail.mockResolvedValue({
     task: { id: "task" },

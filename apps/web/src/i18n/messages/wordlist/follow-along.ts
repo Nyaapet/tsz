@@ -240,6 +240,11 @@ export const webFollowAlong = /* @__PURE__ */ defineWebMessages(
     count_confirmed: ["已确认", "已確認", "Confirmed"],
     count_uncertain: ["未确认", "未確認", "Unconfirmed"],
     confirmation_rate: ["确认率", "確認率", "Confirmation rate"],
+    incomplete_results: [
+      "本轮已确认 {{count}} 题。部分结果不可见，无法计算确认率。下方分类只统计可见结果。",
+      "本輪已確認 {{count}} 題。部分結果無法查看，無法計算確認率。下方分類只統計可見結果。",
+      "Confirmed this round: {{count}}. Some results are unavailable, so the rate cannot be calculated. Categories below count visible results only."
+    ],
     rate_basis: [
       "确认率只统计已评测的录音。自练不会更改本轮结果。",
       "確認率只統計已評估的錄音。自練不會更改本輪結果。",

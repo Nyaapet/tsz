@@ -17,11 +17,15 @@ export function FollowAlongRecap({
   runId,
   taskHref,
   questions,
+  confirmed,
+  deadline,
   children
 }: {
   runId: string;
   taskHref: string;
   questions: LearningQuestion[];
+  confirmed: number;
+  deadline: ReactNode;
   children?: ReactNode;
 }) {
   const text = useWebText(webFollowAlong);
@@ -69,9 +73,8 @@ export function FollowAlongRecap({
     filter === "all"
       ? questions
       : questions.filter((q) => q.feedback?.follow_along_outcome === filter);
-  const confirmed = questions.filter(
-    (q) => q.feedback?.follow_along_outcome === "confirmed"
-  ).length;
+  // Hidden feedback can include skips, so the assessed denominator is unknown.
+  const incomplete = questions.some((q) => !q.feedback?.follow_along_outcome);
   const assessed =
     confirmed +
     questions.filter((q) => q.feedback?.follow_along_outcome === "uncertain")
@@ -82,6 +85,7 @@ export function FollowAlongRecap({
         back={{ href: taskHref, label: task("webTask:task_and_history") }}
         title={text("webFollowAlong:completed")}
         eyebrow={text("webFollowAlong:title")}
+        description={deadline}
       />
       <div className="space-y-5">
         <section className={panelClass}>
@@ -89,7 +93,7 @@ export function FollowAlongRecap({
             <p className="text-sm text-foreground-muted">
               {text("webFollowAlong:confirmation_rate")}{" "}
               <strong className="ml-1 text-xl tabular-nums text-foreground">
-                {assessed
+                {!incomplete && assessed
                   ? `${Math.round((100 * confirmed) / assessed)}%`
                   : "—"}
               </strong>
@@ -106,7 +110,9 @@ export function FollowAlongRecap({
             )}
           </div>
           <p className="mt-2 text-sm text-foreground-muted">
-            {text("webFollowAlong:rate_basis")}
+            {incomplete
+              ? text("webFollowAlong:incomplete_results", { count: confirmed })
+              : text("webFollowAlong:rate_basis")}
           </p>
           <div
             role="group"

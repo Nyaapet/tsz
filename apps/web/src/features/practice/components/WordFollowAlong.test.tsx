@@ -199,6 +199,19 @@ it("键盘停止录音后焦点移到下一题，回放失败时可以重试", a
   expect(players).toHaveLength(2);
 });
 
+it("聚焦重新录音后可以用同一个键停止重录", async () => {
+  stubPlayback();
+  open();
+  await record();
+  const again = await screen.findByRole("button", { name: "重新录音" });
+  again.focus();
+  fireEvent.click(again, { detail: 0 });
+  const stop = await screen.findByRole("button", { name: "停止录音" });
+  expect(stop).toHaveFocus();
+  fireEvent.click(stop, { detail: 0 });
+  expect(await screen.findByRole("button", { name: "下一题" })).toHaveFocus();
+});
+
 it("自动播放只在开启和进入新题时触发，录音后不重播也不开麦", async () => {
   const players = stubPlayback();
   vi.mocked(api.followAlong.audio).mockResolvedValue({
@@ -610,15 +623,11 @@ it("reloads the next question if another tab advances while this tab cancels", a
 });
 
 it("提交结果丢失时保留评测结果与本机录音，原请求重试后才换题", async () => {
-  stubPlayback();
+  const players = stubPlayback();
+  const saved = deferred<FollowAlongRun>();
   vi.mocked(api.followAlong.advance)
     .mockRejectedValueOnce(new TypeError("Network response lost"))
-    .mockResolvedValueOnce({
-      ...firstRun,
-      handled_count: 1,
-      confirmed_count: 1,
-      current_question: secondQuestion
-    });
+    .mockReturnValueOnce(saved.promise);
   open();
   await record();
   const next = await screen.findByRole("button", { name: "下一题" });
@@ -629,6 +638,13 @@ it("提交结果丢失时保留评测结果与本机录音，原请求重试后�
   fireEvent.click(screen.getByRole("button", { name: "听我的录音" }));
   expect(screen.getByRole("button", { name: "停止回放" })).toBeVisible();
   fireEvent.click(retry);
+  expect(players[0]!.pause).toHaveBeenCalledOnce();
+  saved.resolve({
+    ...firstRun,
+    handled_count: 1,
+    confirmed_count: 1,
+    current_question: secondQuestion
+  });
   await screen.findByRole("heading", { name: /hour/ });
   const [first, second] = vi.mocked(api.followAlong.advance).mock.calls;
   expect(second?.[1]).toEqual(first?.[1]);

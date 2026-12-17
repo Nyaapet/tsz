@@ -345,12 +345,19 @@ export function FollowAlongQuestion({
       : null;
 
   const advanceButton = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    // The record button unmounts on a result. Don't steal focus from other controls.
-    if (resultWav && document.activeElement === document.body) {
-      advanceButton.current?.focus({ preventScroll: true });
+  const restoreMicFocus = useRef(false);
+  useLayoutEffect(() => {
+    // Both transitions replace the focused button. Respect intentional focus changes.
+    if (document.activeElement === document.body) {
+      if (resultWav) advanceButton.current?.focus({ preventScroll: true });
+      else if (restoreMicFocus.current) {
+        document
+          .getElementById(`${recordingLabel}-button`)
+          ?.focus({ preventScroll: true });
+      }
     }
-  }, [resultWav]);
+    restoreMicFocus.current = false;
+  }, [resultWav, recordingLabel]);
 
   const releaseMyPlayback = useCallback(() => {
     const playback = myPlayback.current;
@@ -527,7 +534,10 @@ export function FollowAlongQuestion({
           <Button
             type="button"
             className="min-h-11 sm:min-h-10"
-            onClick={onRetry}
+            onClick={() => {
+              stopMyPlayback();
+              onRetry();
+            }}
           >
             {uiText("webFollowAlong:retry_progress")}
           </Button>
@@ -732,7 +742,11 @@ export function FollowAlongQuestion({
                         variant="ghost"
                         className="min-h-11 px-3"
                         disabled={pendingSave}
-                        onClick={micAction}
+                        onClick={(event) => {
+                          restoreMicFocus.current =
+                            event.currentTarget === document.activeElement;
+                          micAction();
+                        }}
                       >
                         <Mic className="size-4" aria-hidden />
                         {micLabel}
