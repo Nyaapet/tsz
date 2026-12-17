@@ -13,6 +13,7 @@ export interface LibraryItem {
   trashed_at: string | null;
   path: LibraryCrumb[];
   wordlist: Wordlist | null;
+  descendant_wordlist_ids?: string[];
 }
 export interface LibraryPage {
   version: string;
@@ -25,6 +26,7 @@ export interface LibraryQuery {
   parent_id?: string;
   trash?: boolean;
   folders_only?: boolean;
+  include_descendants?: boolean;
   q?: string;
   page?: number;
   page_size?: number;

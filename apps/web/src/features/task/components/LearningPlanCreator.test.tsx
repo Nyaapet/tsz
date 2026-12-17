@@ -23,6 +23,7 @@ const mocks = vi.hoisted(() => ({
   start: vi.fn(),
   detail: vi.fn(),
   list: vi.fn(),
+  selection: vi.fn(),
   get: vi.fn(),
   myDetail: vi.fn(),
   push: vi.fn(),
@@ -40,7 +41,7 @@ vi.mock("@/lib/request", () => ({
     wordList: {
       get: mocks.get,
       myDetail: mocks.myDetail,
-      library: { list: mocks.list }
+      library: { list: mocks.list, selection: mocks.selection }
     }
   }
 }));
@@ -2221,4 +2222,43 @@ it("词表内选题沿用直练预览，取消后保留原页面且不创建练�
   expect(onClose).toHaveBeenCalledOnce();
   expect(mocks.create).not.toHaveBeenCalled();
   expect(mocks.push).not.toHaveBeenCalled();
+});
+
+it("个人任务文件夹立即展开，超额不丢选择且一次确认回填", async () => {
+  const folder = {
+    id: "f",
+    name: "单元",
+    path: [],
+    wordlist_id: null,
+    descendant_wordlist_ids: ["list"]
+  };
+  mocks.list.mockResolvedValue({
+    version: "v",
+    ancestors: [],
+    pagination: { total_pages: 1 },
+    items: [
+      folder,
+      {
+        ...folder,
+        id: "big",
+        name: "大目录",
+        descendant_wordlist_ids: ["a", "b", "c", "d", "e"]
+      }
+    ]
+  });
+  mocks.selection.mockResolvedValueOnce({
+    version: "v",
+    wordlists: [wordlist]
+  });
+  renderWithProviders(<LearningPlanCreator userId="learner" />);
+  fireEvent.click(screen.getByRole("button", { name: /选择词表/ }));
+  const d = within(await screen.findByRole("dialog"));
+  fireEvent.click(await d.findByLabelText("选择文件夹 单元"));
+  await d.findByText("已选 1 份词表");
+  fireEvent.click(d.getByLabelText("选择文件夹 大目录"));
+  expect(await d.findByRole("alert")).toHaveTextContent(/5/);
+  expect(d.getByLabelText("选择文件夹 单元")).toBeChecked();
+  fireEvent.click(d.getByRole("button", { name: "确认选择" }));
+  await screen.findByText("可练习 35 项内容");
+  expect(mocks.preview.mock.calls[0]![0].wordlist_ids).toEqual(["list"]);
 });

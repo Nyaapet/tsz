@@ -3,6 +3,7 @@ export interface TeacherClass extends ClassCounts {
   id: string;
   name: string;
   code: string;
+  matched_wordlist_count?: number;
   campus_name: string | null;
   created_at: string;
 }
@@ -18,6 +19,9 @@ export interface ClassSearch {
 export interface ClassTaskSearch extends ClassSearch {
   /** true: completed and expired; false: all other statuses; omitted: unfiltered. */
   history?: boolean;
+}
+export interface ClassWordlistQuery {
+  wordlist_ids: string[];
 }
 export interface TeacherClassList {
   items: TeacherClass[];

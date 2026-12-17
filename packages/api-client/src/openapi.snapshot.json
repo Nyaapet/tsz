@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED from backend docs/openapi.json via `pnpm --filter @tsz/api-client sync:openapi`. 勿手改。",
-  "_source": "/Users/darwish/.codex/worktrees/tsz-dict-v1/tsz-rust/docs/openapi.json",
-  "_generatedAt": "2026-12-17T06:37:25.788Z",
+  "_source": "../../../../tsz-rust/class-wordlist-picker/docs/openapi.json",
+  "_generatedAt": "2026-12-17T08:48:04.521Z",
   "paths": {
     "/admin/admins": ["get", "post"],
     "/admin/admins/create-code": ["post"],
@@ -367,6 +367,8 @@
     "/otp/send": ["post"],
     "/teacher/classes": ["get", "post"],
     "/teacher/classes/name-suggestions": ["get"],
+    "/teacher/classes/wordlist-matches": ["post"],
+    "/teacher/classes/wordlist-selection": ["post"],
     "/teacher/classes/{id}": ["get", "patch"],
     "/teacher/classes/{id}/applications": ["get"],
     "/teacher/classes/{id}/applications/{request_id}": ["post"],

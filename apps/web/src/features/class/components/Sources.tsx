@@ -54,6 +54,7 @@ export function ChooseSources({
       userId={userId}
       selected={[]}
       teaching={{
+        existing,
         limit,
         hint: t("webClass:limit", { n: limit }),
         disabledReason: (w) => {

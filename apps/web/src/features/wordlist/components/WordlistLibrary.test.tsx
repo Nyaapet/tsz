@@ -7,6 +7,7 @@ import {
 } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { renderWithProviders } from "@/test/render";
+import { HttpError } from "@tsz/api-client";
 import { useUserStore } from "@/stores/user";
 import { WordlistLibrary } from "./WordlistLibrary";
 import { LibraryTree } from "./LibraryTree";
@@ -24,8 +25,26 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(navigation.params),
   useRouter: () => ({ push: navigation.push })
 }));
+const teacher = vi.hoisted(() => ({
+  enabled: false,
+  api: {
+    wordlistSelection: vi.fn(),
+    wordlistMatches: vi.fn(),
+    sources: vi.fn(),
+    previewSources: vi.fn(),
+    saveSources: vi.fn()
+  }
+}));
+vi.mock("@/features/teacher-certification/TeacherIdentityProvider", () => ({
+  useTeacherIdentity: () => ({
+    identity: teacher.enabled ? "teacher" : "student",
+    ready: true,
+    verified: true
+  })
+}));
 vi.mock("@/lib/request", () => ({
   api: {
+    teacherClasses: teacher.api,
     wordList: {
       library: {
         list: vi.fn(),
@@ -69,6 +88,7 @@ beforeEach(() => {
     this.scrollTop = typeof options === "number" ? y : (options.top ?? 0);
   };
   vi.resetAllMocks();
+  teacher.enabled = false;
   vi.stubGlobal(
     "matchMedia",
     vi.fn((query: string) => ({
@@ -706,4 +726,189 @@ it("keeps a failed save in one dialog and locks its draft during the request", a
     "操作未完成：名称已存在。"
   );
   expect(input).toHaveFocus();
+});
+
+it("学生目录不提供添加到班级", async () => {
+  renderWithProviders(<WordlistLibrary />);
+  fireEvent.contextMenu(await screen.findByRole("button", { name: "英语" }));
+  await screen.findByRole("menuitem", { name: "新建子文件夹" });
+  expect(screen.queryByRole("menuitem", { name: "添加到班级" })).toBeNull();
+});
+
+it("教师从文件夹只补缺少的词表，逐班授权，失败仅重试原请求", async () => {
+  teacher.enabled = true;
+  const {
+    wordlistSelection,
+    wordlistMatches,
+    sources,
+    previewSources,
+    saveSources
+  } = teacher.api;
+  const lists = ["x", "y"].map((id) => ({
+    id,
+    name: id,
+    state: "draft",
+    owner_user_id: "reader",
+    item_count: 4
+  }));
+  wordlistSelection.mockResolvedValue({ version: "v1", wordlists: lists });
+  wordlistMatches.mockResolvedValue({
+    total: 4,
+    items: ["甲班", "乙班", "丙班", "丁班"].map((name, i) => ({
+      name,
+      id: name,
+      code: `ABC12${i}`,
+      wordlist_count: i === 3 ? 99 : 2,
+      matched_wordlist_count: [1, 0, 2, 0][i]
+    }))
+  });
+  sources.mockImplementation(async (id) => ({
+    revision: 6,
+    items:
+      id === "甲班"
+        ? [
+            { id: "old", is_private: true },
+            { id: "x", is_private: true }
+          ]
+        : []
+  }));
+  previewSources.mockImplementation(async (id) => ({
+    member_count: 4,
+    private_count: id === "甲班" ? 3 : 2,
+    fingerprint: id
+  }));
+  saveSources
+    .mockResolvedValueOnce(undefined)
+    .mockRejectedValueOnce(new Error("timeout"))
+    .mockResolvedValueOnce(undefined);
+  renderWithProviders(<WordlistLibrary />);
+  fireEvent.contextMenu(await screen.findByRole("button", { name: "英语" }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: "添加到班级" }));
+  const dialog = within(
+    await screen.findByRole("dialog", { name: "添加到班级" })
+  );
+  fireEvent.click(await dialog.findByRole("checkbox", { name: /甲班/ }));
+  fireEvent.click(dialog.getByRole("checkbox", { name: /乙班/ }));
+  expect(dialog.queryByRole("checkbox", { name: /丙班|丁班/ })).toBeNull();
+  expect(wordlistSelection.mock.calls[0]![0]).toEqual({
+    expected_version: "v1",
+    node_ids: ["folder"]
+  });
+  fireEvent.click(dialog.getByRole("button", { name: "下一步" }));
+  const a = await dialog.findByRole("checkbox", { name: /甲班.*1 份私密/ });
+  fireEvent.click(a);
+  expect(dialog.getByRole("button", { name: "确认添加" })).toBeDisabled();
+  fireEvent.click(
+    await dialog.findByRole("checkbox", { name: /乙班.*2 份私密/ })
+  );
+  fireEvent.click(dialog.getByRole("button", { name: "确认添加" }));
+  await waitFor(() => expect(saveSources).toHaveBeenCalledTimes(2));
+  expect(saveSources.mock.calls[0]).toEqual([
+    "甲班",
+    {
+      wordlist_ids: ["old", "x", "y"],
+      revision: 6,
+      refresh_ids: [],
+      fingerprint: "甲班",
+      idempotency_key: expect.any(String)
+    }
+  ]);
+  fireEvent.click(await dialog.findByRole("button", { name: "重试" }));
+  await waitFor(() => expect(saveSources).toHaveBeenCalledTimes(3));
+  expect(saveSources.mock.calls[2]).toEqual(saveSources.mock.calls[1]);
+  expect(await dialog.findAllByText("添加成功")).toHaveLength(2);
+});
+
+it("从目录行版本出发，冲突后保留并发新增的词表并重新授权", async () => {
+  teacher.enabled = true;
+  vi.mocked(api.wordList.library.list).mockImplementation(
+    async (_space, query) => ({
+      ...page([folder]),
+      version: query?.page ? "tree" : "panel"
+    })
+  );
+  const {
+    wordlistSelection,
+    wordlistMatches,
+    sources,
+    previewSources,
+    saveSources
+  } = teacher.api;
+  wordlistSelection.mockResolvedValue({
+    version: "tree",
+    wordlists: [
+      {
+        id: "new",
+        name: "new",
+        owner_user_id: "reader",
+        state: "draft",
+        item_count: 2
+      }
+    ]
+  });
+  wordlistMatches.mockResolvedValue({
+    total: 1,
+    items: [
+      {
+        id: "c",
+        name: "并发班",
+        code: "ABC123",
+        wordlist_count: 98,
+        matched_wordlist_count: 0
+      }
+    ]
+  });
+  const original = Array.from({ length: 98 }, (_, i) => ({
+    id: `w${i}`,
+    is_private: false
+  }));
+  sources
+    .mockResolvedValueOnce({ revision: 8, items: original })
+    .mockResolvedValueOnce({
+      revision: 9,
+      items: [...original, { id: "concurrent", is_private: false }]
+    });
+  previewSources
+    .mockResolvedValueOnce({
+      member_count: 2,
+      private_count: 1,
+      fingerprint: "old"
+    })
+    .mockResolvedValueOnce({
+      member_count: 3,
+      private_count: 1,
+      fingerprint: "new"
+    });
+  saveSources
+    .mockRejectedValueOnce(new HttpError(409, "changed"))
+    .mockResolvedValueOnce(undefined);
+  renderWithProviders(<WordlistLibrary />);
+  fireEvent.contextMenu(await screen.findByRole("button", { name: "英语" }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: "添加到班级" }));
+  const dialog = within(
+    await screen.findByRole("dialog", { name: "添加到班级" })
+  );
+  fireEvent.click(await dialog.findByRole("checkbox", { name: /并发班/ }));
+  expect(wordlistSelection.mock.calls[0]![0].expected_version).toBe("tree");
+  fireEvent.click(dialog.getByRole("button", { name: "下一步" }));
+  fireEvent.click(await dialog.findByRole("checkbox", { name: /私密/ }));
+  fireEvent.click(dialog.getByRole("button", { name: "确认添加" }));
+  fireEvent.click(await dialog.findByRole("button", { name: "重新预览" }));
+  const grant = await dialog.findByRole("checkbox", { name: /私密/ });
+  expect(grant).not.toBeChecked();
+  expect(dialog.getByRole("button", { name: "确认添加" })).toBeDisabled();
+  fireEvent.click(grant);
+  fireEvent.click(dialog.getByRole("button", { name: "确认添加" }));
+  await dialog.findByText("添加成功");
+  const request = saveSources.mock.calls[1]![1];
+  expect(request.wordlist_ids).toEqual([
+    ...original.map((row) => row.id),
+    "concurrent",
+    "new"
+  ]);
+  expect(request.revision).toBe(9);
+  expect(request.fingerprint).toBe("new");
+  expect(request.idempotency_key).not.toBe(
+    saveSources.mock.calls[0]![1].idempotency_key
+  );
 });

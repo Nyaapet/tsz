@@ -1409,16 +1409,25 @@ export const webTask = /* @__PURE__ */ defineWebMessages(
       "原有抽題模式",
       "Original question mode"
     ],
-    the_directory_changed_cancel_the_folder_selection_and_select_again: [
-      "目录已变化，请取消文件夹选择并重新选择。",
-      "目錄已變化，請取消資料夾選擇並重新選擇。",
-      "The directory changed. Cancel the folder selection and select again."
+    folder_over_limit: [
+      "选中后共 {{n}} 份词表，最多可选 {{limit}} 份。请进入文件夹逐份选择。",
+      "選取後共 {{n}} 份詞表，最多可選 {{limit}} 份。請進入資料夾逐份選擇。",
+      "This would select {{n}} lists. The limit is {{limit}}. Open the folder to choose individual lists."
     ],
-    select_at_most_five_word_lists_reduce_your_selection: [
-      "最多选择 5 份词表，请减少选择。",
-      "最多選擇 5 份詞表，請減少選擇。",
-      "Select at most five word lists. Reduce your selection."
+    picker_limit: [
+      "本次最多选择 5 份词表",
+      "本次最多選擇 5 份詞表",
+      "Select up to 5 word lists"
     ],
+    empty_folder: ["暂无词表", "暫無詞表", "No word lists"],
+    unavailable_folder: [
+      "文件夹包含空词表或不可用词表，请进入目录逐份选择。",
+      "資料夾包含空詞表或無法使用的詞表，請進入目錄逐份選擇。",
+      "This folder contains empty or unavailable lists. Select lists individually."
+    ],
+    already_included: ["已全部添加", "已全部新增", "Already added"],
+    back_to_lists: ["返回选择", "返回選擇", "Back to selection"],
+    search_lists: ["搜索词表", "搜尋詞表", "Search word lists"],
     could_not_select_try_again: [
       "选择失败，请重试。",
       "選擇失敗，請重試。",
@@ -1469,24 +1478,8 @@ export const webTask = /* @__PURE__ */ defineWebMessages(
     ],
     deselect_v0: ["取消选择 {{v0}}", "取消選擇 {{v0}}", "Deselect {{v0}}"],
     remove: ["移除", "移除", "Remove"],
-    folders_expanded_check_the_word_lists_and_confirm_your_selection_again: [
-      "文件夹已展开，请核对待确认词表后再次确认选择。",
-      "資料夾已展開，請核對待確認詞表後再次確認選擇。",
-      "Folders expanded. Check the word lists and confirm your selection again."
-    ],
     selected: ["已选", "已選", "Selected"],
     word_lists_3: ["份词表", "份詞表", "word lists"],
-    with_v0_more_folders_to_expand: [
-      "，另有 {{v0}} 个文件夹待展开",
-      "，另有 {{v0}} 個資料夾待展開",
-      ", with {{v0}} more folders to expand"
-    ],
-    confirmation_expands_all_subfolders_and_removes_duplicates_up_to_five_li: [
-      "。确认时展开全部子文件夹并去重，最多 5 份。",
-      "。確認時展開全部子資料夾並去重，最多 5 份。",
-      ". Confirmation expands all subfolders and removes duplicates, up to five lists."
-    ],
-    remove_folder: ["移除文件夹", "移除資料夾", "Remove folder"],
     expanding: ["正在展开…", "正在展開…", "Expanding…"],
     confirm_selection: ["确认选择", "確認選擇", "Confirm selection"],
     v0_target_meanings_v1_available_for_multiple_choice_v2_unavailable: [
@@ -1645,7 +1638,6 @@ export const webTask = /* @__PURE__ */ defineWebMessages(
     ],
     note_v0_2: ["备注：{{v0}}", "備註：{{v0}}", "Note: {{v0}}"],
     v0_entries_2: ["{{v0}} 个词条", "{{v0}} 個詞條", "{{v0}} entries"],
-    folder_v0: ["文件夹 · {{v0}}→", "資料夾 · {{v0}}→", "Folder · {{v0}} →"],
     v0_source_unavailable: [
       "{{v0}} · 来源不可用",
       "{{v0}} · 來源不可用",
@@ -1655,11 +1647,6 @@ export const webTask = /* @__PURE__ */ defineWebMessages(
       "{{v0}}· {{v1}} 个词条",
       "{{v0}}· {{v1}} 個詞條",
       "{{v0}} · {{v1}} entries"
-    ],
-    remove_folder_v0: [
-      "移除文件夹 {{v0}}",
-      "移除資料夾 {{v0}}",
-      "Remove folder {{v0}}"
     ],
     v0_entries_3: ["· {{v0}} 个词条", "· {{v0}} 個詞條", "· {{v0}} entries"]
   } as const,
