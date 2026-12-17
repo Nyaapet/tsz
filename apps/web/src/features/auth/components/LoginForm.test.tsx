@@ -464,3 +464,17 @@ it("限流后重试时保留提示，成功后才清除", async () => {
   await act(async () => resolve());
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 });
+
+it("手机登录将五位模拟码原样提交给服务端", async () => {
+  vi.mocked(api.auth.loginWithCode).mockResolvedValue(AUTH_OK);
+  const user = await openCodeLogin();
+  await user.click(screen.getByRole("button", { name: "获取验证码" }));
+  await user.type(screen.getByLabelText("验证码"), "00000{Enter}");
+  await waitFor(() =>
+    expect(api.auth.loginWithCode).toHaveBeenCalledWith(
+      expect.any(String),
+      "00000",
+      expect.anything()
+    )
+  );
+});

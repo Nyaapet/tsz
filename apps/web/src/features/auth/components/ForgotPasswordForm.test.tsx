@@ -25,7 +25,7 @@ const mockForgot = vi.mocked(api.auth.forgotPassword);
 const mockReset = vi.mocked(api.auth.resetPassword);
 
 const VALID_PHONE = "13800138000";
-const VALID_CODE = "123456";
+const VALID_CODE = "00000";
 const VALID_PASSWORD = " Mixed!密码🙂 river cloud ";
 
 beforeEach(() => {
@@ -309,7 +309,7 @@ describe("ForgotPasswordForm — 交互细节", () => {
 });
 
 describe("ForgotPasswordForm — 安全边界", () => {
-  it("验证码必须为六位，修改目标清空旧码", async () => {
+  it("普通五位验证码无效，修改目标清空旧码", async () => {
     renderWithProviders(<ForgotPasswordForm />);
     const user = userEvent.setup();
     await fillForm(user, { code: "12345" });

@@ -87,9 +87,9 @@ export const webAuthSecurity = /* @__PURE__ */ defineWebMessages(
     ],
     verification_code: ["验证码", "驗證碼", "Verification code"],
     enter_the_6_digit_code: [
-      "请输入 6 位验证码",
-      "請輸入 6 位驗證碼",
-      "Enter the 6-digit code"
+      "请输入验证码",
+      "請輸入驗證碼",
+      "Enter the verification code"
     ],
     send_a_code_to_your_bound_v0: [
       "向已绑定{{v0}}发送验证码",
@@ -247,11 +247,6 @@ export const webAuthSecurity = /* @__PURE__ */ defineWebMessages(
       "驗證碼已傳送至繫結的{{v0}}，請查收。",
       "A code was sent to your bound {{v0}}. Check for it."
     ],
-    deletion_request_saved_your_current_session_remains_active: [
-      "注销申请已保存，当前会话保留。",
-      "註銷申請已儲存，當前會話保留。",
-      "Deletion request saved. Your current session remains active."
-    ],
     this_deletion_request_was_cancelled_request_a_new_code_and_agree_again_t: [
       "这份注销申请已撤销。如需重新申请，请重新获取验证码并签署。",
       "這份註銷申請已撤銷。如需重新申請，請重新獲取驗證碼並簽署。",
@@ -271,6 +266,11 @@ export const webAuthSecurity = /* @__PURE__ */ defineWebMessages(
       "正在读取注销状态…",
       "正在讀取註銷狀態…",
       "Loading deletion status…"
+    ],
+    request_changed: [
+      "注销申请已变化，请核对最新状态。",
+      "註銷申請已變化，請核對最新狀態。",
+      "The request has changed. Review the latest status."
     ],
     account_deletion_pending: [
       "注销申请等待生效",
@@ -335,9 +335,9 @@ export const webAuthSecurity = /* @__PURE__ */ defineWebMessages(
       "2. Enter the verification code"
     ],
     "6_digit_verification_code": [
-      "6 位数字验证码",
-      "6 位數字驗證碼",
-      "6-digit verification code"
+      "数字验证码",
+      "數字驗證碼",
+      "Numeric verification code"
     ],
     sending_2: ["发送中…", "傳送中…", "Sending…"],
     resend_in_v0_seconds: [
@@ -347,9 +347,9 @@ export const webAuthSecurity = /* @__PURE__ */ defineWebMessages(
     ],
     resend: ["重新发送", "重新傳送", "Resend"],
     request_a_code_first_then_enter_the_6_digits_you_receive: [
-      "请先获取验证码，再填写收到的 6 位数字。",
-      "請先獲取驗證碼，再填寫收到的 6 位數字。",
-      "Request a code first, then enter the 6 digits you receive."
+      "请先获取验证码，再填写收到的验证码。",
+      "請先獲取驗證碼，再填寫收到的驗證碼。",
+      "Request a code first, then enter the code you receive."
     ],
     next: ["下一步", "下一步", "Next"],
     submit_account_deletion_request: [

@@ -2,7 +2,7 @@
 import { ListSkeleton } from "@/features/shell/Loading";
 import { webCommon, localText } from "@/i18n/catalog";
 
-import { useWebText } from "@/i18n/client";
+import { useWebLocale, useWebText } from "@/i18n/client";
 import { webAuthProfile as webAuth } from "@/i18n/messages/auth/profile";
 
 import { useUserStore } from "@/stores/user";
@@ -69,6 +69,28 @@ function Account({ userId }: { userId: string }) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { identity, ready, error } = useTeacherIdentity();
+  const locale = useWebLocale();
+  const deletion = useQuery({
+    queryKey: ["account-deletion", userId],
+    queryFn: async () => {
+      const { request, server_time } = await api.auth.accountDeletion();
+      return request?.status === "pending"
+        ? { at: request.effective_at, serverTime: server_time }
+        : null;
+    },
+    retry: false,
+    gcTime: 0,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: "always"
+  });
+  const { data: pending, refetch: refreshDeletion } = deletion;
+  useEffect(() => {
+    if (!pending) return;
+    const remaining = Date.parse(pending.at) - Date.parse(pending.serverTime);
+    if (!(remaining > 0)) return;
+    const timer = window.setTimeout(() => void refreshDeletion(), remaining);
+    return () => window.clearTimeout(timer);
+  }, [pending, refreshDeletion]);
   const profile = useQuery({
     queryKey: profileKey(userId),
     queryFn: ({ signal }) => api.auth.me({ signal }),
@@ -259,6 +281,24 @@ function Account({ userId }: { userId: string }) {
           </button>
         </div>
       </div>
+      {pending && !deletion.isError && !deletion.isFetching && (
+        <Link
+          href="/account/delete"
+          className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-danger/30 bg-surface p-4 text-sm focus-visible:outline-2 focus-visible:outline-primary"
+        >
+          <span>
+            {uiText("webAuthProfile:deletion_deadline")}{" "}
+            <time dateTime={pending.at}>
+              {new Date(pending.at).toLocaleString(locale, {
+                timeZoneName: "short"
+              })}
+            </time>
+          </span>
+          <span className="font-medium text-danger">
+            {uiText("webAuthProfile:review_deletion")}
+          </span>
+        </Link>
+      )}
       <div className="mt-4 grid grid-cols-2 gap-3 sm:mt-6 sm:gap-4">
         {TILES.map(({ href, label, icon: Icon }) => (
           <Link

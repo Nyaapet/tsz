@@ -32,7 +32,7 @@ const mockMe = vi.mocked(api.auth.me);
 
 const PHONE = "13800138000";
 const PASSWORD = " Mixed!密码🙂 river cloud ";
-const CODE = "123456";
+const CODE = "00000";
 
 function deferred<T>() {
   let resolve!: (value: T | PromiseLike<T>) => void;
@@ -277,7 +277,7 @@ describe("RegisterForm — 手机号验证码注册", () => {
       await user.type(screen.getByPlaceholderText("请输入验证码"), invalidCode);
       await user.type(screen.getByPlaceholderText("请输入登录密码"), PASSWORD);
 
-      expect(screen.getByText("请输入 6 位数字验证码")).toBeInTheDocument();
+      expect(screen.getByText("请输入有效的数字验证码")).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "立即注册" })).toBeDisabled();
     }
   );

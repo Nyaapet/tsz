@@ -31,6 +31,10 @@ export interface LearningSettings {
   english_variant: EnglishVariant;
 }
 
+export interface UpdateLearningVariant {
+  english_variant: EnglishVariant;
+}
+
 export interface MeResponse {
   user: User;
   active_role: "student" | "teacher";

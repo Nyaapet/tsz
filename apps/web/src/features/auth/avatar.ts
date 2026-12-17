@@ -1,3 +1,4 @@
+import { authRuntime } from "@/lib/auth";
 import type { AvatarContentType } from "@tsz/api-client";
 import {
   AVATAR_CONTENT_TYPES,
@@ -72,6 +73,12 @@ export async function uploadAvatar(file: File): Promise<User> {
     throw new Error("avatar file too large");
   }
 
+  const session = authRuntime.tokens.getSessionGeneration();
+  function checkSession() {
+    if (session !== authRuntime.tokens.getSessionGeneration())
+      throw new Error("session changed");
+  }
+
   try {
     // ① 申请预签名许可。content_type 与第二步 PUT 完全一致(签进签名)。
     const { upload } = await api.auth.createAvatarUpload(
@@ -79,6 +86,7 @@ export async function uploadAvatar(file: File): Promise<User> {
       file.size
     );
 
+    checkSession();
     // ② 裸字节 PUT 到 OSS。预签名 URL 本身即凭证:
     // 不带 Authorization、不带 cookie(fetch 跨域默认 same-origin 即不发)、不用 FormData。
     // 网络级失败(CORS 拦截/断网时 fetch 直接 reject)与非 2xx 一并归一化,
@@ -110,6 +118,7 @@ export async function uploadAvatar(file: File): Promise<User> {
       throw new Error("oss upload failed");
     }
 
+    checkSession();
     // ③ confirm 落库。后端核验真实大小/类型后返回刷新的 user。
     // 500 时暂存文件仍在(对接文档 §4),原样重试一次 confirm 即可,
     // 免去「重新申请许可 + 整个文件重传 OSS」的整流程重来。
@@ -118,6 +127,7 @@ export async function uploadAvatar(file: File): Promise<User> {
       return user;
     } catch (e: unknown) {
       if (e instanceof HttpError && e.status === 500) {
+        checkSession();
         const { user } = await api.auth.confirmAvatar(upload.key);
         return user;
       }

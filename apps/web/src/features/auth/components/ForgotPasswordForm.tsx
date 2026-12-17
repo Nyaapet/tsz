@@ -5,7 +5,7 @@ import { localText, type WebNotice } from "@/i18n/catalog";
 import { useWebText } from "@/i18n/client";
 import { webAuthAccess as webAuth } from "@/i18n/messages/auth/access";
 
-import { isEmail, isPhone, isRegisterPassword } from "@tsz/shared";
+import { isAuthCode, isEmail, isPhone, isRegisterPassword } from "@tsz/shared";
 import {
   Button,
   FormField,
@@ -58,7 +58,7 @@ export function ForgotPasswordForm() {
     tab === "email" ? account.trim().toLowerCase() : account.trim();
   const accountValid =
     tab === "phone" ? isPhone(identifier) : isEmail(identifier);
-  const codeValid = /^\d{6}$/.test(code);
+  const codeValid = isAuthCode(code);
   const passwordValid = isRegisterPassword(password);
   const accountError =
     account && !accountValid

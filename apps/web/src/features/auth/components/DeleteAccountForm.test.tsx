@@ -1,4 +1,5 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { renderWithProviders as render } from "@/test/render";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { HttpError } from "@tsz/api-client";
@@ -63,7 +64,7 @@ function seedUser(
 async function openConfirmation() {
   const user = userEvent.setup();
   await user.click(await screen.findByRole("button", { name: "获取验证码" }));
-  await user.type(screen.getByPlaceholderText("6 位数字验证码"), "000000");
+  await user.type(screen.getByPlaceholderText("数字验证码"), "00000");
   await user.click(screen.getByRole("button", { name: "下一步" }));
   return user;
 }
@@ -98,6 +99,10 @@ describe("DeleteAccountForm 72小时注销", () => {
     const submit = screen.getByRole("button", { name: "提交注销申请" });
     expect(submit).toBeDisabled();
     await user.click(checkbox);
+    vi.mocked(api.auth.accountDeletion).mockResolvedValueOnce({
+      ...initial,
+      request: pending
+    });
     await user.click(submit);
     expect(
       await screen.findByRole("heading", { name: "注销申请等待生效" })
@@ -105,6 +110,7 @@ describe("DeleteAccountForm 72小时注销", () => {
     expect(api.auth.requestAccountDeletion).toHaveBeenCalledWith(
       expect.objectContaining({
         expected_coin_balance: "100",
+        code: "00000",
         waive_balance: true,
         confirm_deletion: true,
         idempotency_key: expect.any(String)
@@ -190,9 +196,15 @@ describe("DeleteAccountForm 72小时注销", () => {
     await waitFor(() =>
       expect(screen.getByRole("button", { name: "提交注销申请" })).toBeEnabled()
     );
+    vi.mocked(api.auth.accountDeletion).mockResolvedValueOnce({
+      ...initial,
+      request: pending,
+      server_time: "2026-10-08T23:59:00Z"
+    });
     await user.click(screen.getByRole("button", { name: "提交注销申请" }));
     await screen.findByRole("heading", { name: "注销申请等待生效" });
     const calls = vi.mocked(api.auth.requestAccountDeletion).mock.calls;
+    expect(api.auth.accountDeletion).toHaveBeenCalledTimes(3);
     expect(calls[1]![0].idempotency_key).toBe(calls[0]![0].idempotency_key);
   });
   it("旧后端404显示不可用，不回退旧DELETE或伪造余额", async () => {
@@ -273,7 +285,110 @@ it("另一页撤销后，旧键重放的cancelled结果不冒充新申请成功"
   expect(calls[1]![0].idempotency_key).toBe(calls[0]![0].idempotency_key);
   expect(screen.getByRole("status")).toHaveTextContent("已撤销");
   expect(screen.getByRole("status")).not.toHaveTextContent("申请已保存");
-  expect(screen.getByPlaceholderText("6 位数字验证码")).toHaveValue("");
+  expect(screen.getByPlaceholderText("数字验证码")).toHaveValue("");
   expect(screen.getByRole("button", { name: "下一步" })).toBeDisabled();
   expect(clearSession).not.toHaveBeenCalled();
+});
+
+it("撤销响应丢失时回读同一申请，确认已撤销后恢复表单", async () => {
+  vi.mocked(api.auth.accountDeletion)
+    .mockResolvedValueOnce({ ...initial, request: pending })
+    .mockResolvedValue({
+      ...initial,
+      request: {
+        ...pending,
+        status: "cancelled",
+        cancelled_at: "2026-10-06T01:00:00Z"
+      }
+    });
+  vi.mocked(api.auth.cancelAccountDeletion).mockRejectedValueOnce(
+    new TypeError("offline")
+  );
+  render(<DeleteAccountForm />);
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole("button", { name: "撤销注销申请" }));
+  expect(await screen.findByRole("status")).toHaveTextContent("已撤销");
+  expect(api.auth.cancelAccountDeletion).toHaveBeenCalledTimes(1);
+  expect(screen.getByRole("button", { name: "获取验证码" })).toBeEnabled();
+});
+it("回焦发现另一台设备撤销后，不再允许撤销原申请", async () => {
+  vi.mocked(api.auth.accountDeletion)
+    .mockResolvedValueOnce({ ...initial, request: pending })
+    .mockResolvedValue({
+      ...initial,
+      request: {
+        ...pending,
+        status: "cancelled",
+        cancelled_at: "2026-10-06T01:00:00Z"
+      }
+    });
+  render(<DeleteAccountForm />);
+  await screen.findByRole("button", { name: "撤销注销申请" });
+  window.dispatchEvent(new Event("focus"));
+  await screen.findByRole("button", { name: "获取验证码" });
+  expect(api.auth.cancelAccountDeletion).not.toHaveBeenCalled();
+});
+
+it("到期核实时断网，停止显示撤销按钮，重试后按服务端会话处理", async () => {
+  vi.mocked(api.auth.accountDeletion)
+    .mockResolvedValueOnce({
+      ...initial,
+      server_time: "2026-10-08T23:59:59.965Z",
+      request: pending
+    })
+    .mockRejectedValueOnce(new TypeError("offline"))
+    .mockRejectedValueOnce(new HttpError(401, "expired", [], "invalid_token"));
+  render(<DeleteAccountForm />);
+  const button = await screen.findByRole("button", { name: "重新加载" });
+  expect(screen.queryByRole("button", { name: "撤销注销申请" })).toBeNull();
+  await userEvent.setup().click(button);
+  await waitFor(() =>
+    expect(mockReplace).toHaveBeenCalledWith("/login?session=expired")
+  );
+  expect(api.auth.cancelAccountDeletion).not.toHaveBeenCalled();
+});
+
+it("临近截止撤销和回读都失败时，不重新计算整段宽限期", async () => {
+  vi.useFakeTimers();
+  try {
+    vi.mocked(api.auth.accountDeletion)
+      .mockResolvedValueOnce({
+        ...initial,
+        request: pending,
+        server_time: "2026-10-08T23:00:00Z"
+      })
+      .mockRejectedValue(new TypeError("offline"));
+    vi.mocked(api.auth.cancelAccountDeletion).mockRejectedValue(
+      new TypeError("offline")
+    );
+    await act(async () => {
+      render(<DeleteAccountForm />);
+    });
+    await act(() => vi.advanceTimersByTimeAsync(59 * 60_000));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "撤销注销申请" }));
+    });
+    expect(screen.getByRole("alert")).toBeVisible();
+    await act(() => vi.advanceTimersByTimeAsync(60_000));
+    expect(screen.queryByRole("button", { name: "撤销注销申请" })).toBeNull();
+    expect(screen.getByRole("button", { name: "重新加载" })).toBeEnabled();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("申请成功但校时失败时只重查状态，不允许重复提交", async () => {
+  vi.mocked(api.auth.accountDeletion)
+    .mockResolvedValueOnce(initial)
+    .mockRejectedValueOnce(new TypeError("offline"))
+    .mockResolvedValue({ ...initial, request: pending });
+  render(<DeleteAccountForm />);
+  const user = await openConfirmation();
+  await user.click(screen.getByRole("checkbox"));
+  await user.click(screen.getByRole("button", { name: "提交注销申请" }));
+  const retry = await screen.findByRole("button", { name: "重新加载" });
+  expect(screen.queryByRole("button", { name: "撤销注销申请" })).toBeNull();
+  await user.click(retry);
+  await screen.findByRole("button", { name: "撤销注销申请" });
+  expect(api.auth.requestAccountDeletion).toHaveBeenCalledTimes(1);
 });

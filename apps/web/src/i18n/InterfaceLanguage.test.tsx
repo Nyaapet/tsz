@@ -131,8 +131,11 @@ describe("Web 语言选择", () => {
       ).toHaveTextContent("繁體中文")
     );
     expect(f.write).not.toHaveBeenCalled();
-    expect(f.storage.has(interfaceLocaleStorageKey("web", "account-a"))).toBe(
-      false
+    expect(f.storage.get(interfaceLocaleStorageKey("web", "account-a"))).toBe(
+      "zh-Hant"
+    );
+    expect(f.storage.get(interfaceLocaleStorageKey("web", "guest"))).toBe(
+      "en-US"
     );
   });
 

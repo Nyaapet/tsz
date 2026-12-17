@@ -4,7 +4,7 @@ import { localText, type WebNotice } from "@/i18n/catalog";
 import { useWebText } from "@/i18n/client";
 import { webAuthAccess as webAuth } from "@/i18n/messages/auth/access";
 
-import { isPhone, isValidAccount } from "@tsz/shared";
+import { isAuthCode, isPhone, isValidAccount } from "@tsz/shared";
 import {
   Button,
   FormField,
@@ -87,7 +87,7 @@ export function LoginForm() {
   const canSubmit =
     (authenticated ||
       (codeLogin
-        ? isPhone(identifier) && /^\d{6}$/.test(code)
+        ? isPhone(identifier) && isAuthCode(code)
         : isValidAccount(identifier) && password.length > 0)) &&
     !loading &&
     !sending;

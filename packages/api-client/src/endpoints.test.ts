@@ -315,6 +315,18 @@ describe("createEndpoints · auth", () => {
     );
   });
 
+  it("首次确认使用 POST，口音 PATCH 不提交等级", () => {
+    const api = createEndpoints(http);
+    const settings = { cefr_level: "B1", english_variant: "AmE" } as const;
+    api.auth.initializeLearningSettings(settings);
+    api.auth.updateEnglishVariant(settings);
+    expect(http.post).toHaveBeenCalledWith("/me/learning-settings", settings);
+    expect(http.patch).toHaveBeenCalledWith("/me/learning-settings", {
+      english_variant: "AmE"
+    });
+    expect(http.put).not.toHaveBeenCalled();
+  });
+
   it("updateLearningSettings → PUT /me/learning-settings 带 cefr_level + english_variant", () => {
     const api = createEndpoints(http);
     api.auth.updateLearningSettings({

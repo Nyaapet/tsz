@@ -17,8 +17,16 @@ import type {
   CreateAccountDeletionRequest
 } from "@tsz/types";
 import { HttpError, RequestTimeoutError } from "@tsz/api-client";
-import { isCode, randomUuid } from "@tsz/shared";
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { isAuthCode, randomUuid } from "@tsz/shared";
+import { useQueryClient } from "@tanstack/react-query";
+import {
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent
+} from "react";
 import { useRouter } from "next/navigation";
 import { api, clearSession } from "@/lib/request";
 import { useUserStore } from "@/stores/user";
@@ -126,6 +134,7 @@ export function DeleteAccountForm() {
 }
 
 function AccountDeletionForm() {
+  const client = useQueryClient();
   const locale = useWebLocale();
   const uiText = useWebText(webAuth);
   const user = useUserStore((state) => state.user);
@@ -151,6 +160,8 @@ function AccountDeletionForm() {
   const [message, setMessage] = useState<WebNotice>("");
   const [error, setError] = useState<WebNotice>("");
   const [deletionState, setDeletionState] =
+    useState<AccountDeletionState | null>(null);
+  const [deadlineReached, setDeadlineReached] =
     useState<AccountDeletionState | null>(null);
   const [loading, setLoading] = useState(true);
   const [consentChecked, setConsentChecked] = useState(false);
@@ -185,27 +196,145 @@ function AccountDeletionForm() {
     setDeletionState(value);
     return value;
   }
+  function changedDeletion() {
+    void client.invalidateQueries({ queryKey: ["account-deletion", user?.id] });
+    void client.invalidateQueries({
+      queryKey: ["coins", "user", user?.id, "wallet"]
+    });
+  }
+
+  function resetProof() {
+    intentRef.current = null;
+    setCode("");
+    setCodeRequested(false);
+    setConsentChecked(false);
+    setConfirmOpen(false);
+  }
+
+  function reportCancelled() {
+    resetProof();
+    changedDeletion();
+    setError("");
+    setMessage(
+      localText(
+        webAuth,
+        "webAuthSecurity:deletion_request_cancelled_your_balance_is_unchanged"
+      )
+    );
+  }
+
+  // 同一页面只在未提交时核对，离开或开始写入后忽略旧回读。
+  const recheck = useEffectEvent(async (valid: () => boolean) => {
+    if (deleting || sending || !deletionState) return;
+    try {
+      const latest = await api.auth.accountDeletion();
+      if (!valid()) return;
+      const previous = deletionState.request;
+      const request = latest.request;
+      setDeletionState(latest);
+      if (
+        previous?.status === "pending" &&
+        request?.id === previous.id &&
+        request.status === "cancelled"
+      ) {
+        reportCancelled();
+      } else if (
+        previous?.id !== request?.id ||
+        previous?.status !== request?.status
+      ) {
+        resetProof();
+        changedDeletion();
+        setError("");
+        setMessage("");
+      } else if (
+        latest.coin_balance !== deletionState.coin_balance ||
+        latest.consent_version !== deletionState.consent_version ||
+        latest.consent_text !== deletionState.consent_text
+      ) {
+        intentRef.current = null;
+        setConsentChecked(false);
+        setConfirmOpen(false);
+        setError(
+          localText(
+            webAuth,
+            "webAuthSecurity:your_balance_or_deletion_declaration_has_changed_check_the_latest_detail"
+          )
+        );
+      } else if (request?.status === "pending") setError("");
+    } catch (cause) {
+      if (valid()) handleRequestError(cause);
+    }
+  });
+  useEffect(() => {
+    if (!deletionState || deleting || sending) return;
+    let active = true;
+    let version = 0;
+    function check() {
+      const seq = ++version;
+      void recheck(() => active && version === seq);
+    }
+    function visible() {
+      if (document.visibilityState === "visible") check();
+    }
+    if (deadlineReached === deletionState) check();
+    window.addEventListener("focus", check);
+    document.addEventListener("visibilitychange", visible);
+    return () => {
+      active = false;
+      window.removeEventListener("focus", check);
+      document.removeEventListener("visibilitychange", visible);
+    };
+  }, [deletionState, deleting, sending, deadlineReached]);
+
+  // 只在取得新的服务端时间后重设计时器。撤销和回读期间仍按原截止时间等待。
+  useEffect(() => {
+    if (deletionState?.request?.status !== "pending") return;
+    const remaining =
+      Date.parse(deletionState.request.effective_at) -
+      Date.parse(deletionState.server_time);
+    if (remaining <= 0) return;
+    const timer = window.setTimeout(() => {
+      setDeadlineReached(deletionState);
+      setError("");
+    }, remaining);
+    return () => window.clearTimeout(timer);
+  }, [deletionState]);
+
   async function cancelDeletion() {
-    if (!deletionState?.request || deleting) return;
+    if (deletionState?.request?.status !== "pending" || deleting) return;
+    const id = deletionState.request.id;
     setDeleting(true);
     setError("");
     try {
-      const request = await api.auth.cancelAccountDeletion(
-        deletionState.request.id
-      );
+      const request = await api.auth.cancelAccountDeletion(id);
+      if (request.id !== id || request.status !== "cancelled")
+        throw new Error("unconfirmed cancellation");
       setDeletionState({ ...deletionState, request });
-      intentRef.current = null;
-      setCode("");
-      setCodeRequested(false);
-      setConsentChecked(false);
-      setMessage(
-        localText(
-          webAuth,
-          "webAuthSecurity:deletion_request_cancelled_your_balance_is_unchanged"
-        )
-      );
-    } catch (cause: unknown) {
-      handleRequestError(cause);
+      reportCancelled();
+    } catch (cause) {
+      if (cause instanceof HttpError && cause.code === "invalid_token") {
+        expireSession();
+        return;
+      }
+      try {
+        const latest = await reloadState();
+        if (
+          latest.request?.id === id &&
+          latest.request.status === "cancelled"
+        ) {
+          reportCancelled();
+          return;
+        }
+        if (latest.request?.id !== id) {
+          resetProof();
+          changedDeletion();
+          setError(localText(webAuth, "webAuthSecurity:request_changed"));
+          return;
+        }
+        handleRequestError(cause);
+      } catch (readError) {
+        handleRequestError(readError);
+      }
     } finally {
       setDeleting(false);
     }
@@ -215,7 +344,8 @@ function AccountDeletionForm() {
     ? selectedChannel
     : (channels[0] ?? "phone");
   const canSendCode = countdown === 0 && !sending && !deleting;
-  const canContinue = codeRequested && isCode(code) && !sending && !deleting;
+  const canContinue =
+    codeRequested && isAuthCode(code) && !sending && !deleting;
 
   useEffect(() => {
     if (countdown <= 0) return;
@@ -313,16 +443,27 @@ function AccountDeletionForm() {
     };
     try {
       const request = await api.auth.requestAccountDeletion(input);
-      setDeletionState({ ...deletionState, request });
+      changedDeletion();
       setConfirmOpen(false);
       if (request.status === "pending") {
-        setMessage(
-          localText(
-            webAuth,
-            "webAuthSecurity:deletion_request_saved_your_current_session_remains_active"
-          )
-        );
+        // 幂等重放也返回原申请时间，不能用它代表当前服务器时间。
+        resetProof();
+        setLoading(true);
+        try {
+          const latest = await reloadState();
+          if (latest.request?.id !== request.id) {
+            setError(localText(webAuth, "webAuthSecurity:request_changed"));
+          } else if (latest.request.status === "cancelled") {
+            reportCancelled();
+          }
+        } catch (readError) {
+          setDeletionState(null);
+          handleRequestError(readError);
+        } finally {
+          setLoading(false);
+        }
       } else {
+        setDeletionState({ ...deletionState, request });
         // A replay can return a historical request cancelled in another tab.
         intentRef.current = null;
         setCode("");
@@ -352,7 +493,9 @@ function AccountDeletionForm() {
         // A cancelled GET result may belong to an older intent. Only replaying
         // this exact key can establish that our own uncertain request ended.
         if (restored.request?.status === "pending") {
-          setConfirmOpen(false);
+          changedDeletion();
+          resetProof();
+          setError("");
         }
         const consentChanged =
           restored.coin_balance !== deletionState.coin_balance ||
@@ -384,30 +527,38 @@ function AccountDeletionForm() {
     }
   }
 
-  if (loading || !deletionState) {
+  const checkingDeadline =
+    deletionState !== null && deadlineReached === deletionState;
+  const pastDeadline =
+    deletionState?.request?.status === "pending" &&
+    Date.parse(deletionState.request.effective_at) <=
+      Date.parse(deletionState.server_time);
+  if (loading || !deletionState || checkingDeadline || pastDeadline) {
     return (
       <PageShell size="sm">
         <PageHeader
           eyebrow={uiText("webAuthSecurity:account_security")}
           title={uiText("webAuthSecurity:delete_account")}
         />
-        {loading ? (
+        {loading || (checkingDeadline && !error) ? (
           <p role="status" className="text-sm text-foreground-muted">
             {uiText("webAuthSecurity:loading_deletion_status")}
           </p>
         ) : (
           <>
             <p role="alert" className="text-sm text-danger">
-              {uiText(error)}
+              {error
+                ? uiText(error)
+                : uiText("webAuthSecurity:request_changed")}
             </p>
             <Button
               className="mt-4"
               onClick={() => {
                 setLoading(true);
+                setError("");
                 reloadState()
-                  .catch((cause: unknown) =>
-                    setError(accountDeletionError(cause))
-                  )
+                  .then(changedDeletion)
+                  .catch(handleRequestError)
                   .finally(() => setLoading(false));
               }}
             >
@@ -458,6 +609,22 @@ function AccountDeletionForm() {
               </p>
             )}
             <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+              {error && (
+                <Button
+                  variant="outline"
+                  disabled={deleting}
+                  onClick={() => {
+                    setDeleting(true);
+                    setError("");
+                    void reloadState()
+                      .then(changedDeletion)
+                      .catch(handleRequestError)
+                      .finally(() => setDeleting(false));
+                  }}
+                >
+                  {uiText("webAuthSecurity:reload")}
+                </Button>
+              )}
               <Button disabled={deleting} onClick={cancelDeletion}>
                 {deleting
                   ? uiText("webAuthSecurity:cancelling")
@@ -583,7 +750,6 @@ function AccountDeletionForm() {
                       inputMode="numeric"
                       autoComplete="one-time-code"
                       maxLength={6}
-                      pattern="[0-9]{6}"
                       placeholder={uiText(
                         "webAuthSecurity:6_digit_verification_code"
                       )}
