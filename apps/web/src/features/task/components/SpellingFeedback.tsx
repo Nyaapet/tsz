@@ -87,24 +87,13 @@ export function SpellingFeedback({
     (word) => !correct || word !== typed
   );
   const diff = !correct && !unsure ? difference(typed, accepted) : undefined;
-  function highlight(value: string, extra: boolean) {
-    if (
-      !diff ||
-      diff.start === null ||
-      diff.extra !== extra ||
-      (!extra && diff.word !== value)
-    )
+  function highlight(value: string) {
+    if (!diff || diff.start === null || diff.extra || diff.word !== value)
       return value;
     return (
       <>
         {value.slice(0, diff.start)}
-        <span
-          className={
-            extra
-              ? "text-danger line-through"
-              : "text-success underline decoration-2 underline-offset-4"
-          }
-        >
+        <span className="text-success underline decoration-2 underline-offset-4">
           {value.slice(diff.start, diff.end)}
         </span>
         {value.slice(diff.end)}
@@ -112,12 +101,8 @@ export function SpellingFeedback({
     );
   }
   return (
-    <div className="space-y-2 text-sm wrap-anywhere">
-      <p
-        className={
-          correct ? "font-semibold text-success" : "font-semibold text-danger"
-        }
-      >
+    <div role="status" className="min-w-0 text-sm leading-5 wrap-anywhere">
+      <span className="sr-only">
         {text(
           correct
             ? "webTask:correct_2"
@@ -125,45 +110,40 @@ export function SpellingFeedback({
               ? "webTask:not_sure"
               : "webTask:incorrect"
         )}
-      </p>
-      {!unsure && (
-        <p className="text-foreground-muted">
-          {!correct && text("webTask:your_answer")}
-          <bdi
-            lang="en"
-            className={
-              correct
-                ? "font-[family-name:var(--tsz-font-words)] text-2xl font-semibold text-foreground"
-                : "font-medium text-foreground"
-            }
-          >
-            {highlight(typed, true)}
-          </bdi>
-        </p>
-      )}
+        {!unsure && (
+          <>
+            {text("webTask:your_answer")}
+            {typed}
+          </>
+        )}
+      </span>
       {accepted.length > 0 && (
         <p className="text-foreground-muted">
-          {text("webTask:accepted_spellings")}
+          {text(
+            accepted.length === 1 && !correct
+              ? "webTask:correct_answer"
+              : "webTask:accepted_spellings"
+          )}
           {accepted.map((word, index) => (
             <span key={word}>
               {index > 0 && " / "}
               <bdi
                 lang="en"
-                className="font-[family-name:var(--tsz-font-words)] text-lg font-semibold text-foreground"
+                className="font-[family-name:var(--tsz-font-words)] text-base font-semibold text-foreground"
               >
-                {highlight(word, false)}
+                {highlight(word)}
               </bdi>
             </span>
           ))}
         </p>
       )}
       {diff && (
-        <p className="font-medium">
+        <p className="text-foreground-muted">
           {text(diff.key, { v0: diff.v0, v1: diff.v1 })}
         </p>
       )}
       {explanation && (
-        <p className="whitespace-pre-line text-foreground-muted">
+        <p className="mt-1 whitespace-pre-line text-foreground-muted">
           {explanation}
         </p>
       )}

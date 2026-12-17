@@ -19,7 +19,8 @@ export function useSpellingViewport(
       const input = root.querySelector<HTMLInputElement>(
         "[data-spelling-input]"
       );
-      const editing = !!input && document.activeElement === input;
+      const editing =
+        !!input && !input.readOnly && document.activeElement === input;
       const offset = viewport?.offsetTop ?? 0;
       const height = viewport?.height ?? window.innerHeight;
       if (root.querySelector("[data-drawing]")) return;
@@ -39,25 +40,31 @@ export function useSpellingViewport(
         .querySelector("[data-spelling-actions]")
         ?.getBoundingClientRect();
       if (!header || !title || !actions || !actions.height) return;
+      // On blur Safari may still report the keyboard-sized viewport. A retained
+      // draft below the board is not a focused field: never pan down to it.
       const fits = (y: number) => actions.bottom - y <= bottom - top;
       const field = input?.getBoundingClientRect();
-      // A short landscape viewport should start at the question, not at Submit.
-      const showingResult = !!field && !!root.querySelector("canvas");
-      if (!editing && !wasEditing && !showingResult) return;
+      if (!editing && !wasEditing && !root.querySelector("canvas")) return;
       wasEditing = editing;
-      if (!editing && !showingResult && !fits(header.top)) return;
-      const start = fits(header.top)
-        ? header.top
-        : fits(title.top)
-          ? title.top
-          : (field?.top ?? actions.top);
-      const delta = Math.min(start - top, Math.max(0, actions.bottom - bottom));
+      const start =
+        !editing || fits(header.top)
+          ? header.top
+          : fits(title.top)
+            ? title.top
+            : (field?.top ?? actions.top);
+      const delta = Math.min(
+        start - top,
+        editing ? Math.max(0, actions.bottom - bottom) : 0
+      );
       if (Math.abs(delta) > 1)
         window.scrollBy({ top: delta, behavior: "instant" });
     };
     const schedule = () => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(align);
+    };
+    const onPan = () => {
+      if (wasEditing) schedule();
     };
     schedule();
     const observer =
@@ -68,7 +75,7 @@ export function useSpellingViewport(
     root.addEventListener("focusin", schedule);
     root.addEventListener("focusout", schedule);
     viewport?.addEventListener("resize", schedule);
-    viewport?.addEventListener("scroll", schedule);
+    viewport?.addEventListener("scroll", onPan);
     window.addEventListener("resize", schedule);
     return () => {
       cancelAnimationFrame(frame);
@@ -76,7 +83,7 @@ export function useSpellingViewport(
       root.removeEventListener("focusin", schedule);
       root.removeEventListener("focusout", schedule);
       viewport?.removeEventListener("resize", schedule);
-      viewport?.removeEventListener("scroll", schedule);
+      viewport?.removeEventListener("scroll", onPan);
       window.removeEventListener("resize", schedule);
       root.removeAttribute("data-compact");
     };
