@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { randomUuid } from "@tsz/shared";
 import type {
   ClassConfirmation,
@@ -13,6 +13,7 @@ import type {
 } from "@tsz/types";
 import { Button } from "@tsz/ui/components";
 import { Pager } from "@/features/shell/Page";
+import { wordListKeys } from "@/features/wordlist/hooks/useWordLists";
 import { SearchField } from "@/features/shell/SearchField";
 import {
   DialogScrollBody,
@@ -41,6 +42,13 @@ type Row = {
   authorized?: boolean;
   full?: boolean;
 };
+
+function match(room: TeacherClass, count: number) {
+  const matched = room.matched_wordlist_count ?? 0;
+  const add = count - matched;
+  const full = room.wordlist_count + add > 100;
+  return { matched, add, full, readOnly: !add || full };
+}
 
 async function prepare(room: Target, ids: string[]): Promise<Row> {
   try {
@@ -92,6 +100,7 @@ export default function AddToClassesDialog({
   const t = useWebText(webClass);
   const current = useCurrentSession(userId);
   const refresh = useRefresh(userId);
+  const client = useQueryClient();
   const { input, change, q, page, setPage, waiting } = useSearch();
   const [selected, setSelected] = useState<Target[]>([]);
   const [rows, setRows] = useState<Row[]>();
@@ -99,11 +108,21 @@ export default function AddToClassesDialog({
   const [submitted, setSubmitted] = useState(false);
   const expansion = useQuery({
     queryKey: ["class-selection", userId, source],
-    queryFn: async ({ signal }) =>
-      "input" in source
-        ? (await api.teacherClasses.wordlistSelection(source.input, { signal }))
-            .wordlists
-        : [source.wordlist],
+    queryFn: async ({ signal }) => {
+      if ("wordlist" in source) return [source.wordlist];
+      try {
+        return (
+          await api.teacherClasses.wordlistSelection(source.input, { signal })
+        ).wordlists;
+      } catch (error) {
+        if (httpStatus(error) === 409 && !signal.aborted) {
+          await client.invalidateQueries({
+            queryKey: wordListKeys.mine(userId)
+          });
+        }
+        throw error;
+      }
+    },
     retry: false,
     staleTime: Infinity,
     gcTime: 0
@@ -122,6 +141,15 @@ export default function AddToClassesDialog({
     gcTime: 0,
     retry: false
   });
+  if (classes.data && !rows && selected.length) {
+    const unavailable = new Set(
+      classes.data.items
+        .filter((room) => match(room, ids.length).readOnly)
+        .map((room) => room.id)
+    );
+    const remaining = selected.filter((room) => !unavailable.has(room.id));
+    if (remaining.length !== selected.length) setSelected(remaining);
+  }
   async function preview() {
     setBusy(true);
     const next: Row[] = [];
@@ -304,11 +332,11 @@ export default function AddToClassesDialog({
           <>
             <ul className="divide-y divide-border/60 rounded-2xl border border-border/60">
               {classes.data.items.map((room) => {
-                const matched = room.matched_wordlist_count ?? 0;
-                const add = ids.length - matched;
-                const full = room.wordlist_count + add > 100;
+                const { matched, add, full, readOnly } = match(
+                  room,
+                  ids.length
+                );
                 const checked = selected.some((c) => c.id === room.id);
-                const readOnly = !add || full;
                 return (
                   <li key={room.id}>
                     <label className="flex min-h-11 items-center gap-3 px-3 py-2 text-sm has-[input]:cursor-pointer hover:bg-muted has-checked:bg-primary-muted">

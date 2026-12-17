@@ -912,3 +912,72 @@ it("从目录行版本出发，冲突后保留并发新增的词表并重新授�
     saveSources.mock.calls[0]![1].idempotency_key
   );
 });
+
+async function openClassPicker() {
+  fireEvent.contextMenu(await screen.findByRole("button", { name: "英语" }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: "添加到班级" }));
+  return within(await screen.findByRole("dialog", { name: "添加到班级" }));
+}
+
+it("目录版本冲突后刷新目录，重开时使用新版本而不自动提交", async () => {
+  teacher.enabled = true;
+  let version = "v1";
+  vi.mocked(api.wordList.library.list).mockImplementation(async () => ({
+    ...page([folder]),
+    version
+  }));
+  teacher.api.wordlistSelection
+    .mockImplementationOnce(async () => {
+      version = "v2";
+      throw new HttpError(409, "目录已改变");
+    })
+    .mockResolvedValue({ version: "v2", wordlists: [{ id: "a" }] });
+  teacher.api.wordlistMatches.mockResolvedValue({ items: [], total: 0 });
+  renderWithProviders(<WordlistLibrary />);
+  const dialog = await openClassPicker();
+  await dialog.findByRole("alert");
+  fireEvent.click(dialog.getByRole("button", { name: "取消" }));
+  await openClassPicker();
+  await waitFor(() =>
+    expect(
+      teacher.api.wordlistSelection.mock.calls[1]?.[0].expected_version
+    ).toBe("v2")
+  );
+  expect(teacher.api.saveSources).not.toHaveBeenCalled();
+});
+
+it("刷新后剔除只读班级，但保留其他页勾选", async () => {
+  teacher.enabled = true;
+  const room = {
+    id: "a",
+    name: "甲班",
+    code: "AAA123",
+    matched_wordlist_count: 0,
+    wordlist_count: 1
+  };
+  const second = { ...room, id: "b", name: "乙班" };
+  teacher.api.wordlistSelection.mockResolvedValue({
+    version: "v1",
+    wordlists: [{ id: "a" }]
+  });
+  teacher.api.wordlistMatches
+    .mockResolvedValueOnce({ items: [room, second], total: 2 })
+    .mockResolvedValueOnce({
+      items: [{ ...room, matched_wordlist_count: 1 }],
+      total: 1
+    })
+    .mockResolvedValueOnce({
+      items: [{ ...second, wordlist_count: 100 }],
+      total: 1
+    });
+  renderWithProviders(<WordlistLibrary />);
+  const dialog = await openClassPicker();
+  fireEvent.click(await dialog.findByRole("checkbox", { name: /甲班/ }));
+  fireEvent.click(dialog.getByRole("checkbox", { name: /乙班/ }));
+  fireEvent.change(dialog.getByRole("searchbox"), { target: { value: "甲" } });
+  await dialog.findByText("已全部添加");
+  expect(await dialog.findByText("已选班级 1")).toBeVisible();
+  fireEvent.change(dialog.getByRole("searchbox"), { target: { value: "乙" } });
+  await dialog.findByText(/超过 100 份/);
+  expect(dialog.getByRole("button", { name: "下一步" })).toBeDisabled();
+});
