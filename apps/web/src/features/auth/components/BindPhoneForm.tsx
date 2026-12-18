@@ -41,6 +41,7 @@ export function BindPhoneForm() {
       </p>
       <div className="mt-8 rounded-3xl border border-border bg-surface p-5 shadow-sm sm:p-8">
         <ContactForm
+          key={user.id}
           user={user}
           action={{ channel: "phone", operation: "bind" }}
           onSuccess={() => {
@@ -54,7 +55,11 @@ export function BindPhoneForm() {
       <div className="mt-6 flex items-center justify-between text-sm">
         <LogoutButton />
         <Link
-          href="/account/delete"
+          href={
+            redirect === "/"
+              ? "/account/delete"
+              : "/account/delete?redirect=" + encodeURIComponent(redirect)
+          }
           className="text-foreground-muted hover:text-foreground"
         >
           {uiText("webAuthAccess:delete_account")}

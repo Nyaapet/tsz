@@ -10,9 +10,9 @@ import type {
 } from "@tsz/types";
 import { useUserStore } from "@/stores/user";
 import { DeleteAccountForm } from "./DeleteAccountForm";
-const mockBack = vi.fn();
+const search = vi.hoisted(() => vi.fn(() => new URLSearchParams()));
 const mockReplace = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ back: mockBack }) }));
+vi.mock("next/navigation", () => ({ useSearchParams: search }));
 vi.mock("@/lib/request", () => ({
   clearSession: vi.fn(),
   api: {
@@ -64,7 +64,7 @@ function seedUser(
 async function openConfirmation() {
   const user = userEvent.setup();
   await user.click(await screen.findByRole("button", { name: "获取验证码" }));
-  await user.type(screen.getByPlaceholderText("数字验证码"), "000000");
+  await user.type(screen.getByPlaceholderText("6 位数字"), "000000");
   await user.click(screen.getByRole("button", { name: "下一步" }));
   return user;
 }
@@ -105,7 +105,7 @@ describe("DeleteAccountForm 72小时注销", () => {
     });
     await user.click(submit);
     expect(
-      await screen.findByRole("heading", { name: "注销申请等待生效" })
+      await screen.findByRole("heading", { name: "注销待生效" })
     ).toBeInTheDocument();
     expect(api.auth.requestAccountDeletion).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -152,6 +152,8 @@ describe("DeleteAccountForm 72小时注销", () => {
     await user.click(
       await screen.findByRole("button", { name: "撤销注销申请" })
     );
+    expect(api.auth.cancelAccountDeletion).not.toHaveBeenCalled();
+    await user.click(await screen.findByRole("button", { name: "确认撤销" }));
     await waitFor(() =>
       expect(api.auth.cancelAccountDeletion).toHaveBeenCalledWith("request-1")
     );
@@ -202,7 +204,7 @@ describe("DeleteAccountForm 72小时注销", () => {
       server_time: "2026-10-08T23:59:00Z"
     });
     await user.click(screen.getByRole("button", { name: "提交注销申请" }));
-    await screen.findByRole("heading", { name: "注销申请等待生效" });
+    await screen.findByRole("heading", { name: "注销待生效" });
     const calls = vi.mocked(api.auth.requestAccountDeletion).mock.calls;
     expect(api.auth.accountDeletion).toHaveBeenCalledTimes(3);
     expect(calls[1]![0].idempotency_key).toBe(calls[0]![0].idempotency_key);
@@ -285,7 +287,7 @@ it("另一页撤销后，旧键重放的cancelled结果不冒充新申请成功"
   expect(calls[1]![0].idempotency_key).toBe(calls[0]![0].idempotency_key);
   expect(screen.getByRole("status")).toHaveTextContent("已撤销");
   expect(screen.getByRole("status")).not.toHaveTextContent("申请已保存");
-  expect(screen.getByPlaceholderText("数字验证码")).toHaveValue("");
+  expect(screen.getByPlaceholderText("6 位数字")).toHaveValue("");
   expect(screen.getByRole("button", { name: "下一步" })).toBeDisabled();
   expect(clearSession).not.toHaveBeenCalled();
 });
@@ -307,6 +309,7 @@ it("撤销响应丢失时回读同一申请，确认已撤销后恢复表单", a
   render(<DeleteAccountForm />);
   const user = userEvent.setup();
   await user.click(await screen.findByRole("button", { name: "撤销注销申请" }));
+  await user.click(await screen.findByRole("button", { name: "确认撤销" }));
   expect(await screen.findByRole("status")).toHaveTextContent("已撤销");
   expect(api.auth.cancelAccountDeletion).toHaveBeenCalledTimes(1);
   expect(screen.getByRole("button", { name: "获取验证码" })).toBeEnabled();
@@ -368,6 +371,9 @@ it("临近截止撤销和回读都失败时，不重新计算整段宽限期", a
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "撤销注销申请" }));
     });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "确认撤销" }));
+    });
     expect(screen.getByRole("alert")).toBeVisible();
     await act(() => vi.advanceTimersByTimeAsync(60_000));
     expect(screen.queryByRole("button", { name: "撤销注销申请" })).toBeNull();
@@ -391,4 +397,73 @@ it("申请成功但校时失败时只重查状态，不允许重复提交", asyn
   await user.click(retry);
   await screen.findByRole("button", { name: "撤销注销申请" });
   expect(api.auth.requestAccountDeletion).toHaveBeenCalledTimes(1);
+});
+
+it("待注销剩余时间按服务端时间推算，客户端时钟偏差不改变展示", async () => {
+  vi.mocked(api.auth.accountDeletion).mockResolvedValue({
+    ...initial,
+    request: pending,
+    server_time: "2026-10-08T22:30:00Z"
+  });
+  render(<DeleteAccountForm />);
+  expect(await screen.findByText(/剩余 1 小时 30 分/)).toBeVisible();
+});
+
+it("注销前展示准确余额，隐藏完整收件地址，切换方式后重新发码", async () => {
+  render(<DeleteAccountForm />);
+  expect(await screen.findByText("100 天生币")).toBeVisible();
+  expect(screen.queryByText("13899997777")).toBeNull();
+  expect(screen.queryByText("alice@example.com")).toBeNull();
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: "获取验证码" }));
+  await user.type(screen.getByPlaceholderText("6 位数字"), "000000");
+  await user.click(screen.getByRole("button", { name: "切换方式" }));
+  expect(screen.getByText(/a\*\*\*@example.com/)).toBeVisible();
+  expect(screen.getByPlaceholderText("6 位数字")).toHaveValue("");
+  expect(screen.getByRole("button", { name: "下一步" })).toBeDisabled();
+  await user.click(screen.getByRole("button", { name: "获取验证码" }));
+  expect(api.auth.requestDeletionCode).toHaveBeenLastCalledWith({
+    channel: "email"
+  });
+});
+
+it("切号前发出的注销验证码请求迟到失效，不能清除新账号会话", async () => {
+  let reject!: (reason: unknown) => void;
+  vi.mocked(api.auth.requestDeletionCode).mockReturnValueOnce(
+    new Promise((_, fail) => {
+      reject = fail;
+    })
+  );
+  render(<DeleteAccountForm />);
+  fireEvent.click(await screen.findByRole("button", { name: "获取验证码" }));
+  const first = useUserStore.getState().user!;
+  act(() =>
+    useUserStore.setState({
+      user: { ...first, id: "u2", phone: "13900005678" }
+    })
+  );
+  await act(async () =>
+    reject(new HttpError(401, "expired", [], "invalid_token"))
+  );
+  expect(clearSession).not.toHaveBeenCalled();
+  expect(mockReplace).not.toHaveBeenCalled();
+  expect(await screen.findByText(/139\*\*\*\*5678/)).toBeVisible();
+});
+
+it.each([
+  [
+    "/student/practice?tab=all",
+    "/bind-phone?redirect=%2Fstudent%2Fpractice%3Ftab%3Dall"
+  ],
+  ["//outside.example", "/bind-phone"],
+  ["/bind-phone", "/bind-phone"]
+])("未绑手机时从注销页安全返回补绑流程 %s", async (redirect, href) => {
+  seedUser({ email: "alice@example.com" });
+  search.mockReturnValue(new URLSearchParams({ redirect }));
+  render(<DeleteAccountForm />);
+  await screen.findByRole("button", { name: "获取验证码" });
+  expect(screen.getByRole("link", { name: "返回绑定手机号" })).toHaveAttribute(
+    "href",
+    href
+  );
 });

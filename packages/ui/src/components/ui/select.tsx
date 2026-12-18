@@ -30,9 +30,10 @@ SelectTrigger.displayName = "SelectTrigger";
 
 const SelectContent = forwardRef<
   HTMLDivElement,
-  ComponentPropsWithoutRef<typeof SelectPrimitive.Content>
->(({ className, children, position = "popper", ...props }, ref) => (
-  <SelectPrimitive.Portal>
+  ComponentPropsWithoutRef<typeof SelectPrimitive.Content> &
+    Pick<ComponentPropsWithoutRef<typeof SelectPrimitive.Portal>, "container">
+>(({ className, children, position = "popper", container, ...props }, ref) => (
+  <SelectPrimitive.Portal container={container}>
     <SelectPrimitive.Content
       ref={ref}
       position={position}

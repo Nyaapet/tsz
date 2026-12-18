@@ -271,7 +271,7 @@ export const webCommon = /* @__PURE__ */ defineWebMessages("webCommon", {
     "Verification code for {{channel}}"
   ],
   bind_contact: ["绑定{{channel}}", "綁定{{channel}}", "Bind {{channel}}"],
-  change_contact: ["换绑{{channel}}", "更換{{channel}}", "Change {{channel}}"],
+  change_contact: ["更换{{channel}}", "更換{{channel}}", "Change {{channel}}"],
   unbind_contact: [
     "解绑{{channel}}",
     "解除綁定{{channel}}",
@@ -358,7 +358,7 @@ export const webCommon = /* @__PURE__ */ defineWebMessages("webCommon", {
     "Verify and bind a phone number first"
   ],
   shared_a_phone_number_cannot_be_unbound_use_change_phone_number_instead: [
-    "手机号不能解绑，请使用换绑手机号",
+    "手机号不能解绑，请更换手机号",
     "手機號不能解綁，請使用換綁手機號",
     "A phone number cannot be unbound. Use “Change phone number” instead."
   ],

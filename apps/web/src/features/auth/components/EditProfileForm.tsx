@@ -1,5 +1,5 @@
 "use client";
-import { Camera, LoaderCircle, CircleCheck, CircleHelp } from "@/icons";
+import { Camera, LoaderCircle, CircleCheck } from "@/icons";
 import { ListSkeleton } from "@/features/shell/Loading";
 import {
   lookupWebNotice,
@@ -20,15 +20,15 @@ import {
   displayNameLength,
   normalizeDisplayName
 } from "@tsz/shared";
-import Link from "next/link";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+
+import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import type { EnglishVariant, MeResponse, User } from "@tsz/types";
+import type { MeResponse, User } from "@tsz/types";
 import { api } from "@/lib/request";
 import { useUserStore } from "@/stores/user";
-import { currentAccount, saveEnglishVariant } from "../learning-settings";
+import { currentAccount } from "../learning-settings";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { displayNameOf, maskContact, profileKey } from "@/lib/user";
+import { displayNameOf, profileKey } from "@/lib/user";
 import {
   AVATAR_ACCEPT,
   isAvatarStorageUnavailable,
@@ -46,14 +46,8 @@ import {
   primaryButtonClass
 } from "@/features/shell/Page";
 
-const variantMessages = {
-  BrE: localText(webCommon, "webCommon:shared_british"),
-  AmE: localText(webCommon, "webCommon:shared_american")
-};
-
-// 精细化输入框:Apple 风圆角 + 品牌蓝聚焦环,贴合落地页设计体系。
 const INPUT_CLASS =
-  "min-h-12 w-full rounded-full border border-border bg-surface px-5 text-base text-foreground outline-hidden transition-shadow placeholder:text-foreground-subtle focus:border-primary/50 focus:ring-4 focus:ring-primary/15 aria-invalid:border-danger disabled:cursor-not-allowed disabled:opacity-50";
+  "min-h-12 w-full rounded-2xl border border-border bg-surface px-5 text-base text-foreground outline-hidden transition-shadow placeholder:text-foreground-subtle focus:border-primary/50 focus:ring-4 focus:ring-primary/15 aria-invalid:border-danger disabled:cursor-not-allowed disabled:opacity-50";
 
 // 昵称禁字符提示:前端预检与后端 400 兜底共用同一句(规则见 @tsz/shared 的
 // hasDisplayNameForbiddenChars,与后端 validateDisplayName 对齐)。
@@ -183,35 +177,6 @@ function ProfileEditor({ userId }: { userId: string }) {
     retry: false
   });
   const me = profile.data?.user.id === userId ? profile.data : null;
-  const [variantDraft, setVariant] = useState<EnglishVariant | null>(null);
-  const variant =
-    variantDraft ?? me?.learning_settings?.english_variant ?? null;
-  const [settingsSaving, setSettingsSaving] = useState(false);
-  const [settingsError, setSettingsError] = useState<WebNotice>("");
-  const [settingsSuccess, setSettingsSuccess] = useState(false);
-  const [difficultyHelpOpen, setDifficultyHelpOpen] = useState(false);
-  const difficultyHelpRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!difficultyHelpOpen) return;
-    const closeOutside = (event: PointerEvent) => {
-      if (!difficultyHelpRef.current?.contains(event.target as Node)) {
-        setDifficultyHelpOpen(false);
-      }
-    };
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      setDifficultyHelpOpen(false);
-      difficultyHelpRef.current?.querySelector("button")?.focus();
-    };
-    document.addEventListener("pointerdown", closeOutside);
-    document.addEventListener("keydown", closeOnEscape);
-    return () => {
-      document.removeEventListener("pointerdown", closeOutside);
-      document.removeEventListener("keydown", closeOnEscape);
-    };
-  }, [difficultyHelpOpen]);
-
   // 表单字段。
   const [nameDraft, setDisplayName] = useState<string | null>(null);
   const displayName = nameDraft ?? me?.user.display_name ?? "";
@@ -222,6 +187,7 @@ function ProfileEditor({ userId }: { userId: string }) {
   // 头像上传。整个三步流程是一个不可重入的提交动作(uploading 期间按钮禁用)。
   const fileInputRef = useRef<HTMLInputElement>(null);
   const avatarButtonRef = useRef<HTMLButtonElement>(null);
+  const [avatarSaved, setAvatarSaved] = useState(false);
   const [avatarUploading, setAvatarUploading] = useState(false);
   const [avatarError, setAvatarError] = useState<WebNotice>("");
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
@@ -229,13 +195,12 @@ function ProfileEditor({ userId }: { userId: string }) {
   const [avatarFailedUrl, setAvatarFailedUrl] = useState("");
   useReloadProtection(
     "profile-edit",
-    saving || settingsSaving || avatarUploading
+    saving || avatarUploading
       ? "saving"
       : avatarFile ||
           (me &&
-            (normalizeDisplayName(displayName) !==
-              normalizeDisplayName(me.user.display_name ?? "") ||
-              variant !== (me.learning_settings?.english_variant ?? null)))
+            normalizeDisplayName(displayName) !==
+              normalizeDisplayName(me.user.display_name ?? ""))
         ? "dirty"
         : "clean"
   );
@@ -260,7 +225,7 @@ function ProfileEditor({ userId }: { userId: string }) {
     );
   }
 
-  const { user, learning_settings } = me;
+  const { user } = me;
 
   // 与 trimmedName 同口径 trim:遗留数据/其他客户端可能存入带首尾空格的
   // 昵称,原样比较会把未编辑的表单误判为「已修改」。
@@ -269,7 +234,7 @@ function ProfileEditor({ userId }: { userId: string }) {
   const nameChanged = trimmedName !== nameInitial;
   const validationError = nameChanged ? displayNameError(displayName) : null;
   const nameMessage = validationError ?? nameError;
-  const topContact = maskContact(user.phone || user.email);
+
   const avatarInitial = Array.from(
     displayNameOf(user, uiText("webCommon:user"))
   )[0]!.toUpperCase();
@@ -314,11 +279,15 @@ function ProfileEditor({ userId }: { userId: string }) {
   async function handleAvatarChange(file: File | undefined) {
     if (!file || avatarUploading || saving) return;
     clearMessages();
+    setAvatarSaved(false);
     setAvatarUploading(true);
     const current = currentAccount(userId);
     try {
       const saved = await uploadAvatar(file);
-      if (current()) commit(saved, "avatar_url");
+      if (current()) {
+        commit(saved, "avatar_url");
+        setAvatarSaved(true);
+      }
     } catch (e: unknown) {
       if (!current()) return;
       if (
@@ -334,6 +303,7 @@ function ProfileEditor({ userId }: { userId: string }) {
           refreshed.user.avatar_url !== user.avatar_url
         ) {
           commit(refreshed.user, "avatar_url");
+          setAvatarSaved(true);
           return;
         }
       }
@@ -364,38 +334,8 @@ function ProfileEditor({ userId }: { userId: string }) {
       setAvatarError(error);
       return;
     }
+    setAvatarSaved(false);
     setAvatarFile(file);
-  }
-
-  async function handleLearningSettingsSubmit(e: FormEvent) {
-    e.preventDefault();
-    if (
-      !learning_settings ||
-      variant === null ||
-      settingsSaving ||
-      variant === learning_settings.english_variant
-    )
-      return;
-    setSettingsError("");
-    setSettingsSuccess(false);
-    setSettingsSaving(true);
-    try {
-      await saveEnglishVariant(client, user.id, variant);
-      setVariant(null);
-      setSettingsSuccess(true);
-    } catch (error: unknown) {
-      setSettingsError(
-        error instanceof HttpError &&
-          error.code === "learning_settings_required"
-          ? localText(webAuth, "webAuthProfile:complete_learning_settings")
-          : localText(
-              webAuth,
-              "webAuthProfile:could_not_save_your_english_preference_try_again_later"
-            )
-      );
-    } finally {
-      setSettingsSaving(false);
-    }
   }
 
   async function handleSubmit(e: FormEvent) {
@@ -454,7 +394,7 @@ function ProfileEditor({ userId }: { userId: string }) {
   }
 
   return (
-    <PageShell size={user.roles.includes("student") ? "lg" : "sm"}>
+    <PageShell size="sm">
       <PageHeader
         back={{
           href: "/account",
@@ -462,44 +402,38 @@ function ProfileEditor({ userId }: { userId: string }) {
         }}
         title={uiText("webAuthProfile:edit_profile")}
       />
-      <div className="grid gap-5 md:grid-cols-2 md:gap-6">
-        <section
-          className={cn(
-            "glass flex min-w-0 flex-col rounded-3xl p-5 sm:p-7",
-            !user.roles.includes("student") && "md:col-span-2"
-          )}
-          aria-labelledby="basic-profile-title"
-        >
-          <h2
-            id="basic-profile-title"
-            className="text-xl font-semibold tracking-tight"
+      <section
+        className="glass flex min-w-0 flex-col rounded-[20px] p-5 sm:rounded-3xl sm:p-7"
+        aria-labelledby="basic-profile-title"
+      >
+        <h2 id="basic-profile-title" className="sr-only">
+          {uiText("webAuthProfile:basic_profile")}
+        </h2>
+        {/* 选图 → 本地裁剪压缩 → OSS 直传三步流程(../avatar)。 */}
+        <div className="mb-6 flex flex-col items-center gap-3">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept={AVATAR_ACCEPT}
+            className="hidden"
+            aria-label={uiText("webAuthProfile:choose_an_avatar_image")}
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              // 立即清空 value:同一张图重选(失败重试)也要触发 change。
+              e.target.value = "";
+              startAvatarCrop(file);
+            }}
+          />
+          <button
+            ref={avatarButtonRef}
+            type="button"
+            onClick={handleAvatar}
+            disabled={avatarUploading || saving || !!avatarFile}
+            aria-label={uiText("webAuthProfile:change_avatar")}
+            aria-busy={avatarUploading}
+            className="group flex flex-col items-center gap-3 rounded-xl text-sm font-medium text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary disabled:cursor-wait"
           >
-            {uiText("webAuthProfile:basic_profile")}
-          </h2>
-          {/* 选图 → 本地裁剪压缩 → OSS 直传三步流程(../avatar)。 */}
-          <div className="my-3 flex flex-wrap items-center gap-4 md:my-5">
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept={AVATAR_ACCEPT}
-              className="hidden"
-              aria-label={uiText("webAuthProfile:choose_an_avatar_image")}
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                // 立即清空 value:同一张图重选(失败重试)也要触发 change。
-                e.target.value = "";
-                startAvatarCrop(file);
-              }}
-            />
-            <button
-              ref={avatarButtonRef}
-              type="button"
-              onClick={handleAvatar}
-              disabled={avatarUploading || saving || !!avatarFile}
-              aria-label={uiText("webAuthProfile:change_avatar")}
-              aria-busy={avatarUploading}
-              className="group relative size-16 shrink-0 rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary disabled:cursor-wait"
-            >
+            <span className="relative size-20 sm:size-24">
               <span className="block h-full w-full overflow-hidden rounded-full ring-4 ring-primary/10">
                 {user.avatar_url && user.avatar_url !== avatarFailedUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -526,232 +460,98 @@ function ProfileEditor({ userId }: { userId: string }) {
               <span className="absolute bottom-0.5 right-0.5 flex h-7 w-7 items-center justify-center rounded-full bg-primary text-primary-foreground ring-2 ring-surface transition-opacity group-hover:opacity-90">
                 <Camera size={14} strokeWidth={2} />
               </span>
-            </button>
-            {avatarError && (
-              <p className="text-sm text-danger">{uiText(avatarError)}</p>
-            )}
-            {topContact && (
-              <p className="min-w-0 flex-1 break-all text-sm font-medium text-foreground-muted">
-                {topContact}
+            </span>
+            {uiText("webAuthProfile:change_avatar")}
+          </button>
+          {avatarSaved && !avatarError && (
+            <p role="status" className="text-sm text-success">
+              {uiText("webAuthProfile:avatar_saved")}
+            </p>
+          )}
+          {avatarError && (
+            <p className="text-sm text-danger">{uiText(avatarError)}</p>
+          )}
+        </div>
+        <form
+          aria-label={uiText("webAuthProfile:change_nickname")}
+          className="flex flex-1 flex-col gap-4"
+          onSubmit={handleSubmit}
+        >
+          {/* 昵称 */}
+          <div>
+            <label
+              htmlFor="profile-display-name"
+              className="mb-2 block text-sm font-medium text-foreground"
+            >
+              {uiText("webAuthProfile:display_name")}
+            </label>
+            <div className="relative">
+              <input
+                id="profile-display-name"
+                type="text"
+                placeholder={uiText("webAuthProfile:enter_a_display_name")}
+                value={displayName}
+                disabled={saving}
+                aria-invalid={Boolean(nameMessage)}
+                aria-describedby={
+                  nameMessage ? "profile-display-name-error" : undefined
+                }
+                onChange={(e) => {
+                  setNameError("");
+                  setSuccess(false);
+                  setDisplayName(e.target.value);
+                }}
+                className={cn(INPUT_CLASS, "pr-16")}
+              />
+              <span className="pointer-events-none absolute right-5 top-1/2 -translate-y-1/2 text-xs text-foreground-subtle">
+                {displayNameLength(displayName)}/{NICKNAME_MAX}
+              </span>
+            </div>
+            {nameMessage && (
+              <p
+                id="profile-display-name-error"
+                className="mt-2 px-4 text-sm text-danger"
+              >
+                {uiText(nameMessage)}
               </p>
             )}
           </div>
 
-          <form
-            aria-label={uiText("webAuthProfile:change_nickname")}
-            className="flex flex-1 flex-col gap-4"
-            onSubmit={handleSubmit}
-          >
-            {/* 昵称 */}
-            <div>
-              <label
-                htmlFor="profile-display-name"
-                className="mb-2 block px-4 text-sm font-medium text-foreground"
-              >
-                {uiText("webAuthProfile:display_name")}
-              </label>
-              <div className="relative">
-                <input
-                  id="profile-display-name"
-                  type="text"
-                  placeholder={uiText("webAuthProfile:enter_a_display_name")}
-                  value={displayName}
-                  disabled={saving}
-                  aria-invalid={Boolean(nameMessage)}
-                  aria-describedby={
-                    nameMessage ? "profile-display-name-error" : undefined
-                  }
-                  onChange={(e) => {
-                    setNameError("");
-                    setSuccess(false);
-                    setDisplayName(e.target.value);
-                  }}
-                  className={cn(INPUT_CLASS, "pr-16")}
-                />
-                <span className="pointer-events-none absolute right-5 top-1/2 -translate-y-1/2 text-xs text-foreground-subtle">
-                  {displayNameLength(displayName)}/{NICKNAME_MAX}
-                </span>
-              </div>
-              {nameMessage && (
-                <p
-                  id="profile-display-name-error"
-                  className="mt-2 px-4 text-sm text-danger"
-                >
-                  {uiText(nameMessage)}
-                </p>
-              )}
-            </div>
-
-            {nameChanged && !nameMessage && !saving && (
-              <p role="status" className="text-sm text-foreground-muted">
-                {uiText("webAuthProfile:name_unsaved")}
-              </p>
-            )}
-            {success && (
-              <p className="flex items-center justify-center gap-1.5 rounded-2xl bg-success-highlight px-4 py-3 text-center text-sm font-medium text-success">
-                <CircleCheck size={16} strokeWidth={2} />
-                {uiText("webAuthProfile:saved")}
-              </p>
-            )}
-
-            <div className="mt-auto flex gap-3 md:pt-2">
-              <button
-                type="button"
-                onClick={() => router.back()}
-                className={cn(buttonClass, "min-h-12 flex-1")}
-              >
-                {uiText("webAuthProfile:cancel")}
-              </button>
-              <button
-                type="submit"
-                disabled={!canSubmit}
-                className={cn(primaryButtonClass, "flex-1")}
-              >
-                {saving
-                  ? uiText("webAuthProfile:saving")
-                  : uiText("webAuthProfile:save")}
-              </button>
-            </div>
-          </form>
-        </section>
-        {user.roles.includes("student") && (
-          <section
-            className="glass grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 rounded-3xl p-5 sm:p-7 md:flex md:flex-col md:items-stretch"
-            aria-labelledby="learning-settings-title"
-          >
-            <h2
-              id="learning-settings-title"
-              className="text-lg font-semibold tracking-tight sm:text-xl"
+          {nameChanged && !nameMessage && !saving && (
+            <p role="status" className="text-sm text-foreground-muted">
+              {uiText("webAuthProfile:name_unsaved")}
+            </p>
+          )}
+          {success && (
+            <p
+              role="status"
+              className="flex items-center gap-1.5 text-sm font-medium text-success"
             >
-              {uiText("webAuthProfile:learning_settings")}
-            </h2>
-            {learning_settings ? (
-              <>
-                <form
-                  id="learning-settings-form"
-                  onSubmit={handleLearningSettingsSubmit}
-                  className="col-span-2 mt-2 flex flex-1 flex-col gap-2 md:my-4 md:gap-4"
-                >
-                  <div
-                    ref={difficultyHelpRef}
-                    className="relative flex items-center gap-2 text-sm"
-                  >
-                    <span className="text-foreground-muted">
-                      {uiText("webAuthProfile:difficulty_level")}
-                    </span>
-                    <span className="font-semibold text-foreground">
-                      {learning_settings.cefr_level}
-                    </span>
-                    <button
-                      type="button"
-                      aria-label={uiText(
-                        "webAuthProfile:about_difficulty_levels"
-                      )}
-                      aria-expanded={difficultyHelpOpen}
-                      aria-controls="difficulty-help"
-                      onClick={() => setDifficultyHelpOpen((open) => !open)}
-                      className="inline-flex size-11 items-center justify-center rounded-full text-foreground-muted hover:bg-muted hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                    >
-                      <CircleHelp size={16} strokeWidth={1.5} />
-                    </button>
-                    {difficultyHelpOpen && (
-                      <div
-                        id="difficulty-help"
-                        role="tooltip"
-                        className="absolute left-0 top-full z-10 mt-2 w-60 max-w-full rounded-2xl border border-border/60 bg-surface px-4 py-3 text-xs leading-6 text-foreground shadow-float"
-                      >
-                        {uiText(
-                          "webAuthProfile:contact_support_to_request_a_change"
-                        )}
-                      </div>
-                    )}
-                  </div>
-                  <fieldset disabled={settingsSaving}>
-                    <legend className="mb-2 text-sm font-medium text-foreground-muted">
-                      {uiText("webAuthProfile:english_preference")}
-                    </legend>
-                    <div className="grid grid-cols-2 gap-2 md:grid-cols-1">
-                      {(["BrE", "AmE"] as const).map((value) => (
-                        <label
-                          key={value}
-                          className="flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-border bg-surface px-2 text-sm md:justify-start md:px-5 text-foreground-muted transition-colors hover:text-foreground has-checked:border-primary/40 has-checked:bg-primary-muted has-checked:font-medium has-checked:text-primary has-disabled:cursor-not-allowed has-disabled:opacity-50"
-                        >
-                          <input
-                            type="radio"
-                            name="profile-english-variant"
-                            value={value}
-                            checked={variant === value}
-                            onChange={() => {
-                              setVariant(value);
-                              setSettingsError("");
-                              setSettingsSuccess(false);
-                            }}
-                            className="size-4 shrink-0 accent-primary"
-                          />
-                          <span aria-hidden className="md:hidden">
-                            {uiText(variantMessages[value])}
-                          </span>
-                          <span className="sr-only md:not-sr-only">
-                            {uiText("webAuthProfile:v0_english_v1", {
-                              v0: uiText(variantMessages[value]),
-                              v1: value
-                            })}
-                          </span>
-                        </label>
-                      ))}
-                    </div>
-                  </fieldset>
-                  {variant !== null &&
-                    variant !== learning_settings.english_variant &&
-                    !settingsSaving &&
-                    !settingsError && (
-                      <p
-                        role="status"
-                        className="text-sm text-foreground-muted"
-                      >
-                        {uiText("webAuthProfile:preference_unsaved")}
-                      </p>
-                    )}
-                  {settingsError && (
-                    <p role="alert" className="text-sm text-danger">
-                      {uiText(settingsError)}
-                    </p>
-                  )}
-                  {settingsSuccess && (
-                    <p role="status" className="text-sm text-success">
-                      {uiText("webAuthProfile:preference_saved")}
-                    </p>
-                  )}
-                </form>
-                <button
-                  type="submit"
-                  form="learning-settings-form"
-                  disabled={
-                    settingsSaving ||
-                    variant === null ||
-                    variant === learning_settings.english_variant
-                  }
-                  className={cn(
-                    primaryButtonClass,
-                    "col-start-2 row-start-1 min-h-11 px-4 md:mt-auto md:min-h-12 md:w-full md:px-5"
-                  )}
-                >
-                  {settingsSaving
-                    ? uiText("webAuthProfile:saving_2")
-                    : uiText("webAuthProfile:save_preferences")}
-                </button>
-              </>
-            ) : (
-              <Link
-                href="/onboarding"
-                className="col-span-2 mt-3 inline-block text-sm text-primary hover:underline"
-              >
-                {uiText("webAuthProfile:complete_learning_settings")}
-              </Link>
-            )}
-          </section>
-        )}
-      </div>
+              <CircleCheck size={16} strokeWidth={2} />
+              {uiText("webAuthProfile:saved")}
+            </p>
+          )}
+
+          <div className="mt-auto flex gap-3 md:pt-2">
+            <button
+              type="button"
+              onClick={() => router.back()}
+              className={cn(buttonClass, "min-h-12 flex-1")}
+            >
+              {uiText("webAuthProfile:cancel")}
+            </button>
+            <button
+              type="submit"
+              disabled={!canSubmit}
+              className={cn(primaryButtonClass, "flex-1")}
+            >
+              {saving
+                ? uiText("webAuthProfile:saving")
+                : uiText("webAuthProfile:save")}
+            </button>
+          </div>
+        </form>
+      </section>
       {avatarFile && (
         <AvatarCropDialog
           file={avatarFile}

@@ -216,3 +216,19 @@ describe("Web 语言选择", () => {
     }
   );
 });
+
+it("位于原生模态框时，语言选项留在同一个对话框内供触摸和键盘选择", async () => {
+  const f = fixture();
+  render(
+    <dialog open aria-label="设置">
+      {f.tree()}
+    </dialog>
+  );
+  fireEvent.click(await screen.findByRole("combobox"));
+  const option = await screen.findByRole("option", { name: "English (US)" });
+  expect(option.closest("dialog")).not.toBeNull();
+  fireEvent.click(option);
+  await waitFor(() =>
+    expect(f.controller.getSnapshot().preference).toBe("en-US")
+  );
+});

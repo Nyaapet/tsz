@@ -2,7 +2,98 @@ import { defineWebMessages } from "../../catalog";
 export const webAuthSecurity = /* @__PURE__ */ defineWebMessages(
   "webAuthSecurity",
   {
+    undo_title: ["撤销注销申请？", "撤銷註銷申請？", "Cancel deletion?"],
+    undo_help: [
+      "撤销后，账号可继续使用，天生币余额不变。",
+      "撤銷後，帳號可繼續使用，天生币餘額不變。",
+      "Your account will remain active and your 天生币 balance will stay the same."
+    ],
+    undo_confirm: ["确认撤销", "確認撤銷", "Cancel deletion"],
+    switch_channel: ["切换方式", "切換方式", "Switch method"],
+    code_help: ["收不到验证码？", "收不到驗證碼？", "Didn’t get a code?"],
+    password_help: ["忘记密码？", "忘記密碼？", "Forgot password?"],
+    change_warning: [
+      "修改后，所有设备需重新登录。",
+      "修改後，所有裝置需重新登入。",
+      "You’ll need to sign in again on all devices."
+    ],
+    select_other: [
+      "请核对收件地址或切换验证方式，倒计时结束后可重发。",
+      "請核對收件地址或切換驗證方式，倒數結束後可重發。",
+      "Check the destination or switch methods. You can resend after the countdown."
+    ],
+    wait: ["等待期", "等待期", "Waiting period"],
+    grace: ["72 小时内可撤销", "72 小時內可撤銷", "Cancel within 72 hours"],
+    wallet: ["钱包", "錢包", "Wallet"],
+    frozen: ["暂停收支", "暫停收支", "Transactions paused"],
+    during_wait: [
+      "等待期间暂停收支",
+      "等待期間暫停收支",
+      "Paused during the waiting period"
+    ],
+    current_balance: ["当前余额", "目前餘額", "Current balance"],
+    balance_confirmed: ["已确认余额", "已確認餘額", "Confirmed balance"],
+    effective: ["生效时间", "生效時間", "Effective on"],
+    until_deletion: ["距注销生效", "距註銷生效", "Until deletion"],
+    deadline_notice: [
+      "生效前可登录并撤销申请，撤销后余额不变。",
+      "生效前可登入並撤銷申請，撤銷後餘額不變。",
+      "You can sign in and cancel before the deadline. Your balance will be unchanged."
+    ],
+    consequences: [
+      "注销生效后，账号无法使用，剩余天生币作废，个人数据将被清理。",
+      "註銷生效後，帳號無法使用，剩餘天生币作廢，個人資料將被清理。",
+      "After deletion, you lose access, remaining 天生币 expire and personal data is deleted."
+    ],
+    verify_identity: ["验证身份", "驗證身分", "Verify your identity"],
+
+    remaining_time: [
+      "剩余 {{v0}} 小时 {{v1}} 分 {{v2}} 秒",
+      "剩餘 {{v0}} 小時 {{v1}} 分 {{v2}} 秒",
+      "{{v0}} h {{v1}} min {{v2}} s remaining"
+    ],
+    login_methods: ["登录方式", "登入方式", "Sign-in methods"],
+    management: ["账号管理", "帳號管理", "Account management"],
+    manage_email: ["管理邮箱", "管理郵箱", "Manage email"],
+    phone_first: [
+      "请先绑定手机号，再解绑邮箱。",
+      "請先綁定手機號碼，再解除郵箱綁定。",
+      "Link a phone number before removing your email."
+    ],
+    deletion_error: [
+      "无法读取注销状态。",
+      "無法讀取註銷狀態。",
+      "Could not load deletion status."
+    ],
+    current_step: ["验证当前账号", "驗證目前帳號", "Verify your account"],
+    new_step: ["验证新{{v0}}", "驗證新{{v0}}", "Verify new {{v0}}"],
+    sent_to: ["已发送至 {{v0}}", "已傳送至 {{v0}}", "Sent to {{v0}}"],
+    different_contact: [
+      "请填写与当前不同的{{v0}}",
+      "請填寫與目前不同的{{v0}}",
+      "Enter a different {{v0}}"
+    ],
+    invalid_contact: [
+      "请输入有效的{{v0}}",
+      "請輸入有效的{{v0}}",
+      "Enter a valid {{v0}}"
+    ],
+    codes_reset: [
+      "请重新获取两组验证码。",
+      "請重新取得兩組驗證碼。",
+      "Request both codes again."
+    ],
+    code_reset: [
+      "请重新获取验证码。",
+      "請重新取得驗證碼。",
+      "Request a new code."
+    ],
     loading_2: ["加载中…", "載入中…", "Loading…"],
+    back_to_binding: [
+      "返回绑定手机号",
+      "返回綁定手機號碼",
+      "Back to phone setup"
+    ],
     back_to_account: ["返回个人中心", "返回個人中心", "Back to account"],
     account: ["个人中心", "個人中心", "Account"],
     cancel: ["取消", "取消", "Cancel"],
@@ -22,9 +113,9 @@ export const webAuthSecurity = /* @__PURE__ */ defineWebMessages(
       "You will need to sign in again on every device afterwards."
     ],
     manage_sign_in_methods_and_your_password_changes_require_signing_in_agai: [
-      "管理登录方式与密码。修改后，所有设备需重新登录。",
-      "管理登入方式與密碼。修改後，所有裝置需重新登入。",
-      "Manage sign-in methods and your password. Changes require signing in again on every device."
+      "修改登录方式或密码后，所有设备需重新登录。",
+      "修改登入方式或密碼後，所有裝置需重新登入。",
+      "Changing your sign-in methods or password signs you out on all devices."
     ],
     could_not_load_your_profile: [
       "资料加载失败。",
@@ -71,7 +162,7 @@ export const webAuthSecurity = /* @__PURE__ */ defineWebMessages(
     to_unbind: ["将解绑：", "將解綁：", "To unbind: "],
     new: ["新", "新", "New"],
     enter_your_new_phone_number: [
-      "请输入新手机号",
+      "输入新手机号",
       "請輸入新手機號",
       "Enter your new phone number"
     ],
@@ -86,11 +177,7 @@ export const webAuthSecurity = /* @__PURE__ */ defineWebMessages(
       "Verify your current account"
     ],
     verification_code: ["验证码", "驗證碼", "Verification code"],
-    enter_the_6_digit_code: [
-      "请输入验证码",
-      "請輸入驗證碼",
-      "Enter the verification code"
-    ],
+    enter_the_6_digit_code: ["6 位数字", "6 位數字", "6 digits"],
     send_a_code_to_your_bound_v0: [
       "向已绑定{{v0}}发送验证码",
       "向已繫結{{v0}}傳送驗證碼",
@@ -121,19 +208,19 @@ export const webAuthSecurity = /* @__PURE__ */ defineWebMessages(
     ],
     current_password: ["当前密码", "目前密碼", "Current password"],
     enter_your_current_password: [
-      "请输入当前密码",
+      "输入当前密码",
       "請輸入目前密碼",
       "Enter your current password"
     ],
     new_password: ["新密码", "新密碼", "New password"],
     enter_a_new_password: [
-      "请输入新密码",
+      "输入新密码",
       "請輸入新密碼",
       "Enter a new password"
     ],
     confirm_new_password: ["确认新密码", "確認新密碼", "Confirm new password"],
     enter_the_new_password_again: [
-      "请再次输入新密码",
+      "再次输入新密码",
       "請再次輸入新密碼",
       "Enter the new password again"
     ],
@@ -143,9 +230,9 @@ export const webAuthSecurity = /* @__PURE__ */ defineWebMessages(
       "The passwords do not match"
     ],
     forgot_your_current_password_sign_out_and_use_forgot_password_on_the_sig: [
-      "忘记当前密码？退出登录后，可通过登录页的「忘记密码」重置。",
-      "忘記當前密碼？退出登入後，可透過登入頁的「忘記密碼」重置。",
-      "Forgot your current password? Sign out and use “Forgot password” on the sign-in page."
+      "退出登录后，在登录页选择「忘记密码」重置。",
+      "登出後，在登入頁選擇「忘記密碼」重設。",
+      "Sign out and use “Forgot password” on the sign-in page."
     ],
     changing: ["修改中…", "修改中…", "Changing…"],
     change_password_2: ["确认修改密码", "確認修改密碼", "Change password"],
@@ -273,8 +360,8 @@ export const webAuthSecurity = /* @__PURE__ */ defineWebMessages(
       "The request has changed. Review the latest status."
     ],
     account_deletion_pending: [
-      "注销申请等待生效",
-      "註銷申請等待生效",
+      "注销待生效",
+      "註銷待生效",
       "Account deletion pending"
     ],
     deletion_takes_effect_after_72_consecutive_hours_you_can_still_sign_in_a: [
@@ -335,8 +422,8 @@ export const webAuthSecurity = /* @__PURE__ */ defineWebMessages(
       "2. Enter the verification code"
     ],
     "6_digit_verification_code": [
-      "数字验证码",
-      "數字驗證碼",
+      "6 位数字",
+      "6 位數字",
       "Numeric verification code"
     ],
     sending_2: ["发送中…", "傳送中…", "Sending…"],

@@ -1,10 +1,4 @@
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-  waitFor
-} from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import {
   afterAll,
   afterEach,
@@ -17,6 +11,9 @@ import {
 } from "vitest";
 import { HttpError } from "@tsz/api-client";
 import type { User } from "@tsz/types";
+import { renderWithProviders as render } from "@/test/render";
+import { onlineManager } from "@tanstack/react-query";
+import { useUserStore } from "@/stores/user";
 import { AccountSecurity } from "./AccountSecurity";
 
 vi.mock("@/lib/request", () => ({
@@ -24,6 +21,7 @@ vi.mock("@/lib/request", () => ({
   api: {
     auth: {
       me: vi.fn(),
+      accountDeletion: vi.fn(),
       requestContactVerificationCode: vi.fn(),
       requestContactBindCode: vi.fn(),
       bindContact: vi.fn(),
@@ -59,6 +57,7 @@ function seed(overrides: Partial<User> = {}) {
     active_role: "student",
     ...overrides
   };
+  useUserStore.setState({ user });
   auth.me.mockResolvedValue({
     user,
     active_role: "student",
@@ -73,6 +72,8 @@ function fill(label: string, value: string) {
 
 async function open(name: string) {
   render(<AccountSecurity />);
+  if (name === "更换邮箱" || name === "解绑邮箱")
+    fireEvent.click(await screen.findByRole("button", { name: /管理邮箱/ }));
   fireEvent.click(await screen.findByRole("button", { name }));
 }
 
@@ -94,6 +95,13 @@ async function chooseVerificationEmail() {
 beforeEach(() => {
   vi.resetAllMocks();
   seed();
+  auth.accountDeletion.mockResolvedValue({
+    request: null,
+    coin_balance: "0",
+    consent_text: "",
+    consent_version: "v1",
+    server_time: "2026-12-17T00:00:00Z"
+  });
   auth.requestContactVerificationCode.mockResolvedValue(undefined);
   auth.requestContactBindCode.mockResolvedValue(undefined);
   auth.bindContact.mockResolvedValue(undefined);
@@ -145,7 +153,7 @@ describe("AccountSecurity", () => {
 
   it("新目标和验证渠道各自重置倒计时，不重置未变化的收件人", async () => {
     seed({ email: EMAIL });
-    await open("换绑邮箱");
+    await open("更换邮箱");
     fill("新邮箱", "first@example.com");
     fireEvent.click(
       screen.getByRole("button", { name: "向已绑定手机号发送验证码" })
@@ -207,7 +215,11 @@ describe("AccountSecurity", () => {
         expect(
           screen.queryByRole("button", { name: unlink })
         ).not.toBeInTheDocument();
-      else expect(screen.getByRole("button", { name: unlink })).toBeDisabled();
+      else {
+        fireEvent.click(screen.getByRole("button", { name: /管理邮箱/ }));
+        expect(screen.getByRole("button", { name: unlink })).toBeDisabled();
+        expect(screen.getByText(/先绑定手机号/)).toBeVisible();
+      }
       expect(auth.unbindContact).not.toHaveBeenCalled();
     }
   );
@@ -219,26 +231,28 @@ describe("AccountSecurity", () => {
     ).not.toBeInTheDocument();
     expect(
       screen.getByText(`手机号：${PHONE.slice(0, 3)}****${PHONE.slice(-4)}`)
-    ).toHaveClass("rounded-full", "border-border", "bg-surface");
+    ).toBeVisible();
   });
 
-  it("手机号只能换绑，邮箱可以换绑或解绑", async () => {
+  it("手机号只能更换，邮箱可以更换或解绑", async () => {
     seed({ email: EMAIL });
     render(<AccountSecurity />);
-    for (const name of ["换绑手机号", "换绑邮箱", "解绑邮箱"]) {
+    for (const name of ["更换手机号", /管理邮箱/]) {
       expect(await screen.findByRole("button", { name })).toBeEnabled();
     }
     expect(
-      screen.getByRole("button", { name: "换绑手机号" })
-    ).toHaveTextContent(/^换绑$/);
+      screen.getByRole("button", { name: "更换手机号" })
+    ).toHaveTextContent("138****7777");
     expect(
       screen.queryByRole("button", { name: "解绑手机号" })
     ).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "换绑手机号" }));
+    fireEvent.click(screen.getByRole("button", { name: "更换手机号" }));
     expect(screen.getByLabelText("新手机号")).toBeInTheDocument();
     expect(screen.getByLabelText("新手机号验证码")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "取消" }));
-    fireEvent.click(screen.getByRole("button", { name: "换绑邮箱" }));
+    fireEvent.click(screen.getByRole("button", { name: "返回账号安全" }));
+    fireEvent.click(screen.getByRole("button", { name: /管理邮箱/ }));
+    expect(screen.getByRole("button", { name: "解绑邮箱" })).toBeEnabled();
+    fireEvent.click(screen.getByRole("button", { name: "更换邮箱" }));
     expect(screen.getByLabelText("新邮箱")).toBeInTheDocument();
     expect(screen.getByLabelText("新邮箱验证码")).toBeInTheDocument();
   });
@@ -250,10 +264,10 @@ describe("AccountSecurity", () => {
     );
     expect(
       screen.getByRole("button", { name: "向已绑定手机号发送验证码" })
-    ).toHaveTextContent(/^验证$/);
+    ).toHaveTextContent(/^获取验证码$/);
     expect(
       screen.getByRole("button", { name: "向新邮箱发送验证码" })
-    ).toHaveTextContent(/^验证$/);
+    ).toHaveTextContent(/^获取验证码$/);
     fill("新邮箱", "New@EXAMPLE.com");
     fireEvent.click(
       screen.getByRole("button", { name: "向已绑定手机号发送验证码" })
@@ -295,7 +309,7 @@ describe("AccountSecurity", () => {
 
   it("修改目标清两组码，修改验证渠道清旧码", async () => {
     seed({ email: EMAIL });
-    await open("换绑邮箱");
+    await open("更换邮箱");
     fillBind();
     fill("新邮箱", "other@example.com");
     expect(screen.getByLabelText("手机号验证码")).toHaveValue("");
@@ -304,13 +318,13 @@ describe("AccountSecurity", () => {
     fill("新邮箱验证码", "654321");
     await chooseVerificationEmail();
     expect(screen.getByLabelText("邮箱验证码")).toHaveValue("");
-    expect(screen.getByRole("button", { name: "确认换绑邮箱" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "确认更换邮箱" })).toBeDisabled();
   });
 
-  it.each(["绑定邮箱", "换绑邮箱"])(
+  it.each(["绑定邮箱", "更换邮箱"])(
     "%s成功带双码，清会话并整页跳登录",
     async (name) => {
-      if (name === "换绑邮箱") seed({ email: EMAIL });
+      if (name === "更换邮箱") seed({ email: EMAIL });
       await open(name);
       fillBind("New@EXAMPLE.com");
       fireEvent.click(screen.getByRole("button", { name: `确认${name}` }));
@@ -365,9 +379,9 @@ describe("AccountSecurity", () => {
       })
     );
     seed({ email: EMAIL });
-    await open("换绑邮箱");
+    await open("更换邮箱");
     fillBind();
-    const submit = screen.getByRole("button", { name: "确认换绑邮箱" });
+    const submit = screen.getByRole("button", { name: "确认更换邮箱" });
     fireEvent.click(submit);
     fireEvent.submit(submit.closest("form")!);
     expect(auth.bindContact).toHaveBeenCalledTimes(1);
@@ -375,7 +389,7 @@ describe("AccountSecurity", () => {
     expect(
       screen.getByRole("combobox", { name: "当前账号的验证方式" })
     ).toBeDisabled();
-    expect(screen.getByRole("button", { name: "取消" })).toBeDisabled();
+
     expect(screen.getByRole("button", { name: "返回账号安全" })).toBeDisabled();
     await act(async () => {
       resolve();
@@ -414,6 +428,8 @@ describe("AccountSecurity", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "验证码错误或已失效"
     );
+    expect(screen.getByRole("alert")).toHaveFocus();
+    expect(screen.getByText("请重新获取两组验证码。")).toBeVisible();
     expect(screen.getByLabelText("手机号验证码")).toHaveValue("");
     expect(screen.getByLabelText("新邮箱验证码")).toHaveValue("");
     expect(screen.getByLabelText("新邮箱")).toBeEnabled();
@@ -484,6 +500,8 @@ describe("AccountSecurity", () => {
     expect(confirmation).not.toHaveAttribute("aria-invalid", "true");
     expect(confirmation).not.toHaveAttribute("aria-describedby");
     fill("确认新密码", "Other password 12345");
+    expect(confirmation).not.toHaveAttribute("aria-invalid", "true");
+    fireEvent.blur(confirmation);
     expect(confirmation).toHaveAttribute("aria-invalid", "true");
     expect(confirmation).toHaveAccessibleDescription("两次输入的密码不一致");
     fill("确认新密码", "New!密码🙂 river cloud");
@@ -522,7 +540,7 @@ describe("AccountSecurity", () => {
         screen.getByRole("button", { name: `显示${label}` })
       ).toBeDisabled();
     }
-    expect(screen.getByRole("button", { name: "取消" })).toBeDisabled();
+
     expect(screen.getByRole("button", { name: "返回账号安全" })).toBeDisabled();
     await act(async () => resolve());
     expect(clearSession).toHaveBeenCalledOnce();
@@ -705,4 +723,109 @@ it("安全页默认隐藏已绑定联系方式", async () => {
   await screen.findByText("a***@example.com");
   expect(screen.queryByText(EMAIL)).toBeNull();
   expect(screen.queryByText(PHONE)).toBeNull();
+});
+
+it("注销状态查询失败不误报可重新申请，重试后按服务端期限展示撤销入口", async () => {
+  auth.accountDeletion
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockResolvedValueOnce({
+      server_time: "2026-12-17T00:00:00Z",
+      coin_balance: "0",
+      consent_text: "",
+      consent_version: "v1",
+      request: {
+        id: "d",
+        status: "pending",
+        requested_at: "2026-12-17T00:00:00Z",
+        effective_at: "2026-12-20T00:00:00Z",
+        confirmed_balance: "0",
+        waive_balance: false,
+        consent_text: "",
+        consent_version: "v1",
+        completed_at: null,
+        cancelled_at: null
+      }
+    });
+  render(<AccountSecurity />);
+  expect(await screen.findByRole("alert")).toHaveTextContent(/注销状态/);
+  expect(screen.queryByRole("link", { name: "申请注销" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "重新加载" }));
+  const link = await screen.findByRole("link", { name: /撤销注销/ });
+  expect(link).toHaveAttribute("href", "/account/delete");
+  expect(link.querySelector("time")).toHaveAttribute(
+    "datetime",
+    "2026-12-20T00:00:00Z"
+  );
+  expect(screen.queryByRole("link", { name: "申请注销" })).toBeNull();
+});
+it("发码反馈展示脱敏收件人，修改目标时不再提示原验证码可用", async () => {
+  await open("绑定邮箱");
+  fill("新邮箱", "alice@example.com");
+  fireEvent.click(screen.getByRole("button", { name: "向新邮箱发送验证码" }));
+  expect(await screen.findByText(/已发送至 a\*\*\*@example.com/)).toBeVisible();
+  fill("新邮箱", "another@example.com");
+  expect(screen.queryByText(/已发送至/)).toBeNull();
+  expect(screen.getByText(/重新获取/)).toBeVisible();
+});
+
+it("更换手机号预览新收件人，未发送时隐藏帮助详情", async () => {
+  await open("更换手机号");
+  fill("新手机号", "13900001111");
+  expect(screen.getByText("139****1111")).toBeVisible();
+  expect(screen.queryByText(/暂不能自助操作/)).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "收不到验证码？" }));
+  expect(screen.getByText(/暂不能自助操作/)).toBeVisible();
+});
+it("密码帮助按需展开，提交失败后重新遮盖密码并关联当前密码错误", async () => {
+  auth.changePassword.mockRejectedValueOnce(
+    new HttpError(401, "wrong", [], "invalid_credentials")
+  );
+  await open("修改密码");
+  expect(screen.queryByText(/退出登录后/)).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "忘记密码？" }));
+  expect(screen.getByText(/退出登录后/)).toBeVisible();
+  fill("当前密码", "wrong");
+  fill("新密码", "New long password 458!");
+  fill("确认新密码", "New long password 458!");
+  fireEvent.click(screen.getByRole("button", { name: "显示当前密码" }));
+  fireEvent.click(screen.getByRole("button", { name: "确认修改密码" }));
+  await screen.findByRole("alert");
+  expect(screen.getByLabelText("当前密码")).toHaveAttribute("type", "password");
+  expect(screen.getByLabelText("当前密码")).toHaveAccessibleDescription(
+    /当前密码错误/
+  );
+});
+
+it("切换账号后清空旧密码表单，迟到的成功响应不能退出新会话", async () => {
+  let finish!: () => void;
+  auth.changePassword.mockReturnValueOnce(
+    new Promise<void>((resolve) => {
+      finish = resolve;
+    })
+  );
+  await open("修改密码");
+  fill("当前密码", "old");
+  fill("新密码", "New!密码🙂 river cloud");
+  fill("确认新密码", "New!密码🙂 river cloud");
+  fireEvent.click(screen.getByRole("button", { name: "确认修改密码" }));
+  act(() => seed({ id: "u2", phone: "13900005678" }));
+  await act(async () => finish());
+  expect(clearSession).not.toHaveBeenCalled();
+  expect(replace).not.toHaveBeenCalled();
+  expect(screen.queryByLabelText("当前密码")).toBeNull();
+  expect(await screen.findByText("139****5678")).toBeVisible();
+});
+
+it("离线暂停查询时不把未知状态显示为可申请注销", async () => {
+  onlineManager.setOnline(false);
+  try {
+    render(<AccountSecurity />);
+    await screen.findByRole("button", { name: "修改密码" });
+    expect(auth.accountDeletion).not.toHaveBeenCalled();
+    expect(screen.queryByRole("link", { name: "申请注销" })).toBeNull();
+    act(() => onlineManager.setOnline(true));
+    expect(await screen.findByRole("link", { name: "申请注销" })).toBeVisible();
+  } finally {
+    onlineManager.setOnline(true);
+  }
 });

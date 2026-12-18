@@ -69,9 +69,7 @@ it("shows disabled rewards honestly, creates a stable code and copies a registra
     configurable: true
   });
   open();
-  fireEvent.click(
-    await screen.findByRole("button", { name: "生成我的邀请码" })
-  );
+  fireEvent.click(await screen.findByRole("button", { name: "生成邀请码" }));
   fireEvent.click(await screen.findByRole("button", { name: "复制邀请链接" }));
   await waitFor(() =>
     expect(writeText).toHaveBeenCalledWith(
@@ -110,7 +108,8 @@ it("distinguishes actual awarded records from permanent skipped rewards and paus
   expect(
     await screen.findByText("已发放 9,007,199,254,740,993 天生币")
   ).toBeInTheDocument();
-  expect(screen.getByText(/你的账户当前不可接收奖励/)).toBeInTheDocument();
+  expect(screen.getByText(/当前账号无法收取奖励/)).toBeInTheDocument();
+  expect(screen.queryByText(/首次学习达标后发放/)).toBeNull();
   expect(screen.getByText("未发放：邀请人账户不可收奖")).toBeInTheDocument();
 });
 it("account changes and failed reads cannot expose the previous code or invent empty records", async () => {
@@ -143,9 +142,25 @@ it("shows qualification pending without claiming coins were issued", async () =>
     pagination: { page: 1, page_size: 20, total: 1, total_pages: 1 }
   });
   open();
-  expect(
-    await screen.findByText("待达标：好友需绑定手机号并首次学习达标")
-  ).toBeInTheDocument();
-  expect(screen.getByText(/受邀者没有额外邀请奖励/)).toBeInTheDocument();
+  expect(await screen.findByText("待达标")).toBeInTheDocument();
+  expect(screen.queryByText(/受邀者没有额外邀请奖励/)).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "邀请规则" }));
+  expect(screen.getByText(/受邀者没有额外邀请奖励/)).toBeVisible();
   expect(screen.queryByText(/已发放/)).not.toBeInTheDocument();
+});
+
+it("邀请码可单独复制，奖励停发时保留注册限制，隐藏学习门槛", async () => {
+  const writeText = vi.fn().mockResolvedValue(undefined);
+  Object.defineProperty(navigator, "clipboard", {
+    value: { writeText },
+    configurable: true
+  });
+  open();
+  fireEvent.click(await screen.findByRole("button", { name: "复制邀请码" }));
+  expect(writeText).toHaveBeenCalledWith(overview.invite_code);
+  expect(await screen.findByRole("status")).toHaveTextContent("邀请码已复制");
+  fireEvent.click(screen.getByRole("button", { name: "邀请规则" }));
+  expect(screen.getByText(/注册后不能/)).toBeVisible();
+  expect(screen.queryByText(/10 道/)).toBeNull();
+  expect(screen.getByText(/不补发/)).toBeVisible();
 });
