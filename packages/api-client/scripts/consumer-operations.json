@@ -337,6 +337,7 @@
     "post /api/v1/admin/lexicon-next/studio/chat",
     "post /api/v1/admin/lexicon-next/studio/estimate",
     "post /api/v1/admin/lexicon-next/studio/receipt",
+    "post /api/v1/admin/lexicon-next/studio/yuque",
     "post /api/v1/admin/lexicon-next/workspace/commands",
     "post /api/v1/admin/lexicon/assistant",
     "post /api/v1/admin/lexicon/assistant/form-candidates",

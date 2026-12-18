@@ -2,7 +2,9 @@ import type {
   NextStudioChatInput,
   NextStudioDocument,
   NextStudioContext,
-  NextStudioEvent
+  NextStudioEvent,
+  NextStudioYuqueDocument,
+  NextStudioYuqueInput
 } from "@tsz/types";
 import { ClientResponseError } from "./client-response-error";
 import type { HttpClient } from "./http";
@@ -233,6 +235,18 @@ export function createLexiconStudioEndpoints(http: HttpClient) {
       http
         .get<unknown>(path, { signal, cache: "no-store" })
         .then((value) => decodeDocument(value)),
+    yuque: async (input: NextStudioYuqueInput, signal?: AbortSignal) => {
+      if (!validateRuntimeSchema("NextStudioYuqueInput", input).valid)
+        throw new ClientResponseError("请提供有效的语雀文档链接");
+      const value = await http.post<unknown>(`${path}/yuque`, input, {
+        signal,
+        retryOnUnauthorized: () => false,
+        headers: { "Cache-Control": "no-store" }
+      });
+      if (!validateRuntimeSchema("NextStudioYuqueDocument", value).valid)
+        throw new ClientResponseError("语雀文档格式异常，请重新读取");
+      return value as NextStudioYuqueDocument;
+    },
     save: async (input: NextStudioDocument, signal?: AbortSignal) => {
       if (encoder.encode(input.document).byteLength > documentByteLimit)
         throw new ClientResponseError("工作台文档超过 32 MiB，请精简后再保存");

@@ -53,6 +53,8 @@ const ROOTS = [
   "NextPublishInput",
   "NextPublicationState",
   "NextStudioDocument",
+  "NextStudioYuqueInput",
+  "NextStudioYuqueDocument",
   "NextStudioChatInput",
   "NextStudioEvent",
   "NextStudioThreadPage",

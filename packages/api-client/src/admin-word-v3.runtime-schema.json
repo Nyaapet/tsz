@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
-  "_source": "/Users/darwish/.codex/worktrees/adaptive-wordlist/tsz-rust/docs/openapi.json",
-  "_source_sha256": "8cff72061ab02eed29c1b82d9882ce7357ac851dcfdbfd4ddb9e5cbd8887eed6",
+  "_source": "/Users/darwish/.codex/worktrees/admin-workbench/tsz-rust/docs/openapi.json",
+  "_source_sha256": "a4b0d2fb5f209945576d87938a267cdcb83be147607763b748d0100483b1ca80",
   "roots": [
     "LexiconTaxonomy",
     "LexiconTaxonomyKind",
@@ -21,6 +21,8 @@
     "NextPublishInput",
     "NextPublicationState",
     "NextStudioDocument",
+    "NextStudioYuqueInput",
+    "NextStudioYuqueDocument",
     "NextStudioChatInput",
     "NextStudioEvent",
     "NextStudioThreadPage",
@@ -4904,7 +4906,12 @@
       "type": "object",
       "required": ["registers", "domains"],
       "properties": {
-        "commonness": { "type": "number", "maximum": 99.9, "minimum": 0.1 },
+        "commonness": {
+          "type": "number",
+          "multipleOf": 0.1,
+          "maximum": 100,
+          "minimum": 0.1
+        },
         "domains": {
           "type": "array",
           "items": { "$ref": "#/$defs/NextAgentEquivalentOption" }
@@ -5695,7 +5702,7 @@
         "domain_id": { "type": "string", "format": "uuid" },
         "score": {
           "type": "string",
-          "pattern": "^(?:[0-9]|[1-9][0-9])(?:\\.[0-9])?$"
+          "pattern": "^(?:0?0\\.[1-9]|(?:0?[1-9]|[1-9][0-9])(?:\\.[0-9])?|100(?:\\.0)?)$"
         }
       },
       "additionalProperties": false
@@ -6803,6 +6810,23 @@
         "revision": { "type": "integer", "minimum": 1 },
         "title": { "type": "string" },
         "turn_count": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "NextStudioYuqueDocument": {
+      "type": "object",
+      "required": ["title", "body_html"],
+      "properties": {
+        "body_html": { "type": "string", "minLength": 1 },
+        "title": { "type": "string", "minLength": 1 }
+      },
+      "additionalProperties": false
+    },
+    "NextStudioYuqueInput": {
+      "type": "object",
+      "required": ["url"],
+      "properties": {
+        "url": { "type": "string", "maxLength": 2048, "minLength": 1 }
       },
       "additionalProperties": false
     },

@@ -4,6 +4,16 @@ export interface NextStudioDocument {
   document: string;
 }
 
+export interface NextStudioYuqueInput {
+  url: string;
+}
+
+export interface NextStudioYuqueDocument {
+  title: string;
+  /** 公开发布的正文，作为不可信输入解析，禁止直接插入页面。 */
+  body_html: string;
+}
+
 export type NextStudioMode = "chat" | "template" | "preview";
 
 export interface NextStudioMessage {

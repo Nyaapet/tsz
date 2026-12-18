@@ -387,41 +387,81 @@ describe("lexicon-next authoritative wire contract", () => {
     ).rejects.toThrow("词典参考响应不符合接口契约");
   });
 
+  function equivalentGeneration() {
+    const input: NextAgentInput = {
+      run_id: uuid(11),
+      base_revision: 2,
+      snapshot_id: "a".repeat(64),
+      headword: "centre",
+      target: "en-GB",
+      sections: ["equivalents"],
+      existing_pos: ["noun"],
+      examples: [],
+      senses: [{ pos: "noun", gloss: "中心", equivalent_words: ["中心"] }]
+    };
+    const result: NextAgentResult = {
+      run_id: input.run_id,
+      snapshot_id: input.snapshot_id,
+      base_revision: input.base_revision,
+      done: true,
+      requires_human_review: true,
+      steps: [{ section: "equivalents", state: "completed", error: "" }],
+      sources: [],
+      proposals: {
+        forms: [],
+        senses: [],
+        groups: [],
+        grammar: [],
+        definitions: [],
+        relations: [],
+        dialect: [],
+        examples: [],
+        translations: [],
+        equivalents: [{ sense: 0, word: "中心" }]
+      }
+    };
+    return { input, result };
+  }
+
+  it("AI 生成与候选回读均保留满分，拒绝常见度越界和超过一位小数", async () => {
+    const { input, result } = equivalentGeneration();
+    result.proposals.equivalents = [
+      { word: "中心", commonness: 100 },
+      { word: "中央", commonness: 99.9 },
+      { word: "正中", commonness: 0.1 }
+    ].map(({ word, commonness }) => ({
+      sense: 0,
+      word,
+      suggestion: { commonness, registers: [], domains: [] }
+    }));
+    const cached = {
+      candidate: {
+        source_run_id: uuid(12),
+        generated_at: "2026-11-26T00:00:00Z",
+        result
+      }
+    };
+    await expect(client(result).api.generate(entry.id, input)).resolves.toEqual(
+      result
+    );
+    await expect(
+      client(cached).api.generationCandidates(entry.id, input)
+    ).resolves.toEqual(cached);
+    for (const score of [0, 99.95, 100.1]) {
+      result.proposals.equivalents[0]!.suggestion!.commonness = score;
+      expect(validateRuntimeSchema("NextAgentResult", result).valid).toBe(
+        false
+      );
+      expect(
+        validateRuntimeSchema("NextGenerationCandidates", cached).valid
+      ).toBe(false);
+    }
+  });
+
   it.each(["generate", "generationCandidates"] as const)(
     "%s 在 API 回退后重新协商并移除旧版无法识别的译词输入",
     async (operation) => {
-      const input: NextAgentInput = {
-        run_id: uuid(11),
-        base_revision: 2,
-        snapshot_id: "a".repeat(64),
-        headword: "centre",
-        target: "en-GB",
-        sections: ["equivalents"],
-        existing_pos: ["noun"],
-        examples: [],
-        senses: [{ pos: "noun", gloss: "中心", equivalent_words: ["中心"] }]
-      };
-      const result: NextAgentResult = {
-        run_id: input.run_id,
-        snapshot_id: input.snapshot_id,
-        base_revision: input.base_revision,
-        done: true,
-        requires_human_review: true,
-        steps: [{ section: "equivalents", state: "completed", error: "" }],
-        sources: [],
-        proposals: {
-          forms: [],
-          senses: [],
-          groups: [],
-          grammar: [],
-          definitions: [],
-          relations: [],
-          dialect: [],
-          examples: [],
-          translations: [],
-          equivalents: [{ sense: 0, word: "中心" }]
-        }
-      };
+      const { input, result } = equivalentGeneration();
       const response = operation === "generate" ? result : { candidate: null };
       const capabilities = {
         schema_version: 1,
@@ -1656,6 +1696,35 @@ it("词义总体数据协商新契约，兼容旧响应且拒绝 null 与错误 
     const invalid = structuredClone(updated);
     Object.assign(invalid.draft.senses[0]!, { [field as string]: value });
     expect(() => decodeNextEntry(invalid)).toThrow();
+  }
+});
+
+it("通用和领域译词常见度均接受满分，拒绝零分、越界和多余小数", async () => {
+  const next = structuredClone(entry);
+  const domain_id = uuid(22);
+  const scores = [{ score: "100.0" }, { domain_id, score: "100" }];
+  next.draft.senses[0]!.equivalents = [
+    {
+      id: uuid(20),
+      locale: "zh-Hans",
+      text: "中心",
+      metadata: {
+        register_ids: [],
+        domain_ids: [domain_id],
+        commonness: scores
+      }
+    }
+  ];
+  const save = { expected_revision: 1, draft: next.draft };
+  expect(validateRuntimeSchema("SaveNextDraft", save).valid).toBe(true);
+  scores[1]!.score = "100.0";
+  const { api, fetch } = client(next);
+  await expect(api.save(next.id, save)).resolves.toEqual(next);
+  expect(JSON.parse(fetch.mock.calls[0]![1].body)).toEqual(save);
+  for (const invalid of ["0", "0.0", "100.1", "99.99", "100.00"]) {
+    scores[1]!.score = invalid;
+    expect(validateRuntimeSchema("SaveNextDraft", save).valid).toBe(false);
+    expect(() => decodeNextEntry(next)).toThrow();
   }
 });
 
