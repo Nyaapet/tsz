@@ -24,7 +24,7 @@ const state = {
 };
 const input = {
   channel: "email" as const,
-  code: "00000",
+  code: "000000",
   expected_coin_balance: "9007199254740993",
   waive_balance: true,
   confirm_deletion: true,

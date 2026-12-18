@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED from backend docs/openapi.json via `pnpm --filter @tsz/api-client sync:openapi`. 勿手改。",
-  "_source": "/Users/darwish/orca/workspaces/tsz-rust/class-task-daily-limit/docs/openapi.json",
-  "_generatedAt": "2026-12-17T13:03:01.219Z",
+  "_source": "/Users/darwish/.codex/worktrees/phone-login-diagnosis/tsz-rust/docs/openapi.json",
+  "_generatedAt": "2026-12-18T02:04:27.594Z",
   "paths": {
     "/admin/admins": ["get", "post"],
     "/admin/admins/create-code": ["post"],
@@ -6889,8 +6889,8 @@
         "code": {
           "type": "string",
           "maxLength": 6,
-          "minLength": 5,
-          "pattern": "^(00000|[0-9]{6})$"
+          "minLength": 6,
+          "pattern": "^[0-9]{6}$"
         },
         "confirm_deletion": { "type": "boolean" },
         "consent_version": { "type": "string" },
@@ -9716,8 +9716,8 @@
         "code": {
           "type": "string",
           "maxLength": 6,
-          "minLength": 5,
-          "pattern": "^(00000|[0-9]{6})$"
+          "minLength": 6,
+          "pattern": "^[0-9]{6}$"
         },
         "contact": { "type": "string" },
         "verification_channel": {
@@ -9726,8 +9726,8 @@
         "verification_code": {
           "type": "string",
           "maxLength": 6,
-          "minLength": 5,
-          "pattern": "^(00000|[0-9]{6})$"
+          "minLength": 6,
+          "pattern": "^[0-9]{6}$"
         }
       },
       "additionalProperties": false
@@ -9745,8 +9745,8 @@
         "verification_code": {
           "type": "string",
           "maxLength": 6,
-          "minLength": 5,
-          "pattern": "^(00000|[0-9]{6})$"
+          "minLength": 6,
+          "pattern": "^[0-9]{6}$"
         }
       },
       "additionalProperties": false
@@ -11911,8 +11911,8 @@
         "code": {
           "type": "string",
           "maxLength": 6,
-          "minLength": 5,
-          "pattern": "^(00000|[0-9]{6})$"
+          "minLength": 6,
+          "pattern": "^[0-9]{6}$"
         },
         "identifier": { "type": "string" },
         "new_password": {
@@ -12246,11 +12246,11 @@
       "properties": {
         "code": {
           "type": "string",
-          "description": "真实通道为 6 位，模拟通道临时使用 00000。",
+          "description": "六位数字验证码。",
           "example": "123456",
           "maxLength": 6,
-          "minLength": 5,
-          "pattern": "^(00000|[0-9]{6})$"
+          "minLength": 6,
+          "pattern": "^[0-9]{6}$"
         },
         "email": {
           "type": ["string", "null"],

@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
-  "_source": "/Users/darwish/orca/workspaces/tsz-rust/class-task-daily-limit/docs/openapi.json",
-  "_source_sha256": "2501be931c19528c9d14321fa6e8c9ef54f068c3d1c9a891dd108c214fa47cdf",
+  "_source": "/Users/darwish/.codex/worktrees/phone-login-diagnosis/tsz-rust/docs/openapi.json",
+  "_source_sha256": "047b6c28d6e957267c67c688797dcbc5d9cf9383fefacd5653b9653ce95acf29",
   "roots": [
     "LexiconTaxonomy",
     "LexiconTaxonomyKind",

@@ -78,7 +78,7 @@ async function open(name: string) {
 
 function fillBind(email = "new@example.com") {
   fill("新邮箱", email);
-  fill("手机号验证码", "00000");
+  fill("手机号验证码", "000000");
   fill("新邮箱验证码", "654321");
 }
 
@@ -283,7 +283,7 @@ describe("AccountSecurity", () => {
     const submit = screen.getByRole("button", { name: "确认绑定邮箱" });
     expect(submit).toBeDisabled();
     fill("新邮箱", "new@example.com");
-    fill("手机号验证码", "00000");
+    fill("手机号验证码", "000000");
     expect(submit).toBeDisabled();
     fill("新邮箱验证码", "12345");
     expect(submit).toBeDisabled();
@@ -300,7 +300,7 @@ describe("AccountSecurity", () => {
     fill("新邮箱", "other@example.com");
     expect(screen.getByLabelText("手机号验证码")).toHaveValue("");
     expect(screen.getByLabelText("新邮箱验证码")).toHaveValue("");
-    fill("手机号验证码", "00000");
+    fill("手机号验证码", "000000");
     fill("新邮箱验证码", "654321");
     await chooseVerificationEmail();
     expect(screen.getByLabelText("邮箱验证码")).toHaveValue("");
@@ -321,7 +321,7 @@ describe("AccountSecurity", () => {
         contact: "new@example.com",
         code: "654321",
         verification_channel: "phone",
-        verification_code: "00000"
+        verification_code: "000000"
       });
       expect(clearSession).toHaveBeenCalledTimes(1);
     }
@@ -343,13 +343,13 @@ describe("AccountSecurity", () => {
     await waitFor(() =>
       expect(screen.getByLabelText("手机号验证码")).toBeEnabled()
     );
-    fill("手机号验证码", "00000");
+    fill("手机号验证码", "000000");
     fireEvent.click(screen.getByRole("button", { name: "确认解绑邮箱" }));
     await waitFor(() =>
       expect(auth.unbindContact).toHaveBeenCalledWith({
         channel: "email",
         verification_channel: "phone",
-        verification_code: "00000"
+        verification_code: "000000"
       })
     );
     await waitFor(() =>
