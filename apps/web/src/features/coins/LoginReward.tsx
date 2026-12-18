@@ -3,7 +3,8 @@ import { useWebText } from "@/i18n/client";
 import { webCoinsRewards as webCoins } from "@/i18n/messages/coins/rewards";
 
 import { useEffect, useRef } from "react";
-import { CalendarCheck, Check, ChevronDown } from "lucide-react";
+import { LoginCalendarIcon } from "@/icons/WalletIcons";
+import { RewardCredit } from "./RewardCredit";
 import { Button } from "@tsz/ui/components";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { LoginRewardDay } from "@tsz/types";
@@ -122,86 +123,57 @@ export function LoginRewardSummary({ onAward }: { onAward?: () => void }) {
   return (
     <section
       aria-label={uiText("webCoinsRewards:daily_sign_in_reward")}
-      className="min-w-0 space-y-3"
+      className="flex min-w-0 items-center gap-2.5 py-4 sm:items-start sm:py-0 sm:pr-5"
     >
-      <div className="flex items-center gap-2 text-foreground">
-        <CalendarCheck
-          className="size-4 text-foreground-muted"
-          strokeWidth={1.8}
-          aria-hidden
-        />
-        <h3 className="text-sm font-medium">
-          {uiText("webCoinsRewards:daily_sign_in_reward")}
+      <LoginCalendarIcon className="mx-1 size-6 shrink-0 sm:mt-1 sm:size-[26px]" />
+      <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-2 gap-y-1 sm:flex-col sm:items-start">
+        <h3 className="text-sm font-semibold sm:text-[15px]">
+          {uiText("webCoinsRewards:login")}
         </h3>
+        {!phone ? (
+          <p className="text-sm text-foreground-muted">
+            {uiText(
+              "webCoinsRewards:bind_a_phone_number_to_receive_1_automatically_on_your_first_visit_each"
+            )}
+          </p>
+        ) : q.isError ? (
+          <p role="alert" className="text-sm text-foreground-muted">
+            {q.error instanceof HttpError && q.error.status === 404
+              ? uiText("webCoinsRewards:login_rewards_are_not_available_yet")
+              : uiText(
+                  "webCoinsRewards:login_reward_settlement_is_unconfirmed_sign_in_and_learning_are_unaffect"
+                )}
+            <Button
+              type="button"
+              variant="link"
+              size="compact"
+              disabled={q.isFetching}
+              onClick={() => void q.refetch()}
+            >
+              {uiText("webCoinsRewards:retry")}
+            </Button>
+          </p>
+        ) : !q.data ? (
+          <p className="text-sm text-foreground-muted">
+            {uiText("webCoinsRewards:checking_today_s_login_reward")}
+          </p>
+        ) : q.data.status === "reward_disabled" ? (
+          <p className="text-sm text-foreground-muted">
+            {uiText("webCoinsRewards:daily_login_rewards_are_disabled")}
+          </p>
+        ) : q.data.status === "awarded" ? (
+          <RewardCredit
+            amount={q.data.awarded_amount}
+            day={q.data.business_day}
+          />
+        ) : (
+          <p role="status" className="text-sm text-foreground-muted">
+            {uiText(
+              "webCoinsRewards:your_wallet_is_paused_or_closed_so_login_rewards_are_unavailable_visit_a"
+            )}
+          </p>
+        )}
       </div>
-      {!phone ? (
-        <p className="text-sm text-foreground-muted">
-          {uiText(
-            "webCoinsRewards:bind_a_phone_number_to_receive_1_automatically_on_your_first_visit_each"
-          )}
-        </p>
-      ) : q.isError ? (
-        <p role="alert" className="text-sm text-foreground-muted">
-          {q.error instanceof HttpError && q.error.status === 404
-            ? uiText("webCoinsRewards:login_rewards_are_not_available_yet")
-            : uiText(
-                "webCoinsRewards:login_reward_settlement_is_unconfirmed_sign_in_and_learning_are_unaffect"
-              )}
-          <Button
-            type="button"
-            variant="link"
-            size="compact"
-            disabled={q.isFetching}
-            onClick={() => void q.refetch()}
-          >
-            {uiText("webCoinsRewards:retry")}
-          </Button>
-        </p>
-      ) : !q.data ? (
-        <p className="text-sm text-foreground-muted">
-          {uiText("webCoinsRewards:checking_today_s_login_reward")}
-        </p>
-      ) : q.data.status === "reward_disabled" ? (
-        <p className="text-sm text-foreground-muted">
-          {uiText("webCoinsRewards:daily_login_rewards_are_disabled")}
-        </p>
-      ) : q.data.status === "awarded" ? (
-        <p
-          role="status"
-          className="flex items-start gap-1.5 text-sm leading-6 text-foreground"
-        >
-          <Check
-            className="mt-1 size-4 shrink-0 text-success"
-            strokeWidth={1.8}
-            aria-hidden
-          />
-          <span>
-            {uiText("webCoinsRewards:v0_login_reward_credited_1", {
-              v0: q.data.business_day
-            })}
-          </span>
-        </p>
-      ) : (
-        <p role="status" className="text-sm text-foreground-muted">
-          {uiText(
-            "webCoinsRewards:your_wallet_is_paused_or_closed_so_login_rewards_are_unavailable_visit_a"
-          )}
-        </p>
-      )}
-      <details className="group/login-rules">
-        <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1 rounded-sm text-xs text-foreground-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary sm:min-h-8 [&::-webkit-details-marker]:hidden">
-          {uiText("webCoinsRewards:login_reward_rules")}
-          <ChevronDown
-            className="size-3.5 group-open/login-rules:rotate-180"
-            aria-hidden
-          />
-        </summary>
-        <p className="mt-1 text-xs leading-5 text-foreground-muted">
-          {uiText(
-            "webCoinsRewards:the_business_day_changes_at_04_00_beijing_time_each_account_can_receive"
-          )}
-        </p>
-      </details>
     </section>
   );
 }

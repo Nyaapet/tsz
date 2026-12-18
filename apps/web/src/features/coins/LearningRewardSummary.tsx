@@ -6,31 +6,27 @@ import { useEffect, useRef } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { HttpError } from "@tsz/api-client";
 import { formatCoins } from "@tsz/shared";
-import { Button } from "@tsz/ui/components";
+
 import Link from "next/link";
-import { BookOpen, ChevronDown, Coins } from "lucide-react";
+import { StudyCapIcon } from "@/icons/WalletIcons";
+import { ChevronDown } from "@/icons/WalletActions";
 import { api } from "@/lib/request";
 import { useUserStore } from "@/stores/user";
 
-export function LearningRewardSummary({
-  userId,
-  businessDay,
-  completionId,
-  onAward,
-  embedded = false,
-  taskList = false
-}: {
+interface RewardProps {
   userId: string;
   businessDay?: string;
   completionId?: string | null;
   onAward?: () => void;
-  embedded?: boolean;
-  taskList?: boolean;
-}) {
-  const uiText = useWebText(webCoins);
+}
+export function useLearningReward(
+  { userId, businessDay, completionId, onAward }: RewardProps,
+  enabled = true
+) {
   const client = useQueryClient();
   const seen = useRef<string | null>(null);
   const q = useQuery({
+    enabled,
     queryKey: [
       "learning-rewards",
       userId,
@@ -52,12 +48,21 @@ export function LearningRewardSummary({
     void client.invalidateQueries({ queryKey: ["coins", "user", userId] });
     onAward?.();
   }, [operation, client, userId, onAward]);
+  return q;
+}
+
+export function LearningRewardSummary({
+  taskList = false,
+  ...props
+}: RewardProps & { taskList?: boolean }) {
+  const uiText = useWebText(webCoins);
+  const q = useLearningReward(props);
   const d = q.data;
   const progress =
     d && d.minimum_units
       ? Math.min(100, Math.round((d.qualifying_units / d.minimum_units) * 100))
       : 0;
-  const Heading = embedded ? "h3" : "h2";
+
   const compactProgress = taskList && !q.isError && d?.status === "in_progress";
   const progressText =
     d &&
@@ -98,11 +103,7 @@ export function LearningRewardSummary({
       >
         <details className="group/learning-rules">
           <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
-            <Coins
-              aria-hidden
-              className="size-5 shrink-0 text-amber-600 dark:text-amber-400"
-              strokeWidth={1.8}
-            />
+            <StudyCapIcon aria-hidden className="size-5 shrink-0" />
             <span className="text-sm font-semibold">
               {uiText("webCoinsRewards:daily_learning_reward")}
             </span>
@@ -133,43 +134,20 @@ export function LearningRewardSummary({
     <section
       aria-label={uiText("webCoinsRewards:daily_learning_reward")}
       className={
-        embedded
-          ? "space-y-3"
-          : taskList
-            ? "glass space-y-2 rounded-3xl px-4 py-3 sm:px-5"
-            : "glass space-y-4 rounded-3xl p-5 sm:p-6"
+        taskList
+          ? "glass space-y-2 rounded-3xl px-4 py-3 sm:px-5"
+          : "glass space-y-4 rounded-3xl p-5 sm:p-6"
       }
     >
       <div
         className={
-          embedded
-            ? "flex items-center gap-2"
-            : taskList
-              ? "flex flex-wrap items-center gap-x-2.5 gap-y-1"
-              : "flex items-center gap-3"
+          taskList
+            ? "flex flex-wrap items-center gap-x-2.5 gap-y-1"
+            : "flex items-center gap-3"
         }
       >
-        {embedded ? (
-          <BookOpen
-            className="size-4 shrink-0 text-foreground-muted"
-            strokeWidth={1.8}
-            aria-hidden
-          />
-        ) : (
-          <span
-            className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-muted text-primary"
-            aria-hidden
-          >
-            <Coins className="size-[18px]" strokeWidth={1.8} />
-          </span>
-        )}
-        <Heading
-          className={
-            embedded
-              ? "text-sm font-medium text-foreground"
-              : "text-base font-bold tracking-tight text-foreground"
-          }
-        >
+        <StudyCapIcon className="size-6 shrink-0" />
+        <h2 className="text-base font-bold tracking-tight text-foreground">
           {uiText("webCoinsRewards:daily_learning_reward")}
           {!taskList && d && !q.isError && (
             <span className="ml-2 text-sm font-normal tabular-nums text-foreground-muted">
@@ -177,7 +155,7 @@ export function LearningRewardSummary({
               {d.business_day}
             </span>
           )}
-        </Heading>
+        </h2>
       </div>
       {q.isError ? (
         <p role="alert" className="text-sm text-foreground-muted">
@@ -209,9 +187,7 @@ export function LearningRewardSummary({
             <p
               role="status"
               className={
-                embedded
-                  ? "text-sm leading-6 text-success"
-                  : "rounded-2xl bg-success-highlight px-4 py-3 text-sm font-medium text-success"
+                "rounded-2xl bg-success-highlight px-4 py-3 text-sm font-medium text-success"
               }
             >
               {uiText(
@@ -258,7 +234,7 @@ export function LearningRewardSummary({
               </p>
             </div>
           )}
-          {embedded || taskList ? (
+          {taskList ? (
             <details className="group/learning-rules">
               <summary className="touch-target inline-flex min-h-11 cursor-pointer list-none items-center gap-1 rounded-sm text-xs text-foreground-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary sm:min-h-8 [&::-webkit-details-marker]:hidden">
                 {uiText("webCoinsRewards:learning_reward_rules")}
@@ -274,21 +250,14 @@ export function LearningRewardSummary({
           )}
         </>
       )}
-      {!taskList &&
-        (embedded ? (
-          <Button asChild size="compact">
-            <Link href="/student/practice">
-              {uiText("webCoinsRewards:start_learning")}
-            </Link>
-          </Button>
-        ) : (
-          <Link
-            href="/student/practice"
-            className="inline-flex text-sm font-medium text-primary underline-offset-4 hover:underline"
-          >
-            {uiText("webCoinsRewards:view_daily_learning_tasks")}
-          </Link>
-        ))}
+      {!taskList && (
+        <Link
+          href="/student/practice"
+          className="inline-flex text-sm font-medium text-primary underline-offset-4 hover:underline"
+        >
+          {uiText("webCoinsRewards:view_daily_learning_tasks")}
+        </Link>
+      )}
     </section>
   );
 }

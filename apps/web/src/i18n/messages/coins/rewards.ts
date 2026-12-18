@@ -17,6 +17,16 @@ export const webCoinsRewards = /* @__PURE__ */ defineWebMessages(
       "。北京時間 04:00 換日，合法錯誤作答也計入。",
       ". The business day changes at 04:00 Beijing time. Valid incorrect answers also count."
     ],
+    login: ["登录奖励", "登入獎勵", "Sign-in reward"],
+    learning: ["学习奖励", "學習獎勵", "Learning reward"],
+    rules: ["奖励规则", "獎勵規則", "Reward rules"],
+    resume: ["继续学习", "繼續學習", "Continue"],
+    credited: ["+{{v0}}已到账", "+{{v0}}已到賬", "+{{v0}} credited"],
+    completed: [
+      "已完成 {{v0}} / {{v1}} 道不同题目",
+      "已完成 {{v0}} / {{v1}} 道不同題目",
+      "Distinct questions: {{v0}} / {{v1}}"
+    ],
     daily_learning_reward: [
       "每日学习奖励",
       "每日學習獎勵",

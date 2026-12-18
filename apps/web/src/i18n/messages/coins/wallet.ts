@@ -2,6 +2,25 @@ import { defineWebMessages } from "../../catalog";
 export const webCoinsWallet = /* @__PURE__ */ defineWebMessages(
   "webCoinsWallet",
   {
+    today: ["今天", "今天", "Today"],
+    yesterday: ["昨天", "昨天", "Yesterday"],
+    received: ["收到词表投币", "收到詞表投幣", "Word list tip received"],
+    sent: ["给词表投币", "給詞表投幣", "Word list tip sent"],
+    total: ["共 {{v0}} 笔", "共 {{v0}} 筆", "Transactions: {{v0}}"],
+    help: ["天生币说明", "天生币說明", "About 天生币"],
+    close: ["关闭", "關閉", "Close"],
+    earn: ["如何获得", "如何獲得", "How to earn"],
+    use: ["如何使用", "如何使用", "How to spend"],
+    sources: [
+      "可通过每日登录、完成学生学习目标、邀请好友满足奖励条件或收到词表投币获得天生币。",
+      "可透過每日登入、完成學生學習目標、邀請好友滿足獎勵條件或收到詞表投幣獲得天生币。",
+      "Earn 天生币 through daily sign-ins, student learning goals, qualifying referrals and tips on your word lists."
+    ],
+    audio: [
+      "为自定义词条生成英式和美式语音，每词共 2 天生币，保存时扣款。",
+      "為自訂詞條產生英式和美式語音，每詞共 2 天生币，儲存時扣款。",
+      "Generate UK and US audio for custom entries for 2 天生币 per word, charged when you save."
+    ],
     daily_learning_reward: [
       "每日学习奖励",
       "每日學習獎勵",
@@ -114,9 +133,9 @@ export const webCoinsWallet = /* @__PURE__ */ defineWebMessages(
       "天生币 use and purchase information"
     ],
     tip_another_author_s_published_word_list_when_all_its_entries_are_availa: [
-      "可向他人已公开且全部词条可用的词表投币，数量由你确认，全额进入作者钱包。",
-      "可向他人已公開且全部詞條可用的詞表投幣，數量由你確認，全額進入作者錢包。",
-      "Tip another author's published word list when all its entries are available. You confirm the amount, and the author receives it in full."
+      "可向他人已公开且全部词条可用的词表投币，每份词表累计最多投 2 枚，全额进入作者钱包。",
+      "可向他人已公開且全部詞條可用的詞表投幣，每份詞表累計最多投 2 枚，全額進入作者錢包。",
+      "Tip another author's published word list when all its entries are available. You can tip up to 2 coins per list, and the author receives it in full."
     ],
     contact_support_to_purchase: [
       "联系客服购买",
@@ -129,12 +148,12 @@ export const webCoinsWallet = /* @__PURE__ */ defineWebMessages(
       "Support contact details are not configured. Check platform announcements."
     ],
     purchases_are_verified_manually_by_support_online_payments_and_withdrawa: [
-      "购买由客服人工核验，不支持在线支付或提现。建议在首个消费场景开放后再购买。",
-      "購買由客服人工核驗，不支援線上支付或提現。建議在首個消費場景開放後再購買。",
-      "Purchases are verified manually by support. Online payments and withdrawals are unavailable. Consider purchasing after a spending feature becomes available."
+      "购买由客服人工核验，不支持在线支付或提现。",
+      "購買由客服人工核驗，不支援線上支付或提現。",
+      "Purchases are verified manually by support. Online payments and withdrawals are unavailable."
     ],
     page_v0: ["第 {{v0}} 页", "第{{v0}} 頁", "Page {{v0}}"],
-    balance_v0: ["余额{{v0}}", "餘額{{v0}}", "Balance: {{v0}}"]
+    balance_v0: ["余额 {{v0}}", "餘額 {{v0}}", "Balance: {{v0}}"]
   } as const,
   {
     your_account_is_awaiting_deletion_all_wallet_credits_and_spending_are_pa:
