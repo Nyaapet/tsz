@@ -12,6 +12,8 @@
     "get /api/v1/i18n/capabilities",
     "get /api/v1/me",
     "get /api/v1/me/account-deletion",
+    "get /api/v1/me/check-ins",
+    "get /api/v1/me/check-ins/{date}",
     "get /api/v1/me/class-tasks",
     "get /api/v1/me/class-tasks/{id}/next",
     "get /api/v1/me/class-tasks/{run_id}/questions/{question_id}/follow-along/audio",

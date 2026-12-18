@@ -11,6 +11,7 @@ import {
   BarChart3,
   BookOpen,
   BookSearch,
+  CalendarCheck,
   ChevronDown,
   ClipboardList,
   Globe,
@@ -54,6 +55,11 @@ const STUDENT_NAV: NavItem[][] = [
       href: "/student/practice",
       label: localText(webShell, "webShell:my_tasks"),
       icon: ClipboardList
+    },
+    {
+      href: "/student/check-ins",
+      label: localText(webShell, "webShell:check_ins"),
+      icon: CalendarCheck
     },
     {
       href: studentClassesPath,

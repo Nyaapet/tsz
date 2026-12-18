@@ -5,6 +5,7 @@ export interface WebNamespaces {
   webCommon: typeof webCommon;
   webApp: typeof import("./messages/app").webApp;
   webAudio: typeof import("./messages/audio").webAudio;
+  webCheckIns: typeof import("./messages/check-ins").webCheckIns;
   webClass: typeof import("./messages/class").webClass;
   webDictionary: typeof import("./messages/dictionary").webDictionary;
   webFollowAlong: typeof import("./messages/wordlist/follow-along").webFollowAlong;

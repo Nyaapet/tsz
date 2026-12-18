@@ -92,6 +92,8 @@ export const RUNTIME_SCHEMA_ROOTS = [
   "DictionaryEntry",
   "AudioAssetUrlResponse",
   "AudioStatuses",
+  "CheckInMonth",
+  "CheckInDetail",
   "LearningRewardDay",
   "LoginRewardDay",
   "LearningPreview",

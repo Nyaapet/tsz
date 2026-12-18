@@ -2,6 +2,7 @@ import { defineWebMessages } from "../catalog";
 export const webShell = /* @__PURE__ */ defineWebMessages(
   "webShell",
   {
+    check_ins: ["打卡记录", "打卡記錄", "Check-in history"],
     pagination: ["分页", "分頁", "Pagination"],
     previous_page: ["上一页", "上一頁", "Previous page"],
     next_page: ["下一页", "下一頁", "Next page"],

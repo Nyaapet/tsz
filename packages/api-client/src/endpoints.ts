@@ -7,6 +7,7 @@ import {
 } from "./i18n";
 import { createLoginRewardEndpoints } from "./login-reward";
 import { createDictionaryEndpoints } from "./dictionary";
+import { createCheckInEndpoints } from "./check-ins";
 import { createLearningRewardEndpoints } from "./learning-rewards";
 import { createLearningPlanEndpoints } from "./learning-plans";
 import { createLearningTaskEndpoints } from "./learning-tasks";
@@ -87,6 +88,7 @@ export function createEndpoints(http: HttpClient) {
     memory: createLearningMemoryEndpoints(http),
     dictionary: createDictionaryEndpoints(http),
     coins: createCoinEndpoints(http),
+    checkIns: createCheckInEndpoints(http),
     learningRewards: createLearningRewardEndpoints(http),
     loginReward: createLoginRewardEndpoints(http),
     invitations: createInvitationEndpoints(http),

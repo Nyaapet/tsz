@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
-  "_source": "/Users/darwish/.codex/worktrees/five-practice-ui/tsz-rust/docs/openapi.json",
-  "_source_sha256": "de1911ea926e06494002de4cd6a2a4260f088aba821ce847c70a8891df13e77f",
+  "_source": "/Users/darwish/.codex/worktrees/student-check-ins/tsz-rust/docs/openapi.json",
+  "_source_sha256": "4676644a225ae52221154986639dcc39f315bdf55b43b18cd8ac9dbdc6e94ed3",
   "roots": [
     "LexiconTaxonomy",
     "LexiconTaxonomyKind",
@@ -93,6 +93,8 @@
     "DictionaryEntry",
     "AudioAssetUrlResponse",
     "AudioStatuses",
+    "CheckInMonth",
+    "CheckInDetail",
     "LearningRewardDay",
     "LoginRewardDay",
     "LearningPreview",
@@ -1236,6 +1238,64 @@
       "required": ["login_method"],
       "properties": {
         "login_method": { "$ref": "#/$defs/ChatGPTLoginMethod" }
+      },
+      "additionalProperties": false
+    },
+    "CheckInDay": {
+      "type": "object",
+      "required": ["date", "status", "answered", "total"],
+      "properties": {
+        "answered": { "type": "integer" },
+        "date": { "type": "string", "format": "date" },
+        "status": { "$ref": "#/$defs/CheckInStatus" },
+        "total": { "type": "integer" }
+      },
+      "additionalProperties": false
+    },
+    "CheckInDetail": {
+      "type": "object",
+      "required": ["day", "tasks"],
+      "properties": {
+        "day": { "$ref": "#/$defs/CheckInDay" },
+        "tasks": { "type": "array", "items": { "$ref": "#/$defs/CheckInTask" } }
+      },
+      "additionalProperties": false
+    },
+    "CheckInMonth": {
+      "type": "object",
+      "required": [
+        "month",
+        "business_day",
+        "next_day_at",
+        "first_day",
+        "streak",
+        "completed_days",
+        "days"
+      ],
+      "properties": {
+        "business_day": { "type": "string", "format": "date" },
+        "completed_days": { "type": "integer" },
+        "days": { "type": "array", "items": { "$ref": "#/$defs/CheckInDay" } },
+        "first_day": { "type": "string", "format": "date" },
+        "month": { "type": "string" },
+        "next_day_at": { "type": "string", "format": "date-time" },
+        "streak": { "type": "integer" }
+      },
+      "additionalProperties": false
+    },
+    "CheckInSource": { "type": "string", "enum": ["personal", "class"] },
+    "CheckInStatus": {
+      "type": "string",
+      "enum": ["completed", "incomplete", "in_progress", "rest"]
+    },
+    "CheckInTask": {
+      "type": "object",
+      "required": ["name", "source", "answered", "total"],
+      "properties": {
+        "answered": { "type": "integer" },
+        "name": { "type": "string" },
+        "source": { "$ref": "#/$defs/CheckInSource" },
+        "total": { "type": "integer" }
       },
       "additionalProperties": false
     },
