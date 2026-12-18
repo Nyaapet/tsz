@@ -962,6 +962,13 @@ it("联想预览可取消，选词前不提交或改写历史", async () => {
   suggest.mockResolvedValue({
     items: [
       {
+        entry_id: "long",
+        term: "app" + "a".repeat(98),
+        pos: "n.",
+        gloss: "超过查询上限",
+        correction: false
+      },
+      {
         entry_id: "1",
         term: "apple",
         pos: "n.",
@@ -974,6 +981,7 @@ it("联想预览可取消，选词前不提交或改写历史", async () => {
   const input = screen.getByRole("combobox");
   await user.type(input, "app");
   await screen.findByRole("option", { name: /苹果/ });
+  expect(screen.queryByText(/超过查询上限/)).toBeNull();
   await user.keyboard("{ArrowDown}");
   expect(input).toHaveValue("apple");
   await user.keyboard("{Escape}");

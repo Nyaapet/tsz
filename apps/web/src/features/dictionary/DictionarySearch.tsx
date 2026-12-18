@@ -23,6 +23,12 @@ export type SuggestionRow = Pick<
   "term" | "gloss" | "pos" | "correction"
 > & { recent: boolean };
 
+// A published headword can be longer than the dictionary query limit.
+function isQueryable(value: string) {
+  const length = Array.from(normalizeTerm(value)).length;
+  return length > 0 && length <= 100 && !/\p{Cc}/u.test(value);
+}
+
 function candidates(
   prefix: string,
   history: string[],
@@ -41,6 +47,7 @@ function candidates(
       });
   }
   for (const item of remote) {
+    if (!isQueryable(item.term)) continue;
     const key = item.term.toLowerCase();
     rows.set(key, { ...item, recent: rows.has(key) });
   }
@@ -117,7 +124,7 @@ export function DictionarySearch({
   }
   function submit(value: string) {
     const q = normalizeTerm(value);
-    if (!q || Array.from(q).length > 100 || /\p{Cc}/u.test(value)) {
+    if (!isQueryable(value)) {
       setInvalid(true);
       input.current?.focus();
       dismiss();
