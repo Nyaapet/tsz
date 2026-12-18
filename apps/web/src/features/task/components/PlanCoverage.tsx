@@ -6,7 +6,7 @@ import { localText, type WebNotice, webErrorText } from "@/i18n/catalog";
 import { useWebText } from "@/i18n/client";
 import { webTask } from "@/i18n/messages/task";
 
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChoiceScopePreview } from "./ChoiceScopePreview";
 import { TaskWaterCard, personalTaskTone } from "./TaskWaterCard";
@@ -35,11 +35,13 @@ export const planStatusLabels: Record<LearningPlan["status"], WebNotice> = {
 export function PlanCoverage({
   plan,
   userId,
-  refresh
+  refresh,
+  actions
 }: {
   plan: LearningPlan;
   userId: string;
   refresh: () => Promise<unknown>;
+  actions?: ReactNode;
 }) {
   const uiText = useWebText(webTask);
   const [preview, setPreview] = useState<LearningCyclePreview | null>(null);
@@ -296,15 +298,42 @@ export function PlanCoverage({
       ? "webTask:progress_confirmed_across_days"
       : "webTask:coverage_progress_this_cycle"
   );
-  const progressCard = (
+  const daily = plan.task.task_type === "daily";
+  const title =
+    c && !plan.mastery
+      ? uiText("webTask:cycle_v0_v1", { v0: c.cycle_number, v1: label })
+      : label;
+  const progressCard = daily ? (
+    <div className="space-y-2 border-t border-border/60 pt-5">
+      <div className="flex items-center justify-between gap-2 text-sm font-medium">
+        <h2>{title}</h2>
+        <span className="tabular-nums">
+          {value} / {max}
+        </span>
+      </div>
+      {max > 0 && (
+        <div
+          role="progressbar"
+          aria-label={label}
+          aria-valuenow={value}
+          aria-valuemin={0}
+          aria-valuemax={max}
+          className="h-2 overflow-hidden rounded-full bg-muted"
+        >
+          <div
+            className="h-full rounded-full bg-primary"
+            style={{ width: Math.min(100, (value / max) * 100) + "%" }}
+          />
+          <span className="sr-only">{Math.round((value / max) * 100)}%</span>
+        </div>
+      )}
+    </div>
+  ) : (
     <TaskWaterCard
       as="article"
+      detail="percent"
       heading="h2"
-      title={
-        c && !plan.mastery
-          ? uiText("webTask:cycle_v0_v1", { v0: c.cycle_number, v1: label })
-          : label
-      }
+      title={title}
       tone={personalTaskTone(plan.status)}
       progress={{ value, max, label }}
       status={uiText(planStatusLabels[plan.status])}
@@ -326,6 +355,34 @@ export function PlanCoverage({
       subtitle={null}
     />
   );
+  const sources = plan.sources.length > 0 && (
+    <details>
+      <summary className="cursor-pointer py-2 text-sm font-medium">
+        {uiText("webTask:word_list_sources")} · {plan.sources.length}
+      </summary>
+      <ul className="space-y-2">
+        {plan.sources.map((s) => (
+          <li key={s.id} className="rounded-2xl bg-muted/70 p-3 text-sm">
+            <p className="line-clamp-2 break-words">
+              {s.name ?? uiText("webTask:source_unavailable")}
+            </p>
+            {s.available && (
+              <p className="text-xs text-foreground-muted">
+                {s.personal_note &&
+                  s.personal_note !== s.name &&
+                  uiText("webTask:note_v0", { v0: s.personal_note })}
+                {s.author_name} ·{" "}
+                {s.state === "published"
+                  ? uiText("webTask:public")
+                  : uiText("webTask:private")}
+                {uiText("webTask:v0_entries", { v0: s.item_count! })}
+              </p>
+            )}
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
   if (plan.mastery)
     return (
       <section
@@ -333,30 +390,27 @@ export function PlanCoverage({
         className="space-y-4"
       >
         {progressCard}
-        <p className="text-sm text-foreground-muted">
-          {uiText(
-            "webTask:unstudied_v0_needs_consolidation_v1_confirmed_across_days_v2",
-            {
-              v0: plan.mastery.new_count,
-              v1: plan.mastery.learning_count,
-              v2: plan.mastery.mastered_count
-            }
-          )}
-        </p>
-        <p className="text-sm text-foreground-muted">
+        <dl className="grid grid-cols-3 divide-x divide-border/60 text-center">
+          {(
+            [
+              ["webTask:detail_new", plan.mastery.new_count],
+              ["webTask:detail_learning", plan.mastery.learning_count],
+              ["webTask:detail_confirmed", plan.mastery.mastered_count]
+            ] as const
+          ).map(([key, n]) => (
+            <div key={key} className="flex min-w-0 flex-col-reverse gap-1">
+              <dt className="text-xs text-foreground-muted">{uiText(key)}</dt>
+              <dd className="text-2xl font-bold tabular-nums">{n}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="rounded-2xl bg-primary-muted px-4 py-3 text-sm font-medium">
           {uiText("webTask:due_for_review_v0", { v0: plan.mastery.due_count })}
           {plan.mastery.next_review_day &&
             uiText("webTask:next_review_v0", {
               v0: plan.mastery.next_review_day
             })}
         </p>
-        {!plan.question_types?.includes("translation_zh_to_en") && (
-          <p className="text-sm text-foreground-muted">
-            {uiText(
-              "webTask:up_to_20_new_words_per_practice_and_30_questions_including_retries_corre"
-            )}
-          </p>
-        )}
         {!!c?.blocked_count && (
           <p className="text-sm text-danger">
             {uiText(
@@ -367,6 +421,7 @@ export function PlanCoverage({
             )}
           </p>
         )}
+        {actions}
         <div className="flex flex-wrap gap-2">
           <Button
             type="button"
@@ -394,16 +449,20 @@ export function PlanCoverage({
             {uiText(error)}
           </p>
         )}
+        {sources}
         {confirmation}
       </section>
     );
   if (!c)
     return (
-      <p className="text-sm text-foreground-muted">
-        {uiText(
-          "webTask:original_question_mode_existing_task_and_history_behaviour_is_preserved"
-        )}
-      </p>
+      <>
+        {actions}
+        <p className="text-sm text-foreground-muted">
+          {uiText(
+            "webTask:original_question_mode_existing_task_and_history_behaviour_is_preserved"
+          )}
+        </p>
+      </>
     );
   return (
     <section
@@ -418,23 +477,12 @@ export function PlanCoverage({
           v2: c.blocked_count
         })}
       </p>
-      {plan.task.task_type === "daily" && (
+      {daily && plan.estimated_learning_days !== null && (
         <p className="text-sm text-foreground-muted">
-          {plan.current_run
-            ? uiText("webTask:answered_today_v0_v1", {
-                v0: plan.current_run.answered_count,
-                v1: plan.current_run.target_count
-              })
-            : plan.can_start
-              ? uiText("webTask:not_started_today_v0_questions_available", {
-                  v0: plan.today_available_count
-                })
-              : uiText("webTask:cannot_start_today_yet")}
-          {plan.estimated_learning_days !== null &&
-            uiText("webTask:v1_more_learning_days_from_v0", {
-              v0: String(plan.estimate_from_day),
-              v1: plan.estimated_learning_days
-            })}
+          {uiText("webTask:v1_more_learning_days_from_v0", {
+            v0: String(plan.estimate_from_day),
+            v1: plan.estimated_learning_days
+          })}
         </p>
       )}
       {plan.status === "not_started" && (
@@ -472,6 +520,7 @@ export function PlanCoverage({
           )}
         </p>
       )}
+      {actions}
       <div className="flex flex-wrap gap-3">
         <Button
           variant="outline"
@@ -541,29 +590,7 @@ export function PlanCoverage({
           />
         )}
       </details>
-      {plan.sources.length > 0 && (
-        <ul className="space-y-2">
-          {plan.sources.map((s) => (
-            <li key={s.id} className="rounded-2xl bg-muted/70 p-3 text-sm">
-              <p className="line-clamp-2 break-words">
-                {s.name ?? uiText("webTask:source_unavailable")}
-              </p>
-              {s.available && (
-                <p className="text-xs text-foreground-muted">
-                  {s.personal_note &&
-                    s.personal_note !== s.name &&
-                    uiText("webTask:note_v0", { v0: s.personal_note })}
-                  {s.author_name} ·{" "}
-                  {s.state === "published"
-                    ? uiText("webTask:public")
-                    : uiText("webTask:private")}
-                  {uiText("webTask:v0_entries", { v0: s.item_count! })}
-                </p>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
+      {sources}
     </section>
   );
 }

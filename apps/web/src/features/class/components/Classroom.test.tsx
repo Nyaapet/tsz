@@ -870,6 +870,7 @@ it("班级单选发送所选文本，失权时清除题目与先前的词表信�
   expect(screen.queryByText(/私密来源/)).toBeNull();
   await actor.click(screen.getByRole("button", { name: "刷新" }));
   expect(await screen.findByText("已失效")).toBeVisible();
+  expect(screen.getByText("今日进度 0 / 1")).toBeVisible();
   expect(screen.queryByRole("button", { name: "提交答案" })).toBeNull();
 });
 it("班级每日任务优先显示今日进度，词表和总进度可原地展开", async () => {
@@ -1245,7 +1246,9 @@ it("班级翻译回执读取失败时重试本题而不是取下一题", async (
     await screen.findByRole("button", { name: "重试" }, { timeout: 3000 })
   );
   expect(await screen.findByText("Centre the book.")).toBeVisible();
-  expect(screen.getByText("今日进度 1 / 2")).toBeVisible();
+  expect(
+    screen.getByRole("progressbar", { name: "今日进度" })
+  ).toHaveTextContent("1 / 2");
   expect(c.next).toHaveBeenCalledTimes(1);
 });
 
@@ -1304,7 +1307,9 @@ it("服务器拒绝无效答案后允许修正重新提交，未成功前不计�
   expect(c.answer.mock.calls[1]![1].idempotency_key).not.toBe(
     c.answer.mock.calls[0]![1].idempotency_key
   );
-  expect(screen.getByText("今日进度 1 / 2")).toBeVisible();
+  expect(
+    screen.getByRole("progressbar", { name: "今日进度" })
+  ).toHaveTextContent("1 / 2");
   expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "1");
   expect(screen.getByRole("button", { name: "下一题" })).toBeEnabled();
 });
@@ -1328,13 +1333,17 @@ it("超时重放已接受的错误答案只推进一次，当天最后一题显�
   await actor.click(screen.getByRole("button", { name: "提交答案" }));
   await screen.findByRole("alert");
   expect(input).toBeDisabled();
-  expect(screen.getByText("今日进度 1 / 2")).toBeVisible();
+  expect(
+    screen.getByRole("progressbar", { name: "今日进度" })
+  ).toHaveTextContent("1 / 2");
   await actor.click(screen.getByRole("button", { name: "提交答案" }));
   expect(await screen.findByText("apple")).toBeVisible();
   expect(c.answer.mock.calls[1]).toEqual(c.answer.mock.calls[0]);
-  expect(screen.getByText("今日进度 2 / 2")).toBeVisible();
+  expect(
+    screen.getByRole("progressbar", { name: "今日进度" })
+  ).toHaveTextContent("2 / 2");
   expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "2");
-  expect(screen.getByRole("progressbar")).toHaveTextContent("67%");
+  expect(screen.getByText("总进度 2 / 3")).toBeVisible();
   expect(screen.getByText("已完成今日学习")).toBeVisible();
   expect(screen.queryByRole("button", { name: "下一题" })).toBeNull();
 });
@@ -1601,4 +1610,23 @@ it("教师目录含历史拒审草稿时整批不勾选，保留原有选择", a
   expect(await screen.findByRole("alert")).toHaveTextContent(/不可用/);
   await actor.click(screen.getByRole("button", { name: "确认选择" }));
   expect(confirm).toHaveBeenCalledWith([{ id: "先选", name: "先选" }]);
+});
+
+it("班级每日任务详情以任务名为标题，区分今日答题和总覆盖", async () => {
+  c.next.mockResolvedValue({
+    work: {
+      ...dailyWork,
+      today_answered: 1,
+      progress: { ...progress, total: 20, covered: 7 }
+    },
+    question
+  });
+  renderWithProviders(<StudentExercise id="d" />);
+  const bar = await screen.findByRole("progressbar", { name: "今日进度" });
+  expect(bar).toHaveAttribute("aria-valuenow", "1");
+  expect(bar).toHaveAttribute("aria-valuemax", "2");
+  expect(screen.getByText("总进度 7 / 20")).toBeVisible();
+  expect(
+    screen.getByRole("heading", { level: 1, name: dailyWork.name })
+  ).toBeVisible();
 });
