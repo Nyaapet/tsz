@@ -11,10 +11,11 @@ import {
 } from "@/features/class/components/StudentClasses";
 import { randomUuid } from "@tsz/shared";
 
-import { localText, type WebNotice, webErrorText } from "@/i18n/catalog";
+import { localText, type WebNotice } from "@/i18n/catalog";
 import { useWebLocale, useWebText } from "@/i18n/client";
 
 import { webShell } from "@/i18n/messages/shell";
+import { SkillPractice } from "./SkillPractice";
 import { webTask } from "@/i18n/messages/task";
 import { webFollowAlong } from "@/i18n/messages/wordlist/follow-along";
 
@@ -31,7 +32,9 @@ import {
 import { onlineManager, useQuery, useQueryClient } from "@tanstack/react-query";
 import { flushSync } from "react-dom";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { learningError, useOperation, useTaskAction } from "./useTaskAction";
+export { learningError } from "./useTaskAction";
+import { StudyBoard, NextStudyTask } from "./StudyBoard";
 import {
   ArrowRight,
   CalendarCheck,
@@ -59,7 +62,6 @@ import type {
   LearningQuestion,
   LearningQuestionType,
   LearningTranslationAction,
-  StartLearningRun,
   SubmitLearningAnswer,
   SubmitLearningTranslation
 } from "@tsz/types";
@@ -231,17 +233,6 @@ export const runLabels: Record<LearningRunState, WebNotice> = {
   invalidated: localText(webTask, "webTask:source_invalidated"),
   cancelled: localText(webTask, "webTask:cancelled")
 };
-export function learningError(error: unknown) {
-  if (error instanceof HttpError && error.status === 404)
-    return localText(
-      webTask,
-      "webTask:learning_is_not_ready_or_the_record_does_not_exist_try_again_later"
-    );
-  return webErrorText(
-    error,
-    localText(webTask, "webTask:request_failed_try_again")
-  );
-}
 /** 恢复动作只读传输类型和稳定错误码，不依赖后端 detail 的语言。 */
 export function learningReloadSuggested(error: unknown): boolean {
   return (
@@ -269,21 +260,6 @@ function Student({ children }: { children: (id: string) => ReactNode }) {
     );
   return children(user.id);
 }
-function useOperation(userId: string) {
-  const controller = useRef<AbortController | null>(null);
-  useEffect(() => {
-    const c = new AbortController();
-    controller.current = c;
-    return () => c.abort();
-  }, []);
-  return {
-    options: () => ({ signal: controller.current?.signal }),
-    current: () =>
-      !controller.current?.signal.aborted &&
-      useUserStore.getState().user?.id === userId
-  };
-}
-
 function translationAdvanced(
   question: LearningQuestion | undefined,
   action: LearningTranslationAction["action"]
@@ -305,7 +281,13 @@ function translationAdvanced(
 }
 
 export function LearningTaskList() {
-  return <Student>{(id) => <TaskList key={id} userId={id} />}</Student>;
+  return (
+    <Student>
+      {(id) => (
+        <StudyBoard key={id} userId={id} fallback={<TaskList userId={id} />} />
+      )}
+    </Student>
+  );
 }
 function TaskList({ userId }: { userId: string }) {
   const classText = useWebText(webClass);
@@ -515,7 +497,11 @@ function PersonalTaskCard({
         ? "webTask:confirmed_across_days_3"
         : "webTask:covered_this_cycle"
     )} ${cycle.covered_count}/${cycle.total_count} ${uiText(
-      plan.mastery ? "webTask:meanings" : "webTask:questions_2"
+      plan.mode === "skill_v1"
+        ? "webTask:skill_units"
+        : plan.mastery
+          ? "webTask:meanings"
+          : "webTask:questions_2"
     )}`;
   const progress =
     !daily && cycle
@@ -640,13 +626,13 @@ function TaskDetail({ userId, id }: { userId: string; id: string }) {
   const classText = useWebText(webClass);
   const locale = useWebLocale();
   const uiText = useWebText(webTask);
-  const router = useRouter();
+
   const op = useOperation(userId);
   const [page, setPage] = useState(1);
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<WebNotice>("");
-  const intent = useRef<StartLearningRun | null>(null);
+  const launch = useTaskAction(userId);
   const q = useQuery({
     queryKey: ["learning-plans", userId, "v1-with-legacy", "task", id],
     refetchOnMount: "always",
@@ -663,6 +649,26 @@ function TaskDetail({ userId, id }: { userId: string; id: string }) {
         ? keepNonEmptyPage(data)
         : undefined
   });
+  async function start(after: string | null) {
+    if (!q.data) return;
+    setBusy(true);
+    setError("");
+    try {
+      await launch({
+        id,
+        revision: q.data.task.revision,
+        legacy: q.data.mode === "legacy_v1",
+        run_id: after
+      });
+    } catch (e) {
+      if (op.current()) {
+        setError(learningError(e));
+        await q.refetch();
+      }
+    } finally {
+      if (op.current()) setBusy(false);
+    }
+  }
   useReloadProtection(
     "learning-task-detail",
     busy
@@ -671,31 +677,6 @@ function TaskDetail({ userId, id }: { userId: string; id: string }) {
         ? "dirty"
         : "clean"
   );
-  async function start(after: string | null) {
-    if (!q.data) return;
-    setBusy(true);
-    setError("");
-    try {
-      intent.current ??= {
-        idempotency_key: randomUuid(),
-        expected_revision: q.data.task.revision,
-        after_run_id: after
-      };
-      const r = await (
-        q.data.mode !== "legacy_v1" ? api.learningPlans : api.learning
-      ).start(id, intent.current, op.options());
-      if (op.current()) router.push(`/student/practice/${r.id}`);
-    } catch (e) {
-      if (op.current()) {
-        setError(learningError(e));
-        if (e instanceof HttpError && e.status < 500 && e.status !== 408)
-          intent.current = null;
-        await q.refetch();
-      }
-    } finally {
-      if (op.current()) setBusy(false);
-    }
-  }
   async function update(archive = false) {
     if (!q.data) return;
     setBusy(true);
@@ -787,8 +768,7 @@ function TaskDetail({ userId, id }: { userId: string; id: string }) {
         )}
         {task.state === "active" &&
           (q.data.mode !== "legacy_v1"
-            ? q.data.can_start &&
-              (!r || (q.data.mode === "mastery_v1" && r.state !== "active"))
+            ? q.data.can_start && r?.state !== "active"
             : !r ||
               (["completed", "expired", "invalidated", "cancelled"].includes(
                 r.state
@@ -800,7 +780,7 @@ function TaskDetail({ userId, id }: { userId: string; id: string }) {
               onClick={() => void start(r?.id ?? null)}
             >
               {r
-                ? q.data.mode === "mastery_v1"
+                ? q.data.mode !== "legacy_v1"
                   ? uiText("webTask:start_next_practice")
                   : uiText("webTask:restart_a_round")
                 : uiText("webTask:start_practice")}
@@ -1061,20 +1041,24 @@ function TaskDetail({ userId, id }: { userId: string; id: string }) {
                       {uiText("webTask:beijing_time")}
                     </span>
                   )}
-                  {q.data.mastery
-                    ? q.data.question_types?.includes("translation_zh_to_en")
-                      ? uiText("webTask:translation_review_schedule")
-                      : uiText("webTask:mastery_schedule_summary")
-                    : task.task_type === "longterm" &&
-                      uiText(
-                        "webTask:long_term_task_each_cycle_covers_all_eligible_content"
-                      )}
+                  {q.data.mode === "skill_v1"
+                    ? uiText("webTask:skill_scope")
+                    : q.data.mastery
+                      ? q.data.question_types?.includes("translation_zh_to_en")
+                        ? uiText("webTask:translation_review_schedule")
+                        : uiText("webTask:mastery_schedule_summary")
+                      : task.task_type === "longterm" &&
+                        uiText(
+                          "webTask:long_term_task_each_cycle_covers_all_eligible_content"
+                        )}
                 </p>
                 {q.data.mastery &&
                   !q.data.question_types?.includes("translation_zh_to_en") && (
                     <p className="text-sm text-foreground-muted">
                       {uiText(
-                        "webTask:up_to_20_new_words_per_practice_and_30_questions_including_retries_corre"
+                        q.data.mode === "skill_v1"
+                          ? "webTask:skill_rule"
+                          : "webTask:up_to_20_new_words_per_practice_and_30_questions_including_retries_corre"
                       )}
                     </p>
                   )}
@@ -1229,14 +1213,22 @@ function AnswerDetails({ question }: { question: LearningQuestion }) {
   );
 }
 
-export function LearningPractice({ id }: { id: string }) {
+type PracticeProps = { id: string; origin?: "home" | "tasks" };
+export function LearningPractice({ id, origin }: PracticeProps) {
   return (
     <Student>
-      {(userId) => <Practice key={`${userId}:${id}`} userId={userId} id={id} />}
+      {(userId) => (
+        <Practice
+          key={`${userId}:${id}`}
+          userId={userId}
+          id={id}
+          origin={origin}
+        />
+      )}
     </Student>
   );
 }
-function Practice({ userId, id }: { userId: string; id: string }) {
+function Practice({ userId, id, origin }: PracticeProps & { userId: string }) {
   const locale = useWebLocale();
   const uiText = useWebText(webTask);
   const followAlongText = useWebText(webFollowAlong);
@@ -1300,6 +1292,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
   );
   const [checkingSource, setCheckingSource] = useState(false);
   const advanceClick = useAdvanceClickGuard();
+  const [remedyRun, setRemedyRun] = useState<string | null>(null);
   const [recordFilter, setRecordFilter] = useState<"all" | "wrong" | "correct">(
     "all"
   );
@@ -2047,6 +2040,12 @@ function Practice({ userId, id }: { userId: string; id: string }) {
       ? `${source.state === "published" ? "" : "/account"}/wordlists/${source.id}`
       : "/account/wordlists"
     : `/student/tasks/${r.task_id}`;
+  const exitHref =
+    r.adaptive || !origin
+      ? taskHref
+      : origin === "home"
+        ? "/student/home"
+        : "/student/practice";
   const deadline = r.expires_at && (
     <>
       {uiText("webTask:deadline")}
@@ -2087,6 +2086,9 @@ function Practice({ userId, id }: { userId: string; id: string }) {
         completionId={r.completion_id}
       />
     );
+  const nextStudyTask = !focused && completed && !r.adaptive && (
+    <NextStudyTask userId={userId} exclude={r.task_id} />
+  );
   // Only use per-question totals when the whole round is present, not one page of a mixed task.
   if (
     completed &&
@@ -2106,6 +2108,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
         confirmed={r.correct_count}
         deadline={deadline}
       >
+        {nextStudyTask}
         {cycleSummary}
         {rewardSummary}
       </FollowAlongRecap>
@@ -2325,7 +2328,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
           className="touch-target justify-self-start whitespace-nowrap text-foreground-muted"
         >
           <Link
-            href={taskHref}
+            href={exitHref}
             onClick={(event) => {
               if ((spelling || resolvingSpelling) && !mayLeave())
                 event.preventDefault();
@@ -2336,6 +2339,11 @@ function Practice({ userId, id }: { userId: string; id: string }) {
           </Link>
         </Button>
         <p className="whitespace-nowrap text-center text-sm tabular-nums text-foreground-muted">
+          {current.group_index && (
+            <span className="mr-2 text-foreground-muted">
+              {uiText("webTask:skill_group", { v0: current.group_index })}
+            </span>
+          )}
           {r.adaptive?.round === 1 ? (
             uiText("webTask:adaptive_first_count", {
               v0: current.position + 1,
@@ -2406,23 +2414,26 @@ function Practice({ userId, id }: { userId: string; id: string }) {
           }
           description={
             <>
-              {r.adaptive
-                ? completed &&
-                  uiText("webTask:adaptive_summary", {
-                    v0: r.adaptive.total,
-                    v1: r.answered_count
-                  })
-                : r.practice_mode && !translationSummary
-                  ? uiText(
-                      "webTask:up_to_30_questions_including_retries_per_practice_an_incorrect_question"
-                    )
-                  : !translationSummary &&
-                    uiText("webTask:completion_counts_valid_answers")}
+              {r.skill_progress
+                ? uiText("webTask:skill_rule")
+                : r.adaptive
+                  ? completed &&
+                    uiText("webTask:adaptive_summary", {
+                      v0: r.adaptive.total,
+                      v1: r.answered_count
+                    })
+                  : r.practice_mode && !translationSummary
+                    ? uiText(
+                        "webTask:up_to_30_questions_including_retries_per_practice_an_incorrect_question"
+                      )
+                    : !translationSummary &&
+                      uiText("webTask:completion_counts_valid_answers")}
               {deadline}
             </>
           }
         />
       )}
+      {nextStudyTask}
       <div
         ref={practiceArea}
         onClickCapture={(event) =>
@@ -2437,6 +2448,29 @@ function Practice({ userId, id }: { userId: string; id: string }) {
               : "space-y-6"
         )}
       >
+        {completed && !revealed && r.skill_progress && (
+          <SkillPractice
+            key={r.id}
+            runId={r.id}
+            onPractising={(open) => setRemedyRun(open ? r.id : null)}
+            progress={r.skill_progress}
+            refresh={() => {
+              void refreshRun();
+            }}
+          />
+        )}
+        {completed &&
+          !revealed &&
+          r.skill_progress &&
+          againHref &&
+          plan.data?.task.wordlist_ids.length === 1 &&
+          r.skill_progress.remedy_count > 0 && (
+            <Button asChild variant="outline">
+              <Link href={`${againHref}&weakFrom=skill.${r.id}`}>
+                {uiText("webTask:adaptive_weak_again")}
+              </Link>
+            </Button>
+          )}
         {completed && !revealed && r.adaptive && (
           <section className={box}>
             <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
@@ -2529,7 +2563,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
             )}
             <Link
               className={buttonClass}
-              href={taskHref}
+              href={exitHref}
               onClick={(event) => {
                 if (!mayLeave()) event.preventDefault();
               }}
@@ -2558,7 +2592,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                 assess: api.learning.assessFollowAlong,
                 cancel: api.learning.cancelFollowAlong
               }}
-              exitHref={taskHref}
+              exitHref={exitHref}
               onRefresh={async (signal) => {
                 await Promise.all([
                   run.refetch({ throwOnError: true }),
@@ -2630,6 +2664,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                   : undefined
               }
               supportsExplanation={
+                (r.practice_mode !== "skill_v1" || r.state === "completed") &&
                 capabilities.data?.practice_features?.includes(
                   "choice_explanation_v1"
                 ) === true
@@ -2815,6 +2850,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                   </div>
                 )}
                 {choiceTask &&
+                  r.practice_mode !== "skill_v1" &&
                   !r.adaptive &&
                   !choice &&
                   !includesFollowAlong &&
@@ -3009,7 +3045,10 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                       ? uiText(
                           "webTask:this_round_cannot_continue_answer_history_is_available_return_to_the_tas"
                         )
-                      : !r.adaptive && r.practice_mode && !translationSummary
+                      : !r.skill_progress &&
+                          !r.adaptive &&
+                          r.practice_mode &&
+                          !translationSummary
                         ? uiText(
                             "webTask:practice_completed_correct_words_await_confirmation_on_later_days_unfini"
                           )
@@ -3104,7 +3143,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
         )}
         {cycleSummary}
         {rewardSummary}
-        {!focused && (
+        {!focused && remedyRun !== r.id && (
           <div className={box}>
             <h2 className={sectionTitle}>
               {r.practice_mode

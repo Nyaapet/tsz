@@ -138,7 +138,7 @@ it("plan creation preserves fingerprint, optional schedule and cancellation with
       signal: controller.signal,
       headers: {
         "X-TSZ-Learning-Capabilities":
-          "choice-v1,mastery-v1,wordlist-spelling-v1,strict-choice-v1,practice-config-v1,handwriting-v1,choice-en-to-zh-v1,unified-spelling-v1,mixed-follow-along-v1,multi-select-v1,translation-v1,wordlist-meanings-v1,adaptive-wordlist-v1,practice-display-v1"
+          "choice-v1,mastery-v1,wordlist-spelling-v1,strict-choice-v1,practice-config-v1,handwriting-v1,choice-en-to-zh-v1,unified-spelling-v1,mixed-follow-along-v1,multi-select-v1,translation-v1,wordlist-meanings-v1,adaptive-wordlist-v1,practice-display-v1,skill-practice-v1"
       }
     }
   );
@@ -271,7 +271,7 @@ it("source refresh uses the cycle protocol with typed recovery counts", async ()
     {
       headers: {
         "X-TSZ-Learning-Capabilities":
-          "choice-v1,mastery-v1,wordlist-spelling-v1,strict-choice-v1,practice-config-v1,handwriting-v1,choice-en-to-zh-v1,unified-spelling-v1,mixed-follow-along-v1,multi-select-v1,translation-v1,wordlist-meanings-v1,adaptive-wordlist-v1,practice-display-v1,multiselect-diagnostics-v1"
+          "choice-v1,mastery-v1,wordlist-spelling-v1,strict-choice-v1,practice-config-v1,handwriting-v1,choice-en-to-zh-v1,unified-spelling-v1,mixed-follow-along-v1,multi-select-v1,translation-v1,wordlist-meanings-v1,adaptive-wordlist-v1,practice-display-v1,skill-practice-v1,multiselect-diagnostics-v1"
       }
     }
   );
@@ -279,6 +279,52 @@ it("source refresh uses the cycle protocol with typed recovery counts", async ()
     validateRuntimeSchema("LearningCyclePreview", {
       ...value,
       source_refresh: { ...value.source_refresh, changed_content_count: "1" }
+    }).valid
+  ).toBe(false);
+});
+
+it("validates the study board and keeps filters on the wire", async () => {
+  const get = vi
+    .fn()
+    .mockResolvedValueOnce({})
+    .mockResolvedValueOnce({
+      items: [],
+      pagination: { page: 2, page_size: 12, total: 0, total_pages: 0 }
+    });
+  const api = createLearningPlanEndpoints({ get } as unknown as HttpClient);
+  await expect(api.overview()).rejects.toThrow(/学习计划响应/);
+  await expect(
+    api.studyTasks({ source: "class", view: "pending", page: 2 })
+  ).resolves.toMatchObject({ items: [] });
+  expect(get).toHaveBeenLastCalledWith(
+    "/me/study-tasks?source=class&view=pending&page=2",
+    expect.objectContaining({
+      headers: expect.objectContaining({
+        "X-TSZ-Learning-Capabilities": expect.any(String)
+      })
+    })
+  );
+});
+
+it("advertises skill practice and validates its separate correction result", async () => {
+  const get = vi.fn().mockResolvedValue({ plan: null });
+  await createLearningPlanEndpoints({
+    get
+  } as unknown as HttpClient).featured();
+  expect(
+    get.mock.calls[0]?.[1].headers["X-TSZ-Learning-Capabilities"]
+  ).toContain("skill-practice-v1");
+  const payload = {
+    status: "cooldown",
+    question: null,
+    remedy_id: null,
+    is_correct: null
+  };
+  expect(validateRuntimeSchema("SkillRemedy", payload).valid).toBe(true);
+  expect(
+    validateRuntimeSchema("SkillRemedy", {
+      ...payload,
+      correct_answer: "secret"
     }).valid
   ).toBe(false);
 });

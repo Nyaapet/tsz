@@ -1,4 +1,5 @@
 "use client";
+import { StudyBoard } from "@/features/task/components/StudyBoard";
 import { ListSkeleton } from "@/features/shell/Loading";
 import { EmptyState } from "@tsz/ui/components/empty-state";
 import { useWebText } from "@/i18n/client";
@@ -44,6 +45,18 @@ export function StudentHome() {
 }
 
 function HomeWorkspace({ userId }: { userId: string }) {
+  return (
+    <>
+      <AppTopbar />
+      <StudyBoard
+        userId={userId}
+        home
+        fallback={<LegacyHome userId={userId} />}
+      />
+    </>
+  );
+}
+function LegacyHome({ userId }: { userId: string }) {
   const uiText = useWebText(webStudentHome);
   const taskText = useWebText(webTask);
   const tasks = useQuery({
@@ -54,7 +67,8 @@ function HomeWorkspace({ userId }: { userId: string }) {
   });
   // 重新读取失败时缓存仍在，不能让页头与失败提示各说各话。
   const featured = tasks.isError ? undefined : tasks.data;
-  const mastery = featured?.mode === "mastery_v1";
+  const mastery =
+    featured?.mode === "mastery_v1" || featured?.mode === "skill_v1";
   const run = featured?.current_run;
   const continuing = featured?.can_start && run?.state === "active";
   const completed =
@@ -72,25 +86,34 @@ function HomeWorkspace({ userId }: { userId: string }) {
     : cycle && {
         value: cycle.covered_count,
         max: cycle.total_count,
-        label: taskText("webTask:coverage_progress_this_cycle")
+        label: taskText(
+          mastery
+            ? "webTask:progress_confirmed_across_days"
+            : "webTask:coverage_progress_this_cycle"
+        )
       };
   const cycleSummary =
     cycle &&
-    (featured?.mode === "adaptive_v1"
-      ? taskText("webTask:adaptive_resume", {
-          v0: cycle.covered_count,
-          v1: cycle.total_count,
-          v2: cycle.total_count - cycle.covered_count
-        })
-      : uiText(
-          mastery
-            ? "webStudentHomeDashboard:confirmed_across_days"
-            : "webStudentHomeDashboard:covered_this_cycle"
-        ) +
-        uiText("webStudentHomeDashboard:v0_v1_questions", {
+    (featured?.mode === "skill_v1"
+      ? taskText("webTask:skill_confirmed_summary", {
           v0: cycle.covered_count,
           v1: cycle.total_count
-        }));
+        })
+      : featured?.mode === "adaptive_v1"
+        ? taskText("webTask:adaptive_resume", {
+            v0: cycle.covered_count,
+            v1: cycle.total_count,
+            v2: cycle.total_count - cycle.covered_count
+          })
+        : uiText(
+            mastery
+              ? "webStudentHomeDashboard:confirmed_across_days"
+              : "webStudentHomeDashboard:covered_this_cycle"
+          ) +
+          uiText("webStudentHomeDashboard:v0_v1_questions", {
+            v0: cycle.covered_count,
+            v1: cycle.total_count
+          }));
   const runSummary =
     run &&
     (cycle
@@ -110,7 +133,6 @@ function HomeWorkspace({ userId }: { userId: string }) {
 
   return (
     <div className="min-h-[var(--tsz-viewport-height)]">
-      <AppTopbar />
       <main className="mx-auto flex min-h-[calc(var(--tsz-viewport-height)-64px)] max-w-5xl items-center px-3 pb-6 sm:px-6">
         <section
           aria-labelledby="learning-home-title"

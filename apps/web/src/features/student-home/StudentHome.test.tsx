@@ -29,7 +29,13 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/request", () => ({
   api: {
     learning: { list: mocks.list },
-    learningPlans: { list: mocks.plansList, featured: mocks.featured },
+    learningPlans: {
+      overview: async () => {
+        throw new HttpError(404, "API missing");
+      },
+      list: mocks.plansList,
+      featured: mocks.featured
+    },
     auth: { me: mocks.me, updateEnglishVariant: mocks.save },
     coins: { wallet: vi.fn().mockResolvedValue({ balance: "5" }) },
     teacherCertification: {
@@ -396,5 +402,28 @@ it("首页词表直练显示待练词数，并接着上次的练习", async () =
   expect(screen.getByRole("link", { name: "继续练习" })).toHaveAttribute(
     "href",
     "/student/practice/run-a"
+  );
+});
+
+it("能力长期任务完成一批后可继续时，进入任务并展示已确认能力数", async () => {
+  mocks.featured.mockResolvedValueOnce({
+    plan: {
+      ...detail,
+      mode: "skill_v1",
+      task: { ...detail.task, task_type: "longterm" },
+      can_start: true,
+      status: "ready",
+      current_run: { ...detail.current_run, state: "completed" },
+      current_cycle: { state: "active", total_count: 12, covered_count: 2 }
+    }
+  });
+  renderWithProviders(<StudentHome />);
+  expect(await screen.findByRole("link", { name: "查看任务" })).toHaveAttribute(
+    "href",
+    "/student/tasks/task-a"
+  );
+  expect(screen.getByRole("progressbar", { name: /跨天确认/ })).toHaveAttribute(
+    "aria-valuenow",
+    "2"
   );
 });

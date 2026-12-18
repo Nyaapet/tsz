@@ -74,6 +74,7 @@ export interface LearningTask extends PreviewLearningTask {
   created_at: string;
 }
 export interface LearningRun {
+  skill_progress?: import("./learning-skills").SkillProgress;
   adaptive?: {
     round: number;
     round_size: number;
@@ -95,7 +96,7 @@ export interface LearningRun {
     independent_count: number;
     assisted_count: number;
   };
-  practice_mode?: "mastery_v1" | "adaptive_v1";
+  practice_mode?: "mastery_v1" | "adaptive_v1" | "skill_v1";
   id: string;
   task_id: string;
   task_type: LearningTaskType;
@@ -143,6 +144,9 @@ export interface LearningPreview {
   can_start: boolean;
 }
 export interface LearningQuestion {
+  group_index?: number;
+  group_size?: number;
+  skill_kind?: import("./learning-skills").SkillKind;
   feedback_pending?: boolean;
   adaptive_result?: string;
   translation?: LearningTranslationQuestion;

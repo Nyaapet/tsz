@@ -1,6 +1,7 @@
 import { ClientResponseError } from "./client-response-error";
 import { createWordlistLibraryEndpoints } from "./wordlist-library";
 import { customAudio, customAudioUrl } from "./wordlist-custom-audio";
+import { learningOptions } from "./learning-capabilities";
 import type { WordlistAudioLocale } from "@tsz/types";
 import { SENTENCE_FORMATTING_HEADERS } from "./sentence-formatting";
 import type {
@@ -239,7 +240,10 @@ export function createWordlistEndpoints(http: HttpClient) {
         ),
     learningProgress: (id: string, o?: Options) =>
       http
-        .get<unknown>(`/me/wordlists/${id}/learning-progress`, o)
+        .get<unknown>(
+          `/me/wordlists/${id}/learning-progress`,
+          learningOptions(o)
+        )
         .then((v) =>
           decodeWordlistResponse<WordlistLearningProgress>(
             "WordlistLearningProgress",

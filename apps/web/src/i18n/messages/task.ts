@@ -2,10 +2,160 @@ import { defineWebMessages } from "../catalog";
 export const webTask = /* @__PURE__ */ defineWebMessages(
   "webTask",
   {
+    board_today: ["今日学习", "今日學習", "Today"],
+    board_completed_tasks: ["已完成任务", "已完成任務", "Tasks completed"],
+    board_resume: [
+      "继续上次学习",
+      "繼續上次學習",
+      "Pick up where you left off"
+    ],
+    board_next: ["接下来", "接下來", "Up next"],
+    board_next_action: ["开始下一项", "開始下一項", "Start next task"],
+    board_optional: ["可选练习", "可選練習", "Optional practice"],
+    board_others: ["其他待办", "其他待辦", "Other tasks"],
+    board_collection: ["全部任务", "全部任務", "All tasks"],
+    board_all: ["全部", "全部", "All"],
+    board_class: ["班级", "班級", "Class"],
+    board_personal: ["个人", "個人", "Personal"],
+    board_history: ["历史与归档", "歷史與歸檔", "History and archive"],
+    board_current: ["当前任务", "目前任務", "Current tasks"],
+    board_pending: ["待完成", "待完成", "Pending"],
+    board_empty: [
+      "暂无符合条件的任务",
+      "暫無符合條件的任務",
+      "No matching tasks"
+    ],
+    board_done: [
+      "今天的任务已完成",
+      "今天的任務已完成",
+      "All daily tasks completed"
+    ],
+    board_free: [
+      "今日暂无固定任务",
+      "今日暫無固定任務",
+      "No daily tasks today"
+    ],
+    board_idle: ["暂无可练任务", "暫無可練任務", "No tasks ready to practise"],
+    board_review: ["开始复习", "開始複習", "Review"],
+    board_wait: ["等待复习", "等待複習", "Next review"],
+    board_details: ["查看详情", "查看詳情", "Details"],
+    board_reason: ["查看原因", "查看原因", "View reason"],
+    board_practice: ["自主练习", "自主練習", "Independent practice"],
+    board_due: ["今天截止", "今天截止", "Due today"],
+    board_end: ["截止", "截止", "Due"],
+    board_remaining: ["剩余", "剩餘", "Remaining"],
+    board_questions: ["题", "題", "questions"],
+    board_meanings: ["个词义", "個詞義", "meanings"],
+    board_words: ["个词", "個詞", "words"],
+    board_back: ["返回我的任务", "返回我的任務", "Back to my tasks"],
+    board_schedule: ["查看安排", "查看安排", "Schedule"],
+    board_streak: ["连续打卡", "連續打卡", "Streak"],
+    board_scope: ["任务来源", "任務來源", "Task source"],
+    board_more: ["查看全部", "查看全部", "View all"],
+    board_day: ["天", "天", "days"],
+    board_partial: [
+      "部分内容不可用",
+      "部分內容無法使用",
+      "Some content unavailable"
+    ],
     detail_new: ["未学习", "未學習", "New"],
     detail_learning: ["待巩固", "待鞏固", "Learning"],
     detail_confirmed: ["已确认", "已確認", "Confirmed"],
     detail_schedule: ["学习安排与规则", "學習安排與規則", "Schedule and rules"],
+    skill_preview: [
+      "本次 {{v0}} 题 · 共 {{v1}} 个考点",
+      "本次 {{v0}} 題 · 共 {{v1}} 個考點",
+      "{{v0}} questions · {{v1}} goals in scope"
+    ],
+    skill_reconfirm_help: [
+      "更新来源将结束未完成的批次，保留作答历史。内容不变的能力项保留进度和复习日期，内容有变的需要重新练习。",
+      "更新來源將結束未完成的批次，保留作答歷史。內容不變的能力項保留進度和複習日期，內容有變的需要重新練習。",
+      "Updating sources ends the unfinished batch and keeps your answers. Unchanged skills keep their progress and review dates. Changed skills require new practice."
+    ],
+    skill_reconfirm: [
+      "可重新确认 {{v0}} 项能力，其中 {{v1}} 项内容有变。仍不可用 {{v2}} 项。",
+      "可重新確認 {{v0}} 項能力，其中 {{v1}} 項內容有變。仍不可用 {{v2}} 項。",
+      "{{v0}} skills can be refreshed, including {{v1}} with changed content. {{v2}} remain unavailable."
+    ],
+    skill_units: ["项能力", "項能力", "skills"],
+    skill_legacy_continue: [
+      "继续上次练习（旧版）",
+      "繼續上次練習（舊版）",
+      "Continue previous practice (legacy)"
+    ],
+    skill_confirmed_summary: [
+      "已跨天确认 {{v0}}/{{v1}} 项能力",
+      "已跨天確認 {{v0}}/{{v1}} 項能力",
+      "Skills confirmed across days: {{v0}}/{{v1}}"
+    ],
+    skill_scope: [
+      "同一考点的辨义和拼写分别记录进度。",
+      "同一考點的辨義和拼寫分別記錄進度。",
+      "Recognition and spelling are tracked separately for each goal."
+    ],
+    skill_fixed_count: [
+      "补练通过 {{v0}}/{{v1}}",
+      "補練通過 {{v0}}/{{v1}}",
+      "Corrections passed {{v0}}/{{v1}}"
+    ],
+    skill_rule: [
+      "每组最多 10 题。补练单独记录，掌握情况在之后的复习中确认。",
+      "每組最多 10 題。補練單獨記錄，掌握情況在之後的複習中確認。",
+      "Up to 10 questions per group. Corrections are separate. Later reviews confirm mastery."
+    ],
+    skill_level: [
+      "超出等级 {{v0}} 项",
+      "超出等級 {{v0}} 項",
+      "Above your level · {{v0}}"
+    ],
+    skill_context: [
+      "需要语境 {{v0}} 项",
+      "需要語境 {{v0}} 項",
+      "Require context · {{v0}}"
+    ],
+    skill_unselected: [
+      "未选义项 {{v0}} 项",
+      "未選義項 {{v0}} 項",
+      "Outside selection · {{v0}}"
+    ],
+    skill_shortage: [
+      "材料不足 {{v0}} 项",
+      "材料不足 {{v0}} 項",
+      "Insufficient material · {{v0}}"
+    ],
+    skill_group: ["第 {{v0}} 组", "第 {{v0}} 組", "Group {{v0}}"],
+    skill_main: [
+      "主练 {{v0}}/{{v1}}",
+      "主練 {{v0}}/{{v1}}",
+      "Main {{v0}}/{{v1}}"
+    ],
+    skill_independent: [
+      "独立答对 {{v0}}/{{v1}}",
+      "獨立答對 {{v0}}/{{v1}}",
+      "Unaided {{v0}}/{{v1}}"
+    ],
+    skill_goals: [
+      "已练 {{v0}}/{{v1}} 个考点",
+      "已練 {{v0}}/{{v1}} 個考點",
+      "Goals covered {{v0}}/{{v1}}"
+    ],
+    skill_remedies: ["开始补练", "開始補練", "Start corrections"],
+    skill_remedy_done: [
+      "本次补练已结束，首答成绩保留。",
+      "本次補練已結束，首答成績保留。",
+      "Corrections finished. Your original score is unchanged."
+    ],
+    skill_corrected: ["已纠正", "已糾正", "Corrected"],
+    skill_cooldown: [
+      "先休息一下，距上次作答 10 分钟后可再练。",
+      "先休息一下，距上次作答 10 分鐘後可再練。",
+      "Take a break. You can practise again 10 minutes after the last attempt."
+    ],
+    skill_retry: [
+      "补练暂时不可用，请刷新进度后重试。",
+      "補練暫時不可用，請重新整理進度後重試。",
+      "Corrections are unavailable. Refresh your progress and try again."
+    ],
     previous_practice: [
       "上次练习结果",
       "上次練習結果",

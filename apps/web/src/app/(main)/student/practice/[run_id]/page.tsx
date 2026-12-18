@@ -1,9 +1,17 @@
 import { LearningPractice } from "@/features/task/components/LearningTasks";
 export default async function Page({
-  params
+  params,
+  searchParams
 }: {
+  searchParams: Promise<{ from?: string }>;
   params: Promise<{ run_id: string }>;
 }) {
   const { run_id } = await params;
-  return <LearningPractice id={run_id} />;
+  const { from } = await searchParams;
+  return (
+    <LearningPractice
+      id={run_id}
+      origin={from === "home" || from === "tasks" ? from : undefined}
+    />
+  );
 }

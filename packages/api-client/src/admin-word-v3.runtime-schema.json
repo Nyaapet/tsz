@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
-  "_source": "/Users/darwish/.codex/worktrees/notification-center/tsz-rust/docs/openapi.json",
-  "_source_sha256": "d6abaa11c9bb6d6b940e0e5bd3ddce5554fdb684f7aab01b8444aa95ba857f73",
+  "_source": "/tmp/tsz-review-19d68/combined/docs/openapi.json",
+  "_source_sha256": "6a7ae66e9a52b6c6c690a7c5cb965e2639b31b9fc6eb025d1e5d526fdda15b81",
   "roots": [
     "LexiconTaxonomy",
     "LexiconTaxonomyKind",
@@ -103,6 +103,9 @@
     "LearningPlan",
     "LearningPlanPage",
     "FeaturedLearningPlan",
+    "StudyOverview",
+    "StudyTaskPage",
+    "ClassWork",
     "LearningCyclePreview",
     "LearningCycle",
     "LearningCyclePage",
@@ -111,6 +114,7 @@
     "LearningTask",
     "LearningTaskDetail",
     "LearningTaskPage",
+    "SkillRemedy",
     "LearningRun",
     "FollowAlongAvailability",
     "FollowAlongEntry",
@@ -3783,7 +3787,13 @@
     },
     "LearningPlanMode": {
       "type": "string",
-      "enum": ["legacy_v1", "coverage_v1", "mastery_v1", "adaptive_v1"]
+      "enum": [
+        "skill_v1",
+        "legacy_v1",
+        "coverage_v1",
+        "mastery_v1",
+        "adaptive_v1"
+      ]
     },
     "LearningPlanPage": {
       "type": "object",
@@ -3834,6 +3844,7 @@
         "reasons": { "type": "array", "items": { "type": "string" } },
         "server_time": { "type": "string", "format": "date-time" },
         "settings": { "$ref": "#/$defs/LearningContext" },
+        "skill_preview": { "$ref": "#/$defs/SkillPreview" },
         "timezone": { "type": "string" },
         "translation_count": { "type": "integer" }
       },
@@ -3969,6 +3980,8 @@
         "feedback_pending": { "type": "boolean" },
         "follow_along": { "$ref": "#/$defs/LearningFollowAlongQuestion" },
         "form_spelling": { "type": "boolean" },
+        "group_index": { "type": "integer" },
+        "group_size": { "type": "integer" },
         "id": { "type": "string", "format": "uuid" },
         "meaning_choice": { "$ref": "#/$defs/LearningMeaningChoice" },
         "multi_select": { "$ref": "#/$defs/LearningMultiSelect" },
@@ -3981,6 +3994,7 @@
         "prompt": {
           "oneOf": [{ "$ref": "#/$defs/LearningPrompt" }, { "type": "null" }]
         },
+        "skill_kind": { "$ref": "#/$defs/SkillKind" },
         "translation": { "$ref": "#/$defs/LearningTranslationQuestion" }
       },
       "additionalProperties": false
@@ -4111,6 +4125,7 @@
         "question_type": { "type": "string" },
         "server_time": { "type": "string", "format": "date-time" },
         "settings": { "$ref": "#/$defs/LearningContext" },
+        "skill_progress": { "$ref": "#/$defs/SkillProgress" },
         "started_at": { "type": "string", "format": "date-time" },
         "state": { "$ref": "#/$defs/LearningRunState" },
         "target_count": { "type": "integer" },
@@ -8582,6 +8597,97 @@
       },
       "additionalProperties": false
     },
+    "SkillExclusion": {
+      "type": "object",
+      "required": ["reason", "count"],
+      "properties": {
+        "count": { "type": "integer" },
+        "reason": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "SkillGroup": {
+      "type": "object",
+      "required": ["kind", "size"],
+      "properties": {
+        "kind": { "type": "string" },
+        "size": { "type": "integer" }
+      },
+      "additionalProperties": false
+    },
+    "SkillKind": { "type": "string", "enum": ["single_choice", "spelling"] },
+    "SkillPreview": {
+      "type": "object",
+      "required": [
+        "goal_count",
+        "main_count",
+        "due_count",
+        "new_count",
+        "groups",
+        "exclusions"
+      ],
+      "properties": {
+        "due_count": { "type": "integer" },
+        "exclusions": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/SkillExclusion" }
+        },
+        "goal_count": { "type": "integer" },
+        "groups": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/SkillGroup" }
+        },
+        "legacy_resume_run_id": { "type": "string", "format": "uuid" },
+        "main_count": { "type": "integer" },
+        "new_count": { "type": "integer" }
+      },
+      "additionalProperties": false
+    },
+    "SkillProgress": {
+      "type": "object",
+      "required": [
+        "main_total",
+        "main_answered",
+        "graded_count",
+        "first_correct",
+        "independent_correct",
+        "ungraded_count",
+        "remedy_count",
+        "remedy_remaining",
+        "corrected_count",
+        "goal_count",
+        "covered_goals",
+        "mastered_skills"
+      ],
+      "properties": {
+        "corrected_count": { "type": "integer" },
+        "covered_goals": { "type": "integer" },
+        "first_correct": { "type": "integer" },
+        "goal_count": { "type": "integer" },
+        "graded_count": { "type": "integer" },
+        "independent_correct": { "type": "integer" },
+        "main_answered": { "type": "integer" },
+        "main_total": { "type": "integer" },
+        "mastered_skills": { "type": "integer" },
+        "remedy_count": { "type": "integer" },
+        "remedy_remaining": { "type": "integer" },
+        "ungraded_count": { "type": "integer" }
+      },
+      "additionalProperties": false
+    },
+    "SkillRemedy": {
+      "type": "object",
+      "required": ["status", "remedy_id", "question", "is_correct"],
+      "properties": {
+        "is_correct": { "type": ["boolean", "null"] },
+        "question": {
+          "oneOf": [{ "$ref": "#/$defs/LearningQuestion" }, { "type": "null" }]
+        },
+        "remedy_id": { "type": ["string", "null"], "format": "uuid" },
+        "status": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
     "SourceDialect": { "type": "string", "enum": ["uk", "us"] },
     "SourcePreview": {
       "type": "object",
@@ -8832,6 +8938,111 @@
         "definition": { "type": "string" },
         "word": { "type": "string" }
       }
+    },
+    "StudyAction": {
+      "type": "string",
+      "enum": [
+        "resume",
+        "start",
+        "review",
+        "record",
+        "details",
+        "wait",
+        "unavailable"
+      ]
+    },
+    "StudyOverview": {
+      "type": "object",
+      "required": [
+        "business_day",
+        "server_time",
+        "next_day_at",
+        "today",
+        "featured",
+        "upcoming",
+        "upcoming_total"
+      ],
+      "properties": {
+        "business_day": { "type": "string", "format": "date" },
+        "featured": {
+          "oneOf": [{ "$ref": "#/$defs/StudyTask" }, { "type": "null" }]
+        },
+        "next_day_at": { "type": "string", "format": "date-time" },
+        "server_time": { "type": "string", "format": "date-time" },
+        "today": { "$ref": "#/$defs/StudyToday" },
+        "upcoming": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/StudyTask" }
+        },
+        "upcoming_total": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "StudySource": {
+      "type": "string",
+      "enum": ["personal", "class", "practice"]
+    },
+    "StudyTask": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "source",
+        "kind",
+        "status",
+        "action",
+        "revision",
+        "legacy",
+        "run_id",
+        "value",
+        "total",
+        "unit",
+        "class_names",
+        "end_date",
+        "next_review_day",
+        "blocked"
+      ],
+      "properties": {
+        "action": { "$ref": "#/$defs/StudyAction" },
+        "blocked": { "type": "boolean" },
+        "class_names": { "type": "array", "items": { "type": "string" } },
+        "end_date": { "type": ["string", "null"], "format": "date" },
+        "id": { "type": "string", "format": "uuid" },
+        "kind": { "type": "string" },
+        "legacy": { "type": "boolean" },
+        "name": { "type": "string" },
+        "next_review_day": { "type": ["string", "null"], "format": "date" },
+        "revision": { "type": "integer" },
+        "run_id": { "type": ["string", "null"], "format": "uuid" },
+        "source": { "$ref": "#/$defs/StudySource" },
+        "status": { "type": "string" },
+        "total": { "type": "integer" },
+        "unit": { "$ref": "#/$defs/StudyUnit" },
+        "value": { "type": "integer" }
+      },
+      "additionalProperties": false
+    },
+    "StudyTaskPage": {
+      "type": "object",
+      "required": ["items", "pagination"],
+      "properties": {
+        "items": { "type": "array", "items": { "$ref": "#/$defs/StudyTask" } },
+        "pagination": { "$ref": "#/$defs/PaginationMeta" }
+      },
+      "additionalProperties": false
+    },
+    "StudyToday": {
+      "type": "object",
+      "required": ["total", "completed"],
+      "properties": {
+        "completed": { "type": "integer" },
+        "total": { "type": "integer" }
+      },
+      "additionalProperties": false
+    },
+    "StudyUnit": {
+      "type": "string",
+      "enum": ["question", "meaning", "skill", "word"]
     },
     "SuggestedCommonFormVariantV3": {
       "type": "object",
@@ -10072,7 +10283,8 @@
         "answered": { "type": "integer", "minimum": 1 },
         "correct": { "type": "integer", "minimum": 0 },
         "graded": { "type": "integer", "minimum": 0 },
-        "question_type": { "$ref": "#/$defs/PracticeQuestionType" }
+        "question_type": { "$ref": "#/$defs/PracticeQuestionType" },
+        "skill_status": { "type": "string" }
       },
       "additionalProperties": false
     },

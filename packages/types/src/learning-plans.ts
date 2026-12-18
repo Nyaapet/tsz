@@ -14,12 +14,13 @@ export interface LearningSchedule {
   end_date: string;
 }
 export interface PreviewLearningPlan {
+  skill_config?: import("./learning-skills").SkillConfig;
   weak_from_run_id?: string;
   reuse_active?: boolean;
   choice_policy?: LearningChoicePolicy;
   follow_along_mode?: "mixed_v1" | "only_v1";
   translation_mode?: "mixed_v1" | "only_v1";
-  practice_mode?: "mastery_v1" | "adaptive_v1";
+  practice_mode?: "mastery_v1" | "adaptive_v1" | "skill_v1";
   question_type?: LearningQuestionType;
   task_type: LearningTaskType;
   wordlist_ids: string[];
@@ -83,6 +84,7 @@ export interface LearningPlanPreview extends Omit<
   LearningPreview,
   "can_start"
 > {
+  skill_preview?: import("./learning-skills").SkillPreview;
   adaptive?: LearningRun["adaptive"];
   previous_practice?: { run_id: string; weak_count: number };
   choice?: ChoicePlanPreview;
@@ -146,7 +148,7 @@ export interface LearningPlanSource {
 export interface LearningPlan extends Omit<LearningTaskDetail, "task"> {
   question_types?: LearningQuestionType[];
   task: LearningTask;
-  mode: "legacy_v1" | "coverage_v1" | "mastery_v1" | "adaptive_v1";
+  mode: "legacy_v1" | "coverage_v1" | "mastery_v1" | "adaptive_v1" | "skill_v1";
   mastery?: {
     new_count: number;
     learning_count: number;
@@ -209,3 +211,53 @@ export interface LearningPlanRunPage {
   pagination: CoinEntryPage["pagination"];
 }
 export type LearningPlanPageQuery = LearningPageQuery;
+
+export interface StudyTask {
+  id: string;
+  name: string;
+  source: "class" | "personal" | "practice";
+  kind: string;
+  status: string;
+  action:
+    | "resume"
+    | "start"
+    | "review"
+    | "record"
+    | "details"
+    | "wait"
+    | "unavailable";
+  revision: number;
+  legacy: boolean;
+  run_id: string | null;
+  value: number;
+  total: number;
+  unit: "question" | "meaning" | "word" | "skill";
+  class_names: string[];
+  end_date: string | null;
+  next_review_day: string | null;
+  blocked: boolean;
+}
+export interface StudyOverview {
+  business_day: string;
+  server_time: string;
+  next_day_at: string;
+  today: { completed: number; total: number };
+  featured: StudyTask | null;
+  upcoming: StudyTask[];
+  upcoming_total: number;
+}
+export interface StudyTaskQuery {
+  source?: "personal" | "class" | "all";
+  view?: "current" | "pending" | "history";
+  page?: number;
+  page_size?: number;
+}
+export interface StudyTaskPage {
+  items: StudyTask[];
+  pagination: {
+    page: number;
+    page_size: number;
+    total: number;
+    total_pages: number;
+  };
+}

@@ -1,3 +1,4 @@
+import { createSkillEndpoints } from "./learning-skills";
 import type {
   CreateLearningTask,
   PreviewLearningTask,
@@ -50,6 +51,7 @@ function followAlongPath(runId: string, questionId: string) {
 
 export function createLearningTaskEndpoints(http: HttpClient) {
   return {
+    ...createSkillEndpoints(http),
     capabilities: (o?: Options) =>
       http
         .get<unknown>("/me/learning-capabilities", learningOptions(o))
