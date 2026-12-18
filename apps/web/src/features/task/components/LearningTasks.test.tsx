@@ -4678,3 +4678,39 @@ it.each([true, false])(
     ).toHaveAttribute("aria-valuenow", "1");
   }
 );
+
+it("scheduled skill spelling in a mixed plan is not a single-choice fallback", async () => {
+  mocks.run.mockResolvedValue({
+    ...run,
+    question_type: "choice_en_to_zh",
+    practice_mode: "skill_v1"
+  });
+  renderWithProviders(<LearningPractice id="run" />);
+  await screen.findByLabelText("英文拼写");
+  expect(screen.queryByText(/已自动改为拼写练习/)).not.toBeInTheDocument();
+});
+
+it("distinguishes skill counts from word meanings and keeps the fixed main budget", () => {
+  renderWithProviders(
+    <PlanCoverage
+      plan={{ ...sourceRepairPlan(), mode: "skill_v1" }}
+      userId="learner-a"
+      refresh={vi.fn()}
+    />
+  );
+  expect(
+    screen.getByText("同一考点的辨义和拼写分别记录进度。")
+  ).toBeInTheDocument();
+  expect(screen.getByText("未学习").parentElement).toHaveTextContent("3");
+  expect(screen.getByText("已确认").parentElement).toHaveTextContent("1");
+  expect(screen.queryByText(/含错题重练最多 30/)).toBeNull();
+});
+
+it("能力任务零到期且无下一复习日期时展示服务器的暂停原因", async () => {
+  const plan = sourceRepairPlan();
+  plan.mode = "skill_v1";
+  plan.reasons = ["单选材料已用完，请重新确认来源"];
+  mocks.plansDetail.mockResolvedValue(plan);
+  renderWithProviders(<LearningTaskPage id="task" />);
+  expect(await screen.findByText(plan.reasons[0]!)).toBeVisible();
+});

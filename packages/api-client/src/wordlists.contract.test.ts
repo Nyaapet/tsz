@@ -755,6 +755,10 @@ it("loads personal wordlist progress and rejects extra answer fields", async () 
   const signal = new AbortController().signal;
   expect(await api.learningProgress(id, { signal })).toEqual(data);
   expect(get).toHaveBeenCalledWith(`/me/wordlists/${id}/learning-progress`, {
+    headers: {
+      "X-TSZ-Learning-Capabilities":
+        expect.stringContaining("skill-practice-v1")
+    },
     signal
   });
   Object.assign(result, { submitted_answer: "private" });

@@ -2515,3 +2515,67 @@ it("一分钟内重新打开直练时，等待最新续练进度和指纹", asyn
     "resume-token"
   );
 });
+
+it("uses the skill plan only when the server advertises it and all kinds are supported", async () => {
+  mocks.capabilities.mockResolvedValue({
+    question_types: [
+      "spelling_zh_to_en",
+      "form_spelling_zh_to_en",
+      "translation_zh_to_en"
+    ],
+    practice_features: ["resume_wordlist_v1"],
+    practice_modes: ["mastery_v1", "adaptive_v1", "skill_v1"]
+  });
+  renderWithProviders(
+    <LearningTaskCreator wordlistId="list" owned directPractice />
+  );
+  await waitFor(() =>
+    expect(mocks.preview.mock.lastCall?.[0]).toMatchObject({
+      practice_mode: "skill_v1",
+      skill_config: { entry: "wordlist", question_types: ["spelling"] }
+    })
+  );
+  expect(mocks.preview.mock.lastCall?.[0]).not.toHaveProperty("question_type");
+  fireEvent.click(await screen.findByRole("checkbox", { name: /^翻译 / }));
+  await waitFor(() =>
+    expect(mocks.preview.mock.lastCall?.[0]).toMatchObject({
+      practice_mode: "adaptive_v1",
+      translation_mode: "mixed_v1"
+    })
+  );
+  expect(mocks.preview.mock.lastCall?.[0]).not.toHaveProperty("skill_config");
+});
+
+it("新模式没有到期题时仍可回看补练，也能续做未完成的旧练习", async () => {
+  mocks.capabilities.mockResolvedValue({
+    question_types: ["spelling_zh_to_en", "form_spelling_zh_to_en"],
+    practice_features: ["resume_wordlist_v1"],
+    practice_modes: ["mastery_v1", "adaptive_v1", "skill_v1"]
+  });
+  mocks.preview.mockResolvedValue({
+    ...preview,
+    eligible_count: 0,
+    can_create: false,
+    previous_practice: { run_id: "recent", weak_count: 1 },
+    skill_preview: {
+      main_count: 0,
+      goal_count: 1,
+      groups: [],
+      exclusions: [],
+      legacy_resume_run_id: "prior"
+    }
+  });
+  renderWithProviders(
+    <LearningTaskCreator wordlistId="list" owned directPractice />
+  );
+  expect(
+    await screen.findByRole("link", { name: /继续上次练习/ })
+  ).toHaveAttribute("href", "/student/practice/prior");
+  expect(screen.getByRole("link", { name: /再练薄弱词/ })).toHaveAttribute(
+    "href",
+    "/student/practice/new?wordlist=list&source=owned&weakFrom=skill.recent"
+  );
+  expect(
+    document.querySelector('a[href="/student/practice/recent"]')
+  ).toBeVisible();
+});
