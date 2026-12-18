@@ -1,12 +1,16 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { api } from "@/lib/request";
 import { Notifications } from "./Notifications";
 
 vi.mock("@/lib/request", () => ({
   api: {
-    teacherCertification: { notifications: vi.fn(), readNotification: vi.fn() }
+    teacherCertification: {
+      notifications: vi.fn(),
+      readAllNotifications: vi.fn(),
+      readNotification: vi.fn()
+    }
   }
 }));
 vi.mock("@/stores/user", () => ({
@@ -37,7 +41,8 @@ const show = () =>
     </QueryClientProvider>
   );
 beforeEach(() => {
-  vi.clearAllMocks();
+  vi.resetAllMocks();
+  window.history.replaceState(null, "", "/account/notifications");
   vi.mocked(api.teacherCertification.notifications).mockResolvedValue({
     items: [notification],
     total: 1,
@@ -109,17 +114,18 @@ it("shows wordlist likes and tips with author links and exact amounts", async ()
     unread_count: 2
   });
   show();
-  expect(await screen.findByText("词表收到点赞")).toBeInTheDocument();
+
   expect(
-    screen.getByText("小明赞了你的词表「四级词汇」。")
+    await screen.findByRole("heading", {
+      name: "小明赞了你的词表「四级词汇」。"
+    })
   ).toBeInTheDocument();
   expect(
     screen.getByText(/小红向你的词表.*9,007,199,254,740,993/)
   ).toBeInTheDocument();
-  expect(screen.getAllByRole("link", { name: "查看词表" })[0]).toHaveAttribute(
-    "href",
-    "/account/wordlists/list-1"
-  );
+  expect(
+    screen.getByRole("link", { name: "小明赞了你的词表「四级词汇」。" })
+  ).toHaveAttribute("href", "/account/wordlists/list-1");
   expect(screen.getByRole("link", { name: "查看收币记录" })).toHaveAttribute(
     "href",
     "/account/wordlist-tips"
@@ -253,8 +259,152 @@ it("shows word list review decisions with the list and rejection reason", async 
     unread_count: 2
   });
   show();
-  expect(await screen.findByText("词表公开申请已通过")).toBeInTheDocument();
-  expect(screen.getByText("词表公开申请已驳回")).toBeInTheDocument();
+  expect(
+    await screen.findByText("「四级词汇」已通过公开审核")
+  ).toBeInTheDocument();
+  expect(screen.getByText("「常用词汇」公开申请未通过")).toBeInTheDocument();
   expect(screen.getByText("请补充内容")).toBeInTheDocument();
   expect(screen.getAllByRole("link", { name: "查看词表" })).toHaveLength(2);
+});
+
+it("filters on the server and marks through the displayed snapshot, leaving later arrivals unread", async () => {
+  const apiClient = api.teacherCertification;
+  const read_before = "2026-12-18T00:00:00Z";
+  const page = {
+    items: [notification],
+    unread_count: 21,
+    total: 22,
+    read_before
+  };
+  vi.mocked(apiClient.notifications).mockResolvedValue(page);
+  vi.mocked(apiClient.readAllNotifications).mockResolvedValue({ updated: 21 });
+  show();
+  fireEvent.click(await screen.findByRole("button", { name: /未读.*21/ }));
+  expect(apiClient.notifications).toHaveBeenCalledWith(1, 20, true);
+  vi.mocked(apiClient.notifications).mockResolvedValue({
+    ...page,
+    items: [{ ...notification, id: "new", reason: "后来到达" }],
+    total: 1,
+    unread_count: 1
+  });
+  const batch = screen.getByRole("button", { name: "全部标为已读" });
+  await waitFor(() => expect(batch).toBeEnabled());
+  fireEvent.click(batch);
+  expect(await screen.findByText("后来到达")).toBeInTheDocument();
+  expect(apiClient.readAllNotifications).toHaveBeenCalledWith(read_before);
+});
+it("keeps other rows actionable and retries only the failed notification", async () => {
+  const apiClient = api.teacherCertification;
+  vi.mocked(apiClient.notifications).mockResolvedValue({
+    items: [notification, { ...notification, id: "n2" }],
+    total: 2,
+    unread_count: 2
+  });
+  vi.mocked(apiClient.readNotification)
+    .mockRejectedValueOnce(new Error("断开连接"))
+    .mockResolvedValue(notification);
+  show();
+  const buttons = await screen.findAllByRole("button", { name: "标为已读" });
+  fireEvent.click(buttons[0]!);
+  expect(buttons[1]).toBeEnabled();
+  fireEvent.click(await screen.findByRole("button", { name: "重试" }));
+  await waitFor(() =>
+    expect(apiClient.readNotification).toHaveBeenNthCalledWith(2, "n1")
+  );
+});
+it("marks an opened application without requiring a second click", async () => {
+  vi.mocked(api.teacherCertification.readNotification).mockResolvedValue(
+    notification
+  );
+  show();
+  const link = await screen.findByRole("link", { name: "查看对应申请" });
+  link.addEventListener("click", (event) => event.preventDefault());
+  fireEvent.click(link);
+  await waitFor(() =>
+    expect(api.teacherCertification.readNotification).toHaveBeenCalledWith("n1")
+  );
+});
+
+it("keeps the expanded reason readable after the last unread item disappears", async () => {
+  window.history.replaceState(null, "", "/account/notifications?status=unread");
+  const apiClient = api.teacherCertification;
+  const reason = "请重新上传完整材料。".repeat(10);
+  const read_before = notification.created_at;
+  vi.mocked(apiClient.notifications)
+    .mockResolvedValueOnce({
+      items: [{ ...notification, reason }],
+      total: 1,
+      unread_count: 1,
+      read_before
+    })
+    .mockResolvedValue({ items: [], total: 0, unread_count: 0, read_before });
+  vi.mocked(apiClient.readNotification).mockResolvedValue({
+    ...notification,
+    read_at: read_before
+  });
+  show();
+  const expand = await screen.findByRole("button", { name: "展开原因" });
+  expect(screen.queryByText(reason)).not.toBeInTheDocument();
+  fireEvent.click(expand);
+  await screen.findByText("暂无未读通知");
+  expect(screen.getByText(reason)).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "收起原因" }));
+  expect(await screen.findByText("你已读完所有通知")).toBeVisible();
+  expect(apiClient.readNotification).toHaveBeenCalledTimes(1);
+});
+
+it("returns to a valid unread page when the last item of page two is read", async () => {
+  window.history.replaceState(
+    null,
+    "",
+    "/account/notifications?status=unread&page=2"
+  );
+  const apiClient = api.teacherCertification;
+  const page = {
+    items: [notification],
+    unread_count: 21,
+    total: 21,
+    read_before: notification.created_at
+  };
+  vi.mocked(apiClient.notifications)
+    .mockResolvedValueOnce(page)
+    .mockResolvedValueOnce({ ...page, items: [], unread_count: 20, total: 20 })
+    .mockResolvedValue({
+      ...page,
+      items: [
+        { ...notification, id: "earlier", reason: "请提供有效的教师资格证件" }
+      ],
+      unread_count: 20,
+      total: 20
+    });
+  vi.mocked(apiClient.readNotification).mockResolvedValue({
+    ...notification,
+    read_at: notification.created_at
+  });
+  show();
+  fireEvent.click(await screen.findByRole("button", { name: "标为已读" }));
+  expect(
+    await screen.findByText("请提供有效的教师资格证件")
+  ).toBeInTheDocument();
+  expect(apiClient.notifications).toHaveBeenLastCalledWith(1, 20, true);
+  expect(window.location.search).toBe("?status=unread");
+});
+
+it("keeps the selected filter focused and hides stale rows while loading unread", async () => {
+  const requests = vi.mocked(api.teacherCertification.notifications);
+  requests
+    .mockResolvedValueOnce({
+      items: [notification],
+      unread_count: 1,
+      total: 1,
+      read_before: notification.created_at
+    })
+    .mockReturnValueOnce(new Promise(() => {}));
+  show();
+  const tab = await screen.findByRole("button", { name: /未读.*1/ });
+  tab.focus();
+  fireEvent.click(tab);
+  expect(tab).toHaveFocus();
+  expect(screen.queryByText(notification.reason)).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "全部标为已读" })).toBeDisabled();
 });

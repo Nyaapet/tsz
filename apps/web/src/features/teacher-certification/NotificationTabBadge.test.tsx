@@ -52,7 +52,11 @@ vi.mock("@/stores/user", () => ({
 }));
 vi.mock("@/lib/request", () => ({
   api: {
-    teacherCertification: { notifications: vi.fn(), readNotification: vi.fn() }
+    teacherCertification: {
+      watchNotifications: vi.fn(() => new Promise<void>(() => {})),
+      notifications: vi.fn(),
+      readNotification: vi.fn()
+    }
   }
 }));
 const fillText = vi.fn();
@@ -290,4 +294,70 @@ it("邮箱账号补绑前不轮询受保护的通知，补绑后恢复", async (
   await waitFor(() =>
     expect(api.teacherCertification.notifications).toHaveBeenCalledTimes(1)
   );
+});
+
+it("shares a single refresh when a read response and its SSE hint arrive together", async () => {
+  let signal!: (kind: "ready" | "changed") => void;
+  vi.mocked(api.teacherCertification.watchNotifications).mockImplementationOnce(
+    (receive) => {
+      signal = receive;
+      return new Promise<void>(() => {});
+    }
+  );
+  const row = {
+    id: "read-me",
+    kind: "teacher_approved" as const,
+    reason: null,
+    application_id: null,
+    created_at: "2026-01-01T12:00:00Z",
+    read_at: null
+  };
+  const service = api.teacherCertification;
+  vi.mocked(service.notifications).mockResolvedValue({
+    ...data(1),
+    items: [row]
+  });
+  vi.mocked(service.readNotification).mockImplementationOnce(async () => {
+    signal("changed");
+    return { ...row, read_at: row.created_at };
+  });
+  render(tree(true));
+  const button = await screen.findByRole("button", { name: "标为已读" });
+  signal("ready");
+  await waitFor(() => expect(service.notifications).toHaveBeenCalledTimes(2));
+  vi.mocked(service.notifications).mockResolvedValue(data(0));
+  vi.useFakeTimers();
+  try {
+    fireEvent.click(button);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(600);
+    });
+    expect(service.notifications).toHaveBeenCalledTimes(3);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("does not let an older initial GET swallow the catch-up after LISTEN", async () => {
+  let ready!: (kind: "ready" | "changed") => void;
+  vi.mocked(api.teacherCertification.watchNotifications).mockImplementationOnce(
+    (receive) => {
+      ready = receive;
+      return new Promise<void>(() => {});
+    }
+  );
+  let resolve!: (value: ReturnType<typeof data>) => void;
+  const pending = new Promise<ReturnType<typeof data>>((done) => {
+    resolve = done;
+  });
+  vi.mocked(api.teacherCertification.notifications)
+    .mockReturnValueOnce(pending)
+    .mockResolvedValue(data(7));
+  render(tree());
+  ready("ready");
+  await act(async () => {
+    await Promise.resolve();
+    resolve(data(1));
+  });
+  await waitFor(() => expect(document.title).toBe("(7) 首页 | 天生会背"));
 });

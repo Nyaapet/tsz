@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
-  "_source": "/Users/darwish/.codex/worktrees/dictionary-autocomplete/tsz-rust/docs/openapi.json",
-  "_source_sha256": "6c509bb38496cc1fce97b1656024d882f0a71d4d96277b26ab8691ecfd7e20ef",
+  "_source": "/Users/darwish/.codex/worktrees/notification-center/tsz-rust/docs/openapi.json",
+  "_source_sha256": "d6abaa11c9bb6d6b940e0e5bd3ddce5554fdb684f7aab01b8444aa95ba857f73",
   "roots": [
     "LexiconTaxonomy",
     "LexiconTaxonomyKind",

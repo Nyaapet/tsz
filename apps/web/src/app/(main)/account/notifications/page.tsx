@@ -20,7 +20,6 @@ export default function NotificationsPage() {
       <PageShell>
         <AppPageHeader
           back={{ href: "/account", label: "webApp:back_to_account" }}
-          eyebrow="webApp:account"
           title="webApp:notifications"
         />
         <Notifications />
