@@ -1,14 +1,21 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DictionaryEntry } from "@tsz/types";
 import { HttpError } from "@tsz/api-client";
 import { Dictionary } from "./Dictionary";
-import { writeHistory } from "./history";
+import { readHistory, writeHistory } from "./history";
 import { DictionaryDetail } from "./DictionaryDetail";
 
-const { lookup, feedback, search, get, me, push } = vi.hoisted(() => ({
+const { suggest, lookup, feedback, search, get, me, push } = vi.hoisted(() => ({
+  suggest: vi.fn(),
   lookup: vi.fn(),
   feedback: vi.fn(),
   search: vi.fn(),
@@ -22,7 +29,7 @@ vi.mock("@/stores/user", () => ({
     select({ user: { id: "dictionary-user" } })
 }));
 vi.mock("@/lib/request", () => ({
-  api: { dictionary: { lookup, feedback, search, get }, auth: { me } }
+  api: { dictionary: { suggest, lookup, feedback, search, get }, auth: { me } }
 }));
 
 function observeEnd() {
@@ -75,6 +82,7 @@ beforeEach(() => {
   me.mockResolvedValue({
     learning_settings: { cefr_level: "B1", english_variant: "BrE" }
   });
+  suggest.mockResolvedValue({ items: [] });
   lookup.mockRejectedValue(new HttpError(404, "unsupported"));
   search.mockResolvedValue(response("apple"));
 });
@@ -445,7 +453,7 @@ describe("词典页面", () => {
   it("清空输入和 Escape 不触发查询，清空后焦点仍在搜索框", async () => {
     const user = userEvent.setup();
     render(<Dictionary />, { wrapper });
-    const input = screen.getByRole("searchbox", { name: "查找英文词条" });
+    const input = screen.getByRole("combobox", { name: "查找英文词条" });
     await user.type(input, "apple");
     await user.click(screen.getByRole("button", { name: "清除搜索" }));
     expect(input).toHaveValue("");
@@ -458,11 +466,12 @@ describe("词典页面", () => {
   it.each([1, 2])("从第 %i 页按回车重查时搜索框失焦", async (page) => {
     const user = userEvent.setup();
     render(<Dictionary query="age" page={page} />, { wrapper });
-    const input = screen.getByRole("searchbox", { name: "查找英文词条" });
+    const input = screen.getByRole("combobox", { name: "查找英文词条" });
     await user.click(input);
     expect(input).toHaveFocus();
     await user.keyboard("{Enter}");
-    expect(screen.getByRole("button", { name: "age" })).toBeInTheDocument();
+    if (page === 2) expect(push).toHaveBeenCalledWith("/dictionary?q=age");
+    else await waitFor(() => expect(search).toHaveBeenCalledTimes(2));
     expect(input).not.toHaveFocus();
   });
   it("显示本地历史，重查及删除互不混淆，空输入不发请求", async () => {
@@ -472,12 +481,14 @@ describe("词典页面", () => {
     await user.click(await screen.findByRole("button", { name: "apple" }));
     expect(push).toHaveBeenCalledWith("/dictionary?q=apple");
     push.mockClear();
+    await user.click(screen.getByRole("button", { name: "清除搜索" }));
     await user.click(screen.getByRole("button", { name: "删除历史 pear" }));
+    expect(readHistory("dictionary-user")).toEqual(["apple"]);
     expect(
       screen.queryByRole("button", { name: "pear" })
     ).not.toBeInTheDocument();
     expect(push).not.toHaveBeenCalled();
-    const input = screen.getByRole("searchbox", { name: "查找英文词条" });
+    const input = screen.getByRole("combobox", { name: "查找英文词条" });
     await user.type(input, "{Enter}");
     expect(await screen.findByRole("alert")).toHaveTextContent("请输入");
     expect(input).toHaveFocus();
@@ -488,12 +499,14 @@ describe("词典页面", () => {
     writeHistory("dictionary-user", ["apple"]);
     const user = userEvent.setup();
     const view = render(<Dictionary query="apple" />, { wrapper });
+    await user.click(screen.getByRole("button", { name: "清除搜索" }));
     await user.click(
       await screen.findByRole("button", { name: "删除历史 apple" })
     );
     view.unmount();
     render(<Dictionary query="apple" />, { wrapper });
     await screen.findByRole("link", { name: /apple，查看词条详情/ });
+    expect(readHistory("dictionary-user")).toEqual([]);
     expect(
       screen.queryByRole("button", { name: "删除历史 apple" })
     ).not.toBeInTheDocument();
@@ -671,7 +684,9 @@ describe("按匹配来源查词", () => {
     render(<Dictionary query="foo" />, { wrapper });
     await screen.findByRole("alert");
     expect(search).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "清除搜索" }));
     await userEvent.click(screen.getByRole("button", { name: "清空本机记录" }));
+    expect(readHistory("dictionary-user")).toEqual([]);
     expect(screen.queryByRole("button", { name: "apple" })).toBeNull();
     expect(push).not.toHaveBeenCalled();
   });
@@ -940,4 +955,133 @@ it("直达详情的旧服务缺反馈路由时不提示反复刷新词条", asyn
     "当前版本暂不支持反馈"
   );
   expect(screen.queryByRole("button", { name: "刷新词条" })).toBeNull();
+});
+
+it("联想预览可取消，选词前不提交或改写历史", async () => {
+  const user = userEvent.setup();
+  suggest.mockResolvedValue({
+    items: [
+      {
+        entry_id: "1",
+        term: "apple",
+        pos: "n.",
+        gloss: "苹果",
+        correction: false
+      }
+    ]
+  });
+  render(<Dictionary />, { wrapper });
+  const input = screen.getByRole("combobox");
+  await user.type(input, "app");
+  await screen.findByRole("option", { name: /苹果/ });
+  await user.keyboard("{ArrowDown}");
+  expect(input).toHaveValue("apple");
+  await user.keyboard("{Escape}");
+  expect(input).toHaveValue("app");
+  expect(push).not.toHaveBeenCalled();
+  await user.keyboard("{ArrowDown}{Enter}");
+  expect(push).toHaveBeenCalledWith("/dictionary?q=apple");
+  expect(readHistory("dictionary-user")).toEqual([]);
+});
+
+it("只记录主动查询成功的词，直接打开页面不会制造记录", async () => {
+  const user = userEvent.setup();
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } }
+  });
+  const view = render(<Dictionary />, {
+    wrapper: ({ children }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    )
+  });
+  await user.type(screen.getByRole("combobox"), "apple{Enter}");
+  expect(readHistory("dictionary-user")).toEqual([]);
+  view.rerender(<Dictionary key="apple" query="apple" />);
+  await waitFor(() =>
+    expect(readHistory("dictionary-user")).toEqual(["apple"])
+  );
+  lookup.mockResolvedValue(emptyLookup);
+  await user.click(screen.getByRole("button", { name: "清除搜索" }));
+  await user.keyboard("zzzz{Enter}");
+  view.rerender(<Dictionary key="zzzz" query="zzzz" />);
+  await screen.findByText(/暂未收录/);
+  expect(readHistory("dictionary-user")).toEqual(["apple"]);
+});
+
+it("输入变化取消联想，旧候选不能覆盖新词，网络不可用仍能提交", async () => {
+  const user = userEvent.setup();
+  let signal: AbortSignal | undefined;
+  let resolve!: (x: unknown) => void;
+  suggest
+    .mockImplementationOnce((_, opts) => {
+      signal = opts.signal;
+      return new Promise((r) => {
+        resolve = r;
+      });
+    })
+    .mockRejectedValue(new Error("offline"));
+  render(<Dictionary />, { wrapper });
+  await user.type(screen.getByRole("combobox"), "ap");
+  await waitFor(() => expect(suggest).toHaveBeenCalledTimes(1));
+  await user.keyboard("p");
+  await waitFor(() => expect(signal?.aborted).toBe(true));
+  await act(async () =>
+    resolve({
+      items: [
+        {
+          entry_id: "1",
+          term: "apt",
+          pos: "adj.",
+          gloss: "恰当的",
+          correction: false
+        }
+      ]
+    })
+  );
+  await waitFor(() => expect(suggest).toHaveBeenCalledTimes(2));
+  expect(screen.queryByRole("option")).toBeNull();
+  await user.keyboard("{Enter}");
+  expect(push).toHaveBeenCalledWith("/dictionary?q=app");
+});
+
+it("组合输入不请求、不提交，结束后纠错提示先于建议，回车仍查询原文", async () => {
+  const user = userEvent.setup();
+  suggest.mockResolvedValue({
+    items: [
+      {
+        entry_id: "2",
+        term: "receive",
+        pos: "verb",
+        gloss: "收到",
+        correction: true
+      }
+    ]
+  });
+  render(<Dictionary />, { wrapper });
+  const input = screen.getByRole("combobox");
+  await user.click(input);
+  fireEvent.compositionStart(input);
+  fireEvent.change(input, { target: { value: "recieve" } });
+  fireEvent.submit(screen.getByRole("search"));
+  expect(push).not.toHaveBeenCalled();
+  expect(suggest).not.toHaveBeenCalled();
+  fireEvent.compositionEnd(input);
+  const choice = await screen.findByRole("option", { name: /receive/ });
+  expect(
+    screen.getByText("你想查的是").compareDocumentPosition(choice) &
+      Node.DOCUMENT_POSITION_FOLLOWING
+  ).toBeTruthy();
+  await user.keyboard("{Enter}");
+  expect(push).toHaveBeenCalledWith("/dictionary?q=recieve");
+});
+it("键盘删除预览历史不误查，Tab 离开后不展开", async () => {
+  writeHistory("dictionary-user", ["apple", "friend"]);
+  const user = userEvent.setup();
+  render(<Dictionary />, { wrapper });
+  await user.click(screen.getByRole("combobox"));
+  await user.keyboard("{ArrowDown}{Shift>}{Delete}{/Shift}");
+  expect(readHistory("dictionary-user")).toEqual(["friend"]);
+  await user.tab();
+  expect(screen.queryByRole("listbox")).toBeNull();
+  expect(push).not.toHaveBeenCalled();
 });

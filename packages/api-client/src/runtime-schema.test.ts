@@ -120,6 +120,7 @@ const ROOTS = [
   "MemoryItem",
   "ReviewSession",
   "ReviewReceipt",
+  "DictionarySuggestions",
   "LookupResponse",
   "LookupFeedbackReceipt",
   "DictionaryPage",
