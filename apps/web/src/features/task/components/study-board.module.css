@@ -1,0 +1,33 @@
+.hero {
+  background: #ebf2ff url(/study-lake.svg) center/100% 100% no-repeat;
+  color: #161e33;
+  padding: 1.8rem 2rem;
+  border-radius: 1.4rem;
+  border: 1px solid #dce8ff;
+  display: flex;
+  justify-content: center;
+  flex-direction: column;
+  min-height: 14.5rem;
+}
+:global(.dark) .hero {
+  color: var(--color-foreground);
+  background-image:
+    linear-gradient(90deg, #131d35 10%, #131d35ed 37%, #131d3522),
+    url(/study-lake.svg);
+  border-color: var(--color-border);
+}
+@media (max-width: 48rem) {
+  .hero {
+    padding: 1.25rem;
+    min-height: 12.5rem;
+    background-image:
+      linear-gradient(90deg, #ebf2ff 20%, #ebf2ffbe 48%, transparent 79%),
+      url(/study-lake.svg);
+    background-size:
+      100% 100%,
+      148% 100%;
+    background-position:
+      center,
+      80% center;
+  }
+}
