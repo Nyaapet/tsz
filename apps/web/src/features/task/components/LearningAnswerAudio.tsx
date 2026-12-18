@@ -172,7 +172,12 @@ function QuestionAudio({
             runId={runId}
             questionId={questionId}
             accent={accent}
-            prompt={prompt}
+            prompt={
+              prompt === "usage" &&
+              audio.data.policy_version === "next_form_primary_v1"
+                ? "word"
+                : prompt
+            }
             prepared={audio.data.audio}
             session={session}
           />
