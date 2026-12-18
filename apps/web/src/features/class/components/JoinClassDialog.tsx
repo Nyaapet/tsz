@@ -11,9 +11,27 @@ import { api } from "@/lib/request";
 import { studentClassPath } from "../student-membership";
 import { Problem, hint } from "./classroom-ui";
 
-export function MembershipStatus({ status }: { status: string }) {
+export function MembershipStatus({
+  status,
+  summary = false
+}: {
+  status: string;
+  summary?: boolean;
+}) {
   const t = useWebText(webClass);
   if (status === "none") return null;
+  if (summary && (status === "removed" || status === "rejected"))
+    return (
+      <span className={hint}>
+        {t(status === "removed" ? "webClass:left_class" : "webClass:declined")}
+      </span>
+    );
+  if (summary && status === "pending")
+    return (
+      <span className="rounded-full bg-amber-100 px-3 py-1 text-sm text-amber-800 dark:bg-amber-400/15 dark:text-amber-300">
+        {t("webClass:pending")}
+      </span>
+    );
   return (
     <span className="text-sm font-medium text-primary">
       {t(

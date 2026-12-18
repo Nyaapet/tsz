@@ -310,3 +310,25 @@ it("在班级和任务详情停留超过查询缓存期，站内返回仍保留�
     vi.useRealTimers();
   }
 });
+
+it("空班从列表直接邀请，复制的是所选班级的信息", async () => {
+  list.mockResolvedValue({
+    items: [
+      {
+        id: "a",
+        name: "一班",
+        code: "ABC123",
+        member_count: 0,
+        pending_count: 0
+      }
+    ],
+    total: 1
+  });
+  const actor = userEvent.setup();
+  renderWithProviders(<ClassManager />);
+  await actor.click(await screen.findByRole("button", { name: "邀请学生" }));
+  await actor.click(
+    await screen.findByRole("button", { name: "复制邀请信息" })
+  );
+  expect(await navigator.clipboard.readText()).toMatch(/一班[\s\S]*ABC123/);
+});

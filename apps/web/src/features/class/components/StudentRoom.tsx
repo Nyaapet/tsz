@@ -16,7 +16,7 @@ import {
   useQueryClient,
   type QueryClient
 } from "@tanstack/react-query";
-import { UsersRound, ChevronRight, Ellipsis, LogOut, Plus } from "lucide-react";
+import { UsersRound, ChevronRight, Ellipsis, Plus } from "lucide-react";
 import {
   Button,
   DropdownMenu,
@@ -27,13 +27,7 @@ import {
   DropdownMenuTrigger
 } from "@tsz/ui/components";
 import type { StudentClass } from "@tsz/types";
-import {
-  PageShell,
-  PageHeader,
-  PageNotice,
-  Segmented,
-  listCardClass
-} from "@/features/shell/Page";
+import { PageShell, PageHeader, PageNotice } from "@/features/shell/Page";
 import { LibraryDialog } from "@/features/wordlist/components/LibraryDialog";
 import { useUserStore } from "@/stores/user";
 import { api } from "@/lib/request";
@@ -44,18 +38,20 @@ import {
   studentClassesPath,
   useStudentMembership
 } from "../student-membership";
-import { ClassCode, useCurrentSession } from "./shared";
+import { ClassCard, ClassHeader, ClassTabs } from "./ClassLayout";
+import { useCurrentSession } from "./shared";
 import {
   ClassAccess,
   Load,
   loadOptions,
+  useFilters,
   httpStatus,
-  hint,
   Problem
 } from "./classroom-ui";
 import { JoinClassDialog, MembershipStatus } from "./JoinClassDialog";
 import { ClassTasks, ClassTaskSummary } from "./StudentTasks";
 import { ClassLists, ClassReading } from "./StudentSources";
+import { useRestore } from "./student-view";
 import { ClassRanking } from "./StudentRanking";
 
 function StudentPage({
@@ -108,6 +104,8 @@ function List({ userId }: { userId: string }) {
     (!approved.length || q.isSuccess) &&
     !items.length &&
     !applications.length;
+  const { remember, restore } = useFilters(userId, "student-classes");
+  useRestore(items.length > 0, restore);
   const joinButton = (
     <Button
       type="button"
@@ -143,63 +141,87 @@ function List({ userId }: { userId: string }) {
           </ListEmpty>
         )
       ) : (
-        <ul className="grid gap-4 md:grid-cols-2">
-          {items.map((room) => (
-            <li key={room.id}>
-              <Link
+        <>
+          <h2 className="mb-3 text-lg font-semibold">
+            {t("webClass:joined_classes")}
+          </h2>
+          <ul className="grid gap-4 md:grid-cols-2">
+            {items.map((room) => (
+              <ClassCard
+                key={room.id}
+                room={room}
                 href={studentClassPath(room.id)}
-                className={listCardClass + " h-full space-y-3"}
-              >
-                <h2 className="flex items-center justify-between gap-3 break-words text-xl font-bold">
-                  <span className="min-w-0">{room.name}</span>
-                  <ChevronRight
-                    className="size-5 shrink-0 text-foreground-muted"
-                    aria-hidden
-                  />
-                </h2>
-                {room.active ? (
-                  <>
-                    <p className={hint + " break-words"}>
-                      {[room.teacher_name, room.campus_name]
+                remember={remember}
+                paused={!room.active}
+                subtitle={
+                  room.active
+                    ? [room.teacher_name, room.campus_name]
                         .filter(Boolean)
-                        .join(" · ")}
-                    </p>
-                    <div className="flex flex-wrap justify-between gap-2 text-sm tabular-nums">
+                        .join(" · ")
+                    : t("webClass:paused")
+                }
+              >
+                {room.active && (
+                  <>
+                    {room.code && (
                       <span>
                         {t("webClass:code")}{" "}
                         <strong className="tracking-wider">{room.code}</strong>
                       </span>
-                      <span className="text-foreground-muted">
-                        {t("webClass:tasks")} {room.task_count} ·{" "}
-                        {t("webClass:sources")} {room.wordlist_count} ·{" "}
-                        {t("webClass:members")} {room.member_count}
-                      </span>
-                    </div>
+                    )}
+                    <Link
+                      href={studentClassPath(room.id) + "?tab=tasks"}
+                      onClick={remember}
+                      className="ml-auto inline-flex min-h-11 items-center gap-1 font-medium text-primary hover:underline sm:min-h-8"
+                    >
+                      {t("webClass:view_tasks")}
+                      <ChevronRight className="size-4" aria-hidden />
+                    </Link>
                   </>
-                ) : (
-                  <p className={hint}>{t("webClass:paused")}</p>
                 )}
-              </Link>
-            </li>
-          ))}
-        </ul>
+              </ClassCard>
+            ))}
+          </ul>
+        </>
       )}
       {mine.isSuccess && applications.length > 0 && (
-        <ul className="mt-4 divide-y divide-border/60 rounded-2xl bg-muted/70 px-4">
-          {applications.map((item) => (
-            <li
-              key={item.class_id}
-              className="flex flex-wrap items-center justify-between gap-2 py-3"
-            >
-              <span className="min-w-0 break-words text-sm">
-                {[item.class_name, item.campus_name, item.teacher_name]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </span>
-              <MembershipStatus status={item.status} />
-            </li>
-          ))}
-        </ul>
+        <section className="mt-6">
+          <h2 className="mb-3 text-lg font-semibold">
+            {t("webClass:applications")}
+          </h2>
+          <ul className="divide-y divide-border/60 rounded-[20px] border border-border/60 bg-surface px-4 shadow-sm">
+            {applications.map((item) => (
+              <li
+                key={item.class_id}
+                className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-4"
+              >
+                <div className="min-w-0 break-words">
+                  <h3 className="font-semibold">{item.class_name}</h3>
+                  <p className="text-sm text-foreground-muted">
+                    {[item.teacher_name, item.campus_name]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-x-3">
+                  <MembershipStatus status={item.status} summary />
+                  {(item.status === "removed" ||
+                    item.status === "rejected") && (
+                    <Button
+                      type="button"
+                      variant="link"
+                      size="sm"
+                      className="min-h-11 px-0"
+                      onClick={() => setJoinOpen(true)}
+                    >
+                      {t("webClass:reapply")}
+                    </Button>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
       {joinOpen && (
         <JoinClassDialog
@@ -354,48 +376,27 @@ function Room({ id, tab, task, source, userId }: Props & { userId: string }) {
             <PageNotice>{t("webClass:inactive")}</PageNotice>
           ) : (
             <>
-              <div className="mb-4 flex flex-wrap items-center justify-between gap-2 sm:mb-5 sm:gap-4">
-                {data.code && (
-                  <div className="w-full sm:order-last sm:w-auto">
-                    <ClassCode code={data.code} compactOnMobile />
-                  </div>
+              <ClassTabs
+                student
+                room={data}
+                value={active}
+                onChange={(value) => {
+                  const url = new URL(window.location.href);
+                  url.searchParams.set("tab", value);
+                  router.replace(url.pathname + url.search + url.hash, {
+                    scroll: false
+                  });
+                  void refetch();
+                }}
+              >
+                {active === "sources" ? (
+                  <ClassLists {...context} />
+                ) : active === "members" ? (
+                  <ClassRanking {...context} />
+                ) : (
+                  <ClassTasks {...context} />
                 )}
-                <div className="max-sm:[&_button]:min-h-11">
-                  <Segmented
-                    label={t("webClass:detail")}
-                    value={active}
-                    options={[
-                      {
-                        value: "tasks",
-                        label: t("webClass:tasks") + " " + data.task_count
-                      },
-                      {
-                        value: "sources",
-                        label: t("webClass:sources") + " " + data.wordlist_count
-                      },
-                      {
-                        value: "members",
-                        label: t("webClass:members") + " " + data.member_count
-                      }
-                    ]}
-                    onChange={(value) => {
-                      const url = new URL(window.location.href);
-                      url.searchParams.set("tab", value);
-                      router.replace(url.pathname + url.search + url.hash, {
-                        scroll: false
-                      });
-                      void refetch();
-                    }}
-                  />
-                </div>
-              </div>
-              {active === "sources" ? (
-                <ClassLists {...context} />
-              ) : active === "members" ? (
-                <ClassRanking {...context} />
-              ) : (
-                <ClassTasks {...context} />
-              )}
+              </ClassTabs>
             </>
           )}
         </>
@@ -477,31 +478,15 @@ function StudentRoomHeader({
   }
   return (
     <>
-      <PageHeader
+      <ClassHeader
         back={back}
-        title={room.name}
-        description={
-          room.active ? (
-            <>
-              {t("webClass:class_teacher")} {room.teacher_name}
-              {room.campus_name && <> · {room.campus_name}</>}
-              <span className="hidden sm:block">{joined}</span>
-            </>
-          ) : undefined
+        room={room.active ? room : { ...room, code: null }}
+        subtitle={
+          room.active
+            ? [room.teacher_name, room.campus_name].filter(Boolean).join(" · ")
+            : undefined
         }
-        actions={
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="text-foreground-muted hover:text-danger"
-            onClick={(event) => show(event.currentTarget)}
-          >
-            <LogOut aria-hidden className="size-4" />
-            {t("webClass:leave")}
-          </Button>
-        }
-        mobileActions={
+        menu={
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button

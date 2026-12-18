@@ -7,7 +7,6 @@ import { useState, useEffect, useRef } from "react";
 import {
   PageHeader,
   PageNotice,
-  Segmented,
   PageShell,
   textButtonClass
 } from "@/features/shell/Page";
@@ -15,7 +14,9 @@ import { useWebLocale, useWebText } from "@/i18n/client";
 import { webClass } from "@/i18n/messages/class";
 import { api } from "@/lib/request";
 import { useUserStore } from "@/stores/user";
-import { ClassCode, useCurrentSession } from "./shared";
+import { ClassTabs, ClassHeader } from "./ClassLayout";
+import { Invitation } from "./Invitation";
+import { useCurrentSession } from "./shared";
 import { CampusNameField, campusNameTooLong } from "./CampusNameField";
 
 import {
@@ -103,22 +104,25 @@ function Detail({
   );
   return (
     <PageShell size="lg">
-      <PageHeader
-        back={{ href: "/teacher/classes", label: t("webClass:title") }}
-        actions={
-          data && !error ? (
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              onClick={() => open("campus")}
-            >
-              {t("webClass:edit_campus")}
-            </Button>
-          ) : undefined
-        }
-        mobileActions={
-          data && !error ? (
+      {data && !error ? (
+        <ClassHeader
+          room={data}
+          back={{ href: "/teacher/classes", label: t("webClass:title") }}
+          subtitle={data.campus_name}
+          invite={
+            (tab !== "members" || data.member_count !== 0) && (
+              <Button
+                type="button"
+                variant="ghost"
+                className="min-h-11 text-primary sm:min-h-10 sm:bg-primary sm:text-primary-foreground sm:hover:bg-primary/90 sm:hover:text-primary-foreground"
+                onClick={() => open("invite")}
+              >
+                <UserPlus aria-hidden className="size-4" />
+                {t("webClass:invite")}
+              </Button>
+            )
+          }
+          menu={
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
@@ -156,21 +160,14 @@ function Detail({
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
-          ) : undefined
-        }
-        description={
-          data && !error ? (
-            <>
-              {data.campus_name}
-              <span className="hidden sm:inline">
-                {data.campus_name && " · "}
-                {createdDate}
-              </span>
-            </>
-          ) : undefined
-        }
-        title={data && !error ? data.name : t("webClass:detail")}
-      />
+          }
+        />
+      ) : (
+        <PageHeader
+          back={{ href: "/teacher/classes", label: t("webClass:title") }}
+          title={t("webClass:detail")}
+        />
+      )}
       {created && (
         <p
           role="status"
@@ -211,66 +208,39 @@ function Detail({
         <Load query={query} />
       ) : (
         <ClassAccess value={setDenied}>
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 sm:mb-6">
-            <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <ClassCode code={data.code} />
-              <Button
+          <ClassTabs
+            room={data}
+            value={tab}
+            onChange={(value) => navigate(value)}
+          >
+            {tab === "members" && data.pending_count > 0 && (
+              <button
                 type="button"
-                size="sm"
-                variant={tab === "members" ? "default" : "ghost"}
-                className="min-h-11 sm:min-h-8"
-                onClick={() => open("invite")}
-              >
-                <UserPlus aria-hidden className="size-4" />
-                {t("webClass:invite")}
-              </Button>
-            </div>
-            {data.pending_count > 0 && (
-              <Button
-                type="button"
-                size="sm"
-                variant="secondary"
+                className="mb-4 flex min-h-11 w-full items-center justify-between gap-2 rounded-2xl bg-primary-muted px-4 py-2 text-left text-sm font-medium text-primary hover:underline"
                 onClick={() => navigate(tab, "applications")}
               >
                 {t("webClass:pending_count", { n: data.pending_count })}
-              </Button>
+                <span>{t("webClass:review")}</span>
+              </button>
             )}
-          </div>
-          <div className="mb-3 sm:mb-5">
-            <Segmented
-              label={t("webClass:detail")}
-              value={tab}
-              onChange={(value) => navigate(value)}
-              options={[
-                {
-                  value: "members",
-                  label:
-                    t("webClass:members") + " " + (data.member_count ?? "—")
-                },
-                {
-                  value: "sources",
-                  label:
-                    t("webClass:sources") + " " + (data.wordlist_count ?? "—")
-                },
-                {
-                  value: "tasks",
-                  label: t("webClass:tasks") + " " + (data.task_count ?? "—")
-                }
-              ]}
-            />
-          </div>
-          {tab === "members" ? (
-            <Members filters={members} room={data} userId={userId} />
-          ) : tab === "sources" ? (
-            <Sources filters={sources} room={data} userId={userId} />
-          ) : (
-            <TaskList
-              filters={tasks}
-              userId={userId}
-              classId={id}
-              classTaskCount={data.task_count}
-            />
-          )}
+            {tab === "members" ? (
+              <Members
+                filters={members}
+                room={data}
+                userId={userId}
+                onInvite={() => open("invite")}
+              />
+            ) : tab === "sources" ? (
+              <Sources filters={sources} room={data} userId={userId} />
+            ) : (
+              <TaskList
+                filters={tasks}
+                userId={userId}
+                classId={id}
+                classTaskCount={data.task_count}
+              />
+            )}
+          </ClassTabs>
           {dialog === "campus" && (
             <EditCampus room={data} userId={userId} close={() => open("")} />
           )}
@@ -369,42 +339,6 @@ function EditCampus({
           </Button>
         </div>
       </form>
-    </LibraryDialog>
-  );
-}
-function Invitation({
-  room,
-  close
-}: {
-  room: TeacherClass;
-  close: () => void;
-}) {
-  const t = useWebText(webClass);
-  const [copied, set] = useState<boolean>();
-  const body =
-    [room.name, room.campus_name].filter(Boolean).join(" · ") +
-    "\n" +
-    t("webClass:invitation", { code: room.code });
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(body);
-      set(true);
-    } catch {
-      set(false);
-    }
-  }
-  return (
-    <LibraryDialog title={t("webClass:invite")} onClose={close}>
-      <div className="space-y-4">
-        <p className="select-all whitespace-pre-wrap break-words leading-7">
-          {body}
-        </p>
-        <ClassCode code={room.code} />
-        {copied === false && <p role="alert">{t("webClass:manual")}</p>}
-        <Button type="button" onClick={() => void copy()}>
-          {t(copied ? "webClass:copied" : "webClass:copy_invite")}
-        </Button>
-      </div>
     </LibraryDialog>
   );
 }

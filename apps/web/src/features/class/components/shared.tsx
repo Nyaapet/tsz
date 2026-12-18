@@ -38,10 +38,10 @@ export function useSearch(saved?: { input: string; page: number }) {
 
 export function ClassCode({
   code,
-  compactOnMobile = false
+  compact = false
 }: {
   code: string;
-  compactOnMobile?: boolean;
+  compact?: boolean;
 }) {
   const t = useWebText(webClass);
   const [status, setStatus] = useState<"copied" | "manual">();
@@ -59,38 +59,31 @@ export function ClassCode({
     }
   }
   return (
-    <div className="relative">
-      <div
-        className={`flex w-fit flex-wrap items-center gap-x-2 gap-y-1 rounded-2xl bg-muted/70 py-1.5 pl-4 pr-2 sm:gap-x-3 ${compactOnMobile ? "max-sm:bg-transparent max-sm:p-0" : ""}`}
-      >
-        <span className="text-sm text-foreground-muted">
+    <div className={compact ? "min-w-0" : "relative flex-1"}>
+      <div className="flex flex-wrap items-center gap-x-2 text-sm text-foreground-muted">
+        <span className={compact ? "sr-only" : undefined}>
           {t("webClass:code")}
         </span>
-        <span className="select-all text-lg font-semibold tracking-widest">
-          {code}
-        </span>
+        <span className="select-all font-semibold tracking-wider">{code}</span>
         <Button
           variant="ghost"
           size="sm"
-          className={`ml-auto min-w-10 min-h-10 gap-1.5 px-2 text-primary sm:min-h-8 sm:px-3 ${compactOnMobile ? "max-sm:min-h-11 max-sm:min-w-11 max-sm:font-medium" : ""}`}
+          className={
+            compact
+              ? "touch-target px-1"
+              : "ml-auto min-h-11 gap-1.5 px-2 sm:min-h-8"
+          }
           onClick={() => void copy()}
           aria-live="polite"
         >
           {status === "copied" ? (
-            <>
-              <Check className="size-4" aria-hidden />
-              <span className={compactOnMobile ? undefined : "max-sm:sr-only"}>
-                {t("webClass:copied")}
-              </span>
-            </>
+            <Check className="size-4" aria-hidden />
           ) : (
-            <>
-              <Copy className="size-4" aria-hidden />
-              <span className={compactOnMobile ? undefined : "max-sm:sr-only"}>
-                {t("webClass:copy")}
-              </span>
-            </>
+            <Copy className="size-4" aria-hidden />
           )}
+          <span className={compact ? "sr-only" : undefined}>
+            {t(status === "copied" ? "webClass:copied" : "webClass:copy")}
+          </span>
         </Button>
       </div>
       {status === "manual" && (
