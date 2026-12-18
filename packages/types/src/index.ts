@@ -64,6 +64,7 @@ export * from "./invitations";
 export * from "./wordlists";
 
 export * from "./learning-tasks";
+export * from "./learning-skills";
 export * from "./follow-along";
 
 export * from "./check-ins";

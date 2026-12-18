@@ -191,13 +191,17 @@ export function PlanCoverage({
           <>
             <p>
               {uiText(
-                "webTask:this_ends_the_unfinished_batch_and_preserves_all_answer_history_mastery"
+                plan.mode === "skill_v1"
+                  ? "webTask:skill_reconfirm_help"
+                  : "webTask:this_ends_the_unfinished_batch_and_preserves_all_answer_history_mastery"
               )}
             </p>
             {preview.source_refresh && (
               <p>
                 {uiText(
-                  "webTask:v0_meanings_can_be_reconfirmed_including_v1_with_changed_content_v2_rema",
+                  plan.mode === "skill_v1"
+                    ? "webTask:skill_reconfirm"
+                    : "webTask:v0_meanings_can_be_reconfirmed_including_v1_with_changed_content_v2_rema",
                   {
                     v0: preview.source_refresh.refreshed_count,
                     v1: preview.source_refresh.changed_content_count,
@@ -390,6 +394,11 @@ export function PlanCoverage({
         className="space-y-4"
       >
         {progressCard}
+        {plan.mode === "skill_v1" && (
+          <p className="text-sm text-foreground-muted">
+            {uiText("webTask:skill_scope")}
+          </p>
+        )}
         <dl className="grid grid-cols-3 divide-x divide-border/60 text-center">
           {(
             [

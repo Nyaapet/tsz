@@ -157,6 +157,7 @@ export interface MyWordlistItem extends WordlistItem {
   note_revision: number;
 }
 export interface WordlistPracticeResult {
+  skill_status?: string;
   question_type: import("./learning-plans").PracticeTypeReadiness["question_type"];
   answered: number;
   graded: number;

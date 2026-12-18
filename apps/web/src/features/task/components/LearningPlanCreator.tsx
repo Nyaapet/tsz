@@ -286,8 +286,19 @@ function PlanForm({
     : capabilities.data;
   const masterySupported =
     advertisedCapabilities?.practice_modes?.includes("mastery_v1") === true;
+  const weakSkillRun = weakFrom?.startsWith("skill.")
+    ? weakFrom.slice(6)
+    : undefined;
+  const skillMode =
+    advertisedCapabilities?.practice_modes?.includes("skill_v1") === true &&
+    !multi &&
+    !translation &&
+    !followAlong &&
+    (spelling || choice) &&
+    (!weakFrom || !!weakSkillRun);
   const adaptive =
     directPractice &&
+    !skillMode &&
     advertisedCapabilities?.practice_modes?.includes("adaptive_v1") === true;
   const meaningChoiceSupported =
     advertisedCapabilities?.question_types.includes("choice_en_to_zh") === true;
@@ -327,7 +338,7 @@ function PlanForm({
     advertisedCapabilities?.question_types.includes("translation_zh_to_en") ===
     true;
   const unsupportedSelection =
-    (!!weakFrom && !adaptive) ||
+    (!!weakFrom && (weakSkillRun ? !skillMode : !adaptive)) ||
     (followAlong && !followAlongSupported) ||
     (translation && !translationSupported) ||
     (choice && !choiceSupported) ||
@@ -407,7 +418,7 @@ function PlanForm({
       : undefined
   };
   const input: PreviewLearningPlan = {
-    ...(weakFrom ? { weak_from_run_id: weakFrom } : {}),
+    ...(weakFrom ? { weak_from_run_id: weakSkillRun ?? weakFrom } : {}),
     ...(translation
       ? {
           translation_mode: questionTypes.length === 1 ? "only_v1" : "mixed_v1"
@@ -419,24 +430,37 @@ function PlanForm({
             choice || multi || spelling ? "mixed_v1" : "only_v1"
         }
       : {}),
-    ...(adaptive
-      ? { practice_mode: "adaptive_v1" as const }
-      : masterySupported
-        ? { practice_mode: "mastery_v1" as const }
-        : {}),
-    ...(multi || choice
+    ...(skillMode
       ? {
-          question_type: multi
-            ? ("multi_select_en_to_zh" as const)
-            : choiceType,
-          choice_policy: choicePolicy
-        }
-      : spelling && formSpellingSupported
-        ? {
-            question_type: "form_spelling_zh_to_en" as const,
-            ...(directPractice && !adaptive ? { reuse_active: true } : {})
+          practice_mode: "skill_v1" as const,
+          skill_config: {
+            entry: directPractice ? ("wordlist" as const) : ("plan" as const),
+            question_types: [
+              ...(choice ? ["single_choice" as const] : []),
+              ...(spelling ? ["spelling" as const] : [])
+            ]
           }
-        : {}),
+        }
+      : adaptive
+        ? { practice_mode: "adaptive_v1" as const }
+        : masterySupported
+          ? { practice_mode: "mastery_v1" as const }
+          : {}),
+    ...(skillMode
+      ? {}
+      : multi || choice
+        ? {
+            question_type: multi
+              ? ("multi_select_en_to_zh" as const)
+              : choiceType,
+            choice_policy: choicePolicy
+          }
+        : spelling && formSpellingSupported
+          ? {
+              question_type: "form_spelling_zh_to_en" as const,
+              ...(directPractice && !adaptive ? { reuse_active: true } : {})
+            }
+          : {}),
     task_type: kind,
     wordlist_ids: selected.map((s) => s.wordlist.id),
     daily_question_count: kind === "daily" ? n : null,
@@ -478,9 +502,9 @@ function PlanForm({
     retry: false,
     // Adaptive previews identify a live run. Reopening must see a newly
     // started or completed run even within the default one-minute cache window.
-    ...(adaptive ? { staleTime: 0 } : {}),
+    ...(adaptive || skillMode ? { staleTime: 0 } : {}),
     refetchOnWindowFocus:
-      directPractice && !adaptive
+      directPractice && !adaptive && !skillMode
         ? (query) => query.state.data?.eligible_count === 0
         : "always"
   });
@@ -505,7 +529,7 @@ function PlanForm({
     debounced !== serialized ||
     (directPractice
       ? previewInFlight &&
-        (adaptive || !preview.data || previewSelection.changing)
+        (adaptive || skillMode || !preview.data || previewSelection.changing)
       : preview.isFetching);
   const dateInputsValid =
     kind === "daily" &&
@@ -538,7 +562,8 @@ function PlanForm({
   const directSingleChoice =
     directPractice && choice && questionTypes.length === 1;
   const partialChoice = (preview.data?.choice?.unavailable_count ?? 0) > 0;
-  const needsChoiceConfirmation = partialChoice && !directSingleChoice;
+  const needsChoiceConfirmation =
+    !skillMode && partialChoice && !directSingleChoice;
   const acceptedChoice = acceptedPreview === preview.data?.preview_fingerprint;
   async function submit() {
     if (busy || (sourceUnavailable && !intent.current)) return;
@@ -592,7 +617,7 @@ function PlanForm({
       }
       intent.current = {
         ...input,
-        ...(directPractice ? { reuse_active: true } : {}),
+        ...(directPractice && !skillMode ? { reuse_active: true } : {}),
         ...(partialChoice ? { accept_partial_choice: true } : {}),
         name: name.trim(),
         idempotency_key: randomUuid(),
@@ -612,7 +637,7 @@ function PlanForm({
       });
       if (!current()) return;
       if (directPractice) {
-        if (selectionKey && adaptive) {
+        if (selectionKey && (adaptive || skillMode)) {
           try {
             localStorage.setItem(selectionKey, JSON.stringify(questionTypes));
           } catch {
@@ -1353,34 +1378,44 @@ function PlanForm({
                     <>
                       <div className="flex flex-wrap items-start gap-x-4 gap-y-1">
                         <p className="pt-1 font-medium">
-                          {adaptive && preview.data.adaptive
-                            ? uiText("webTask:adaptive_resume", {
-                                v0:
-                                  preview.data.adaptive.total -
-                                  preview.data.adaptive.remaining,
-                                v1: preview.data.adaptive.total,
-                                v2: preview.data.adaptive.remaining
+                          {preview.data.skill_preview
+                            ? uiText("webTask:skill_preview", {
+                                v0: preview.data.skill_preview.main_count,
+                                v1: preview.data.skill_preview.goal_count
                               })
-                            : adaptive && preview.data.eligible_count > 0
-                              ? uiText(
-                                  directFollow
-                                    ? "webTask:adaptive_speech"
-                                    : "webTask:adaptive_range",
-                                  { v0: preview.data.eligible_count }
-                                )
-                              : directSingleChoice
-                                ? preview.data.eligible_count > 0
-                                  ? uiText(
-                                      masterySupported &&
-                                        preview.data.eligible_count > 20
-                                        ? "webTask:single_choice_meanings_with_batch_limit"
-                                        : "webTask:single_choice_meanings",
-                                      { v0: preview.data.eligible_count }
-                                    )
-                                  : uiText("webTask:no_single_choice_meanings")
-                                : uiText("webTask:available_for_practice_v0", {
-                                    v0: preview.data.eligible_count
-                                  })}
+                            : adaptive && preview.data.adaptive
+                              ? uiText("webTask:adaptive_resume", {
+                                  v0:
+                                    preview.data.adaptive.total -
+                                    preview.data.adaptive.remaining,
+                                  v1: preview.data.adaptive.total,
+                                  v2: preview.data.adaptive.remaining
+                                })
+                              : adaptive && preview.data.eligible_count > 0
+                                ? uiText(
+                                    directFollow
+                                      ? "webTask:adaptive_speech"
+                                      : "webTask:adaptive_range",
+                                    { v0: preview.data.eligible_count }
+                                  )
+                                : directSingleChoice
+                                  ? preview.data.eligible_count > 0
+                                    ? uiText(
+                                        masterySupported &&
+                                          preview.data.eligible_count > 20
+                                          ? "webTask:single_choice_meanings_with_batch_limit"
+                                          : "webTask:single_choice_meanings",
+                                        { v0: preview.data.eligible_count }
+                                      )
+                                    : uiText(
+                                        "webTask:no_single_choice_meanings"
+                                      )
+                                  : uiText(
+                                      "webTask:available_for_practice_v0",
+                                      {
+                                        v0: preview.data.eligible_count
+                                      }
+                                    )}
                         </p>
                         {adaptive &&
                           initialWordlist &&
@@ -1480,29 +1515,66 @@ function PlanForm({
                                 )
                               ))}
                             <p>
-                              {adaptive
-                                ? directFollow
-                                  ? followText(
-                                      "webFollowAlong:microphone_notice"
-                                    )
-                                  : uiText("webTask:adaptive_rule")
-                                : directFollow && masterySupported
-                                  ? followText("webFollowAlong:practice_rule")
-                                  : masterySupported
-                                    ? uiText(
-                                        "webTask:new_words_reviews_and_retries_follow_mastery_each_practice_starts_with_u"
+                              {skillMode
+                                ? uiText("webTask:skill_rule")
+                                : adaptive
+                                  ? directFollow
+                                    ? followText(
+                                        "webFollowAlong:microphone_notice"
                                       )
-                                    : kind === "daily"
+                                    : uiText("webTask:adaptive_rule")
+                                  : directFollow && masterySupported
+                                    ? followText("webFollowAlong:practice_rule")
+                                    : masterySupported
                                       ? uiText(
-                                          "webTask:cover_a_cycle_using_the_daily_question_count_the_final_day_covers_only_t"
+                                          "webTask:new_words_reviews_and_retries_follow_mastery_each_practice_starts_with_u"
                                         )
-                                      : uiText(
-                                          "webTask:cover_a_full_cycle_continue_across_days"
-                                        )}
+                                      : kind === "daily"
+                                        ? uiText(
+                                            "webTask:cover_a_cycle_using_the_daily_question_count_the_final_day_covers_only_t"
+                                          )
+                                        : uiText(
+                                            "webTask:cover_a_full_cycle_continue_across_days"
+                                          )}
                             </p>
                           </div>
                         </details>
                       </div>
+                      {preview.data.skill_preview && (
+                        <div className="mt-2 flex flex-wrap gap-2 text-sm tabular-nums text-foreground-muted">
+                          {preview.data.skill_preview.groups.map(
+                            (group, index) => (
+                              <span
+                                className="rounded-lg bg-muted px-2 py-1"
+                                key={index}
+                              >
+                                {uiText(
+                                  group.kind === "single_choice"
+                                    ? "webTask:readiness_single_choice"
+                                    : "webTask:spelling"
+                                )}{" "}
+                                × {group.size}
+                              </span>
+                            )
+                          )}
+                          {preview.data.skill_preview.exclusions.map(
+                            ({ reason, count: total }) => (
+                              <span key={reason}>
+                                {uiText(
+                                  reason === "level"
+                                    ? "webTask:skill_level"
+                                    : reason === "needs_context"
+                                      ? "webTask:skill_context"
+                                      : reason === "unselected_meaning"
+                                        ? "webTask:skill_unselected"
+                                        : "webTask:skill_shortage",
+                                  { v0: total }
+                                )}
+                              </span>
+                            )
+                          )}
+                        </div>
+                      )}
                       {directSingleChoice &&
                         partialChoice &&
                         preview.data.eligible_count > 0 && (
