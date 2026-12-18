@@ -53,8 +53,9 @@ export function useLearningReward(
 
 export function LearningRewardSummary({
   taskList = false,
+  board = false,
   ...props
-}: RewardProps & { taskList?: boolean }) {
+}: RewardProps & { taskList?: boolean; board?: boolean }) {
   const uiText = useWebText(webCoins);
   const q = useLearningReward(props);
   const d = q.data;
@@ -78,6 +79,18 @@ export function LearningRewardSummary({
       )}
     </p>
   );
+  if (board && !q.isError && d?.status === "reward_disabled") return null;
+  if (board && compactProgress)
+    return (
+      <details className="text-sm md:border-t md:border-border md:pt-2">
+        <summary className="flex min-h-11 cursor-pointer items-center gap-2">
+          <StudyCapIcon aria-hidden className="size-5" />
+          {uiText("webCoinsRewards:daily_learning_reward")} {progressText}
+          <ChevronDown className="size-4" aria-hidden />
+        </summary>
+        {rules}
+      </details>
+    );
   if (taskList && q.isPending) {
     return (
       <div

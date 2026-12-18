@@ -4,8 +4,8 @@ export const webWordlistInteractions = /* @__PURE__ */ defineWebMessages(
   {
     balance: [
       "余额：{{amount}} 天生币",
-      "餘額：{{amount}} 天生幣",
-      "Balance: {{amount}} coins"
+      "餘額：{{amount}} 天生币",
+      "Balance: {{amount}} 天生币"
     ],
     refresh_balance: ["刷新余额", "重新整理餘額", "Refresh balance"],
     unknown_balance: ["余额暂不可用", "餘額暫不可用", "Balance unavailable"],

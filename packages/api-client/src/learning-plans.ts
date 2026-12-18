@@ -6,6 +6,9 @@ import type {
   LearningPlan,
   LearningPlanPage,
   FeaturedLearningPlan,
+  StudyOverview,
+  StudyTaskPage,
+  StudyTaskQuery,
   StartLearningRun,
   LearningRun,
   LearningPageQuery,
@@ -31,7 +34,7 @@ function decode<T>(root: RuntimeSchemaRoot, value: unknown): T {
     );
   return value as T;
 }
-function query(q: LearningPageQuery) {
+function query(q: LearningPageQuery | StudyTaskQuery) {
   const p = new URLSearchParams();
   for (const [k, v] of Object.entries(q))
     if (v !== undefined) p.set(k, String(v));
@@ -41,6 +44,14 @@ function query(q: LearningPageQuery) {
 export function createLearningPlanEndpoints(http: HttpClient) {
   const base = "/me/learning-plans";
   return {
+    overview: (o?: Options) =>
+      http
+        .get<unknown>("/me/study-overview", learningOptions(o))
+        .then((v) => decode<StudyOverview>("StudyOverview", v)),
+    studyTasks: (q: StudyTaskQuery = {}, o?: Options) =>
+      http
+        .get<unknown>("/me/study-tasks" + query(q), learningOptions(o))
+        .then((v) => decode<StudyTaskPage>("StudyTaskPage", v)),
     featured: (o?: Options) =>
       http
         .get<unknown>(`${base}/featured`, learningOptions(o))

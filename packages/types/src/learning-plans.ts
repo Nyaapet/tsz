@@ -211,3 +211,53 @@ export interface LearningPlanRunPage {
   pagination: CoinEntryPage["pagination"];
 }
 export type LearningPlanPageQuery = LearningPageQuery;
+
+export interface StudyTask {
+  id: string;
+  name: string;
+  source: "class" | "personal" | "practice";
+  kind: string;
+  status: string;
+  action:
+    | "resume"
+    | "start"
+    | "review"
+    | "record"
+    | "details"
+    | "wait"
+    | "unavailable";
+  revision: number;
+  legacy: boolean;
+  run_id: string | null;
+  value: number;
+  total: number;
+  unit: "question" | "meaning" | "word" | "skill";
+  class_names: string[];
+  end_date: string | null;
+  next_review_day: string | null;
+  blocked: boolean;
+}
+export interface StudyOverview {
+  business_day: string;
+  server_time: string;
+  next_day_at: string;
+  today: { completed: number; total: number };
+  featured: StudyTask | null;
+  upcoming: StudyTask[];
+  upcoming_total: number;
+}
+export interface StudyTaskQuery {
+  source?: "personal" | "class" | "all";
+  view?: "current" | "pending" | "history";
+  page?: number;
+  page_size?: number;
+}
+export interface StudyTaskPage {
+  items: StudyTask[];
+  pagination: {
+    page: number;
+    page_size: number;
+    total: number;
+    total_pages: number;
+  };
+}

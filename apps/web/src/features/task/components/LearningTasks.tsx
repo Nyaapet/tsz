@@ -11,7 +11,7 @@ import {
 } from "@/features/class/components/StudentClasses";
 import { randomUuid } from "@tsz/shared";
 
-import { localText, type WebNotice, webErrorText } from "@/i18n/catalog";
+import { localText, type WebNotice } from "@/i18n/catalog";
 import { useWebLocale, useWebText } from "@/i18n/client";
 
 import { webShell } from "@/i18n/messages/shell";
@@ -32,7 +32,9 @@ import {
 import { onlineManager, useQuery, useQueryClient } from "@tanstack/react-query";
 import { flushSync } from "react-dom";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { learningError, useOperation, useTaskAction } from "./useTaskAction";
+export { learningError } from "./useTaskAction";
+import { StudyBoard, NextStudyTask } from "./StudyBoard";
 import {
   ArrowRight,
   CalendarCheck,
@@ -60,7 +62,6 @@ import type {
   LearningQuestion,
   LearningQuestionType,
   LearningTranslationAction,
-  StartLearningRun,
   SubmitLearningAnswer,
   SubmitLearningTranslation
 } from "@tsz/types";
@@ -232,17 +233,6 @@ export const runLabels: Record<LearningRunState, WebNotice> = {
   invalidated: localText(webTask, "webTask:source_invalidated"),
   cancelled: localText(webTask, "webTask:cancelled")
 };
-export function learningError(error: unknown) {
-  if (error instanceof HttpError && error.status === 404)
-    return localText(
-      webTask,
-      "webTask:learning_is_not_ready_or_the_record_does_not_exist_try_again_later"
-    );
-  return webErrorText(
-    error,
-    localText(webTask, "webTask:request_failed_try_again")
-  );
-}
 /** 恢复动作只读传输类型和稳定错误码，不依赖后端 detail 的语言。 */
 export function learningReloadSuggested(error: unknown): boolean {
   return (
@@ -270,21 +260,6 @@ function Student({ children }: { children: (id: string) => ReactNode }) {
     );
   return children(user.id);
 }
-function useOperation(userId: string) {
-  const controller = useRef<AbortController | null>(null);
-  useEffect(() => {
-    const c = new AbortController();
-    controller.current = c;
-    return () => c.abort();
-  }, []);
-  return {
-    options: () => ({ signal: controller.current?.signal }),
-    current: () =>
-      !controller.current?.signal.aborted &&
-      useUserStore.getState().user?.id === userId
-  };
-}
-
 function translationAdvanced(
   question: LearningQuestion | undefined,
   action: LearningTranslationAction["action"]
@@ -306,7 +281,13 @@ function translationAdvanced(
 }
 
 export function LearningTaskList() {
-  return <Student>{(id) => <TaskList key={id} userId={id} />}</Student>;
+  return (
+    <Student>
+      {(id) => (
+        <StudyBoard key={id} userId={id} fallback={<TaskList userId={id} />} />
+      )}
+    </Student>
+  );
 }
 function TaskList({ userId }: { userId: string }) {
   const classText = useWebText(webClass);
@@ -648,13 +629,13 @@ function TaskDetail({ userId, id }: { userId: string; id: string }) {
   const classText = useWebText(webClass);
   const locale = useWebLocale();
   const uiText = useWebText(webTask);
-  const router = useRouter();
+
   const op = useOperation(userId);
   const [page, setPage] = useState(1);
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<WebNotice>("");
-  const intent = useRef<StartLearningRun | null>(null);
+  const launch = useTaskAction(userId);
   const q = useQuery({
     queryKey: ["learning-plans", userId, "v1-with-legacy", "task", id],
     refetchOnMount: "always",
@@ -671,6 +652,26 @@ function TaskDetail({ userId, id }: { userId: string; id: string }) {
         ? keepNonEmptyPage(data)
         : undefined
   });
+  async function start(after: string | null) {
+    if (!q.data) return;
+    setBusy(true);
+    setError("");
+    try {
+      await launch({
+        id,
+        revision: q.data.task.revision,
+        legacy: q.data.mode === "legacy_v1",
+        run_id: after
+      });
+    } catch (e) {
+      if (op.current()) {
+        setError(learningError(e));
+        await q.refetch();
+      }
+    } finally {
+      if (op.current()) setBusy(false);
+    }
+  }
   useReloadProtection(
     "learning-task-detail",
     busy
@@ -679,31 +680,6 @@ function TaskDetail({ userId, id }: { userId: string; id: string }) {
         ? "dirty"
         : "clean"
   );
-  async function start(after: string | null) {
-    if (!q.data) return;
-    setBusy(true);
-    setError("");
-    try {
-      intent.current ??= {
-        idempotency_key: randomUuid(),
-        expected_revision: q.data.task.revision,
-        after_run_id: after
-      };
-      const r = await (
-        q.data.mode !== "legacy_v1" ? api.learningPlans : api.learning
-      ).start(id, intent.current, op.options());
-      if (op.current()) router.push(`/student/practice/${r.id}`);
-    } catch (e) {
-      if (op.current()) {
-        setError(learningError(e));
-        if (e instanceof HttpError && e.status < 500 && e.status !== 408)
-          intent.current = null;
-        await q.refetch();
-      }
-    } finally {
-      if (op.current()) setBusy(false);
-    }
-  }
   async function update(archive = false) {
     if (!q.data) return;
     setBusy(true);
@@ -795,10 +771,7 @@ function TaskDetail({ userId, id }: { userId: string; id: string }) {
         )}
         {task.state === "active" &&
           (q.data.mode !== "legacy_v1"
-            ? q.data.can_start &&
-              (!r ||
-                ((q.data.mode === "mastery_v1" || q.data.mode === "skill_v1") &&
-                  r.state !== "active"))
+            ? q.data.can_start && r?.state !== "active"
             : !r ||
               (["completed", "expired", "invalidated", "cancelled"].includes(
                 r.state
@@ -810,7 +783,7 @@ function TaskDetail({ userId, id }: { userId: string; id: string }) {
               onClick={() => void start(r?.id ?? null)}
             >
               {r
-                ? q.data.mode === "mastery_v1" || q.data.mode === "skill_v1"
+                ? q.data.mode !== "legacy_v1"
                   ? uiText("webTask:start_next_practice")
                   : uiText("webTask:restart_a_round")
                 : uiText("webTask:start_practice")}
@@ -1243,21 +1216,21 @@ function AnswerDetails({ question }: { question: LearningQuestion }) {
   );
 }
 
-export function LearningPractice({
-  id,
-  space
-}: {
+type PracticeProps = {
   id: string;
   space?: "owned" | "favorites";
-}) {
+  origin?: "home" | "tasks";
+};
+export function LearningPractice({ id, origin, space }: PracticeProps) {
   return (
     <Student>
       {(userId) => (
         <Practice
           key={`${userId}:${id}`}
-          space={space}
           userId={userId}
           id={id}
+          space={space}
+          origin={origin}
         />
       )}
     </Student>
@@ -1266,12 +1239,9 @@ export function LearningPractice({
 function Practice({
   userId,
   id,
+  origin,
   space
-}: {
-  userId: string;
-  id: string;
-  space?: "owned" | "favorites";
-}) {
+}: PracticeProps & { userId: string }) {
   const locale = useWebLocale();
   const uiText = useWebText(webTask);
   const followAlongText = useWebText(webFollowAlong);
@@ -2086,6 +2056,12 @@ function Practice({
           ? `${source.state === "published" ? "" : "/account"}/wordlists/${source.id}`
           : "/account/wordlists"
         : `/student/tasks/${r.task_id}`;
+  const exitHref =
+    r.adaptive || !origin
+      ? taskHref
+      : origin === "home"
+        ? "/student/home"
+        : "/student/practice";
   const deadline = r.expires_at && (
     <>
       {uiText("webTask:deadline")}
@@ -2126,6 +2102,9 @@ function Practice({
         completionId={r.completion_id}
       />
     );
+  const nextStudyTask = !focused && completed && !r.adaptive && (
+    <NextStudyTask userId={userId} exclude={r.task_id} />
+  );
   // Only use per-question totals when the whole round is present, not one page of a mixed task.
   if (
     completed &&
@@ -2145,6 +2124,7 @@ function Practice({
         confirmed={r.correct_count}
         deadline={deadline}
       >
+        {nextStudyTask}
         {cycleSummary}
         {rewardSummary}
       </FollowAlongRecap>
@@ -2364,7 +2344,7 @@ function Practice({
           className="touch-target justify-self-start whitespace-nowrap text-foreground-muted"
         >
           <Link
-            href={taskHref}
+            href={exitHref}
             onClick={(event) => {
               if ((spelling || resolvingSpelling) && !mayLeave())
                 event.preventDefault();
@@ -2469,6 +2449,7 @@ function Practice({
           }
         />
       )}
+      {nextStudyTask}
       <div
         ref={practiceArea}
         onClickCapture={(event) =>
@@ -2598,7 +2579,7 @@ function Practice({
             )}
             <Link
               className={buttonClass}
-              href={taskHref}
+              href={exitHref}
               onClick={(event) => {
                 if (!mayLeave()) event.preventDefault();
               }}
@@ -2627,7 +2608,7 @@ function Practice({
                 assess: api.learning.assessFollowAlong,
                 cancel: api.learning.cancelFollowAlong
               }}
-              exitHref={taskHref}
+              exitHref={exitHref}
               onRefresh={async (signal) => {
                 await Promise.all([
                   run.refetch({ throwOnError: true }),

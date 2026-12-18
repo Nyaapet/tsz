@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
-  "_source": "/Users/darwish/.codex/worktrees/practice-by-skill/tsz-rust/docs/openapi.json",
-  "_source_sha256": "56481c6811bf7c8d4054e5b1b1cde2e7e69cd7316ac03644955f3972eb9c3e01",
+  "_source": "/tmp/tsz-review-19d68/combined/docs/openapi.json",
+  "_source_sha256": "6a7ae66e9a52b6c6c690a7c5cb965e2639b31b9fc6eb025d1e5d526fdda15b81",
   "roots": [
     "LexiconTaxonomy",
     "LexiconTaxonomyKind",
@@ -103,6 +103,9 @@
     "LearningPlan",
     "LearningPlanPage",
     "FeaturedLearningPlan",
+    "StudyOverview",
+    "StudyTaskPage",
+    "ClassWork",
     "LearningCyclePreview",
     "LearningCycle",
     "LearningCyclePage",
@@ -8935,6 +8938,111 @@
         "definition": { "type": "string" },
         "word": { "type": "string" }
       }
+    },
+    "StudyAction": {
+      "type": "string",
+      "enum": [
+        "resume",
+        "start",
+        "review",
+        "record",
+        "details",
+        "wait",
+        "unavailable"
+      ]
+    },
+    "StudyOverview": {
+      "type": "object",
+      "required": [
+        "business_day",
+        "server_time",
+        "next_day_at",
+        "today",
+        "featured",
+        "upcoming",
+        "upcoming_total"
+      ],
+      "properties": {
+        "business_day": { "type": "string", "format": "date" },
+        "featured": {
+          "oneOf": [{ "$ref": "#/$defs/StudyTask" }, { "type": "null" }]
+        },
+        "next_day_at": { "type": "string", "format": "date-time" },
+        "server_time": { "type": "string", "format": "date-time" },
+        "today": { "$ref": "#/$defs/StudyToday" },
+        "upcoming": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/StudyTask" }
+        },
+        "upcoming_total": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "StudySource": {
+      "type": "string",
+      "enum": ["personal", "class", "practice"]
+    },
+    "StudyTask": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "source",
+        "kind",
+        "status",
+        "action",
+        "revision",
+        "legacy",
+        "run_id",
+        "value",
+        "total",
+        "unit",
+        "class_names",
+        "end_date",
+        "next_review_day",
+        "blocked"
+      ],
+      "properties": {
+        "action": { "$ref": "#/$defs/StudyAction" },
+        "blocked": { "type": "boolean" },
+        "class_names": { "type": "array", "items": { "type": "string" } },
+        "end_date": { "type": ["string", "null"], "format": "date" },
+        "id": { "type": "string", "format": "uuid" },
+        "kind": { "type": "string" },
+        "legacy": { "type": "boolean" },
+        "name": { "type": "string" },
+        "next_review_day": { "type": ["string", "null"], "format": "date" },
+        "revision": { "type": "integer" },
+        "run_id": { "type": ["string", "null"], "format": "uuid" },
+        "source": { "$ref": "#/$defs/StudySource" },
+        "status": { "type": "string" },
+        "total": { "type": "integer" },
+        "unit": { "$ref": "#/$defs/StudyUnit" },
+        "value": { "type": "integer" }
+      },
+      "additionalProperties": false
+    },
+    "StudyTaskPage": {
+      "type": "object",
+      "required": ["items", "pagination"],
+      "properties": {
+        "items": { "type": "array", "items": { "$ref": "#/$defs/StudyTask" } },
+        "pagination": { "$ref": "#/$defs/PaginationMeta" }
+      },
+      "additionalProperties": false
+    },
+    "StudyToday": {
+      "type": "object",
+      "required": ["total", "completed"],
+      "properties": {
+        "completed": { "type": "integer" },
+        "total": { "type": "integer" }
+      },
+      "additionalProperties": false
+    },
+    "StudyUnit": {
+      "type": "string",
+      "enum": ["question", "meaning", "skill", "word"]
     },
     "SuggestedCommonFormVariantV3": {
       "type": "object",

@@ -71,6 +71,9 @@ export function personalTaskTone(state?: string) {
 
 export function TaskWaterCard({
   as: Container = "li",
+  board = false,
+  itemId,
+  control,
   compact = false,
   detail,
   tone,
@@ -86,6 +89,9 @@ export function TaskWaterCard({
   children
 }: {
   as?: "li" | "article";
+  board?: boolean;
+  itemId?: string;
+  control?: ReactNode;
   compact?: boolean;
   detail?: "count" | "percent";
   tone: "personal" | "classroom" | "inactive" | "unassigned";
@@ -109,10 +115,11 @@ export function TaskWaterCard({
         )
       : 0;
   return (
-    <Container className={styles.item}>
+    <Container className={styles.item} data-study={itemId}>
       <div
         className={styles.card}
         data-tone={tone}
+        data-board={board || undefined}
         data-compact={compact || undefined}
         data-detail={detail}
       >
@@ -152,6 +159,7 @@ export function TaskWaterCard({
             <Link
               className={styles.action}
               href={action.href}
+              prefetch={board ? false : undefined}
               onClick={action.onClick}
               aria-label={action.accessibleLabel ?? action.label}
               title={action.label}
@@ -210,26 +218,27 @@ export function TaskWaterCard({
           ) : (
             summary
           )}
-          {practice ? (
-            <Link
-              className={`${styles.badge} ${styles.practice}`}
-              href={practice.href}
-              onClick={practice.onClick}
-              prefetch={false}
-            >
-              <Play aria-hidden size={12} fill="currentColor" />
-              {practice.label}
-            </Link>
-          ) : (
-            <div className={styles.badge}>
-              {tone === "inactive" ? (
-                <Clock3 aria-hidden size={13} />
-              ) : completed ? (
-                <Check aria-hidden size={14} strokeWidth={3} />
-              ) : null}
-              <span>{status}</span>
-            </div>
-          )}
+          {control ??
+            (practice ? (
+              <Link
+                className={`${styles.badge} ${styles.practice}`}
+                href={practice.href}
+                onClick={practice.onClick}
+                prefetch={false}
+              >
+                <Play aria-hidden size={12} fill="currentColor" />
+                {practice.label}
+              </Link>
+            ) : (
+              <div className={styles.badge}>
+                {tone === "inactive" ? (
+                  <Clock3 aria-hidden size={13} />
+                ) : completed ? (
+                  <Check aria-hidden size={14} strokeWidth={3} />
+                ) : null}
+                <span>{status}</span>
+              </div>
+            ))}
         </div>
       </div>
     </Container>

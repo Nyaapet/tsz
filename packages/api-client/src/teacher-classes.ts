@@ -63,6 +63,7 @@ type Responses = {
   ClassRequests: ClassPage<ClassRequest>;
   ClassMembers: ClassPage<ClassMember>;
   ClassTasks: ClassPage<ClassTask>;
+  ClassWork: ClassWork;
   ClassWorks: ClassPage<ClassWork>;
   StudentClass: StudentClass;
   StudentClasses: ClassPage<StudentClass>;
@@ -248,6 +249,10 @@ export function createTeacherClassEndpoints(http: HttpClient) {
       http
         .get<unknown>("/me/class-tasks" + search(query), opts)
         .then((value) => decode("ClassWorks", value)),
+    workDetail: (id: string, opts?: Options) =>
+      http
+        .get<unknown>(workPath(id), opts)
+        .then((value) => decode("ClassWork", value)),
     next: (id: string, opts?: Options) =>
       http
         .get<unknown>(workPath(id) + "/next", taskTypeOptions(opts))
