@@ -212,13 +212,24 @@ function Calendar({ userId }: { userId: string }) {
   const nextDay = data?.next_day_at;
   useEffect(() => {
     if (!nextDay) return;
-    const timer = window.setTimeout(
-      () => {
-        void client.invalidateQueries({ queryKey: ["check-ins", userId] });
-      },
+    let cancelled = false;
+    let retryMs = 1000;
+    async function refresh() {
+      await client.invalidateQueries({ queryKey: ["check-ins", userId] });
+      // The device clock can cross 04:00 before the server. A new
+      // next_day_at cancels this retry, even when the request was slow.
+      if (cancelled) return;
+      timer = window.setTimeout(refresh, retryMs);
+      retryMs = Math.min(60_000, retryMs * 2);
+    }
+    let timer = window.setTimeout(
+      refresh,
       Math.max(0, Date.parse(nextDay) - Date.now()) + 50
     );
-    return () => window.clearTimeout(timer);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
   }, [client, nextDay, userId]);
 
   const first = data && monthDate(data.month);
@@ -233,6 +244,7 @@ function Calendar({ userId }: { userId: string }) {
   function changeMonth(offset: number) {
     if (!data) return;
     const target = monthDate(data.month, offset).toISOString().slice(0, 7);
+    setDate(undefined);
     setMonth(target === current ? undefined : target);
   }
 

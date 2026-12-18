@@ -121,12 +121,14 @@ it("removes previous account data while a new account retries, never rounding an
     await screen.findByRole("button", { name: /2027-01-02.*99%/ })
   ).toBeVisible();
 });
-it("reloads the current learning month at the server's day boundary", async () => {
+it("retries a clock-skewed rollover when the server still reports yesterday", async () => {
+  const previous = {
+    ...month,
+    next_day_at: new Date(Date.now() + 100).toISOString()
+  };
   vi.mocked(api.checkIns.month)
-    .mockResolvedValueOnce({
-      ...month,
-      next_day_at: new Date(Date.now() + 100).toISOString()
-    })
+    .mockResolvedValueOnce(previous)
+    .mockResolvedValueOnce(previous)
     .mockResolvedValue({
       ...month,
       month: "2027-02",
@@ -164,4 +166,32 @@ it("does not request another role's student calendar", () => {
   open();
   expect(api.checkIns.month).not.toHaveBeenCalled();
   expect(screen.getByRole("alert")).toHaveTextContent(/学生/);
+});
+it("does not reopen the old day detail after a month rollover", async () => {
+  const february = {
+    ...month,
+    month: "2027-02",
+    business_day: "2027-02-01",
+    days: []
+  };
+  vi.mocked(api.checkIns.month)
+    .mockResolvedValueOnce({
+      ...month,
+      next_day_at: new Date(Date.now() + 400).toISOString()
+    })
+    .mockImplementation(async (requested) =>
+      requested === month.month
+        ? { ...month, business_day: february.business_day }
+        : february
+    );
+  vi.mocked(api.checkIns.day).mockResolvedValue({ day: today, tasks: [] });
+  open();
+  fireEvent.click(
+    await screen.findByRole("button", { name: /2027-01-02.*72%/ })
+  );
+  expect(await screen.findByRole("dialog")).toBeInTheDocument();
+  await screen.findByText("2027年2月");
+  fireEvent.click(screen.getByRole("button", { name: "上个月" }));
+  await screen.findByText("2027年1月");
+  expect(screen.queryByRole("dialog")).toBeNull();
 });
