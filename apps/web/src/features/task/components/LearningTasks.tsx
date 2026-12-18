@@ -2076,6 +2076,9 @@ function Practice({ userId, id, origin }: PracticeProps & { userId: string }) {
         completionId={r.completion_id}
       />
     );
+  const nextStudyTask = !focused && completed && !r.adaptive && (
+    <NextStudyTask userId={userId} exclude={r.task_id} />
+  );
   // Only use per-question totals when the whole round is present, not one page of a mixed task.
   if (
     completed &&
@@ -2095,6 +2098,7 @@ function Practice({ userId, id, origin }: PracticeProps & { userId: string }) {
         confirmed={r.correct_count}
         deadline={deadline}
       >
+        {nextStudyTask}
         {cycleSummary}
         {rewardSummary}
       </FollowAlongRecap>
@@ -2412,9 +2416,7 @@ function Practice({ userId, id, origin }: PracticeProps & { userId: string }) {
           }
         />
       )}
-      {!focused && completed && !r.adaptive && (
-        <NextStudyTask userId={userId} exclude={r.task_id} />
-      )}
+      {nextStudyTask}
       <div
         ref={practiceArea}
         onClickCapture={(event) =>

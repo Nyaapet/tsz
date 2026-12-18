@@ -2551,7 +2551,19 @@ it("定位可答题会采用刚读取的权威结果，替换目标页的未过�
   ).toBeInTheDocument();
   expect(screen.getByLabelText("英文拼写")).toBeEnabled();
 });
-it("纯跟读每日任务结算保留截止时间与任务当前轮次", async () => {
+it("纯跟读每日任务结算保留截止时间、当前轮次和下一项入口", async () => {
+  mocks.overview.mockResolvedValueOnce({
+    today: { completed: 1, total: 2 },
+    featured: {
+      source: "class",
+      id: "homework",
+      name: "班级练习",
+      status: "ready",
+      action: "start",
+      class_names: ["一班"]
+    },
+    upcoming: []
+  });
   mocks.plansDetail.mockResolvedValue({
     task: { id: "task" },
     current_cycle: {
@@ -2578,6 +2590,13 @@ it("纯跟读每日任务结算保留截止时间与任务当前轮次", async (
   await screen.findByText("本轮练习结束");
   expect(screen.getByText(/截止：.*北京时间/)).toBeVisible();
   expect(await screen.findByText(/任务当前第 2 轮已覆盖/)).toBeVisible();
+  expect(
+    await screen.findByRole("link", { name: "开始下一项" })
+  ).toHaveAttribute("href", "/student/class-tasks/homework");
+  expect(screen.getByRole("link", { name: "返回我的任务" })).toHaveAttribute(
+    "href",
+    "/student/practice"
+  );
 });
 
 it("历史批次的全局摘要明确标注任务当前轮次", async () => {
