@@ -1,6 +1,12 @@
 import { defineWebMessages } from "../catalog";
 export const webClass = /* @__PURE__ */ defineWebMessages("webClass", {
   title: ["我的班级", "我的班級", "My classes"],
+  review: ["去处理", "去處理", "Review"],
+  joined_classes: ["已加入的班级", "已加入的班級", "Joined classes"],
+  left_class: ["已离班", "已離班", "Left class"],
+  declined: ["未通过", "未通過", "Declined"],
+  reapply: ["重新申请", "重新申請", "Apply again"],
+  view_tasks: ["查看任务", "查看任務", "View tasks"],
   workspace: ["教学工作台", "教學工作臺", "Teaching workspace"],
   detail: ["班级详情", "班級詳情", "Class details"],
   search: [

@@ -114,7 +114,9 @@ it("在我的班级核对班级码后提交申请，并在列表显示审核状�
   expect(await modal.findByText("等待审核")).toBeVisible();
   await actor.click(modal.getByRole("button", { name: "关闭" }));
   expect(await screen.findByText("等待审核")).toBeVisible();
-  expect(screen.getByText(/一班.*北校区.*于老师/)).toBeVisible();
+  expect(screen.getByRole("heading", { name: "入班申请" })).toBeVisible();
+  expect(screen.getByText("一班")).toBeVisible();
+  expect(screen.getByText(/于老师.*北校区/)).toBeVisible();
   expect(screen.queryByText("还没有班级")).toBeNull();
   expect(screen.getByRole("button", { name: "加入班级" })).toBeVisible();
 });
@@ -267,7 +269,14 @@ it("空班级的三个标签收起无用筛选，各自保留一个可用入口"
   );
   await actor.click(invite.getByRole("button", { name: "关闭" }));
 
-  await actor.click(screen.getByRole("button", { name: "词表 0" }));
+  const members = screen.getByRole("tab", { name: "成员 0" });
+  members.focus();
+  await actor.keyboard("{ArrowRight}");
+  await waitFor(() =>
+    expect(screen.getByRole("tab", { name: "词表 0" })).toHaveFocus()
+  );
+  expect(members).toHaveAttribute("aria-selected", "true");
+  await actor.keyboard("{Enter}");
   await screen.findByText("未添加班级词表");
   expect(screen.queryByRole("searchbox")).toBeNull();
   await actor.click(screen.getByRole("button", { name: "添加词表" }));
@@ -276,7 +285,7 @@ it("空班级的三个标签收起无用筛选，各自保留一个可用入口"
   );
   await actor.click(picker.getByRole("button", { name: "取消" }));
 
-  await actor.click(screen.getByRole("button", { name: "任务 0" }));
+  await actor.click(screen.getByRole("tab", { name: "任务 0" }));
   await screen.findByText("还没有任务");
   expect(screen.queryByRole("searchbox")).toBeNull();
   expect(screen.getByRole("link", { name: "布置任务" })).toHaveAttribute(
@@ -295,7 +304,7 @@ it("首次打开空任务标签时，等待响应期间不闪现搜索工具栏"
       })
   );
   renderWithProviders(<ClassDetail id="c" initialTab="tasks" />);
-  await screen.findByRole("button", { name: "任务 0" });
+  await screen.findByRole("tab", { name: "任务 0" });
   expect(await screen.findByText("正在加载…")).toBeVisible();
   expect(screen.queryByRole("searchbox")).toBeNull();
   expect(screen.queryByText("还没有任务")).toBeNull();
@@ -322,9 +331,9 @@ it("切回词表标签立即显示上次结果，同时仍重新验证权限", a
   const actor = userEvent.setup();
   renderWithProviders(<ClassDetail id="c" initialTab="sources" />);
   await screen.findByText("班级词汇");
-  await actor.click(screen.getByRole("button", { name: "成员 1" }));
+  await actor.click(screen.getByRole("tab", { name: "成员 1" }));
   await screen.findByText("还没有成员");
-  await actor.click(screen.getByRole("button", { name: "词表 1" }));
+  await actor.click(screen.getByRole("tab", { name: "词表 1" }));
   await waitFor(() => expect(c.sources).toHaveBeenCalledTimes(2));
   expect(screen.getByText("班级词汇")).toBeVisible();
   expect(screen.queryByText("正在加载…")).toBeNull();
@@ -535,7 +544,10 @@ it("清空校区后关闭编辑并显示最新班级详情", async () => {
   const actor = userEvent.setup();
   renderWithProviders(<ClassDetail id="c" />);
   expect(await screen.findByText(/北校区/)).toBeVisible();
-  await actor.click(screen.getByRole("button", { name: "编辑学校名称" }));
+  await actor.click(screen.getByRole("button", { name: "更多" }));
+  await actor.click(
+    await screen.findByRole("menuitem", { name: "编辑学校名称" })
+  );
   const modal = within(await screen.findByRole("dialog"));
   await actor.clear(modal.getByRole("combobox", { name: /学校名称/ }));
   await actor.click(modal.getByRole("button", { name: "保存" }));
@@ -597,13 +609,13 @@ it("词表集合变空时清除旧分页", async () => {
   renderWithProviders(<ClassDetail id="c" initialTab="sources" />);
   await actor.click(await screen.findByRole("button", { name: "下一页" }));
   await screen.findByText("课堂词表 13");
-  await actor.click(screen.getByRole("button", { name: "成员 1" }));
+  await actor.click(screen.getByRole("tab", { name: "成员 1" }));
   await screen.findByText("还没有成员");
-  await actor.click(screen.getByRole("button", { name: "词表 13" }));
+  await actor.click(screen.getByRole("tab", { name: "词表 13" }));
   await screen.findByText("未添加班级词表");
   expect(screen.queryByRole("navigation", { name: "分页" })).toBeNull();
-  await actor.click(screen.getByRole("button", { name: "成员 1" }));
-  await actor.click(screen.getByRole("button", { name: "词表 13" }));
+  await actor.click(screen.getByRole("tab", { name: "成员 1" }));
+  await actor.click(screen.getByRole("tab", { name: "词表 13" }));
   expect(await screen.findByText("课堂词表 1", { exact: true })).toBeVisible();
 });
 
@@ -766,7 +778,7 @@ it("审批后刷新全班成员和申请数，搜索姓名不进入 URL，移出
   await actor.click(screen.getByRole("button", { name: "关闭" }));
   expect(c.review).toHaveBeenCalledWith("c", "r", true);
   expect(screen.queryByRole("button", { name: /份入班申请/ })).toBeNull();
-  expect(screen.getByRole("button", { name: "成员 1" })).toBeVisible();
+  expect(screen.getByRole("tab", { name: "成员 1" })).toBeVisible();
   await actor.type(screen.getByRole("searchbox"), "小林");
   await waitFor(() =>
     expect(c.members).toHaveBeenLastCalledWith(

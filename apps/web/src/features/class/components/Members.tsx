@@ -11,7 +11,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem
 } from "@tsz/ui/components";
-import { Ellipsis } from "lucide-react";
+import { Ellipsis, UserPlus } from "lucide-react";
 import { cn } from "@tsz/ui/lib/cn";
 import { Pager } from "@/features/shell/Page";
 import { LibraryDialog } from "@/features/wordlist/components/LibraryDialog";
@@ -125,10 +125,11 @@ export function Applications({
   );
 }
 export function Members({
+  onInvite,
   userId,
   room,
   filters: f
-}: ClassContext & { filters: Filters }) {
+}: ClassContext & { filters: Filters; onInvite: () => void }) {
   const t = useWebText(webClass);
   const [target, setTarget] = useState<ClassMember>();
   const [removed, setRemoved] = useState("");
@@ -220,6 +221,12 @@ export function Members({
       ) : empty ? (
         <ClassEmptyState title={t("webClass:no_members")}>
           <p>{t("webClass:join_with_class_code")}</p>
+          {room.member_count === 0 && (
+            <Button type="button" className="mt-4 min-h-11" onClick={onInvite}>
+              <UserPlus aria-hidden className="size-4" />
+              {t("webClass:invite")}
+            </Button>
+          )}
         </ClassEmptyState>
       ) : (
         <>

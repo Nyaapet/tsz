@@ -274,12 +274,13 @@ it("取消后不退班，确认退出最后一个班级回我的班级", async (
     });
   const user = userEvent.setup();
   renderWithProviders(<StudentRoom id="c" />);
-  const leave = await screen.findByRole("button", { name: "退出班级" });
+  const leave = await screen.findByRole("button", { name: "更多" });
   expect(screen.getByRole("link", { name: "我的班级" })).toHaveAttribute(
     "href",
     "/student/classes"
   );
   await user.click(leave);
+  await user.click(await screen.findByRole("menuitem", { name: "退出班级" }));
   const cancel = within(await screen.findByRole("dialog")).getByRole("button", {
     name: "取消"
   });
@@ -287,6 +288,7 @@ it("取消后不退班，确认退出最后一个班级回我的班级", async (
   await user.click(cancel);
   expect(c.leave).not.toHaveBeenCalled();
   await user.click(leave);
+  await user.click(await screen.findByRole("menuitem", { name: "退出班级" }));
   await user.click(
     within(await screen.findByRole("dialog")).getByRole("button", {
       name: "退出班级"
@@ -302,7 +304,8 @@ it("退出响应丢失后重新核验，不能重放到新的成员关系", asyn
   const user = userEvent.setup();
   c.leave.mockRejectedValueOnce(new Error("offline"));
   renderWithProviders(<StudentRoom id="c" />);
-  await user.click(await screen.findByRole("button", { name: "退出班级" }));
+  await user.click(await screen.findByRole("button", { name: "更多" }));
+  await user.click(await screen.findByRole("menuitem", { name: "退出班级" }));
   const modal = within(await screen.findByRole("dialog"));
   await user.click(modal.getByRole("button", { name: "退出班级" }));
   expect(await modal.findByRole("alert")).toBeVisible();
@@ -361,7 +364,12 @@ it("教师暂停保留退班入口，资格恢复后重新聚焦可查看班级"
   c.studentTasks.mockRejectedValueOnce(new HttpError(404, "missing"));
   renderWithProviders(<StudentRoom id="c" />);
   await waitFor(() => expect(c.studentClass).toHaveBeenCalledTimes(2));
-  expect(await screen.findByRole("button", { name: "退出班级" })).toBeVisible();
+  const actor = userEvent.setup();
+  await actor.click(await screen.findByRole("button", { name: "更多" }));
+  expect(
+    await screen.findByRole("menuitem", { name: "退出班级" })
+  ).toBeVisible();
+  await actor.keyboard("{Escape}");
   expect(screen.queryByText("ABC123")).toBeNull();
 
   c.studentClass.mockResolvedValue(room);
@@ -382,7 +390,7 @@ it("词表页签替换当前路由，保留界面语言且不新增历史记录"
   window.history.replaceState(null, "", "/student/classes/c?lang=zh-Hans");
   try {
     const { rerender } = renderWithProviders(<StudentRoom id="c" />);
-    await user.click(await screen.findByRole("button", { name: "词表 1" }));
+    await user.click(await screen.findByRole("tab", { name: "词表 1" }));
     expect(c.replace).toHaveBeenCalledWith(
       "/student/classes/c?lang=zh-Hans&tab=sources",
       { scroll: false }
@@ -399,8 +407,8 @@ it("上一个页签还未切换时，仍提交最后一次点击的页签", asyn
   window.history.replaceState(null, "", "/student/classes/c");
   try {
     renderWithProviders(<StudentRoom id="c" tab="tasks" />);
-    await user.click(await screen.findByRole("button", { name: "词表 1" }));
-    await user.click(screen.getByRole("button", { name: "任务 2" }));
+    await user.click(await screen.findByRole("tab", { name: "词表 1" }));
+    await user.click(screen.getByRole("tab", { name: "任务 2" }));
 
     expect(c.replace).toHaveBeenNthCalledWith(
       1,
@@ -424,8 +432,8 @@ it("同一班级的路由参数变化时，以浏览器恢复的页签为准", a
 
   rerender(<StudentRoom id="c" tab="sources" />);
   expect(await screen.findByRole("link", { name: "课堂词汇" })).toBeVisible();
-  expect(screen.getByRole("button", { name: "词表 1" })).toHaveAttribute(
-    "aria-pressed",
+  expect(screen.getByRole("tab", { name: "词表 1" })).toHaveAttribute(
+    "aria-selected",
     "true"
   );
   rerender(<StudentRoom id="c" tab="tasks" />);
@@ -466,6 +474,15 @@ it("选班页随菜单复核撤下旧班级，并读取刚获批的班级", asyn
   await waitFor(() => expect(screen.queryByText("ABC123")).toBeNull());
   resolve({ items: [other], total: 1 });
   expect(await screen.findByText("NEW123")).toBeVisible();
+  expect(screen.getByRole("link", { name: "查看任务" })).toHaveAttribute(
+    "href",
+    "/student/classes/d?tab=tasks"
+  );
+  await userEvent
+    .setup()
+    .click(screen.getByRole("button", { name: "重新申请" }));
+  expect(await screen.findByLabelText("班级码")).toHaveValue("");
+
   expect(screen.queryByText("ABC123")).toBeNull();
 });
 it("班级已有词表但本人未获授权时说明暂不可用", async () => {
@@ -479,7 +496,8 @@ it("断网时确认退班可取消，恢复网络后不会自动提交", async (
   const user = userEvent.setup();
   c.leave.mockRejectedValue(new TypeError("offline"));
   renderWithProviders(<StudentRoom id="c" />);
-  await user.click(await screen.findByRole("button", { name: "退出班级" }));
+  await user.click(await screen.findByRole("button", { name: "更多" }));
+  await user.click(await screen.findByRole("menuitem", { name: "退出班级" }));
   const modal = within(await screen.findByRole("dialog"));
   try {
     onlineManager.setOnline(false);
@@ -698,4 +716,24 @@ it("排序完成后清空搜索，重新加载成员时使用普通加载状态"
   expect(ranking.getByRole("status")).toHaveTextContent("正在加载…");
   await act(async () => finishSearch(rankResult("所有成员", 1)));
   expect(await screen.findByText("所有成员")).toBeVisible();
+});
+
+it("从任务入口返回时等已加入班级加载后恢复列表位置", async () => {
+  c.joined.mockResolvedValue({ items: [room], total: 1 });
+  const scroll = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+  vi.stubGlobal("scrollY", 460);
+  try {
+    const view = renderWithProviders(<StudentClassList />);
+    const link = await screen.findByRole("link", { name: "查看任务" });
+    link.addEventListener("click", (e) => e.preventDefault());
+    await userEvent.setup().click(link);
+    view.rerender(<div />);
+    vi.stubGlobal("scrollY", 0);
+    view.rerender(<StudentClassList />);
+    await screen.findByText("ABC123");
+    expect(scroll).toHaveBeenCalledWith(0, 460);
+  } finally {
+    scroll.mockRestore();
+    vi.unstubAllGlobals();
+  }
 });
