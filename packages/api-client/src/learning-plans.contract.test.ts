@@ -282,3 +282,26 @@ it("source refresh uses the cycle protocol with typed recovery counts", async ()
     }).valid
   ).toBe(false);
 });
+
+it("validates the study board and keeps filters on the wire", async () => {
+  const get = vi
+    .fn()
+    .mockResolvedValueOnce({})
+    .mockResolvedValueOnce({
+      items: [],
+      pagination: { page: 2, page_size: 12, total: 0, total_pages: 0 }
+    });
+  const api = createLearningPlanEndpoints({ get } as unknown as HttpClient);
+  await expect(api.overview()).rejects.toThrow(/学习计划响应/);
+  await expect(
+    api.studyTasks({ source: "class", view: "pending", page: 2 })
+  ).resolves.toMatchObject({ items: [] });
+  expect(get).toHaveBeenLastCalledWith(
+    "/me/study-tasks?source=class&view=pending&page=2",
+    expect.objectContaining({
+      headers: expect.objectContaining({
+        "X-TSZ-Learning-Capabilities": expect.any(String)
+      })
+    })
+  );
+});

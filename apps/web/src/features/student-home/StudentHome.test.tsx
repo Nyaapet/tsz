@@ -29,7 +29,13 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/request", () => ({
   api: {
     learning: { list: mocks.list },
-    learningPlans: { list: mocks.plansList, featured: mocks.featured },
+    learningPlans: {
+      overview: async () => {
+        throw new HttpError(404, "API missing");
+      },
+      list: mocks.plansList,
+      featured: mocks.featured
+    },
     auth: { me: mocks.me, updateEnglishVariant: mocks.save },
     coins: { wallet: vi.fn().mockResolvedValue({ balance: "5" }) },
     teacherCertification: {

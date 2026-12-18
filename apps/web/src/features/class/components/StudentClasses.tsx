@@ -1,4 +1,5 @@
 "use client";
+import { NextStudyTask } from "@/features/task/components/StudyBoard";
 import { keepNonEmptyPage } from "@/lib/list-placeholder";
 import { ListEmpty } from "@/features/shell/ListEmpty";
 import { studentClassPath } from "../student-membership";
@@ -19,6 +20,7 @@ import {
   panelClass
 } from "@/features/shell/Page";
 import { useWebText } from "@/i18n/client";
+import { webShell } from "@/i18n/messages/shell";
 import { webClass } from "@/i18n/messages/class";
 import { webTask } from "@/i18n/messages/task";
 import { useAdvanceClickGuard } from "@/features/practice/useAdvanceClickGuard";
@@ -322,12 +324,64 @@ function WorkInfo({
     </>
   );
 }
+export function StudentWorkDetails({ id }: { id: string }) {
+  const userId = useUserStore((s) => s.user?.id);
+  const t = useWebText(webClass),
+    task = useWebText(webTask);
+  const q = useQuery({
+    queryKey: ["class-student", userId, "detail", id],
+    enabled: !!userId,
+    queryFn: ({ signal }) => api.teacherClasses.workDetail(id, { signal }),
+    refetchOnMount: "always"
+  });
+  const w = q.data;
+  return (
+    <PageShell>
+      <div className="grid gap-6">
+        {q.isError ? (
+          <PageNotice tone="error">
+            {task("webTask:request_failed_try_again")}
+            <Button variant="link" onClick={() => void q.refetch()}>
+              {task("webTask:retry")}
+            </Button>
+          </PageNotice>
+        ) : !w ? (
+          <p role="status">{task("webTask:loading_tasks")}</p>
+        ) : (
+          <>
+            <WorkInfo
+              work={w}
+              back={{
+                href: "/student/practice",
+                label: t("webClass:my_tasks")
+              }}
+            />
+            {w.status === "ready" && w.progress.total > 0 && (
+              <Button asChild>
+                <Link prefetch={false} href={"/student/class-tasks/" + id}>
+                  {task(
+                    workProgress(w).value
+                      ? "webTask:continue_practice"
+                      : "webTask:start_practice"
+                  )}
+                </Link>
+              </Button>
+            )}
+          </>
+        )}
+      </div>
+    </PageShell>
+  );
+}
+
 export function StudentExercise({
   id,
-  classId
+  classId,
+  fromHome
 }: {
   id: string;
   classId?: string;
+  fromHome?: boolean;
 }) {
   const user = useUserStore((s) => s.user);
   const t = useWebText(webClass);
@@ -338,25 +392,36 @@ export function StudentExercise({
       </PageShell>
     );
   return user ? (
-    <Exercise key={user.id + id} userId={user.id} id={id} classId={classId} />
+    <Exercise
+      key={user.id + id}
+      userId={user.id}
+      id={id}
+      classId={classId}
+      fromHome={fromHome}
+    />
   ) : null;
 }
 function Exercise({
   id,
   userId,
-  classId
+  classId,
+  fromHome
 }: {
   id: string;
   userId: string;
   classId?: string;
+  fromHome?: boolean;
 }) {
   const t = useWebText(webClass);
+  const shell = useWebText(webShell);
   const back = classId
     ? {
         label: t("webClass:detail"),
         href: studentClassPath(classId) + "?tab=tasks"
       }
-    : { label: t("webClass:my_tasks"), href: "/student/practice" };
+    : fromHome
+      ? { label: shell("webShell:learning_home"), href: "/student/home" }
+      : { label: t("webClass:my_tasks"), href: "/student/practice" };
   const [round, advance] = useState(0);
   const advanceClick = useAdvanceClickGuard();
   const q = useQuery({
@@ -432,6 +497,15 @@ function Exercise({
                         : "webClass:done_today"
                     )}
                   </h2>
+                )}
+                {(data.work.status === "completed" ||
+                  data.work.status === "today_completed") && (
+                  <NextStudyTask
+                    key={id}
+                    userId={userId}
+                    exclude={id}
+                    showBack={false}
+                  />
                 )}
                 {data.work.status === "expired" && (
                   <p className={hint}>{t("webClass:expired_hint")}</p>
@@ -691,6 +765,10 @@ function Answer({
                 {result.data.answer}
               </strong>
             </div>
+            {(feedback.status === "completed" ||
+              feedback.status === "today_completed") && (
+              <NextStudyTask userId={userId} exclude={id} showBack={false} />
+            )}
             {feedback.status === "completed" ||
             feedback.status === "today_completed" ? (
               <Button className="min-h-12 w-full" asChild>

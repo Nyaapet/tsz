@@ -1,4 +1,5 @@
 "use client";
+import { StudyBoard } from "@/features/task/components/StudyBoard";
 import { ListSkeleton } from "@/features/shell/Loading";
 import { EmptyState } from "@tsz/ui/components/empty-state";
 import { useWebText } from "@/i18n/client";
@@ -44,6 +45,18 @@ export function StudentHome() {
 }
 
 function HomeWorkspace({ userId }: { userId: string }) {
+  return (
+    <>
+      <AppTopbar />
+      <StudyBoard
+        userId={userId}
+        home
+        fallback={<LegacyHome userId={userId} />}
+      />
+    </>
+  );
+}
+function LegacyHome({ userId }: { userId: string }) {
   const uiText = useWebText(webStudentHome);
   const taskText = useWebText(webTask);
   const tasks = useQuery({
@@ -110,7 +123,6 @@ function HomeWorkspace({ userId }: { userId: string }) {
 
   return (
     <div className="min-h-[var(--tsz-viewport-height)]">
-      <AppTopbar />
       <main className="mx-auto flex min-h-[calc(var(--tsz-viewport-height)-64px)] max-w-5xl items-center px-3 pb-6 sm:px-6">
         <section
           aria-labelledby="learning-home-title"

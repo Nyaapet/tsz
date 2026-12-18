@@ -2,6 +2,62 @@ import { defineWebMessages } from "../catalog";
 export const webTask = /* @__PURE__ */ defineWebMessages(
   "webTask",
   {
+    board_today: ["今日学习", "今日學習", "Today"],
+    board_completed_tasks: ["已完成任务", "已完成任務", "Tasks completed"],
+    board_resume: [
+      "继续上次学习",
+      "繼續上次學習",
+      "Pick up where you left off"
+    ],
+    board_next: ["接下来", "接下來", "Up next"],
+    board_next_action: ["开始下一项", "開始下一項", "Start next task"],
+    board_optional: ["可选练习", "可選練習", "Optional practice"],
+    board_others: ["其他待办", "其他待辦", "Other tasks"],
+    board_collection: ["全部任务", "全部任務", "All tasks"],
+    board_all: ["全部", "全部", "All"],
+    board_class: ["班级", "班級", "Class"],
+    board_personal: ["个人", "個人", "Personal"],
+    board_history: ["历史与归档", "歷史與歸檔", "History and archive"],
+    board_current: ["当前任务", "目前任務", "Current tasks"],
+    board_pending: ["待完成", "待完成", "Pending"],
+    board_empty: [
+      "暂无符合条件的任务",
+      "暫無符合條件的任務",
+      "No matching tasks"
+    ],
+    board_done: [
+      "今天的任务已完成",
+      "今天的任務已完成",
+      "All daily tasks completed"
+    ],
+    board_free: [
+      "今日暂无固定任务",
+      "今日暫無固定任務",
+      "No daily tasks today"
+    ],
+    board_idle: ["暂无可练任务", "暫無可練任務", "No tasks ready to practise"],
+    board_review: ["开始复习", "開始複習", "Review"],
+    board_wait: ["等待复习", "等待複習", "Next review"],
+    board_details: ["查看详情", "查看詳情", "Details"],
+    board_reason: ["查看原因", "查看原因", "View reason"],
+    board_practice: ["自主练习", "自主練習", "Independent practice"],
+    board_due: ["今天截止", "今天截止", "Due today"],
+    board_end: ["截止", "截止", "Due"],
+    board_remaining: ["剩余", "剩餘", "Remaining"],
+    board_questions: ["题", "題", "questions"],
+    board_meanings: ["个词义", "個詞義", "meanings"],
+    board_words: ["个词", "個詞", "words"],
+    board_back: ["返回我的任务", "返回我的任務", "Back to my tasks"],
+    board_schedule: ["查看安排", "查看安排", "Schedule"],
+    board_streak: ["连续打卡", "連續打卡", "Streak"],
+    board_scope: ["任务来源", "任務來源", "Task source"],
+    board_more: ["查看全部", "查看全部", "View all"],
+    board_day: ["天", "天", "days"],
+    board_partial: [
+      "部分内容不可用",
+      "部分內容無法使用",
+      "Some content unavailable"
+    ],
     detail_new: ["未学习", "未學習", "New"],
     detail_learning: ["待巩固", "待鞏固", "Learning"],
     detail_confirmed: ["已确认", "已確認", "Confirmed"],

@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
-  "_source": "/Users/darwish/.codex/worktrees/notification-center/tsz-rust/docs/openapi.json",
-  "_source_sha256": "d6abaa11c9bb6d6b940e0e5bd3ddce5554fdb684f7aab01b8444aa95ba857f73",
+  "_source": "/Users/darwish/.codex/worktrees/study-overview/tsz-rust/docs/openapi.json",
+  "_source_sha256": "fd1d68df37c75e0bf7c337b7eb7ed882a2c00e35eb9a4b6fb9126a23b09b51c1",
   "roots": [
     "LexiconTaxonomy",
     "LexiconTaxonomyKind",
@@ -103,6 +103,9 @@
     "LearningPlan",
     "LearningPlanPage",
     "FeaturedLearningPlan",
+    "StudyOverview",
+    "StudyTaskPage",
+    "ClassWork",
     "LearningCyclePreview",
     "LearningCycle",
     "LearningCyclePage",
@@ -8833,6 +8836,108 @@
         "word": { "type": "string" }
       }
     },
+    "StudyAction": {
+      "type": "string",
+      "enum": [
+        "resume",
+        "start",
+        "review",
+        "record",
+        "details",
+        "wait",
+        "unavailable"
+      ]
+    },
+    "StudyOverview": {
+      "type": "object",
+      "required": [
+        "business_day",
+        "server_time",
+        "next_day_at",
+        "today",
+        "featured",
+        "upcoming",
+        "upcoming_total"
+      ],
+      "properties": {
+        "business_day": { "type": "string", "format": "date" },
+        "featured": {
+          "oneOf": [{ "$ref": "#/$defs/StudyTask" }, { "type": "null" }]
+        },
+        "next_day_at": { "type": "string", "format": "date-time" },
+        "server_time": { "type": "string", "format": "date-time" },
+        "today": { "$ref": "#/$defs/StudyToday" },
+        "upcoming": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/StudyTask" }
+        },
+        "upcoming_total": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "StudySource": {
+      "type": "string",
+      "enum": ["personal", "class", "practice"]
+    },
+    "StudyTask": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "source",
+        "kind",
+        "status",
+        "action",
+        "revision",
+        "legacy",
+        "run_id",
+        "value",
+        "total",
+        "unit",
+        "class_names",
+        "end_date",
+        "next_review_day",
+        "blocked"
+      ],
+      "properties": {
+        "action": { "$ref": "#/$defs/StudyAction" },
+        "blocked": { "type": "boolean" },
+        "class_names": { "type": "array", "items": { "type": "string" } },
+        "end_date": { "type": ["string", "null"], "format": "date" },
+        "id": { "type": "string", "format": "uuid" },
+        "kind": { "type": "string" },
+        "legacy": { "type": "boolean" },
+        "name": { "type": "string" },
+        "next_review_day": { "type": ["string", "null"], "format": "date" },
+        "revision": { "type": "integer" },
+        "run_id": { "type": ["string", "null"], "format": "uuid" },
+        "source": { "$ref": "#/$defs/StudySource" },
+        "status": { "type": "string" },
+        "total": { "type": "integer" },
+        "unit": { "$ref": "#/$defs/StudyUnit" },
+        "value": { "type": "integer" }
+      },
+      "additionalProperties": false
+    },
+    "StudyTaskPage": {
+      "type": "object",
+      "required": ["items", "pagination"],
+      "properties": {
+        "items": { "type": "array", "items": { "$ref": "#/$defs/StudyTask" } },
+        "pagination": { "$ref": "#/$defs/PaginationMeta" }
+      },
+      "additionalProperties": false
+    },
+    "StudyToday": {
+      "type": "object",
+      "required": ["total", "completed"],
+      "properties": {
+        "completed": { "type": "integer" },
+        "total": { "type": "integer" }
+      },
+      "additionalProperties": false
+    },
+    "StudyUnit": { "type": "string", "enum": ["question", "meaning", "word"] },
     "SuggestedCommonFormVariantV3": {
       "type": "object",
       "required": ["dialect", "spelling", "pronunciations"],

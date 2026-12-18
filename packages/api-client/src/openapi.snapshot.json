@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED from backend docs/openapi.json via `pnpm --filter @tsz/api-client sync:openapi`. 勿手改。",
-  "_source": "/Users/darwish/.codex/worktrees/notification-center/tsz-rust/docs/openapi.json",
-  "_generatedAt": "2026-12-18T15:03:05.364Z",
+  "_source": "/Users/darwish/.codex/worktrees/study-overview/tsz-rust/docs/openapi.json",
+  "_generatedAt": "2026-12-18T15:35:48.619Z",
   "paths": {
     "/admin/admins": ["get", "post"],
     "/admin/admins/create-code": ["post"],
@@ -261,6 +261,7 @@
     "/me/check-ins": ["get"],
     "/me/check-ins/{date}": ["get"],
     "/me/class-tasks": ["get"],
+    "/me/class-tasks/{id}": ["get"],
     "/me/class-tasks/{id}/answers": ["post"],
     "/me/class-tasks/{id}/next": ["get"],
     "/me/class-tasks/{run_id}/questions/{question_id}/follow-along/attempts/{attempt_id}": [
@@ -351,6 +352,8 @@
     "/me/review-sessions/{id}": ["get"],
     "/me/review-sessions/{id}/answers": ["post"],
     "/me/review-sessions/{id}/items/{item_id}/reveal": ["post"],
+    "/me/study-overview": ["get"],
+    "/me/study-tasks": ["get"],
     "/me/teacher-certification": ["get"],
     "/me/teacher-certification/applications": ["post"],
     "/me/teacher-certification/applications/{id}": ["get"],

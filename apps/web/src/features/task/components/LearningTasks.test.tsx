@@ -18,6 +18,8 @@ import {
 import { beforeEach, expect, it, onTestFinished, vi } from "vitest";
 import { renderWithProviders } from "@/test/render";
 const mocks = vi.hoisted(() => ({
+  overview: vi.fn(),
+  studyTasks: vi.fn(),
   day: vi.fn(),
   run: vi.fn(),
   questions: vi.fn(),
@@ -47,6 +49,8 @@ vi.mock("@/lib/request", () => ({
     },
     learning: mocks,
     learningPlans: {
+      overview: mocks.overview,
+      studyTasks: mocks.studyTasks,
       list: mocks.plansList,
       detail: mocks.plansDetail,
       history: mocks.plansHistory,
@@ -124,6 +128,7 @@ const skippedReadAloud = {
 } satisfies LearningQuestion;
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.overview.mockRejectedValue(new HttpError(404, "API missing"));
   mocks.answer.mockReset();
   mocks.translation.mockReset();
   mocks.audio.mockResolvedValue({
@@ -1335,7 +1340,9 @@ it("个人任务为空时就近提供创建入口，归档区不显示该操作"
     pagination: { total_pages: 1 }
   });
   renderWithProviders(<LearningTaskList />);
-  const personal = within(screen.getByRole("region", { name: "个人任务" }));
+  const personal = within(
+    await screen.findByRole("region", { name: "个人任务" })
+  );
   expect(
     await personal.findByRole("link", { name: "创建任务" })
   ).toHaveAttribute("href", "/student/tasks/new");
@@ -2259,6 +2266,7 @@ it("不确定在本题揭示答案，不把协议占位当作学生输入，最�
   expect(input).toHaveAttribute("readonly");
   expect(screen.getByRole("status")).toHaveTextContent(/不确定.*apple/);
   expect(screen.queryByText("本批次已完成")).not.toBeInTheDocument();
+  expect(mocks.overview).not.toHaveBeenCalled();
   fireEvent.click(summary);
   await screen.findByText("本批次已完成");
   expect(mocks.answer).toHaveBeenCalledOnce();
@@ -4678,3 +4686,122 @@ it.each([true, false])(
     ).toHaveAttribute("aria-valuenow", "1");
   }
 );
+
+it("从今日重点直接续练，不新开轮次，并展示按任务计数的进度", async () => {
+  mocks.overview.mockResolvedValue({
+    business_day: "2026-12-18",
+    server_time: "2026-12-18T00:00:00Z",
+    next_day_at: "2026-12-18T20:00:00Z",
+    today: { total: 5, completed: 2 },
+    featured: {
+      id: "p",
+      name: "续练计划",
+      kind: "daily",
+      source: "personal",
+      action: "resume",
+      run_id: "already-open",
+      value: 3,
+      total: 5,
+      unit: "question",
+      status: "ready"
+    },
+    upcoming: [],
+    upcoming_total: 0
+  });
+  mocks.studyTasks.mockResolvedValue({
+    items: [],
+    pagination: { page: 1, page_size: 12, total: 0, total_pages: 0 }
+  });
+  renderWithProviders(<LearningTaskList />);
+  expect(await screen.findByRole("link", { name: /继续练习/ })).toHaveAttribute(
+    "href",
+    "/student/practice/already-open?from=tasks"
+  );
+  expect(screen.getByText(/2\s*\/\s*5/)).toBeInTheDocument();
+  expect(mocks.plansList).not.toHaveBeenCalled();
+});
+
+it("长期多选一批完成后允许启动下一批", async () => {
+  const plan = sourceRepairPlan();
+  mocks.plansDetail.mockResolvedValue({
+    ...plan,
+    mode: "coverage_v1",
+    mastery: undefined,
+    task: { ...plan.task, question_type: "multi_select_en_to_zh" },
+    status: "ready",
+    can_start: true,
+    current_run: {
+      ...run,
+      state: "completed",
+      task_type: "longterm",
+      answered_count: 2
+    }
+  });
+  renderWithProviders(<LearningTaskPage id="task" />);
+  expect(
+    await screen.findByRole("button", { name: "开始下次练习" })
+  ).toBeVisible();
+});
+it("掌握进度满额的到期任务仍可复习，不能把本轮差值当成本次题量", async () => {
+  mocks.overview.mockResolvedValue({
+    today: { total: 0, completed: 0 },
+    upcoming: [],
+    featured: {
+      source: "personal",
+      kind: "longterm",
+      unit: "meaning",
+      action: "review",
+      value: 10,
+      total: 10,
+      status: "ready",
+      name: "到期词义",
+      id: "m"
+    }
+  });
+  mocks.studyTasks.mockResolvedValue({
+    items: [],
+    pagination: { total: 0, total_pages: 0 }
+  });
+  renderWithProviders(<LearningTaskList />);
+  expect(await screen.findByRole("button", { name: "开始复习" })).toBeVisible();
+  expect(screen.queryByText(/剩余 0/)).toBeNull();
+});
+
+it.each(["home", "tasks"] as const)(
+  "直接从 %s 开练，退出时回到发起页面",
+  async (origin) => {
+    renderWithProviders(<LearningPractice id="run" origin={origin} />);
+    expect(
+      await screen.findByRole("link", { name: "退出练习" })
+    ).toHaveAttribute(
+      "href",
+      origin === "home" ? "/student/home" : "/student/practice"
+    );
+  }
+);
+
+it("打卡完成后，长期任务属于可选练习", async () => {
+  const item = {
+    name: "长期复习",
+    source: "personal",
+    kind: "longterm",
+    action: "start",
+    status: "ready",
+    value: 0,
+    total: 5,
+    unit: "question"
+  };
+  mocks.overview.mockResolvedValue({
+    today: { completed: 3, total: 3 },
+    featured: { ...item, id: "a" },
+    upcoming: [{ ...item, id: "b" }],
+    upcoming_total: 1
+  });
+  mocks.studyTasks.mockResolvedValue({
+    items: [],
+    pagination: { total: 0, total_pages: 0 }
+  });
+  renderWithProviders(<LearningTaskList />);
+  expect(await screen.findByText("今天的任务已完成")).toBeVisible();
+  expect(screen.getByRole("heading", { name: /可选练习/ })).toBeVisible();
+});

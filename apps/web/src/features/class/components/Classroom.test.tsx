@@ -31,6 +31,7 @@ const c = vi.hoisted(() => ({
   work: vi.fn(),
   lookup: vi.fn(),
   apply: vi.fn(),
+  overview: vi.fn().mockResolvedValue(null),
   next: vi.fn(),
   answer: vi.fn(),
   submitTranslation: vi.fn(),
@@ -53,7 +54,11 @@ const c = vi.hoisted(() => ({
   study: vi.fn()
 }));
 vi.mock("@/lib/request", () => ({
-  api: { teacherClasses: c, wordList: { library: { list: c.library } } }
+  api: {
+    learningPlans: { overview: c.overview },
+    teacherClasses: c,
+    wordList: { library: { list: c.library } }
+  }
 }));
 vi.mock("@/stores/user", () => ({
   useUserStore: Object.assign(
@@ -1629,4 +1634,27 @@ it("班级每日任务详情以任务名为标题，区分今日答题和总覆�
   expect(
     screen.getByRole("heading", { level: 1, name: dailyWork.name })
   ).toBeVisible();
+});
+
+it("重开已完成的班级练习仍可进入下一项", async () => {
+  c.next.mockResolvedValue({
+    work: { ...dailyWork, status: "completed" },
+    question: null
+  });
+  c.overview.mockResolvedValueOnce({
+    today: { total: 2, completed: 1 },
+    featured: {
+      id: "next",
+      name: "下一项",
+      source: "personal",
+      status: "ready",
+      action: "resume",
+      run_id: "saved"
+    },
+    upcoming: []
+  });
+  renderWithProviders(<StudentExercise id="d" />);
+  expect(
+    await screen.findByRole("link", { name: "开始下一项" })
+  ).toHaveAttribute("href", "/student/practice/saved?from=tasks");
 });
