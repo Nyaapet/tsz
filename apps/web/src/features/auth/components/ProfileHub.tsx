@@ -24,7 +24,7 @@ import {
   ChevronDown,
   Copy,
   Check
-} from "lucide-react";
+} from "@/icons";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/request";

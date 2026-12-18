@@ -11,7 +11,7 @@ import {
   type ReactNode,
   type Ref
 } from "react";
-import { AudioLines, LoaderCircle, Volume2 } from "lucide-react";
+import { AudioLines, LoaderCircle, Volume2 } from "@/icons";
 import { Button } from "@tsz/ui/components";
 import { authRuntime } from "@/lib/auth";
 

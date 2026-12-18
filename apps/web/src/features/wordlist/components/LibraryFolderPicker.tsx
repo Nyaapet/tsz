@@ -6,7 +6,7 @@ import { webWordlistLibrary as webWordlist } from "@/i18n/messages/wordlist/libr
 
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronRight, Folder, FolderInput, LoaderCircle } from "lucide-react";
+import { ChevronRight, Folder, FolderInput, LoaderCircle } from "@/icons";
 import { Button } from "@tsz/ui/components";
 import type { LibrarySpace } from "@tsz/types";
 import { api } from "@/lib/request";

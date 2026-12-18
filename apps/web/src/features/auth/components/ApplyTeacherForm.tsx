@@ -1,4 +1,5 @@
 "use client";
+import { LockKeyhole, Plus, Upload, Minus } from "@/icons";
 import { ListSkeleton } from "@/features/shell/Loading";
 import {
   webCommon,
@@ -358,20 +359,7 @@ function ApplicationEditor({
           </div>
         )}
         <div className="flex items-start gap-2 border-b border-border/60 pb-6 text-sm leading-6 text-foreground-muted">
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="mt-1 h-4 w-4 shrink-0"
-            aria-hidden
-          >
-            <rect x="5" y="10" width="14" height="11" rx="3" />
-            <path d="M8 10V7a4 4 0 0 1 8 0v3" />
-            <path d="M12 14v3" />
-          </svg>
+          <LockKeyhole className="mt-1 h-4 w-4 shrink-0" strokeWidth={1.5} />
           <p>
             {uiText(
               "webAuthCertification:complete_every_field_uploaded_documents_are_visible_only_to_you_and_the"
@@ -495,24 +483,11 @@ function ApplicationEditor({
                       event.target.value = "";
                     }}
                   />
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    className={multiple ? "h-7 w-7" : "h-4 w-4"}
-                    aria-hidden
-                  >
-                    <path
-                      d={
-                        multiple
-                          ? "M12 5v14M5 12h14"
-                          : "M12 16V3m-4 4 4-4 4 4M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"
-                      }
-                    />
-                  </svg>
+                  {multiple ? (
+                    <Plus className="h-7 w-7" strokeWidth={1.5} />
+                  ) : (
+                    <Upload className="h-4 w-4" strokeWidth={1.5} />
+                  )}
                   <span
                     className={cn(
                       "text-sm font-medium",
@@ -586,17 +561,7 @@ function ApplicationEditor({
                             })}
                           >
                             <span className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-surface/95 text-foreground-muted transition group-hover:bg-surface group-hover:text-danger">
-                              <svg
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth="1.8"
-                                strokeLinecap="round"
-                                className="h-4 w-4"
-                                aria-hidden
-                              >
-                                <path d="M6 12h12" />
-                              </svg>
+                              <Minus className="h-4 w-4" />
                             </span>
                           </button>
                         </div>

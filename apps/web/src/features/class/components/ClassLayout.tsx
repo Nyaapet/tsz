@@ -8,7 +8,7 @@ import {
   ChevronRight,
   ClipboardList,
   UsersRound
-} from "lucide-react";
+} from "@/icons";
 import { Tabs, TabsList, TabsContent, TabsTrigger } from "@tsz/ui/components";
 import type { StudentClass } from "@tsz/types";
 import { useWebText } from "@/i18n/client";

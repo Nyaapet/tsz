@@ -18,7 +18,7 @@ import type {
 } from "@tsz/types";
 import { Button } from "@tsz/ui/components";
 import { cn } from "@tsz/ui/lib/cn";
-import { ChevronRight, Folder } from "lucide-react";
+import { ChevronRight, Folder } from "@/icons";
 import { api } from "@/lib/request";
 import { useUserStore } from "@/stores/user";
 import {

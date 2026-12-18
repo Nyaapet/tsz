@@ -1,7 +1,7 @@
 "use client";
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
-import { Pause, Play, SkipBack, SkipForward, X } from "lucide-react";
+import { Pause, Play, SkipBack, SkipForward, X } from "@/icons";
 import { Button } from "@tsz/ui/components";
 import { useWebText } from "@/i18n/client";
 import { webPlayback } from "@/i18n/messages/wordlist/playback";

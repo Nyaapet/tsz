@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { canGoBackToResults, type ReturnPosition } from "./history";
-import { ChevronLeft, VolumeX } from "lucide-react";
+import { ChevronLeft, VolumeX } from "@/icons";
 import type {
   CEFRLevel,
   DictionaryEntry,

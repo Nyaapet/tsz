@@ -9,7 +9,7 @@ import { webWordlistBrowser as webWordlist } from "@/i18n/messages/wordlist/brow
 import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@tsz/ui/components";
-import { BookOpen, SearchX, Plus } from "lucide-react";
+import { BookOpen, SearchX, Plus } from "@/icons";
 import { SearchField } from "@/features/shell/SearchField";
 import { useWordlistInteractions } from "../hooks/useWordlistInteractions";
 import { WordlistInteractions } from "./WordlistInteractions";

@@ -140,9 +140,9 @@ export const webWordlistInteractions = /* @__PURE__ */ defineWebMessages(
     confirm_tip: ["确认投出", "確認投出", "Confirm tip"],
     view_wallet: ["查看钱包", "檢視錢包", "View wallet"],
     view_my_tip_history: [
-      "查看我的投币记录 →",
-      "檢視我的投幣記錄 →",
-      "View my tip history →"
+      "查看我的投币记录",
+      "檢視我的投幣記錄",
+      "View my tip history"
     ],
     my_coins: ["我的天生币", "我的天生币", "My 天生币"],
     coins: ["天生币", "天生币", "天生币"],

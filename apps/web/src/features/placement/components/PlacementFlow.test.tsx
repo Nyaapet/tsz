@@ -68,7 +68,7 @@ function seedQuota(used: number, band?: string) {
 
 async function answerFive(user: ReturnType<typeof userEvent.setup>) {
   for (let i = 0; i < 5; i++) {
-    await user.click(screen.getByRole("button", { name: "← 认识" }));
+    await user.click(screen.getByRole("button", { name: "认识" }));
   }
 }
 

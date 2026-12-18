@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { History, Search, X } from "lucide-react";
+import { History, Search, X } from "@/icons";
 import { Button } from "@tsz/ui/components";
 import { cn } from "@tsz/ui/lib/cn";
 import { useWebText } from "@/i18n/client";

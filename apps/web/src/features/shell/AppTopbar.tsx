@@ -7,7 +7,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  type LucideIcon,
+  type WebIcon,
   BarChart3,
   BookOpen,
   BookSearch,
@@ -21,7 +21,7 @@ import {
   Users,
   Wallet,
   X
-} from "lucide-react";
+} from "@/icons";
 
 import {
   Popover,
@@ -41,7 +41,7 @@ import { AccountControls, type TopbarPanel } from "./AccountControls";
 type NavItem = {
   href: string;
   label: import("@/i18n/catalog").WebNotice;
-  icon: LucideIcon;
+  icon: WebIcon;
 };
 
 const STUDENT_NAV: NavItem[][] = [

@@ -17,7 +17,7 @@ import {
   ListCollapse,
   MoreHorizontal,
   RefreshCw
-} from "lucide-react";
+} from "@/icons";
 import type { LibraryItem, LibrarySpace } from "@tsz/types";
 import { api } from "@/lib/request";
 import { wordListKeys } from "../hooks/useWordLists";

@@ -5,7 +5,7 @@ import { webWordlistEditor as webWordlist } from "@/i18n/messages/wordlist/edito
 import type { CSSProperties, ReactNode } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { ArrowUp, ArrowDown, GripVertical, Trash2 } from "lucide-react";
+import { ArrowUp, ArrowDown, GripVertical, Trash2 } from "@/icons";
 import { Button } from "@tsz/ui/components";
 import { cn } from "@tsz/ui/lib/cn";
 

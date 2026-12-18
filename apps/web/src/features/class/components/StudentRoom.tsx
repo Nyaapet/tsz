@@ -16,7 +16,7 @@ import {
   useQueryClient,
   type QueryClient
 } from "@tanstack/react-query";
-import { UsersRound, ChevronRight, Ellipsis, Plus } from "lucide-react";
+import { UsersRound, ChevronRight, Ellipsis, Plus } from "@/icons";
 import {
   Button,
   DropdownMenu,

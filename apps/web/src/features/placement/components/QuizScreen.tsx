@@ -4,7 +4,7 @@ import { webPlacement } from "@/i18n/messages/placement";
 
 import { useEffect, useRef } from "react";
 import { cn } from "@tsz/ui/lib/cn";
-import { X } from "lucide-react";
+import { ArrowRight, ArrowLeft, X } from "@/icons";
 import { buttonClass, primaryButtonClass } from "@/features/shell/Page";
 import { EST_TOTAL } from "../lib/content";
 import { SwipeCard, type SwipeCardHandle } from "./SwipeCard";
@@ -141,7 +141,8 @@ export function QuizScreen({
               "min-h-12 hover:bg-primary-muted hover:text-primary"
             )}
           >
-            {uiText("webPlacement:know_it_2")}
+            <ArrowLeft className="inline size-4 mr-1 align-middle" />
+            {uiText("webPlacement:know_it")}
           </button>
           <button
             type="button"
@@ -149,7 +150,8 @@ export function QuizScreen({
             onClick={() => cardRef.current?.fly(false)}
             className={cn(buttonClass, "min-h-12")}
           >
-            {uiText("webPlacement:don_t_know_it_2")}
+            {uiText("webPlacement:don_t_know_it")}
+            <ArrowRight className="inline size-4 ml-1 align-middle" />
           </button>
         </div>
         <p className="mt-3 text-center text-xs text-foreground-subtle">

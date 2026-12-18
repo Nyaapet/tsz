@@ -1,4 +1,5 @@
 "use client";
+import { RotateCw, Minus, Plus, X } from "@/icons";
 import { useWebText } from "@/i18n/client";
 import { webTeacherCertificationDocuments as webTeacherCertification } from "@/i18n/messages/teacher-certification/documents";
 
@@ -278,18 +279,7 @@ function ImagePreview({
               update({ ...INITIAL_VIEW, rotation: (view.rotation + 90) % 360 });
             }}
           >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="h-5 w-5"
-              aria-hidden
-            >
-              <path d="M20 7v5h-5M20 12a8 8 0 1 0-2.3 5.7" />
-            </svg>
+            <RotateCw className="h-5 w-5" />
           </button>
           <button
             type="button"
@@ -299,17 +289,7 @@ function ImagePreview({
             className={TOOL_BUTTON}
             onClick={() => zoomBy(1 / 1.5)}
           >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              className="h-5 w-5"
-              aria-hidden
-            >
-              <path d="M5 12h14" />
-            </svg>
+            <Minus className="h-5 w-5" />
           </button>
           <button
             type="button"
@@ -332,17 +312,7 @@ function ImagePreview({
             className={TOOL_BUTTON}
             onClick={() => zoomBy(1.5)}
           >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              className="h-5 w-5"
-              aria-hidden
-            >
-              <path d="M5 12h14M12 5v14" />
-            </svg>
+            <Plus className="h-5 w-5" />
           </button>
           <button
             type="button"
@@ -354,17 +324,7 @@ function ImagePreview({
             className={TOOL_BUTTON}
             onClick={() => dialog.current?.close()}
           >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              className="h-5 w-5"
-              aria-hidden
-            >
-              <path d="m6 6 12 12M18 6 6 18" />
-            </svg>
+            <X className="h-5 w-5" />
           </button>
         </div>
       </div>

@@ -7,6 +7,7 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
+    "./icons": "./src/icons.tsx",
     "./components": "./src/components/ui/index.ts",
     "./components/button": "./src/components/ui/button.tsx",
     "./components/input": "./src/components/ui/input.tsx",
@@ -33,8 +34,7 @@
     "@radix-ui/react-tabs": "^1.2.1",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "tailwind-merge": "^3.7.3",
-    "lucide-react": "^1.87.0"
+    "tailwind-merge": "^3.7.3"
   },
   "peerDependencies": {
     "react": "^19.3.1",

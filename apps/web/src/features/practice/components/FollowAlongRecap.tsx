@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { RotateCcw } from "lucide-react";
+import { RotateCcw } from "@/icons";
 import type { LearningQuestion } from "@tsz/types";
 import { Button } from "@tsz/ui/components";
 import { PageHeader, PageShell, panelClass } from "@/features/shell/Page";

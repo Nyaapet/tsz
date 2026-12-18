@@ -15,7 +15,13 @@ import { useWordlistReader } from "../hooks/useWordlistReader";
 import { DetailInteractions } from "./WordlistInteractions";
 import { useEffect, useRef, useState, type ReactNode, Suspense } from "react";
 import Link from "next/link";
-import { ChartColumn, ChevronRight, Ellipsis, PencilLine } from "lucide-react";
+import {
+  ArrowLeft,
+  ChartColumn,
+  ChevronRight,
+  Ellipsis,
+  PencilLine
+} from "@/icons";
 import { ReadingControls } from "./ReadingControls";
 import { compactWordlistQuery, useMedia } from "../hooks/useMedia";
 import { HttpError } from "@tsz/api-client";
@@ -640,7 +646,8 @@ function Detail({
               className="inline-flex min-h-11 items-center text-sm text-primary"
               href={back.href}
             >
-              ← {back.label}
+              <ArrowLeft className="inline size-4 mr-1 align-middle" />
+              {back.label}
             </Link>
           )}
           <div className="sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-4 sm:gap-y-2">

@@ -6,7 +6,17 @@ import { webHomeAccount as webHome } from "@/i18n/messages/home/account";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronRight, Settings, X } from "lucide-react";
+import {
+  ChevronRight,
+  Settings,
+  X,
+  Badge,
+  BookOpen,
+  GraduationCap,
+  LogOut,
+  LayoutGrid,
+  UserRound
+} from "@/icons";
 import { useQuery } from "@tanstack/react-query";
 import { formatCoins } from "@tsz/shared/format";
 import {
@@ -39,25 +49,6 @@ import { AccountAvatar } from "./AccountAvatar";
 
 const MENU_ITEM_CLASS =
   "min-h-11 gap-2.5 rounded-xl text-foreground data-[highlighted]:bg-primary-muted";
-
-function MenuIcon({ children }: { children: ReactNode }) {
-  return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="shrink-0"
-      aria-hidden
-    >
-      {children}
-    </svg>
-  );
-}
 
 // 随菜单浮层挂载，关闭菜单时不额外请求；与钱包页面共用账号级缓存。
 function CoinBalance({ id }: { id: string }) {
@@ -381,23 +372,14 @@ export function AccountMenuPopover({
               {displayName}
             </p>
             {teacher.verified && (
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
+              <Badge
+                size={16}
                 className="shrink-0 text-primary"
                 role="img"
                 aria-label={uiText("webHomeAccount:certified_teacher")}
               >
                 <title>{uiText("webHomeAccount:certified_teacher")}</title>
-                <circle cx="12" cy="12" r="9" />
-                <path d="m8 12 3 3 5-6" />
-              </svg>
+              </Badge>
             )}
           </div>
         </DropdownMenuLabel>
@@ -425,12 +407,7 @@ export function AccountMenuPopover({
                 : "/student/home"
             }
           >
-            <MenuIcon>
-              <rect x="3" y="3" width="7" height="7" rx="1.5" />
-              <rect x="14" y="3" width="7" height="7" rx="1.5" />
-              <rect x="3" y="14" width="7" height="7" rx="1.5" />
-              <rect x="14" y="14" width="7" height="7" rx="1.5" />
-            </MenuIcon>
+            <LayoutGrid size={18} strokeWidth={1.5} className="shrink-0" />
             {teacher.identity === "teacher"
               ? uiText("webHomeAccount:teaching_workspace")
               : uiText("webHomeAccount:learning_workspace")}
@@ -447,10 +424,7 @@ export function AccountMenuPopover({
             onClick={blockBusyNavigation}
             onAuxClick={blockBusyNavigation}
           >
-            <MenuIcon>
-              <circle cx="12" cy="8" r="4" />
-              <path d="M5 21v-2a7 7 0 0 1 14 0v2" />
-            </MenuIcon>
+            <UserRound size={18} strokeWidth={1.5} className="shrink-0" />
             {uiText("webHomeAccount:account")}
             <ChevronRight
               className="ml-auto size-4 text-foreground-muted"
@@ -568,20 +542,11 @@ export function AccountMenuPopover({
               }
             }}
           >
-            <MenuIcon>
-              {teacher.identity === "teacher" ? (
-                <>
-                  <path d="M12 7v14" />
-                  <path d="M3 4h4a5 5 0 0 1 5 3 5 5 0 0 1 5-3h4v16h-4a5 5 0 0 0-5 2 5 5 0 0 0-5-2H3Z" />
-                </>
-              ) : (
-                <>
-                  <path d="m2 9 10-5 10 5-10 5Z" />
-                  <path d="M6 11v5c3 3 9 3 12 0v-5" />
-                  <path d="M22 9v6" />
-                </>
-              )}
-            </MenuIcon>
+            {teacher.identity === "teacher" ? (
+              <BookOpen size={18} strokeWidth={1.5} className="shrink-0" />
+            ) : (
+              <GraduationCap size={18} strokeWidth={1.5} className="shrink-0" />
+            )}
             {switching
               ? uiText("webHomeAccount:switching")
               : teacher.identity === "teacher"
@@ -601,11 +566,7 @@ export function AccountMenuPopover({
               onClick={blockBusyNavigation}
               onAuxClick={blockBusyNavigation}
             >
-              <MenuIcon>
-                <path d="m2 9 10-5 10 5-10 5Z" />
-                <path d="M6 11v5c3 3 9 3 12 0v-5" />
-                <path d="M22 9v6" />
-              </MenuIcon>
+              <GraduationCap size={18} strokeWidth={1.5} className="shrink-0" />
               {uiText("webHomeAccount:apply_for_teacher_certification")}
               <ChevronRight
                 className="ml-auto size-4 text-foreground-muted"
@@ -625,10 +586,7 @@ export function AccountMenuPopover({
           disabled={loading || switching}
           className={`${MENU_ITEM_CLASS} data-[highlighted]:bg-danger-highlight data-[highlighted]:text-danger`}
         >
-          <MenuIcon>
-            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-            <path d="m16 17 5-5-5-5M21 12H9" />
-          </MenuIcon>
+          <LogOut size={18} strokeWidth={1.5} className="shrink-0" />
           {loading
             ? uiText("webHomeAccount:signing_out")
             : uiText("webHomeAccount:sign_out")}

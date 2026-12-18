@@ -1,4 +1,5 @@
 "use client";
+import { ArrowLeft } from "@/icons";
 import { useReloadProtection } from "@tsz/shared/recovery";
 import { maskContact } from "@/lib/user";
 import { ListSkeleton } from "@/features/shell/Loading";
@@ -398,6 +399,7 @@ export function ContactForm({
           disabled={busy}
           className="rounded-sm text-sm text-foreground-muted hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50"
         >
+          <ArrowLeft className="inline size-4 mr-1 align-middle" />
           {uiText("webAuthSecurity:back_to_account_security")}
         </button>
       )}
@@ -727,6 +729,7 @@ function ChangePasswordForm({ onCancel }: { onCancel: () => void }) {
         disabled={busy}
         className="rounded-sm text-sm text-foreground-muted hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50"
       >
+        <ArrowLeft className="inline size-4 mr-1 align-middle" />
         {uiText("webAuthSecurity:back_to_account_security")}
       </button>
       <p className="text-sm leading-6 text-foreground-muted">

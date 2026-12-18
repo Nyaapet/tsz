@@ -17,7 +17,7 @@ import {
 } from "@tsz/ui/components";
 import { useEffect, useState, type FormEvent } from "react";
 import { useAuthReloadProtection } from "../hooks/useAuthReloadProtection";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft } from "@/icons";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/request";
 import { AuthShell } from "./AuthShell";

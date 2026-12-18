@@ -3,7 +3,7 @@ import { useWebText } from "@/i18n/client";
 import { webShell } from "@/i18n/messages/shell";
 
 import { useCallback, type Dispatch, type SetStateAction } from "react";
-import { Settings, X } from "lucide-react";
+import { Settings, X } from "@/icons";
 import {
   Popover,
   PopoverClose,

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { BookOpen, Check, ChevronDown, X } from "lucide-react";
+import { BookOpen, Check, ChevronDown, X } from "@/icons";
 import { Button } from "@tsz/ui/components";
 import { cn } from "@tsz/ui/lib/cn";
 import type { LearningChoiceExplanation, LearningQuestion } from "@tsz/types";

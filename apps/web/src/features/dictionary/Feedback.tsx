@@ -2,7 +2,7 @@
 import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useUserStore } from "@/stores/user";
-import { Flag, Plus } from "lucide-react";
+import { Flag, Plus } from "@/icons";
 import { HttpError } from "@tsz/api-client";
 import { randomUuid } from "@tsz/shared";
 import type { DictionaryFeedback } from "@tsz/types";

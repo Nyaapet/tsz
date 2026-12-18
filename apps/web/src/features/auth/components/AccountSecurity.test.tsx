@@ -133,7 +133,7 @@ describe("AccountSecurity", () => {
     expect(
       screen.queryByRole("link", { name: "返回个人中心" })
     ).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "← 返回账号安全" }));
+    fireEvent.click(screen.getByRole("button", { name: "返回账号安全" }));
     expect(
       screen.getByRole("heading", { level: 1, name: "账号安全" })
     ).toBeInTheDocument();
@@ -376,9 +376,7 @@ describe("AccountSecurity", () => {
       screen.getByRole("combobox", { name: "当前账号的验证方式" })
     ).toBeDisabled();
     expect(screen.getByRole("button", { name: "取消" })).toBeDisabled();
-    expect(
-      screen.getByRole("button", { name: "← 返回账号安全" })
-    ).toBeDisabled();
+    expect(screen.getByRole("button", { name: "返回账号安全" })).toBeDisabled();
     await act(async () => {
       resolve();
     });
@@ -525,9 +523,7 @@ describe("AccountSecurity", () => {
       ).toBeDisabled();
     }
     expect(screen.getByRole("button", { name: "取消" })).toBeDisabled();
-    expect(
-      screen.getByRole("button", { name: "← 返回账号安全" })
-    ).toBeDisabled();
+    expect(screen.getByRole("button", { name: "返回账号安全" })).toBeDisabled();
     await act(async () => resolve());
     expect(clearSession).toHaveBeenCalledOnce();
     expect(replace).toHaveBeenCalledWith("/login?security=success");

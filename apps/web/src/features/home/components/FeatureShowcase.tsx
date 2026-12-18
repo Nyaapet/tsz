@@ -3,7 +3,7 @@
 import { localText } from "@/i18n/catalog";
 import { useWebText } from "@/i18n/client";
 import { webHomeLanding as webHome } from "@/i18n/messages/home/landing";
-import { ChartNoAxesCombined, Coins, ListChecks, Users } from "lucide-react";
+import { ChartNoAxesCombined, Coins, ListChecks, Users } from "@/icons";
 import { MemoryVisual, WordbankVisual } from "./featureVisuals";
 import { SectionHeading } from "./SectionHeading";
 

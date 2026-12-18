@@ -10,7 +10,7 @@ import {
   type ReactNode
 } from "react";
 import { useMedia } from "../hooks/useMedia";
-import { FolderTree, Pin, PinOff, X } from "lucide-react";
+import { FolderTree, Pin, PinOff, X } from "@/icons";
 
 const focusable =
   'button:not(:disabled),a[href],input:not(:disabled),select:not(:disabled),textarea:not(:disabled),[tabindex="0"]';

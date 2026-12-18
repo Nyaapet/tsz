@@ -54,9 +54,9 @@ export const webAuthSecurity = /* @__PURE__ */ defineWebMessages(
       "Request account deletion"
     ],
     back_to_account_security: [
-      "← 返回账号安全",
-      "← 返回賬號安全",
-      "← Back to account security"
+      "返回账号安全",
+      "返回賬號安全",
+      "Back to account security"
     ],
     verify_a_bound_contact_method_first_once_unbound_it_cannot_be_used_to_si: [
       "先验证已绑定的联系方式。解绑后，该联系方式将不能用于登录或找回密码。",

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { LucideIcon } from "lucide-react";
+import type { WebIcon } from "@/icons";
 import { EmptyState } from "@tsz/ui/components/empty-state";
 
 // 整页留白随视口变化；并列分区共用较短的内容区，面板内不再嵌套背景。
@@ -12,7 +12,7 @@ export function ListEmpty({
   role
 }: {
   variant?: "page" | "section" | "compact";
-  icon?: LucideIcon;
+  icon?: WebIcon;
   heading?: string;
   description?: ReactNode;
   children?: ReactNode;

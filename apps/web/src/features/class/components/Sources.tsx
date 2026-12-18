@@ -10,7 +10,7 @@ import type {
 import { randomUuid } from "@tsz/shared";
 import { Button } from "@tsz/ui/components";
 import { cn } from "@tsz/ui/lib/cn";
-import { Heart, Bookmark, Coins, Plus, LockKeyhole, Globe } from "lucide-react";
+import { Heart, Bookmark, Coins, Plus, LockKeyhole, Globe } from "@/icons";
 import { Pager, panelClass } from "@/features/shell/Page";
 import { LibraryDialog } from "@/features/wordlist/components/LibraryDialog";
 import { PlanSourcePicker } from "@/features/task/components/PlanSourcePicker";

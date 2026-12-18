@@ -8,7 +8,7 @@ import {
   useQueryClient
 } from "@tanstack/react-query";
 import { HttpError } from "@tsz/api-client";
-import { SearchX } from "lucide-react";
+import { SearchX } from "@/icons";
 import { Button } from "@tsz/ui/components";
 import { cn } from "@tsz/ui/lib/cn";
 import { ListEmpty } from "@/features/shell/ListEmpty";

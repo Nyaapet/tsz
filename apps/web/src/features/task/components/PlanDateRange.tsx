@@ -4,7 +4,7 @@ import { useWebLocale, useWebText } from "@/i18n/client";
 import { webTask } from "@/i18n/messages/task";
 
 import { useEffect, useRef, useState } from "react";
-import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight } from "@/icons";
 import { Button } from "@tsz/ui/components";
 import { LibraryDialog } from "@/features/wordlist/components/LibraryDialog";
 

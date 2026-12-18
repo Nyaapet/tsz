@@ -1,4 +1,5 @@
 "use client";
+import { TriangleAlert } from "@/icons";
 import { useWebText } from "@/i18n/client";
 import { webApp } from "@/i18n/messages/app";
 
@@ -96,19 +97,7 @@ function GlobalErrorContent({ error, reset }: GlobalErrorProps) {
   return (
     <main className="flex min-h-screen flex-col items-center justify-center gap-3 bg-background px-6 text-center text-foreground">
       <span className="flex size-14 items-center justify-center rounded-full bg-primary-muted text-primary [&_svg]:size-6">
-        <svg
-          viewBox="0 0 20 20"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.6"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M10 3.6 18.6 18H1.4L10 3.6Z" />
-          <path d="M10 8.4v3.8" />
-          <path d="M10 15h.01" />
-        </svg>
+        <TriangleAlert size="100%" strokeWidth={1.9} />
       </span>
       <h1 className="text-xl font-semibold tracking-tight">
         {resourceError

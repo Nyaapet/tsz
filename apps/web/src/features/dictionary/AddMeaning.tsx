@@ -2,7 +2,7 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
-import { BookPlus, CheckCircle2, Plus } from "lucide-react";
+import { BookPlus, CheckCircle2, Plus } from "@/icons";
 import { HttpError } from "@tsz/api-client";
 import { randomUuid } from "@tsz/shared";
 import type {

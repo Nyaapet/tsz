@@ -4,7 +4,7 @@ import { useWebText } from "@/i18n/client";
 import { webShell } from "@/i18n/messages/shell";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft } from "@/icons";
 
 const WIDTH = {
   sm: "max-w-2xl",

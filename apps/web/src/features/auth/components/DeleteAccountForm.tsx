@@ -32,7 +32,7 @@ import { api, clearSession } from "@/lib/request";
 import { useUserStore } from "@/stores/user";
 import { AUTH_INPUT_CLASS } from "../shared";
 import { cn } from "@tsz/ui/lib/cn";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft } from "@/icons";
 import { PageHeader, PageShell } from "@/features/shell/Page";
 
 const CODE_COUNTDOWN = 60;

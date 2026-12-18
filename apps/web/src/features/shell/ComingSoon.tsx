@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import type { LucideIcon } from "lucide-react";
+import type { WebIcon } from "@/icons";
 import { PageHeader, PageShell, buttonClass, primaryButtonClass } from "./Page";
 
 // 尚未开放的功能页：说明现状，并给出当前可用的入口。
@@ -16,7 +16,7 @@ export function ComingSoon({
   eyebrow: string;
   title: string;
   description?: string;
-  icon: LucideIcon;
+  icon: WebIcon;
   heading: string;
   children: ReactNode;
   links: { href: string; label: string }[];

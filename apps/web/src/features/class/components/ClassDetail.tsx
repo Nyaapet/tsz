@@ -2,7 +2,7 @@
 import { useReloadProtection } from "@tsz/shared/recovery";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { HttpError } from "@tsz/api-client";
-import { CheckCircle2, Ellipsis, UserPlus } from "lucide-react";
+import { CheckCircle2, Ellipsis, UserPlus } from "@/icons";
 import { useState, useEffect, useRef } from "react";
 import {
   PageHeader,

@@ -64,7 +64,7 @@ import { formatCoins, randomUuid, wordlistAudioWord } from "@tsz/shared";
 import { useReloadProtection } from "@tsz/shared/recovery";
 import { Button, Input, FormField } from "@tsz/ui/components";
 import { cn } from "@tsz/ui/lib/cn";
-import { ArrowLeft, FileSpreadsheet, Plus, Pencil } from "lucide-react";
+import { ArrowLeft, FileSpreadsheet, Plus, Pencil } from "@/icons";
 import { PageNotice, PageShell, Pager } from "@/features/shell/Page";
 import { SearchField } from "@/features/shell/SearchField";
 import { ExcelImport } from "./ExcelImport";

@@ -11,7 +11,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem
 } from "@tsz/ui/components";
-import { Ellipsis, UserPlus } from "lucide-react";
+import { Ellipsis, UserPlus } from "@/icons";
 import { cn } from "@tsz/ui/lib/cn";
 import { Pager } from "@/features/shell/Page";
 import { LibraryDialog } from "@/features/wordlist/components/LibraryDialog";

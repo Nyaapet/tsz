@@ -3,7 +3,7 @@ import { localText } from "@/i18n/catalog";
 import { useWebText } from "@/i18n/client";
 import { webTheme } from "@/i18n/messages/theme";
 
-import { Monitor, Moon, Sun } from "lucide-react";
+import { Monitor, Moon, Sun } from "@/icons";
 import { useTheme } from "./useTheme";
 
 const MODES = [

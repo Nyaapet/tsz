@@ -8,7 +8,7 @@ import {
   Clock3,
   BookOpen,
   Play
-} from "lucide-react";
+} from "@/icons";
 import { useWebText } from "@/i18n/client";
 import { webClass } from "@/i18n/messages/class";
 import styles from "./TaskWaterCard.module.css";
