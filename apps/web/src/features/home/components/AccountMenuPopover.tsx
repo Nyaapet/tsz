@@ -17,7 +17,7 @@ import {
   LayoutGrid,
   UserRound
 } from "@/icons";
-import { useQuery } from "@tanstack/react-query";
+import { useCoinWallet } from "@/features/coins/useCoinWallet";
 import { formatCoins } from "@tsz/shared/format";
 import {
   useCallback,
@@ -42,7 +42,7 @@ import {
 } from "@tsz/ui/components/dropdown-menu";
 import { useUserStore } from "@/stores/user";
 import { displayNameOf } from "@/lib/user";
-import { api } from "@/lib/request";
+
 import { useLogout } from "@/features/auth/hooks/useLogout";
 import { useTeacherIdentity } from "@/features/teacher-certification/TeacherIdentityProvider";
 import { AccountAvatar } from "./AccountAvatar";
@@ -53,12 +53,7 @@ const MENU_ITEM_CLASS =
 // 随菜单浮层挂载，关闭菜单时不额外请求；与钱包页面共用账号级缓存。
 function CoinBalance({ id }: { id: string }) {
   const uiText = useWebText(webHome);
-  const wallet = useQuery({
-    queryKey: ["coins", "user", id, "wallet"],
-    queryFn: ({ signal }) => api.coins.wallet({ signal }),
-    refetchOnMount: "always",
-    staleTime: 0
-  });
+  const wallet = useCoinWallet(id);
   return (
     <span className="min-w-0 break-all" aria-live="polite">
       {wallet.isError
@@ -83,6 +78,7 @@ export interface AccountMenuPopoverProps {
   onOpenChange?: (open: boolean) => void;
   otherPanelOpen?: boolean;
   preferences?: ReactNode;
+  appearanceOnly?: boolean;
 }
 
 export function AccountMenuPopover({
@@ -93,9 +89,15 @@ export function AccountMenuPopover({
   open: controlledOpen,
   onOpenChange,
   otherPanelOpen = false,
+  appearanceOnly,
   preferences
 }: AccountMenuPopoverProps = {}) {
   const uiText = useWebText(webHome);
+  const preferencesTitle = uiText(
+    appearanceOnly
+      ? "webHomeAccount:display_language"
+      : "webHomeAccount:preferences"
+  );
   const user = useUserStore((s) => s.user);
   const router = useRouter();
   const pointerType = useRef("mouse");
@@ -447,7 +449,7 @@ export function AccountMenuPopover({
               strokeWidth={1.5}
               aria-hidden
             />
-            {uiText("webHomeAccount:preferences")}
+            {preferencesTitle}
             <ChevronRight
               className="ml-auto size-4 text-foreground-muted"
               strokeWidth={1.5}
@@ -464,7 +466,7 @@ export function AccountMenuPopover({
               // 父菜单的鼠标离开逻辑会临时聚焦容器，仍保留子菜单的指针宽限区。
               if (event.target === contentRef.current) event.preventDefault();
             }}
-            aria-label={uiText("webHomeAccount:preferences")}
+            aria-label={preferencesTitle}
             className="w-[330px] rounded-3xl border-border/60 bg-surface/95 p-5 backdrop-blur-xl"
             onPointerEnter={(event) => {
               if (event.pointerType === "mouse") clearHoverTimers();
@@ -493,7 +495,7 @@ export function AccountMenuPopover({
             >
               <div className="mb-5 flex items-center justify-between gap-3">
                 <h2 className="text-lg font-bold tracking-tight">
-                  {uiText("webHomeAccount:preferences")}
+                  {preferencesTitle}
                 </h2>
                 <button
                   type="button"

@@ -48,6 +48,7 @@ export function AccountControls({
         <>
           <NotificationLink onNavigate={() => setPanel(null)} />
           <AccountMenu
+            appearanceOnly={!studying}
             open={panel === "account"}
             onOpenChange={setAccountOpen}
             otherPanelOpen={panel === "navigation" || panel === "settings"}

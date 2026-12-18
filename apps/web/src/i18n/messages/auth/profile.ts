@@ -2,6 +2,28 @@ import { defineWebMessages } from "../../catalog";
 export const webAuthProfile = /* @__PURE__ */ defineWebMessages(
   "webAuthProfile",
   {
+    back_teaching: [
+      "返回教学工作台",
+      "返回教學工作臺",
+      "Back to teaching workspace"
+    ],
+    back_learning: [
+      "返回学习工作台",
+      "返回學習工作臺",
+      "Back to learning workspace"
+    ],
+    assets: ["学习与资产", "學習與資產", "Learning and assets"],
+    personal_settings: ["个人设置", "個人設定", "Personal settings"],
+    study_preferences: ["学习偏好", "學習偏好", "Learning preferences"],
+    short_simplified: ["简中", "簡中", "zh-Hans"],
+    short_traditional: ["繁中", "繁中", "zh-Hant"],
+    level_help: [
+      "如需修改难度级别，请联系官方客服。",
+      "如需修改難度級別，請聯絡官方客服。",
+      "Contact support to change your level."
+    ],
+    lists_total: ["{{v0}} 个词表", "{{v0}} 個詞表", "Word lists: {{v0}}"],
+    no_lists: ["暂无词表", "暫無詞表", "No word lists yet"],
     deletion_deadline: [
       "账号将于以下时间注销",
       "帳號將於以下時間註銷",

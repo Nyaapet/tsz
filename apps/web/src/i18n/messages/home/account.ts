@@ -14,6 +14,7 @@ export const webHomeAccount = /* @__PURE__ */ defineWebMessages(
     teaching_workspace: ["教学工作台", "教學工作臺", "Teaching workspace"],
     learning_workspace: ["学习工作台", "學習工作臺", "Learning workspace"],
     account: ["个人中心", "個人中心", "Account"],
+    display_language: ["外观与语言", "外觀與語言", "Appearance and language"],
     preferences: ["偏好设置", "偏好設定", "Preferences"],
     close_preferences: ["关闭偏好设置", "關閉偏好設定", "Close preferences"],
     could_not_switch_try_again: [

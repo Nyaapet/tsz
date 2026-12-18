@@ -4,6 +4,7 @@ import { ListEmpty } from "@/features/shell/ListEmpty";
 import { ListSkeleton, UpdatingList } from "@/features/shell/Loading";
 import { useWebText } from "@/i18n/client";
 import { webCoinsWallet as webCoins } from "@/i18n/messages/coins/wallet";
+import { useCoinWallet } from "./useCoinWallet";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatCoins } from "@tsz/shared";
 import { Button } from "@tsz/ui/components";
@@ -32,11 +33,7 @@ function Wallet({ id }: { id: string }) {
   const isStudent = useUserStore((s) => s.user?.roles.includes("student"));
   const [page, setPage] = useState(1);
   const [snapshot, setSnapshot] = useState<string>();
-  const wallet = useQuery({
-    queryKey: ["coins", "user", id, "wallet"],
-    refetchOnMount: "always",
-    queryFn: ({ signal }) => api.coins.wallet({ signal })
-  });
+  const wallet = useCoinWallet(id);
   const entries = useQuery({
     queryKey: ["coins", "user", id, "entries", page, snapshot],
     queryFn: ({ signal }) =>
