@@ -64,7 +64,7 @@ function seedUser(
 async function openConfirmation() {
   const user = userEvent.setup();
   await user.click(await screen.findByRole("button", { name: "获取验证码" }));
-  await user.type(screen.getByPlaceholderText("数字验证码"), "00000");
+  await user.type(screen.getByPlaceholderText("数字验证码"), "000000");
   await user.click(screen.getByRole("button", { name: "下一步" }));
   return user;
 }
@@ -110,7 +110,7 @@ describe("DeleteAccountForm 72小时注销", () => {
     expect(api.auth.requestAccountDeletion).toHaveBeenCalledWith(
       expect.objectContaining({
         expected_coin_balance: "100",
-        code: "00000",
+        code: "000000",
         waive_balance: true,
         confirm_deletion: true,
         idempotency_key: expect.any(String)

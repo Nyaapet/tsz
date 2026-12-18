@@ -23,9 +23,9 @@ export function isCode(v: string): boolean {
   return CODE_RE.test(v);
 }
 
-// 五个零仅是临时 Mock 的输入格式。验证码是否已签发、有效由服务端判断。
+// 这里只校验六位数字格式，签发和有效性由服务端核验。
 export function isAuthCode(value: string): boolean {
-  return value === "00000" || /^\d{6}$/.test(value);
+  return /^\d{6}$/.test(value);
 }
 
 export const PASSWORD_MIN_LENGTH = 15;
