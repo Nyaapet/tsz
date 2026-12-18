@@ -179,6 +179,7 @@ const RUNTIME_SCHEMA_ROOTS = [
   "LearningTask",
   "LearningTaskDetail",
   "LearningTaskPage",
+  "SkillRemedy",
   "LearningRun",
   "FollowAlongAvailability",
   "FollowAlongEntry",

@@ -204,6 +204,17 @@ function Unit({
                   })
                 : t("webWordProgress:no_grade")}
             </span>
+            {r.skill_status && (
+              <span className="text-xs">
+                {t(
+                  r.skill_status === "mastered"
+                    ? "webWordProgress:skill_mastered"
+                    : r.skill_status === "weak"
+                      ? "webWordProgress:skill_weak"
+                      : "webWordProgress:skill_learning"
+                )}
+              </span>
+            )}
             <span className="ml-auto font-semibold text-foreground">
               {percent(r.correct, r.graded)}
             </span>

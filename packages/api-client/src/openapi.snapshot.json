@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED from backend docs/openapi.json via `pnpm --filter @tsz/api-client sync:openapi`. 勿手改。",
-  "_source": "/Users/darwish/.codex/worktrees/study-overview/tsz-rust/docs/openapi.json",
-  "_generatedAt": "2026-12-18T15:35:48.619Z",
+  "_source": "/tmp/tsz-review-19d68/combined/docs/openapi.json",
+  "_generatedAt": "2026-12-18T16:16:21.378Z",
   "paths": {
     "/admin/admins": ["get", "post"],
     "/admin/admins/create-code": ["post"],
@@ -323,6 +323,8 @@
     ],
     "/me/learning-runs/{id}/questions/{question_id}/handwriting": ["post"],
     "/me/learning-runs/{id}/questions/{question_id}/translation": ["post"],
+    "/me/learning-runs/{id}/remedies/next": ["post"],
+    "/me/learning-runs/{id}/remedies/{remedy_id}/answers": ["post"],
     "/me/learning-runs/{run_id}/questions/{question_id}/follow-along/attempts/{attempt_id}": [
       "delete",
       "put"
@@ -9916,6 +9918,7 @@
             { "type": "null" }
           ]
         },
+        "skill_config": { "$ref": "#/components/schemas/SkillConfig" },
         "task_type": { "$ref": "#/components/schemas/LearningTaskType" },
         "translation_mode": { "$ref": "#/components/schemas/TranslationMode" },
         "weak_from_run_id": { "type": "string", "format": "uuid" },
@@ -12102,6 +12105,7 @@
             { "type": "null" }
           ]
         },
+        "skill_config": { "$ref": "#/components/schemas/SkillConfig" },
         "task_type": { "$ref": "#/components/schemas/LearningTaskType" },
         "translation_mode": { "$ref": "#/components/schemas/TranslationMode" },
         "weak_from_run_id": { "type": "string", "format": "uuid" },
@@ -13331,6 +13335,20 @@
       },
       "additionalProperties": false
     },
+    "SkillConfig": {
+      "type": "object",
+      "required": ["entry", "question_types"],
+      "properties": {
+        "entry": { "$ref": "#/components/schemas/SkillEntry" },
+        "question_types": {
+          "type": "array",
+          "items": { "$ref": "#/components/schemas/SkillKind" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "SkillEntry": { "type": "string", "enum": ["plan", "wordlist"] },
+    "SkillKind": { "type": "string", "enum": ["single_choice", "spelling"] },
     "SourceDialect": {
       "type": "string",
       "description": "`distinguish` 词条由管理员选择的主词侧；用于主词展示顺序及后续方言内容初始化，\n不要求与内置词典的命中方言相同。",

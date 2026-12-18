@@ -30,11 +30,13 @@ function usePresentation(item: StudyTask, day: string) {
             "webTask:board_details"
         );
   const unit = t(
-    item.unit === "word"
-      ? "webTask:board_words"
-      : item.unit === "meaning"
-        ? "webTask:board_meanings"
-        : "webTask:board_questions"
+    item.unit === "skill"
+      ? "webTask:skill_units"
+      : item.unit === "word"
+        ? "webTask:board_words"
+        : item.unit === "meaning"
+          ? "webTask:board_meanings"
+          : "webTask:board_questions"
   );
   const type =
     item.source === "practice"
@@ -57,7 +59,10 @@ function usePresentation(item: StudyTask, day: string) {
     .join(" · ");
   const pending = ["start", "resume", "review"].includes(item.action);
   const summary =
-    pending && item.total > item.value && item.unit !== "meaning"
+    pending &&
+    item.total > item.value &&
+    item.unit !== "meaning" &&
+    item.unit !== "skill"
       ? t("webTask:board_remaining") +
         " " +
         Math.max(0, item.total - item.value) +

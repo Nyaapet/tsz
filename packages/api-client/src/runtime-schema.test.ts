@@ -148,6 +148,7 @@ const ROOTS = [
   "LearningTask",
   "LearningTaskDetail",
   "LearningTaskPage",
+  "SkillRemedy",
   "LearningRun",
   "FollowAlongAvailability",
   "FollowAlongEntry",

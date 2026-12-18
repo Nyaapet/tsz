@@ -15,6 +15,7 @@ import { localText, type WebNotice } from "@/i18n/catalog";
 import { useWebLocale, useWebText } from "@/i18n/client";
 
 import { webShell } from "@/i18n/messages/shell";
+import { SkillPractice } from "./SkillPractice";
 import { webTask } from "@/i18n/messages/task";
 import { webFollowAlong } from "@/i18n/messages/wordlist/follow-along";
 
@@ -496,7 +497,11 @@ function PersonalTaskCard({
         ? "webTask:confirmed_across_days_3"
         : "webTask:covered_this_cycle"
     )} ${cycle.covered_count}/${cycle.total_count} ${uiText(
-      plan.mastery ? "webTask:meanings" : "webTask:questions_2"
+      plan.mode === "skill_v1"
+        ? "webTask:skill_units"
+        : plan.mastery
+          ? "webTask:meanings"
+          : "webTask:questions_2"
     )}`;
   const progress =
     !daily && cycle
@@ -1036,20 +1041,24 @@ function TaskDetail({ userId, id }: { userId: string; id: string }) {
                       {uiText("webTask:beijing_time")}
                     </span>
                   )}
-                  {q.data.mastery
-                    ? q.data.question_types?.includes("translation_zh_to_en")
-                      ? uiText("webTask:translation_review_schedule")
-                      : uiText("webTask:mastery_schedule_summary")
-                    : task.task_type === "longterm" &&
-                      uiText(
-                        "webTask:long_term_task_each_cycle_covers_all_eligible_content"
-                      )}
+                  {q.data.mode === "skill_v1"
+                    ? uiText("webTask:skill_scope")
+                    : q.data.mastery
+                      ? q.data.question_types?.includes("translation_zh_to_en")
+                        ? uiText("webTask:translation_review_schedule")
+                        : uiText("webTask:mastery_schedule_summary")
+                      : task.task_type === "longterm" &&
+                        uiText(
+                          "webTask:long_term_task_each_cycle_covers_all_eligible_content"
+                        )}
                 </p>
                 {q.data.mastery &&
                   !q.data.question_types?.includes("translation_zh_to_en") && (
                     <p className="text-sm text-foreground-muted">
                       {uiText(
-                        "webTask:up_to_20_new_words_per_practice_and_30_questions_including_retries_corre"
+                        q.data.mode === "skill_v1"
+                          ? "webTask:skill_rule"
+                          : "webTask:up_to_20_new_words_per_practice_and_30_questions_including_retries_corre"
                       )}
                     </p>
                   )}
@@ -1283,6 +1292,7 @@ function Practice({ userId, id, origin }: PracticeProps & { userId: string }) {
   );
   const [checkingSource, setCheckingSource] = useState(false);
   const advanceClick = useAdvanceClickGuard();
+  const [remedyRun, setRemedyRun] = useState<string | null>(null);
   const [recordFilter, setRecordFilter] = useState<"all" | "wrong" | "correct">(
     "all"
   );
@@ -2329,6 +2339,11 @@ function Practice({ userId, id, origin }: PracticeProps & { userId: string }) {
           </Link>
         </Button>
         <p className="whitespace-nowrap text-center text-sm tabular-nums text-foreground-muted">
+          {current.group_index && (
+            <span className="mr-2 text-foreground-muted">
+              {uiText("webTask:skill_group", { v0: current.group_index })}
+            </span>
+          )}
           {r.adaptive?.round === 1 ? (
             uiText("webTask:adaptive_first_count", {
               v0: current.position + 1,
@@ -2399,18 +2414,20 @@ function Practice({ userId, id, origin }: PracticeProps & { userId: string }) {
           }
           description={
             <>
-              {r.adaptive
-                ? completed &&
-                  uiText("webTask:adaptive_summary", {
-                    v0: r.adaptive.total,
-                    v1: r.answered_count
-                  })
-                : r.practice_mode && !translationSummary
-                  ? uiText(
-                      "webTask:up_to_30_questions_including_retries_per_practice_an_incorrect_question"
-                    )
-                  : !translationSummary &&
-                    uiText("webTask:completion_counts_valid_answers")}
+              {r.skill_progress
+                ? uiText("webTask:skill_rule")
+                : r.adaptive
+                  ? completed &&
+                    uiText("webTask:adaptive_summary", {
+                      v0: r.adaptive.total,
+                      v1: r.answered_count
+                    })
+                  : r.practice_mode && !translationSummary
+                    ? uiText(
+                        "webTask:up_to_30_questions_including_retries_per_practice_an_incorrect_question"
+                      )
+                    : !translationSummary &&
+                      uiText("webTask:completion_counts_valid_answers")}
               {deadline}
             </>
           }
@@ -2431,6 +2448,29 @@ function Practice({ userId, id, origin }: PracticeProps & { userId: string }) {
               : "space-y-6"
         )}
       >
+        {completed && !revealed && r.skill_progress && (
+          <SkillPractice
+            key={r.id}
+            runId={r.id}
+            onPractising={(open) => setRemedyRun(open ? r.id : null)}
+            progress={r.skill_progress}
+            refresh={() => {
+              void refreshRun();
+            }}
+          />
+        )}
+        {completed &&
+          !revealed &&
+          r.skill_progress &&
+          againHref &&
+          plan.data?.task.wordlist_ids.length === 1 &&
+          r.skill_progress.remedy_count > 0 && (
+            <Button asChild variant="outline">
+              <Link href={`${againHref}&weakFrom=skill.${r.id}`}>
+                {uiText("webTask:adaptive_weak_again")}
+              </Link>
+            </Button>
+          )}
         {completed && !revealed && r.adaptive && (
           <section className={box}>
             <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
@@ -2624,6 +2664,7 @@ function Practice({ userId, id, origin }: PracticeProps & { userId: string }) {
                   : undefined
               }
               supportsExplanation={
+                (r.practice_mode !== "skill_v1" || r.state === "completed") &&
                 capabilities.data?.practice_features?.includes(
                   "choice_explanation_v1"
                 ) === true
@@ -2809,6 +2850,7 @@ function Practice({ userId, id, origin }: PracticeProps & { userId: string }) {
                   </div>
                 )}
                 {choiceTask &&
+                  r.practice_mode !== "skill_v1" &&
                   !r.adaptive &&
                   !choice &&
                   !includesFollowAlong &&
@@ -3003,7 +3045,10 @@ function Practice({ userId, id, origin }: PracticeProps & { userId: string }) {
                       ? uiText(
                           "webTask:this_round_cannot_continue_answer_history_is_available_return_to_the_tas"
                         )
-                      : !r.adaptive && r.practice_mode && !translationSummary
+                      : !r.skill_progress &&
+                          !r.adaptive &&
+                          r.practice_mode &&
+                          !translationSummary
                         ? uiText(
                             "webTask:practice_completed_correct_words_await_confirmation_on_later_days_unfini"
                           )
@@ -3098,7 +3143,7 @@ function Practice({ userId, id, origin }: PracticeProps & { userId: string }) {
         )}
         {cycleSummary}
         {rewardSummary}
-        {!focused && (
+        {!focused && remedyRun !== r.id && (
           <div className={box}>
             <h2 className={sectionTitle}>
               {r.practice_mode

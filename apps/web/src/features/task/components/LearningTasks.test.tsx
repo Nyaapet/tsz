@@ -4824,3 +4824,65 @@ it("打卡完成后，长期任务属于可选练习", async () => {
   expect(await screen.findByText("今天的任务已完成")).toBeVisible();
   expect(screen.getByRole("heading", { name: /可选练习/ })).toBeVisible();
 });
+
+it("scheduled skill spelling in a mixed plan is not a single-choice fallback", async () => {
+  mocks.run.mockResolvedValue({
+    ...run,
+    question_type: "choice_en_to_zh",
+    practice_mode: "skill_v1"
+  });
+  renderWithProviders(<LearningPractice id="run" />);
+  await screen.findByLabelText("英文拼写");
+  expect(screen.queryByText(/已自动改为拼写练习/)).not.toBeInTheDocument();
+});
+
+it("distinguishes skill counts from word meanings and keeps the fixed main budget", () => {
+  renderWithProviders(
+    <PlanCoverage
+      plan={{ ...sourceRepairPlan(), mode: "skill_v1" }}
+      userId="learner-a"
+      refresh={vi.fn()}
+    />
+  );
+  expect(
+    screen.getByText("同一考点的辨义和拼写分别记录进度。")
+  ).toBeInTheDocument();
+  expect(screen.getByText("未学习").parentElement).toHaveTextContent("3");
+  expect(screen.getByText("已确认").parentElement).toHaveTextContent("1");
+  expect(screen.queryByText(/含错题重练最多 30/)).toBeNull();
+});
+
+it("能力任务零到期且无下一复习日期时展示服务器的暂停原因", async () => {
+  const plan = sourceRepairPlan();
+  plan.mode = "skill_v1";
+  plan.reasons = ["单选材料已用完，请重新确认来源"];
+  mocks.plansDetail.mockResolvedValue(plan);
+  renderWithProviders(<LearningTaskPage id="task" />);
+  expect(await screen.findByText(plan.reasons[0]!)).toBeVisible();
+});
+
+it("新任务概览按能力统计长期考点，不能把跨天进度当成剩余题数", async () => {
+  mocks.overview.mockResolvedValue({
+    today: { total: 0, completed: 0 },
+    upcoming: [],
+    featured: {
+      source: "personal",
+      kind: "longterm",
+      unit: "skill",
+      action: "resume",
+      run_id: "practice",
+      value: 2,
+      total: 8,
+      status: "ready",
+      name: "按考点练习",
+      id: "skills"
+    }
+  });
+  mocks.studyTasks.mockResolvedValue({
+    items: [],
+    pagination: { total: 0, total_pages: 0 }
+  });
+  renderWithProviders(<LearningTaskList />);
+  expect(await screen.findByText(/2 \/ 8 项能力/)).toBeVisible();
+  expect(screen.queryByText(/剩余 6/)).toBeNull();
+});
