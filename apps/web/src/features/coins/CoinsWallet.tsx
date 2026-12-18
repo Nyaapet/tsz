@@ -161,7 +161,7 @@ function Wallet({ id }: { id: string }) {
             </Link>
           ))}
         </nav>
-        {!wallet.isError && wallet.data?.status === "deletion_pending" && (
+        {wallet.data?.status === "deletion_pending" && (
           <div
             role="status"
             className="mt-5 rounded-2xl bg-muted p-4 text-sm leading-6"
@@ -177,13 +177,13 @@ function Wallet({ id }: { id: string }) {
             </Link>
           </div>
         )}
-        {!wallet.isError && wallet.data?.status === "closed" && (
+        {wallet.data?.status === "closed" && (
           <p className="mt-4 text-sm text-foreground-muted">
             {uiText("webCoinsWallet:your_wallet_is_closed")}
           </p>
         )}
       </section>
-      {(wallet.isError || !wallet.data || wallet.data.status === "open") && (
+      {(!wallet.data || wallet.data.status === "open") && (
         <WalletRewards id={id} student={!!isStudent} onAward={resetPage} />
       )}
       <section aria-labelledby="wallet-entries">

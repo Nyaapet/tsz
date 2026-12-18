@@ -91,7 +91,7 @@ export const webCoinsWallet = /* @__PURE__ */ defineWebMessages(
       "錢包已關閉。",
       "Your wallet is closed."
     ],
-    daily_rewards: ["今日奖励", "今日獎勵", "Today's rewards"],
+    daily_rewards: ["每日奖励", "每日獎勵", "Daily rewards"],
     account_history: ["收支记录", "收支記錄", "Account history"],
     newest_first: ["按时间从新到旧", "按時間從新到舊", "Newest first"],
     could_not_load_transactions_try_again: [

@@ -400,5 +400,29 @@ it("hides reward actions when the wallet is paused and offers the recovery path"
     await screen.findByRole("link", { name: "查看注销申请" })
   ).toHaveAttribute("href", "/account/delete");
   expect(screen.queryByRole("link", { name: "继续学习" })).toBeNull();
-  expect(screen.queryByRole("region", { name: "今日奖励" })).toBeNull();
+  expect(screen.queryByRole("region", { name: "每日奖励" })).toBeNull();
 });
+
+it.each(["deletion_pending", "closed"] as const)(
+  "keeps %s restrictions when refreshing the balance fails",
+  async (status) => {
+    vi.mocked(api.coins.wallet)
+      .mockResolvedValueOnce({
+        owner_type: "user",
+        owner_id: "u1",
+        balance: "9",
+        status
+      })
+      .mockRejectedValue(new Error("offline"));
+    open();
+    await screen.findByLabelText("9 天生币");
+    await act(async () => screen.getByRole("button", { name: "刷新" }).click());
+    await screen.findByText(/当前余额未知/);
+    expect(screen.queryByLabelText("9 天生币")).toBeNull();
+    expect(screen.queryByRole("heading", { name: "登录奖励" })).toBeNull();
+    if (status === "closed")
+      expect(screen.getByText(/钱包已关闭/)).toBeVisible();
+    else
+      expect(screen.getByRole("link", { name: "查看注销申请" })).toBeVisible();
+  }
+);

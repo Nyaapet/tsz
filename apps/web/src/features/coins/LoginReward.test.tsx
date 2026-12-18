@@ -154,6 +154,7 @@ it("an idle page never awards across days; the first interaction settles the cur
     await vi.advanceTimersByTimeAsync(2 * 86400000);
   });
   expect(api.loginReward.claim).toHaveBeenCalledTimes(1);
+  expect(screen.getByText(awarded.business_day)).toBeVisible();
   await act(async () => {
     fireEvent.pointerDown(window);
     await vi.advanceTimersByTimeAsync(10);
