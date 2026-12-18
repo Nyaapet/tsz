@@ -352,7 +352,13 @@ export function createHttpClient({
         path
       );
     const deadline = createRequestDeadline(
-      studioChat ? 180_000 : longOperation ? 90_000 : 30_000,
+      method === "GET" && consumeStream
+        ? 330_000
+        : studioChat
+          ? 180_000
+          : longOperation
+            ? 90_000
+            : 30_000,
       method,
       init.signal
     );
@@ -375,6 +381,25 @@ export function createHttpClient({
   }
 
   return {
+    getStream: <T>(
+      path: string,
+      consume: StreamConsumer<T>,
+      signal: AbortSignal
+    ) =>
+      request<T>(
+        path,
+        {
+          method: "GET",
+          cache: "no-store",
+          headers: { Accept: "text/event-stream" },
+          signal
+        },
+        false,
+        false,
+        true,
+        "json",
+        consume
+      ),
     postStream: <T>(
       path: string,
       data: unknown,

@@ -49,15 +49,67 @@ export function createTeacherCertificationEndpoints(http: HttpClient) {
       http.del<void>(
         `/me/teacher-certification/files/${encodeURIComponent(id)}`
       ),
-    notifications: (page = 1, pageSize = 20) =>
+    notifications: (page = 1, pageSize = 20, unread = false) =>
       http
         .get<NotificationList>(
-          `/me/notifications?page=${page}&page_size=${pageSize}`
+          `/me/notifications?page=${page}&page_size=${pageSize}${unread ? "&status=unread" : ""}`
         )
         .then((page) => ({
           ...page,
           items: page.items.map(decodeNotification)
         })),
+    watchNotifications: (
+      receive: (signal: "ready" | "changed") => void,
+      signal: AbortSignal
+    ) =>
+      http.getStream(
+        "/me/notifications/events",
+        async (response, checkSession) => {
+          if (
+            !response.body ||
+            response.headers.get("content-type")?.split(";")[0]?.trim() !==
+              "text/event-stream"
+          ) {
+            await response.body?.cancel();
+            throw new ClientResponseError("通知事件流格式无效");
+          }
+          const reader = response.body.getReader();
+          const decoder = new TextDecoder();
+          let pending = "";
+          let idle: ReturnType<typeof setTimeout> | undefined;
+          try {
+            for (;;) {
+              // A comment arrives every 15s even when there are no changes.
+              idle = setTimeout(() => {
+                void reader.cancel().catch(() => {});
+              }, 40_000);
+              const { value, done } = await reader.read();
+              clearTimeout(idle);
+              if (done) return;
+              checkSession();
+              const frames = (pending + decoder.decode(value, { stream: true }))
+                .replaceAll("\r\n", "\n")
+                .split("\n\n");
+              pending = frames.pop() ?? "";
+              if (pending.length > 1024)
+                throw new ClientResponseError("通知事件流格式无效");
+              for (const frame of frames) {
+                if (frame === "data: ready") receive("ready");
+                if (frame === "data: changed") receive("changed");
+              }
+            }
+          } finally {
+            clearTimeout(idle);
+            await reader.cancel().catch(() => {});
+            reader.releaseLock();
+          }
+        },
+        signal
+      ),
+    readAllNotifications: (read_before: string) =>
+      http.patch<{ updated: number }>("/me/notifications/read-all", {
+        read_before
+      }),
     readNotification: (id: string) =>
       http
         .patch<UserNotification>(

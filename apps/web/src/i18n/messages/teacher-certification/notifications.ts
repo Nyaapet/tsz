@@ -3,10 +3,22 @@ export const webTeacherCertificationNotifications =
   /* @__PURE__ */ defineWebMessages(
     "webTeacherCertificationNotifications",
     {
+      all: ["全部", "全部", "All"],
+      read_all: ["全部标为已读", "全部標為已讀", "Mark all as read"],
+      caught_up: [
+        "你已读完所有通知",
+        "你已讀完所有通知",
+        "You’re all caught up"
+      ],
+      view_all: ["查看全部通知", "查看全部通知", "View all notifications"],
+      expand: ["展开原因", "展開原因", "Show full reason"],
+      collapse: ["收起原因", "收起原因", "Show less"],
+      today: ["今天", "今天", "Today"],
+      yesterday: ["昨天", "昨天", "Yesterday"],
       retry: ["重试", "重試", "Retry"],
       teacher_certification_approved: [
         "教师认证已通过",
-        "教師認證已透過",
+        "教師認證已通過",
         "Teacher certification approved"
       ],
       teacher_application_rejected: [
@@ -20,22 +32,15 @@ export const webTeacherCertificationNotifications =
         "Teacher qualification revoked"
       ],
       wordlist_approved: [
-        "词表公开申请已通过",
-        "詞表公開申請已通過",
-        "Word list publication approved"
+        "「{{wordlist}}」已通过公开审核",
+        "「{{wordlist}}」已通過公開審核",
+        "“{{wordlist}}” approved for publication"
       ],
       wordlist_rejected: [
-        "词表公开申请已驳回",
-        "詞表公開申請已駁回",
-        "Word list publication rejected"
+        "「{{wordlist}}」公开申请未通过",
+        "「{{wordlist}}」公開申請未通過",
+        "Publication request for “{{wordlist}}” declined"
       ],
-      wordlist_review_body: [
-        "词表「{{wordlist}}」的公开申请已审核。",
-        "詞表「{{wordlist}}」的公開申請已審核。",
-        "The publication request for “{{wordlist}}” has been reviewed."
-      ],
-      word_list_liked: ["词表收到点赞", "詞表收到點贊", "Word list liked"],
-      word_list_tipped: ["词表收到投币", "詞表收到投幣", "Word list tipped"],
       a_word_list_you_use_was_deleted: [
         "使用中的词表已删除",
         "使用中的詞表已刪除",
@@ -63,11 +68,10 @@ export const webTeacherCertificationNotifications =
           "暫無站內通知，詞表互動和認證結果會顯示在這裡。",
           "No notifications yet. Word list interactions and certification results appear here."
         ],
-      read: ["已读", "已讀", "Read"],
       unread: ["未读", "未讀", "Unread"],
       you_now_have_a_teacher_role_switch_workspaces_in_the_account_menu_your_s:
         [
-          "你已获得教师身份，可在账号菜单中切换工作台，原有学生身份保持不变。",
+          "你可以在账号菜单中切换到教师工作台，原有学生身份保持不变。",
           "你已獲得教師身份，可在賬號選單中切換工作臺，原有學生身份保持不變。",
           "You now have a teacher role. Switch workspaces in the account menu; your student role is unchanged."
         ],

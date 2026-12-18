@@ -135,6 +135,7 @@ function collectCalls(
   const http = {
     get: record("get"),
     getBlob: record("get"),
+    getStream: record("get"),
     upload: record("post"),
     post: record("post"),
     postStream: record("post"),
@@ -932,7 +933,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
     // canary：把生成输入（后端 docs/openapi.json 的 sha256）钉成常量，后端 spec 变了就必须重新
     // sync 并显式改这里。每次契约同步后记得同步该值。
     expect(runtimeSchemaBundle._source_sha256).toBe(
-      "6c509bb38496cc1fce97b1656024d882f0a71d4d96277b26ab8691ecfd7e20ef"
+      "d6abaa11c9bb6d6b940e0e5bd3ddce5554fdb684f7aab01b8444aa95ba857f73"
     );
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3");
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3Envelope");

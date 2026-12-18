@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED from backend docs/openapi.json via `pnpm --filter @tsz/api-client sync:openapi`. 勿手改。",
-  "_source": "/Users/darwish/.codex/worktrees/dictionary-autocomplete/tsz-rust/docs/openapi.json",
-  "_generatedAt": "2026-12-18T10:47:42.628Z",
+  "_source": "/Users/darwish/.codex/worktrees/notification-center/tsz-rust/docs/openapi.json",
+  "_generatedAt": "2026-12-18T15:03:05.364Z",
   "paths": {
     "/admin/admins": ["get", "post"],
     "/admin/admins/create-code": ["post"],
@@ -343,6 +343,8 @@
     "/me/memory/items/{id}": ["patch"],
     "/me/memory/overview": ["get"],
     "/me/notifications": ["get"],
+    "/me/notifications/events": ["get"],
+    "/me/notifications/read-all": ["patch"],
     "/me/notifications/{id}/read": ["patch"],
     "/me/preferences": ["get", "patch"],
     "/me/review-sessions": ["post"],
@@ -6764,11 +6766,16 @@
     },
     "NotificationList": {
       "type": "object",
-      "required": ["items", "total", "unread_count"],
+      "required": ["read_before", "items", "total", "unread_count"],
       "properties": {
         "items": {
           "type": "array",
           "items": { "$ref": "#/components/schemas/UserNotification" }
+        },
+        "read_before": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Latest creation time in this account's list, including other pages."
         },
         "total": { "type": "integer", "format": "int64" },
         "unread_count": { "type": "integer", "format": "int64" }

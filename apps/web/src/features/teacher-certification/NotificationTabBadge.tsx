@@ -1,10 +1,16 @@
 "use client";
 import { useWebLocale } from "@/i18n/client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { useUserStore } from "@/stores/user";
-import { notificationQuery } from "./notification-query";
+import { api } from "@/lib/request";
+import { startNotificationStream } from "./notification-stream";
+import {
+  notificationQuery,
+  notificationsChanged,
+  reconcileNotifications
+} from "./notification-query";
 
 export function NotificationTabBadge() {
   const locale = useWebLocale();
@@ -12,11 +18,23 @@ export function NotificationTabBadge() {
     state.user?.phone ? state.user.id : undefined
   );
   const hydrated = useUserStore((state) => state.hydrated);
+  const client = useQueryClient();
+  useEffect(() => {
+    if (!hydrated || !userId) return;
+    return startNotificationStream(
+      api.teacherCertification.watchNotifications,
+      (signal) => {
+        if (signal === "changed") {
+          void notificationsChanged(client, userId);
+          return;
+        }
+        void reconcileNotifications(client, userId);
+      }
+    );
+  }, [client, hydrated, userId]);
   const query = useQuery({
     ...notificationQuery(userId, 1, locale),
     enabled: hydrated && !!userId,
-    refetchInterval: 60_000,
-    refetchIntervalInBackground: true,
     refetchOnWindowFocus: "always"
   });
   const count = hydrated && userId ? (query.data?.unread_count ?? 0) : 0;

@@ -75,4 +75,5 @@ export interface NotificationList {
   items: UserNotification[];
   total: number;
   unread_count: number;
+  read_before?: string;
 }

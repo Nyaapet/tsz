@@ -131,3 +131,97 @@ it("accepts optional localized output and rejects a malformed nested contract", 
   expect(snapshot.schemas).toHaveProperty("LocalizedNotification");
   expect(snapshot.schemas.UserNotification.required).not.toContain("localized");
 });
+
+it("requests unread pages and sends the original server cutoff unchanged", async () => {
+  const read_before = "2026-12-18T01:02:03.123456Z";
+  const fetch = vi
+    .fn()
+    .mockResolvedValueOnce(
+      Response.json({ items: [], total: 0, unread_count: 0, read_before })
+    )
+    .mockResolvedValueOnce(Response.json({ updated: 2 }));
+  vi.stubGlobal("fetch", fetch);
+  const api = createEndpoints(
+    createHttpClient({ baseUrl: "/api/v1" })
+  ).teacherCertification;
+  const list = await api.notifications(2, 20, true);
+  expect(fetch.mock.calls[0]![0]).toBe(
+    "/api/v1/me/notifications?page=2&page_size=20&status=unread"
+  );
+  await api.readAllNotifications(list.read_before!);
+  expect(fetch.mock.calls[1]![0]).toBe("/api/v1/me/notifications/read-all");
+  expect(fetch.mock.calls[1]![1]).toMatchObject({
+    method: "PATCH",
+    body: JSON.stringify({ read_before })
+  });
+});
+
+it("reads only complete notification signals over the authenticated stream", async () => {
+  const chunks = [
+    ": ping\n\ndata: rea",
+    "dy\r",
+    "\n\r\ndata: changed\n\ndata: unexpected\n\ndata: chan",
+    "ged"
+  ];
+  const fetch = vi.fn().mockResolvedValue(
+    new Response(
+      new ReadableStream({
+        start(controller) {
+          for (const chunk of chunks)
+            controller.enqueue(new TextEncoder().encode(chunk));
+          controller.close();
+        }
+      }),
+      { headers: { "Content-Type": "text/event-stream; charset=utf-8" } }
+    )
+  );
+  vi.stubGlobal("fetch", fetch);
+  const api = createEndpoints(
+    createHttpClient({ baseUrl: "/api/v1", getToken: () => "local-test" })
+  );
+  const signals = vi.fn();
+  await api.teacherCertification.watchNotifications(
+    signals,
+    new AbortController().signal
+  );
+  expect(fetch.mock.calls[0]![0]).toBe("/api/v1/me/notifications/events");
+  expect(fetch.mock.calls[0]![1].headers.get("Authorization")).toBe(
+    "Bearer local-test"
+  );
+  expect(signals.mock.calls).toEqual([["ready"], ["changed"]]);
+});
+
+it("ends a connected stream after missing heartbeats without timing out healthy 30s streams", async () => {
+  vi.useFakeTimers();
+  const cancel = vi.fn();
+  const stream = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode("data: ready\n\n"));
+    },
+    cancel
+  });
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockResolvedValue(
+      new Response(stream, {
+        headers: { "Content-Type": "text/event-stream" }
+      })
+    )
+  );
+  const api = createEndpoints(createHttpClient({ baseUrl: "/api/v1" }));
+  const receive = vi.fn();
+  try {
+    const read = api.teacherCertification.watchNotifications(
+      receive,
+      new AbortController().signal
+    );
+    await vi.advanceTimersByTimeAsync(31000);
+    expect(receive.mock.calls).toEqual([["ready"]]);
+    expect(cancel).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(10000);
+    await read;
+    expect(cancel).toHaveBeenCalledTimes(1);
+  } finally {
+    vi.useRealTimers();
+  }
+});
