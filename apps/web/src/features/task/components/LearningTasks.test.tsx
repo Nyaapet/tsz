@@ -4705,3 +4705,12 @@ it("distinguishes skill counts from word meanings and keeps the fixed main budge
   expect(screen.getByText("已确认").parentElement).toHaveTextContent("1");
   expect(screen.queryByText(/含错题重练最多 30/)).toBeNull();
 });
+
+it("能力任务零到期且无下一复习日期时展示服务器的暂停原因", async () => {
+  const plan = sourceRepairPlan();
+  plan.mode = "skill_v1";
+  plan.reasons = ["单选材料已用完，请重新确认来源"];
+  mocks.plansDetail.mockResolvedValue(plan);
+  renderWithProviders(<LearningTaskPage id="task" />);
+  expect(await screen.findByText(plan.reasons[0]!)).toBeVisible();
+});

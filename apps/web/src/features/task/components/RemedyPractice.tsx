@@ -1,6 +1,9 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button, Input } from "@tsz/ui/components";
+import { HttpError } from "@tsz/api-client";
+import { webFollowAlong } from "@/i18n/messages/wordlist/follow-along";
+import { partsOfSpeech } from "@/features/practice/parts-of-speech";
 import { randomUuid } from "@tsz/shared";
 import type { SkillRemedy } from "@tsz/types";
 import { api } from "@/lib/request";
@@ -12,15 +15,19 @@ export function RemedyPractice({
   runId,
   refresh,
   corrected,
+  remaining,
   total
 }: {
   onPractising?: (open: boolean) => void;
   runId: string;
   refresh: () => void;
   corrected: number;
+  remaining: number;
   total: number;
 }) {
   const t = useWebText(webTask);
+  const followText = useWebText(webFollowAlong);
+  const [message, setMessage] = useState("");
   const [view, setView] = useState<SkillRemedy>();
   const [answer, setAnswer] = useState("");
   const [busy, setBusy] = useState(false);
@@ -34,6 +41,7 @@ export function RemedyPractice({
     request.current = intent;
     setBusy(true);
     setFailed(false);
+    setMessage("");
     try {
       const next =
         view?.remedy_id && intent.answer !== undefined
@@ -47,16 +55,37 @@ export function RemedyPractice({
       setAnswer("");
       request.current = null;
       if (next.status === "answered") refresh();
-    } catch {
-      setFailed(true);
+    } catch (error) {
+      if (
+        error instanceof HttpError &&
+        error.status >= 400 &&
+        error.status < 500 &&
+        error.status !== 408
+      ) {
+        request.current = null;
+        setMessage(error.message);
+        if ([403, 404, 409].includes(error.status)) {
+          setView(undefined);
+          setAnswer("");
+          onPractising?.(false);
+          refresh();
+        }
+      } else {
+        setFailed(true);
+      }
     } finally {
       active.current = false;
       setBusy(false);
     }
   }
-  const q = view?.question;
+  const finished =
+    view?.status === "finished" || corrected >= total || remaining === 0;
+  const q = finished ? undefined : view?.question;
   const choice = q?.meaning_choice;
-  const finished = view?.status === "finished" || corrected >= total;
+  const pos = partsOfSpeech.find((tag) => tag === q?.prompt?.part_of_speech);
+  useEffect(() => {
+    if (finished && view?.question) onPractising?.(false);
+  }, [finished, onPractising, view?.question]);
   return (
     <div className="space-y-3">
       <div role="status" className="text-sm text-foreground-muted">
@@ -67,13 +96,14 @@ export function RemedyPractice({
             )}
           </strong>
         )}
-        {view?.status === "cooldown"
+        {!finished && view?.status === "cooldown"
           ? t("webTask:skill_cooldown")
           : finished
             ? t("webTask:skill_remedy_done")
             : null}
       </div>
-      {failed ? (
+      {!finished && message && <div role="alert">{message}</div>}
+      {!finished && failed ? (
         <div role="alert" className="flex flex-wrap items-center gap-2">
           {t("webTask:skill_retry")}
           <Button type="button" disabled={busy} onClick={() => void submit()}>
@@ -88,6 +118,16 @@ export function RemedyPractice({
             if (answer.trim()) void submit(answer);
           }}
         >
+          {!choice && (
+            <p className="text-sm text-foreground-muted">
+              {t("webTask:spell_base_form")}{" "}
+              <span className="word-part">
+                {pos
+                  ? followText(`webFollowAlong:${pos}`)
+                  : q.prompt?.part_of_speech}
+              </span>
+            </p>
+          )}
           <div className="text-xl font-semibold">
             {choice?.spelling ?? q.prompt?.definition}
           </div>

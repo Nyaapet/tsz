@@ -5,6 +5,7 @@ export interface SkillConfig {
   question_types: SkillKind[];
 }
 export interface SkillPreview {
+  legacy_resume_run_id?: string;
   goal_count: number;
   main_count: number;
   due_count: number;
@@ -20,6 +21,7 @@ export interface SkillProgress {
   independent_correct: number;
   ungraded_count: number;
   remedy_count: number;
+  remedy_remaining: number;
   corrected_count: number;
   goal_count: number;
   covered_goals: number;

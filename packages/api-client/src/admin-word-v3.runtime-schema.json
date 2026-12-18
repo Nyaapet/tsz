@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
   "_source": "/Users/darwish/.codex/worktrees/practice-by-skill/tsz-rust/docs/openapi.json",
-  "_source_sha256": "212302fbe1660d9af3eb7a3bde5874d49f5f5e3646d585f842f09e5a4a90e1e5",
+  "_source_sha256": "56481c6811bf7c8d4054e5b1b1cde2e7e69cd7316ac03644955f3972eb9c3e01",
   "roots": [
     "LexiconTaxonomy",
     "LexiconTaxonomyKind",
@@ -8634,6 +8634,7 @@
           "type": "array",
           "items": { "$ref": "#/$defs/SkillGroup" }
         },
+        "legacy_resume_run_id": { "type": "string", "format": "uuid" },
         "main_count": { "type": "integer" },
         "new_count": { "type": "integer" }
       },
@@ -8649,6 +8650,7 @@
         "independent_correct",
         "ungraded_count",
         "remedy_count",
+        "remedy_remaining",
         "corrected_count",
         "goal_count",
         "covered_goals",
@@ -8665,6 +8667,7 @@
         "main_total": { "type": "integer" },
         "mastered_skills": { "type": "integer" },
         "remedy_count": { "type": "integer" },
+        "remedy_remaining": { "type": "integer" },
         "ungraded_count": { "type": "integer" }
       },
       "additionalProperties": false

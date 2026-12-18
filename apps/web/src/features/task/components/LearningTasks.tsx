@@ -2672,6 +2672,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                   : undefined
               }
               supportsExplanation={
+                (r.practice_mode !== "skill_v1" || r.state === "completed") &&
                 capabilities.data?.practice_features?.includes(
                   "choice_explanation_v1"
                 ) === true

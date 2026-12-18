@@ -32,6 +32,7 @@ it("keeps first answers separate when a correction finishes", async () => {
         independent_correct: 14,
         ungraded_count: 0,
         remedy_count: 2,
+        remedy_remaining: 2,
         corrected_count: 0,
         goal_count: 19,
         covered_goals: 16,
@@ -54,4 +55,53 @@ it("keeps first answers separate when a correction finishes", async () => {
   expect(refresh).toHaveBeenCalledOnce();
   expect(onPractising.mock.calls).toEqual([[true], [false]]);
   expect(screen.getByText(/独立答对 14\/16/)).toBeVisible();
+});
+
+import { HttpError } from "@tsz/api-client";
+import { RemedyPractice } from "./RemedyPractice";
+
+it("明确冲突后重新领取，网络中断时保留原作答重试，额度用完就退出题面", async () => {
+  const refresh = vi.fn();
+  const show = (remaining: number) => (
+    <RemedyPractice
+      runId="run"
+      refresh={refresh}
+      corrected={0}
+      total={2}
+      remaining={remaining}
+    />
+  );
+  const ready = {
+    status: "ready",
+    remedy_id: "old",
+    question: { prompt: { part_of_speech: "noun", definition: "河岸" } }
+  };
+  mocks.nextRemedy
+    .mockResolvedValueOnce(ready)
+    .mockResolvedValueOnce({ ...ready, remedy_id: "new" });
+  mocks.answerRemedy
+    .mockRejectedValueOnce(new TypeError("offline"))
+    .mockRejectedValueOnce(new HttpError(409, "已在另一端作答"));
+  const view = renderWithProviders(show(2));
+  fireEvent.click(screen.getByRole("button", { name: /开始补练/ }));
+  fireEvent.change(await screen.findByRole("textbox"), {
+    target: { value: "bank" }
+  });
+  fireEvent.click(screen.getByRole("button", { name: "提交答案" }));
+  fireEvent.click((await screen.findByRole("alert")).querySelector("button")!);
+  await screen.findByText(/已在另一端作答/);
+  expect(mocks.answerRemedy.mock.calls.at(-1)).toEqual(
+    mocks.answerRemedy.mock.calls.at(-2)
+  );
+  expect(refresh).toHaveBeenCalledOnce();
+  expect(screen.queryByRole("textbox")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: /开始补练/ }));
+  expect(await screen.findByRole("textbox")).toHaveValue("");
+  expect(screen.getByText(/名词/)).toBeVisible();
+  expect(mocks.nextRemedy.mock.calls.at(-1)).not.toEqual(
+    mocks.nextRemedy.mock.calls.at(-2)
+  );
+  view.rerender(show(0));
+  expect(screen.queryByRole("textbox")).toBeNull();
+  expect(screen.queryByRole("button")).toBeNull();
 });

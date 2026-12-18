@@ -54,7 +54,8 @@ function HomeWorkspace({ userId }: { userId: string }) {
   });
   // 重新读取失败时缓存仍在，不能让页头与失败提示各说各话。
   const featured = tasks.isError ? undefined : tasks.data;
-  const mastery = featured?.mode === "mastery_v1";
+  const mastery =
+    featured?.mode === "mastery_v1" || featured?.mode === "skill_v1";
   const run = featured?.current_run;
   const continuing = featured?.can_start && run?.state === "active";
   const completed =
@@ -72,25 +73,34 @@ function HomeWorkspace({ userId }: { userId: string }) {
     : cycle && {
         value: cycle.covered_count,
         max: cycle.total_count,
-        label: taskText("webTask:coverage_progress_this_cycle")
+        label: taskText(
+          mastery
+            ? "webTask:progress_confirmed_across_days"
+            : "webTask:coverage_progress_this_cycle"
+        )
       };
   const cycleSummary =
     cycle &&
-    (featured?.mode === "adaptive_v1"
-      ? taskText("webTask:adaptive_resume", {
-          v0: cycle.covered_count,
-          v1: cycle.total_count,
-          v2: cycle.total_count - cycle.covered_count
-        })
-      : uiText(
-          mastery
-            ? "webStudentHomeDashboard:confirmed_across_days"
-            : "webStudentHomeDashboard:covered_this_cycle"
-        ) +
-        uiText("webStudentHomeDashboard:v0_v1_questions", {
+    (featured?.mode === "skill_v1"
+      ? taskText("webTask:skill_confirmed_summary", {
           v0: cycle.covered_count,
           v1: cycle.total_count
-        }));
+        })
+      : featured?.mode === "adaptive_v1"
+        ? taskText("webTask:adaptive_resume", {
+            v0: cycle.covered_count,
+            v1: cycle.total_count,
+            v2: cycle.total_count - cycle.covered_count
+          })
+        : uiText(
+            mastery
+              ? "webStudentHomeDashboard:confirmed_across_days"
+              : "webStudentHomeDashboard:covered_this_cycle"
+          ) +
+          uiText("webStudentHomeDashboard:v0_v1_questions", {
+            v0: cycle.covered_count,
+            v1: cycle.total_count
+          }));
   const runSummary =
     run &&
     (cycle

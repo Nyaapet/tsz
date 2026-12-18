@@ -22,6 +22,16 @@ export const webTask = /* @__PURE__ */ defineWebMessages(
       "{{v0}} skills can be refreshed, including {{v1}} with changed content. {{v2}} remain unavailable."
     ],
     skill_units: ["项能力", "項能力", "skills"],
+    skill_legacy_continue: [
+      "继续上次练习（旧版）",
+      "繼續上次練習（舊版）",
+      "Continue previous practice (legacy)"
+    ],
+    skill_confirmed_summary: [
+      "已跨天确认 {{v0}}/{{v1}} 项能力",
+      "已跨天確認 {{v0}}/{{v1}} 項能力",
+      "Skills confirmed across days: {{v0}}/{{v1}}"
+    ],
     skill_scope: [
       "同一考点的辨义和拼写分别记录进度。",
       "同一考點的辨義和拼寫分別記錄進度。",

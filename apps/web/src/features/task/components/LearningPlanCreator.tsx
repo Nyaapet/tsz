@@ -1417,7 +1417,17 @@ function PlanForm({
                                       }
                                     )}
                         </p>
-                        {adaptive &&
+                        {skillMode &&
+                          directPractice &&
+                          preview.data.skill_preview?.legacy_resume_run_id && (
+                            <Link
+                              className="basis-full text-sm text-primary"
+                              href={`/student/practice/${preview.data.skill_preview.legacy_resume_run_id}`}
+                            >
+                              {uiText("webTask:skill_legacy_continue")}
+                            </Link>
+                          )}
+                        {(adaptive || (skillMode && directPractice)) &&
                           initialWordlist &&
                           preview.data.previous_practice && (
                             <div className="flex basis-full flex-wrap gap-3 text-sm text-primary">
@@ -1429,7 +1439,7 @@ function PlanForm({
                               {preview.data.previous_practice.weak_count >
                                 0 && (
                                 <Link
-                                  href={`/student/practice/new?wordlist=${initialWordlist.id}&source=${initialWordlist.state === "published" ? "public" : "owned"}&weakFrom=${preview.data.previous_practice.run_id}`}
+                                  href={`/student/practice/new?wordlist=${initialWordlist.id}&source=${initialWordlist.state === "published" ? "public" : "owned"}&weakFrom=${skillMode ? "skill." : ""}${preview.data.previous_practice.run_id}`}
                                 >
                                   {uiText("webTask:adaptive_weak_again")} (
                                   {preview.data.previous_practice.weak_count})
@@ -1496,6 +1506,7 @@ function PlanForm({
                               )}
                             </p>
                             {!adaptive &&
+                              !skillMode &&
                               !followAlong &&
                               !multi &&
                               (mixedPractice ? (

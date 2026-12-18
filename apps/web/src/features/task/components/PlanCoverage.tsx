@@ -394,6 +394,11 @@ export function PlanCoverage({
         className="space-y-4"
       >
         {progressCard}
+        {plan.reasons.map((reason) => (
+          <p key={reason} className="text-sm text-foreground-muted">
+            {reason}
+          </p>
+        ))}
         {plan.mode === "skill_v1" && (
           <p className="text-sm text-foreground-muted">
             {uiText("webTask:skill_scope")}

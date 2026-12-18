@@ -54,6 +54,7 @@ export function SkillPractice({
           refresh={refresh}
           corrected={progress.corrected_count}
           total={progress.remedy_count}
+          remaining={progress.remedy_remaining}
         />
       )}
     </section>
