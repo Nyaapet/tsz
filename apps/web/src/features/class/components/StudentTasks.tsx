@@ -3,11 +3,14 @@ import { keepNonEmptyPage } from "@/lib/list-placeholder";
 import { UpdatingList } from "@/features/shell/Loading";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowUpRight, CalendarDays } from "lucide-react";
+import { CalendarDays } from "lucide-react";
 import { Button } from "@tsz/ui/components";
 import type { StudentClassTask } from "@tsz/types";
-import { cn } from "@tsz/ui/lib/cn";
-import { Pager, listCardClass, panelClass } from "@/features/shell/Page";
+import {
+  TaskWaterCard,
+  taskGrid
+} from "@/features/task/components/TaskWaterCard";
+import { Pager, panelClass } from "@/features/shell/Page";
 import { LearningProgressBar } from "@/features/task/components/LearningProgressBar";
 import { useWebLocale, useWebText } from "@/i18n/client";
 import { webClass } from "@/i18n/messages/class";
@@ -19,6 +22,7 @@ import {
   Search,
   TaskKind,
   TaskStatus,
+  useTaskStatusLabel,
   ratio,
   hint,
   loadOptions
@@ -64,15 +68,14 @@ export function ClassTasks(ctx: StudentContext) {
           {query.data.items.length === 0 ? (
             <Blank filters={f} label={t("webClass:no_tasks")} />
           ) : (
-            <ul className="grid gap-4 md:grid-cols-2">
+            <ul className={taskGrid}>
               {query.data.items.map((item) => (
-                <li key={item.id}>
-                  <Task
-                    item={item}
-                    classId={ctx.room.id}
-                    remember={f.remember}
-                  />
-                </li>
+                <Task
+                  key={item.id}
+                  item={item}
+                  classId={ctx.room.id}
+                  remember={f.remember}
+                />
               ))}
             </ul>
           )}
@@ -129,17 +132,90 @@ function Task({
   const value = w && (useToday ? w.today_answered : w.progress.covered);
   const max = w && (useToday ? w.today_total : w.progress.total);
   const label = t(useToday ? "webClass:today" : "webClass:total_progress");
+  const status = useTaskStatusLabel(w?.status ?? "", true);
+  const kind = fixed ? t("webClass:fixed_note") : <TaskKind kind={item.kind} />;
+  const practice =
+    w && canPlay
+      ? {
+          href:
+            "/student/class-tasks/" +
+            encodeURIComponent(w.id) +
+            "?class_id=" +
+            encodeURIComponent(classId),
+          label: t(w.progress.answered ? "webClass:resume" : "webClass:start"),
+          onClick: remember
+        }
+      : undefined;
+  const overall =
+    w && useToday ? (
+      <p>
+        {t("webClass:total_progress")}{" "}
+        {ratio(w.progress.covered, w.progress.total)} · {w.progress.covered} /{" "}
+        {w.progress.total}
+      </p>
+    ) : null;
+
+  if (remember) {
+    return (
+      <TaskWaterCard
+        heading="h2"
+        title={name}
+        tone={
+          !w ? "unassigned" : w.status === "expired" ? "inactive" : "classroom"
+        }
+        subtitle={
+          <>
+            {kind}
+            {item.end_date && (
+              <>
+                {" "}
+                · {t("webClass:ends")} {item.end_date}
+              </>
+            )}
+            {w?.blocked && <p>{t("webClass:blocked")}</p>}
+          </>
+        }
+        action={{
+          href: detail,
+          label: t(w ? "webClass:view_task" : "webClass:intro"),
+          accessibleLabel: name,
+          onClick: remember
+        }}
+        practice={practice}
+        completed={w?.status === "completed" || w?.status === "today_completed"}
+        status={w ? status : t("webClass:intro")}
+        progress={
+          value !== null && max !== null && max > 0
+            ? { value, max, label }
+            : null
+        }
+        summary={
+          !w ? (
+            <span>{t("webClass:unassigned")}</span>
+          ) : (
+            <span>
+              {label}{" "}
+              {max ? (
+                <>
+                  {value} / {max}
+                </>
+              ) : (
+                "—"
+              )}
+            </span>
+          )
+        }
+      >
+        {w?.status === "expired" ? t("webClass:expired_hint") : overall}
+      </TaskWaterCard>
+    );
+  }
   return (
     <article
-      className={cn(
-        remember ? listCardClass : panelClass,
-        "relative flex h-full flex-col gap-4 focus-within:border-primary/50"
-      )}
+      className={`${panelClass} relative flex h-full flex-col gap-4 focus-within:border-primary/50`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-        <span className="font-medium text-foreground-muted">
-          {fixed ? t("webClass:fixed_note") : <TaskKind kind={item.kind} />}
-        </span>
+        <span className="font-medium text-foreground-muted">{kind}</span>
         {w ? (
           <TaskStatus status={w.status} blocked={w.blocked} student />
         ) : (
@@ -149,17 +225,7 @@ function Task({
         )}
       </div>
       <h2 className="break-words text-xl font-semibold tracking-tight">
-        {remember ? (
-          <Link
-            href={detail}
-            onClick={remember}
-            className="after:absolute after:inset-0 after:rounded-3xl hover:text-primary"
-          >
-            {name}
-          </Link>
-        ) : (
-          name
-        )}
+        {name}
       </h2>
       {w && value !== null && max !== null && (
         <div className="space-y-2 tabular-nums">
@@ -180,54 +246,46 @@ function Task({
           {max > 0 && (
             <LearningProgressBar value={value} max={max} label={label} />
           )}
-          {useToday && (
-            <p className={hint}>
-              {t("webClass:total_progress")}{" "}
-              {ratio(w.progress.covered, w.progress.total)} ·{" "}
-              {w.progress.covered} / {w.progress.total}
-            </p>
-          )}
+          {overall && <div className={hint}>{overall}</div>}
         </div>
       )}
-      {!remember && (
-        <div className="space-y-2 border-t border-border/60 pt-4">
+      <div className="space-y-2 border-t border-border/60 pt-4">
+        <p className={hint}>
+          {t("webClass:published_at")}{" "}
+          {new Date(item.created_at).toLocaleString(locale)}
+        </p>
+        {item.start_date && (
           <p className={hint}>
-            {t("webClass:published_at")}{" "}
-            {new Date(item.created_at).toLocaleString(locale)}
+            {t("webClass:starts")} {item.start_date}
           </p>
-          {item.start_date && (
-            <p className={hint}>
-              {t("webClass:starts")} {item.start_date}
-            </p>
-          )}
-          {w && item.daily_count !== null && (
-            <p className={hint}>
-              {t("webClass:daily_count")} {item.daily_count}
-            </p>
-          )}
-          {w && w.wordlists.length > 0 && (
-            <>
-              <h3 className="pt-2 font-medium">{t("webClass:sources")}</h3>
-              <ul className="space-y-1">
-                {w.wordlists.map((s, i) => (
-                  <li
-                    key={i}
-                    className="line-clamp-2 break-words text-sm"
-                    title={s}
-                  >
-                    {s}
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-          {w && w.revision > 1 && (w.added > 0 || w.removed > 0) && (
-            <p className={hint}>
-              {t("webClass:updated", { added: w.added, removed: w.removed })}
-            </p>
-          )}
-        </div>
-      )}
+        )}
+        {w && item.daily_count !== null && (
+          <p className={hint}>
+            {t("webClass:daily_count")} {item.daily_count}
+          </p>
+        )}
+        {w && w.wordlists.length > 0 && (
+          <>
+            <h3 className="pt-2 font-medium">{t("webClass:sources")}</h3>
+            <ul className="space-y-1">
+              {w.wordlists.map((s, i) => (
+                <li
+                  key={i}
+                  className="line-clamp-2 break-words text-sm"
+                  title={s}
+                >
+                  {s}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        {w && w.revision > 1 && (w.added > 0 || w.removed > 0) && (
+          <p className={hint}>
+            {t("webClass:updated", { added: w.added, removed: w.removed })}
+          </p>
+        )}
+      </div>
       <div className="mt-auto flex flex-wrap items-center justify-between gap-2">
         {item.end_date ? (
           <span className={hint + " inline-flex items-center gap-1.5"}>
@@ -237,30 +295,13 @@ function Task({
         ) : (
           <span />
         )}
-        {w && canPlay ? (
+        {practice && (
           <Button asChild size="sm" className="relative">
-            <Link
-              onClick={remember}
-              prefetch={false}
-              href={
-                "/student/class-tasks/" +
-                encodeURIComponent(w.id) +
-                "?class_id=" +
-                encodeURIComponent(classId)
-              }
-            >
-              {t(w.progress.answered ? "webClass:resume" : "webClass:start")}
+            <Link prefetch={false} href={practice.href}>
+              {practice.label}
             </Link>
           </Button>
-        ) : remember ? (
-          <span
-            aria-hidden
-            className="inline-flex items-center gap-1 text-sm font-medium text-primary"
-          >
-            {t(w ? "webClass:view_task" : "webClass:intro")}
-            <ArrowUpRight className="size-4" />
-          </span>
-        ) : null}
+        )}
       </div>
     </article>
   );

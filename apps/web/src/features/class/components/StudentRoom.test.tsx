@@ -108,9 +108,38 @@ it("只给已分配可练任务提供个人练习链接，打开列表不提前�
     "href",
     "/student/class-tasks/work?class_id=c"
   );
-  expect(screen.getByText("30%")).toBeVisible();
-  expect(screen.getByText(/40%/)).toBeVisible();
+  const current = within(
+    screen.getByRole("link", { name: "第二单元" }).closest("li")!
+  );
+  expect(
+    current.getByRole("progressbar", { name: "今日进度" })
+  ).toHaveTextContent("30%");
+  expect(current.getByText(/40%/)).not.toBeVisible();
+  await userEvent.click(current.getByText(/今日进度/));
+  expect(current.getByText(/40%/)).toBeVisible();
+  const unassigned = within(
+    screen.getByRole("link", { name: "第一单元" }).closest("li")!
+  );
+  expect(unassigned.getByText("未分配给我")).toBeVisible();
+  expect(unassigned.queryByRole("progressbar")).toBeNull();
+  expect(unassigned.queryByText(/%/)).toBeNull();
   expect(c.next).not.toHaveBeenCalled();
+});
+it("失效任务保留总进度和简介入口，不能进入练习", async () => {
+  c.studentTasks.mockResolvedValue({
+    items: [{ ...task, work: { ...task.work, status: "expired" } }],
+    total: 1
+  });
+  renderWithProviders(<StudentRoom id="c" />);
+  expect(await screen.findByText("已失效")).toBeVisible();
+  expect(screen.getByRole("progressbar", { name: "总进度" })).toHaveTextContent(
+    "40%"
+  );
+  expect(screen.getByRole("link", { name: "第二单元" })).toHaveAttribute(
+    "href",
+    "/student/classes/c?tab=tasks&task=current"
+  );
+  expect(screen.queryByRole("link", { name: /学习/ })).toBeNull();
 });
 it("未分配的任务简介没有进度或做题入口", async () => {
   c.studentTask.mockResolvedValue(old);

@@ -634,7 +634,7 @@ export const webTask = /* @__PURE__ */ defineWebMessages(
       "需要學生身份才能使用學習任務。",
       "You need a student role to use learning tasks."
     ],
-    my_learning_tasks: ["我的学习任务", "我的學習任務", "My learning tasks"],
+    progress_rules: ["进度规则", "進度規則", "Progress rules"],
     task_list_progress_help: [
       "有效作答计入进度，正确率另计。北京时间 04:00 换日。",
       "有效作答計入進度，正確率另計。北京時間 04:00 換日。",

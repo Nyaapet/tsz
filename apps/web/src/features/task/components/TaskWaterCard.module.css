@@ -1,0 +1,201 @@
+.item {
+  container-type: inline-size;
+  min-width: 0;
+}
+
+.card {
+  --water: #2453ff;
+  container-type: inline-size;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  align-items: end;
+  height: 100%;
+  min-height: clamp(14rem, 74cqi, 22rem);
+  overflow: hidden;
+  padding: 1.125rem;
+  border-radius: 1.25rem;
+  color: white;
+  background: radial-gradient(ellipse at top left, #24252b, #08090c 65%);
+  box-shadow:
+    0 2px 4px #0d142310,
+    0 10px 22px -12px #0d14234d;
+  overflow-wrap: anywhere;
+}
+
+.card[data-tone="classroom"] {
+  --water: #e4007f;
+}
+.card[data-tone="unassigned"],
+.card[data-tone="inactive"] {
+  --water: #717582;
+  background: linear-gradient(145deg, #393b43, #1d1e24);
+}
+
+.fill {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: -2;
+  color: var(--water);
+  background: currentColor;
+}
+
+/* Leave room for the wave troughs above the solid fill. */
+.fill:has(.wave) {
+  background: linear-gradient(transparent 5px, currentColor 5px);
+}
+
+.wave {
+  position: absolute;
+  bottom: calc(100% - 6px);
+  width: 200%;
+  max-width: none;
+  height: 12px;
+  fill: currentColor;
+}
+
+.card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(170deg, #ffffff08, transparent 52%, #09042538);
+  box-shadow: inset 0 1px 0 #ffffff26;
+  border-radius: inherit;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .card:not([data-tone="inactive"]) .wave {
+    animation: flow 9s linear infinite;
+  }
+  .card:not([data-tone="inactive"]) .fill {
+    transition: height 600ms ease;
+  }
+}
+
+@keyframes flow {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.number {
+  align-self: center;
+  text-align: center;
+  font-size: clamp(4rem, 38cqi, 9rem);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 1.08;
+  text-shadow: 0 3px 12px #00000014;
+}
+
+.number span {
+  font-size: 0.42em;
+  margin-left: 0.08em;
+}
+
+.classroomIcon,
+.personalIcon {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+.classroomIcon {
+  color: #e4007f;
+}
+.personalIcon {
+  color: #2453ff;
+}
+
+.badge,
+.action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+}
+
+.badge {
+  margin-left: auto;
+  max-width: 100%;
+  padding: 0.25rem 0.625rem;
+  gap: 0.25rem;
+  background: white;
+  color: #17181c;
+  line-height: 1rem;
+}
+
+.practice {
+  position: relative;
+  z-index: 2;
+}
+.practice::after {
+  content: "";
+  position: absolute;
+  inset: -0.625rem 0;
+}
+.practice:hover {
+  color: var(--water);
+}
+
+.action {
+  width: 2rem;
+  height: 2rem;
+  flex-shrink: 0;
+  color: white;
+  background: #ffffff1f;
+  border: 1px solid #ffffff26;
+}
+
+.action::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+.card:has(.action:focus-visible) {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 3px;
+}
+
+.details {
+  z-index: 2;
+  min-width: 0;
+}
+.details summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 2.75rem;
+  margin-block: -0.625rem;
+}
+.details summary::-webkit-details-marker {
+  display: none;
+}
+.details[open] svg {
+  transform: rotate(180deg);
+}
+.details > div {
+  position: absolute;
+  inset: auto 1rem 3.5rem;
+  max-height: calc(100% - 4.5rem);
+  overflow: auto;
+  padding: 0.875rem;
+  border-radius: 0.875rem;
+  background: #12131bf5;
+  border: 1px solid #ffffff30;
+  box-shadow: 0 8px 24px #0003;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .card {
+    transition:
+      transform 180ms ease,
+      box-shadow 180ms ease;
+  }
+  .card:has(.action:hover) {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 26px -10px #0d14235e;
+  }
+}

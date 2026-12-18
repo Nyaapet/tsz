@@ -328,17 +328,6 @@ export function TaskHistorySwitch({
   );
 }
 
-export function TaskListDetails({ children }: { children: ReactNode }) {
-  const t = useWebText(webClass);
-  return (
-    <details className="min-w-0 text-xs leading-5 text-foreground-muted">
-      <summary className="w-fit cursor-pointer rounded-sm py-1.5 hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary">
-        {t("webClass:task_information")}
-      </summary>
-      <div className="space-y-1 break-words pb-1 pt-0.5">{children}</div>
-    </details>
-  );
-}
 export function Progress({ p }: { p: ClassProgress }) {
   const t = useWebText(webClass);
   return (
@@ -392,15 +381,7 @@ export function Range({
     </>
   );
 }
-export function TaskStatus({
-  status,
-  blocked,
-  student = false
-}: {
-  status: string;
-  blocked: boolean;
-  student?: boolean;
-}) {
+export function useTaskStatusLabel(status: string, student = false) {
   const t = useWebText(webClass);
   const labels: Record<string, string> = {
     ready: t("webClass:ready"),
@@ -411,10 +392,24 @@ export function TaskStatus({
     paused: t("webClass:paused"),
     today_completed: t("webClass:done_today")
   };
+  return labels[status] ?? "—";
+}
+
+export function TaskStatus({
+  status,
+  blocked,
+  student = false
+}: {
+  status: string;
+  blocked: boolean;
+  student?: boolean;
+}) {
+  const t = useWebText(webClass);
+  const label = useTaskStatusLabel(status, student);
   return (
     <span className="inline-flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-5">
       <TaskStatusBadge
-        label={labels[status] ?? "—"}
+        label={label}
         state={status === "expired" ? "invalidated" : status}
       />
       {status === "expired" && (
