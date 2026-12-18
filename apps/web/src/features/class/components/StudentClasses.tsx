@@ -257,7 +257,7 @@ function WorkInfo({
       : "");
   return (
     <>
-      <div className="col-span-full -mb-4 min-w-0">
+      <div className="col-span-full -mb-4 min-w-0 [overflow-wrap:anywhere]">
         <PageHeader
           back={back}
           eyebrow={[classes, w.kind === "fixed" ? null : kind]
