@@ -391,9 +391,14 @@ it("教学任务页头仅有一个布置入口，列表显示完成与参与人�
   );
   expect(row.getByText("一班")).toBeVisible();
   expect(row.getByText("3 / 15 人完成")).toBeVisible();
+  expect(row.getByRole("progressbar")).toHaveTextContent("20%");
+  expect(screen.getAllByRole("progressbar")).toHaveLength(1);
   expect(screen.getByText("0 / 0 人完成")).toBeVisible();
-  expect(row.queryByText("今日平均进度")).not.toBeInTheDocument();
-  expect(row.queryByText("每日题量")).not.toBeInTheDocument();
+  expect(row.getByText("今日平均进度")).not.toBeVisible();
+  expect(row.getByText(/每日题量 5/)).not.toBeVisible();
+  await actor.click(row.getByText("3 / 15 人完成"));
+  expect(row.getByText("52%")).toBeVisible();
+  expect(row.getByText(/每日题量 5/)).toBeVisible();
   expect(row.getByRole("link", { name: "查看任务：课后练习" })).toHaveAttribute(
     "href",
     "/teacher/tasks/t"
@@ -446,6 +451,53 @@ it("老师长时间保持在历史列表后返回仍恢复历史筛选和搜索�
     "true"
   );
   expect(screen.getByRole("searchbox")).toHaveValue("复习");
+});
+
+it("教师班级任务按参与人数展示完成率，保留班级上下文、统计与固定任务管理", async () => {
+  c.detail.mockResolvedValue({ ...room, task_count: 1 });
+  c.tasks.mockResolvedValue({
+    items: [
+      {
+        id: "fixed",
+        name: "",
+        kind: "fixed",
+        question_type: "spelling",
+        status: "ready",
+        classes: [
+          { id: "other", name: "二班" },
+          { id: "c", name: "一班" }
+        ],
+        item_count: 40,
+        wordlist_count: 2,
+        completed: 3,
+        participating: 12,
+        average: 61,
+        median: 70,
+        accuracy: 83,
+        blocked: true
+      }
+    ],
+    total: 1
+  });
+  renderWithProviders(<ClassDetail id="c" initialTab="tasks" />);
+  const card = within(
+    (await screen.findByRole("heading", { name: "班级长期任务" })).closest(
+      "li"
+    )!
+  );
+  expect(card.getByRole("progressbar")).toHaveTextContent("25%");
+  expect(card.getByText("部分学习内容不可用")).toBeVisible();
+  expect(card.getByRole("link", { name: /查看任务/ })).toHaveAttribute(
+    "href",
+    "/teacher/tasks/fixed?class_id=c"
+  );
+  await userEvent.click(card.getByText("3 / 12 人完成"));
+  expect(card.getByText("83%")).toBeVisible();
+  expect(card.getByText(/二班/)).toBeVisible();
+  expect(card.getByRole("link", { name: "管理词表" })).toHaveAttribute(
+    "href",
+    "/teacher/classes/c?tab=sources"
+  );
 });
 
 it("班级任务搜索无匹配时保留查询和清除入口", async () => {
@@ -1270,6 +1322,7 @@ it("超时重放已接受的错误答案只推进一次，当天最后一题显�
   expect(c.answer.mock.calls[1]).toEqual(c.answer.mock.calls[0]);
   expect(screen.getByText("今日进度 2 / 2")).toBeVisible();
   expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "2");
+  expect(screen.getByRole("progressbar")).toHaveTextContent("67%");
   expect(screen.getByText("已完成今日学习")).toBeVisible();
   expect(screen.queryByRole("button", { name: "下一题" })).toBeNull();
 });

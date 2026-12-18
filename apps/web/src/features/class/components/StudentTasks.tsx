@@ -1,17 +1,13 @@
 "use client";
 import { keepNonEmptyPage } from "@/lib/list-placeholder";
 import { UpdatingList } from "@/features/shell/Loading";
-import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { CalendarDays } from "lucide-react";
-import { Button } from "@tsz/ui/components";
 import type { StudentClassTask } from "@tsz/types";
 import {
   TaskWaterCard,
   taskGrid
 } from "@/features/task/components/TaskWaterCard";
-import { Pager, panelClass } from "@/features/shell/Page";
-import { LearningProgressBar } from "@/features/task/components/LearningProgressBar";
+import { Pager } from "@/features/shell/Page";
 import { useWebLocale, useWebText } from "@/i18n/client";
 import { webClass } from "@/i18n/messages/class";
 import { api } from "@/lib/request";
@@ -21,7 +17,6 @@ import {
   Load,
   Search,
   TaskKind,
-  TaskStatus,
   useTaskStatusLabel,
   ratio,
   hint,
@@ -155,97 +150,70 @@ function Task({
       </p>
     ) : null;
 
-  if (remember) {
-    return (
-      <TaskWaterCard
-        heading="h2"
-        title={name}
-        tone={
-          !w ? "unassigned" : w.status === "expired" ? "inactive" : "classroom"
-        }
-        subtitle={
-          <>
-            {kind}
-            {item.end_date && (
-              <>
-                {" "}
-                · {t("webClass:ends")} {item.end_date}
-              </>
-            )}
-            {w?.blocked && <p>{t("webClass:blocked")}</p>}
-          </>
-        }
-        action={{
+  const card = (
+    <TaskWaterCard
+      as={remember ? "li" : "article"}
+      heading="h2"
+      title={name}
+      tone={
+        !w ? "unassigned" : w.status === "expired" ? "inactive" : "classroom"
+      }
+      subtitle={
+        <>
+          {kind}
+          {item.end_date && (
+            <>
+              {" "}
+              · {t("webClass:ends")} {item.end_date}
+            </>
+          )}
+          {w?.blocked && <p>{t("webClass:blocked")}</p>}
+        </>
+      }
+      action={
+        remember && {
           href: detail,
           label: t(w ? "webClass:view_task" : "webClass:intro"),
           accessibleLabel: name,
           onClick: remember
-        }}
-        practice={practice}
-        completed={w?.status === "completed" || w?.status === "today_completed"}
-        status={w ? status : t("webClass:intro")}
-        progress={value !== null && max !== null ? { value, max, label } : null}
-        summary={
-          !w ? (
-            <span>{t("webClass:unassigned")}</span>
-          ) : (
-            <span>
-              {label}{" "}
-              {max ? (
-                <>
-                  {value} / {max}
-                </>
-              ) : (
-                "—"
-              )}
-            </span>
-          )
         }
-      >
-        {w?.status === "expired" ? t("webClass:expired_hint") : overall}
-      </TaskWaterCard>
-    );
-  }
-  return (
-    <article
-      className={`${panelClass} relative flex h-full flex-col gap-4 focus-within:border-primary/50`}
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-        <span className="font-medium text-foreground-muted">{kind}</span>
-        {w ? (
-          <TaskStatus status={w.status} blocked={w.blocked} student />
+      }
+      practice={practice}
+      completed={w?.status === "completed" || w?.status === "today_completed"}
+      status={
+        w ? status : t(remember ? "webClass:intro" : "webClass:unassigned")
+      }
+      progress={value !== null && max !== null ? { value, max, label } : null}
+      summary={
+        !w ? (
+          remember && <span>{t("webClass:unassigned")}</span>
         ) : (
-          <span className="rounded-full bg-muted px-3 py-1 text-foreground-muted">
-            {t("webClass:unassigned")}
+          <span>
+            {label}{" "}
+            {max ? (
+              <>
+                {value} / {max}
+              </>
+            ) : (
+              "—"
+            )}
           </span>
+        )
+      }
+    >
+      {remember &&
+        (w?.status === "expired" ? t("webClass:expired_hint") : overall)}
+    </TaskWaterCard>
+  );
+  if (remember) return card;
+  return (
+    <section className="grid items-center gap-5 md:grid-cols-2">
+      {card}
+      <div className="min-w-0 space-y-2">
+        {overall}
+        {w?.status === "expired" && (
+          <p className={hint}>{t("webClass:expired_hint")}</p>
         )}
-      </div>
-      <h2 className="break-words text-xl font-semibold tracking-tight">
-        {name}
-      </h2>
-      {w && value !== null && max !== null && (
-        <div className="space-y-2 tabular-nums">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <span className={hint}>
-              {label}
-              {max > 0 && (
-                <>
-                  {" "}
-                  · {value} / {max}
-                </>
-              )}
-            </span>
-            <strong className="text-2xl tracking-tight">
-              {ratio(value, max)}
-            </strong>
-          </div>
-          {max > 0 && (
-            <LearningProgressBar value={value} max={max} label={label} />
-          )}
-          {overall && <div className={hint}>{overall}</div>}
-        </div>
-      )}
-      <div className="space-y-2 border-t border-border/60 pt-4">
         <p className={hint}>
           {t("webClass:published_at")}{" "}
           {new Date(item.created_at).toLocaleString(locale)}
@@ -282,23 +250,6 @@ function Task({
           </p>
         )}
       </div>
-      <div className="mt-auto flex flex-wrap items-center justify-between gap-2">
-        {item.end_date ? (
-          <span className={hint + " inline-flex items-center gap-1.5"}>
-            <CalendarDays aria-hidden className="size-4" />
-            {t("webClass:ends")} {item.end_date}
-          </span>
-        ) : (
-          <span />
-        )}
-        {practice && (
-          <Button asChild size="sm" className="relative">
-            <Link prefetch={false} href={practice.href}>
-              {practice.label}
-            </Link>
-          </Button>
-        )}
-      </div>
-    </article>
+    </section>
   );
 }

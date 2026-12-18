@@ -149,7 +149,7 @@ it("展示真实轮次进度并链接既有练习，不创建新轮次", async (
   ).toBeInTheDocument();
   expect(
     screen.getByRole("progressbar", { name: "本轮答题进度" })
-  ).toHaveAttribute("value", "12");
+  ).toHaveAttribute("aria-valuenow", "12");
   expect(screen.getByRole("link", { name: "继续练习" })).toHaveAttribute(
     "href",
     "/student/practice/run-a"
@@ -392,6 +392,7 @@ it("首页词表直练显示待练词数，并接着上次的练习", async () =
   });
   renderWithProviders(<StudentHome />);
   expect(await screen.findByText(/剩余 5 个词/)).toBeVisible();
+  expect(screen.getByRole("progressbar")).toHaveTextContent("75%");
   expect(screen.getByRole("link", { name: "继续练习" })).toHaveAttribute(
     "href",
     "/student/practice/run-a"

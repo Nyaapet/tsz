@@ -2,19 +2,17 @@
 import { keepNonEmptyPage } from "@/lib/list-placeholder";
 import { ListEmpty } from "@/features/shell/ListEmpty";
 import { UpdatingList } from "@/features/shell/Loading";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { ClassTask } from "@tsz/types";
 import { Button } from "@tsz/ui/components";
-import { cn } from "@tsz/ui/lib/cn";
-import Link from "next/link";
-import { Pin, Plus } from "lucide-react";
 import {
-  PageHeader,
-  PageShell,
-  Pager,
-  panelClass
-} from "@/features/shell/Page";
+  TaskWaterCard,
+  taskGrid
+} from "@/features/task/components/TaskWaterCard";
+import Link from "next/link";
+import { Plus } from "lucide-react";
+import { PageHeader, PageShell, Pager } from "@/features/shell/Page";
 import { useWebText } from "@/i18n/client";
 import { webClass } from "@/i18n/messages/class";
 import { api } from "@/lib/request";
@@ -31,10 +29,9 @@ import {
   Choice,
   Metrics,
   TaskKind,
-  TaskStatus,
+  useTaskStatusLabel,
   TaskHistorySwitch,
   useFilters,
-  hint,
   loadOptions
 } from "./classroom-ui";
 
@@ -178,34 +175,18 @@ export function TaskList({
               )}
             />
           ) : (
-            <ul className={classId ? "space-y-4" : "space-y-3"}>
+            <ul className={taskGrid}>
               {data.items.map((task) => (
-                <li key={task.id}>
-                  <TaskCard
-                    task={task}
-                    classId={classId}
-                    link={
-                      <Button asChild size="sm" variant="outline">
-                        <Link
-                          href={"/teacher/tasks/" + task.id + suffix}
-                          aria-label={
-                            classId
-                              ? undefined
-                              : t("webClass:view_named_task", {
-                                  name:
-                                    task.kind === "fixed"
-                                      ? t("webClass:fixed")
-                                      : task.name
-                                })
-                          }
-                          onClick={f.remember}
-                        >
-                          {t("webClass:view_task")}
-                        </Link>
-                      </Button>
-                    }
-                  />
-                </li>
+                <TeacherTaskCard
+                  key={task.id}
+                  task={task}
+                  classId={classId}
+                  action={{
+                    href:
+                      "/teacher/tasks/" + encodeURIComponent(task.id) + suffix,
+                    onClick: f.remember
+                  }}
+                />
               ))}
             </ul>
           )}
@@ -222,149 +203,139 @@ export function TaskList({
 function percent(value: number | null) {
   return value == null ? "—" : Math.round(value) + "%";
 }
-function TaskCard({
+function TeacherTaskCard({
   task: a,
   classId,
-  link
+  action
 }: {
   task: ClassTask;
   classId?: string;
-  link?: ReactNode;
+  action?: { href: string; onClick: () => void };
 }) {
   const t = useWebText(webClass);
+  const status = useTaskStatusLabel(a.status);
   const fixed = a.kind === "fixed";
   const daily = a.kind === "daily";
   const first = a.classes.find((c) => c.id === classId) ?? a.classes[0];
   const others = a.classes.filter((c) => c.id !== first?.id);
   const title = fixed ? t("webClass:fixed") : a.name;
-  if (!classId && link) {
-    return (
-      <section className={cn(panelClass, "space-y-2 p-4 sm:p-5")}>
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <h2 className="min-w-0 break-words text-lg font-semibold tracking-tight">
-            {title}
-          </h2>
-          <TaskStatus status={a.status} blocked={a.blocked} />
-        </div>
-        {(first || a.end_date) && (
-          <p className="flex flex-wrap gap-x-3 text-sm leading-6 text-foreground-muted">
-            {first && (
-              <span className="min-w-0 break-words">
-                {first.name}
-                {others.length > 0 &&
-                  ` · ${t("webClass:other_classes", { n: others.length })}`}
-              </span>
+  const rate = t("webClass:completion_rate");
+  const formats = a.question_types?.length
+    ? a.question_types
+        .map((type) => t(assignmentQuestionTypes[type][0]))
+        .join(t("webClass:format_separator"))
+    : t(
+        a.question_type === "mixed"
+          ? "webClass:mixed"
+          : a.question_type === "configured"
+            ? "webClass:configured_formats"
+            : "webClass:spelling"
+      );
+  const metadata = (
+    <div className="space-y-2 break-words">
+      <p>
+        {fixed ? t("webClass:fixed_note") : <TaskKind kind={a.kind} />} ·{" "}
+        {formats}
+      </p>
+      {others.length > 0 && <p>{others.map((c) => c.name).join(" · ")}</p>}
+      <p>
+        {t("webClass:sources")} {a.wordlist_count ?? "—"} ·{" "}
+        {t("webClass:words")} {a.item_count}
+      </p>
+      {daily && (
+        <p>
+          {t("webClass:daily_count")} {a.daily_count}
+        </p>
+      )}
+      {a.start_date && (
+        <p>
+          {t("webClass:starts")} {a.start_date}
+        </p>
+      )}
+      {a.status === "expired" && <p>{t("webClass:expired_hint")}</p>}
+      {fixed && first && (
+        <Link
+          className="inline-block min-h-8 py-1 font-semibold underline underline-offset-4"
+          href={
+            "/teacher/classes/" + encodeURIComponent(first.id) + "?tab=sources"
+          }
+        >
+          {t("webClass:manage")}
+        </Link>
+      )}
+    </div>
+  );
+  const stats: [string, string][] = [
+    [t("webClass:average"), percent(a.average)],
+    daily
+      ? [t("webClass:today_mean"), percent(a.today)]
+      : [t("webClass:median"), percent(a.median)],
+    [t("webClass:class_accuracy"), percent(a.accuracy)]
+  ];
+  const card = (
+    <TaskWaterCard
+      as={action ? "li" : "article"}
+      heading={action && classId ? "h3" : "h2"}
+      title={action ? title : rate}
+      tone={a.status === "expired" ? "inactive" : "classroom"}
+      subtitle={
+        <>
+          <div className="flex flex-wrap gap-x-2">
+            {first && <span>{first.name}</span>}
+            {others.length > 0 && (
+              <span>{t("webClass:other_classes", { n: others.length })}</span>
             )}
             {a.end_date && (
               <span>
                 {t("webClass:ends")} {a.end_date}
               </span>
             )}
-          </p>
-        )}
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-          <p className="text-sm font-semibold tabular-nums">
-            {t("webClass:completion_summary", {
-              completed: a.completed,
-              total: a.participating
-            })}
-          </p>
-          {link}
-        </div>
-      </section>
-    );
-  }
-  return (
-    <section
-      className={cn(panelClass, "space-y-5", fixed && "border-primary/25")}
+          </div>
+          {a.blocked && <p>{t("webClass:blocked")}</p>}
+        </>
+      }
+      action={
+        action && {
+          ...action,
+          label: t("webClass:view_task"),
+          accessibleLabel: t("webClass:view_named_task", { name: title })
+        }
+      }
+      status={status}
+      completed={a.status === "completed"}
+      progress={{ value: a.completed, max: a.participating, label: rate }}
+      summary={
+        <span>
+          {t("webClass:completion_summary", {
+            completed: a.completed,
+            total: a.participating
+          })}
+        </span>
+      }
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-foreground-muted">
-            {fixed ? (
-              <>
-                <Pin aria-hidden className="size-4 text-primary" />
-                {t("webClass:fixed_note")}
-              </>
-            ) : (
-              <TaskKind kind={a.kind} />
-            )}{" "}
-            ·{" "}
-            {a.question_types?.length
-              ? a.question_types
-                  .map((type) => t(assignmentQuestionTypes[type][0]))
-                  .join(t("webClass:format_separator"))
-              : t(
-                  a.question_type === "mixed"
-                    ? "webClass:mixed"
-                    : a.question_type === "configured"
-                      ? "webClass:configured_formats"
-                      : "webClass:spelling"
-                )}
-          </p>
-          {link && (
-            <h3 className="mt-2 break-words text-xl font-semibold tracking-tight">
-              {title}
-            </h3>
-          )}
-        </div>
-        <TaskStatus status={a.status} blocked={a.blocked} />
-      </div>
-      <div className={cn(hint, "flex flex-wrap gap-x-4 gap-y-2")}>
-        {first && <span className="min-w-0 break-words">{first.name}</span>}
-        {others.length > 0 && (
-          <details className="min-w-0">
-            <summary className="cursor-pointer text-primary">
-              {t("webClass:other_classes", { n: others.length })}
-            </summary>
-            <p className="break-words">
-              {others.map((c) => c.name).join(" · ")}
-            </p>
-          </details>
-        )}
-        <span>
-          {t("webClass:sources")} {a.wordlist_count ?? "—"}
-        </span>
-        <span>
-          {t("webClass:words")} {a.item_count}
-        </span>
-        {daily && (
-          <span>
-            {t("webClass:daily_count")} {a.daily_count}
-          </span>
-        )}
-        {a.start_date && (
-          <span>
-            {t("webClass:starts")} {a.start_date}
-          </span>
-        )}
-        {a.end_date && (
-          <span>
-            {t("webClass:ends")} {a.end_date}
-          </span>
-        )}
-      </div>
-      <Metrics
-        stats={[
-          [t("webClass:average"), percent(a.average)],
-          daily
-            ? [t("webClass:today_mean"), percent(a.today)]
-            : [t("webClass:median"), percent(a.median)],
-          [t("webClass:class_accuracy"), percent(a.accuracy)]
-        ]}
-      />
-      {(link || fixed) && (
-        <div className="flex flex-wrap justify-end gap-2">
-          {fixed && first && (
-            <Button variant="ghost" size="sm" asChild>
-              <Link href={"/teacher/classes/" + first.id + "?tab=sources"}>
-                {t("webClass:manage")}
-              </Link>
-            </Button>
-          )}
-          {link}
-        </div>
+      {action && (
+        <>
+          {metadata}
+          <dl className="border-t border-white/20 pt-1">
+            {stats.map(([label, value]) => (
+              <div className="flex justify-between gap-2" key={label}>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </>
       )}
+    </TaskWaterCard>
+  );
+  if (action) return card;
+  return (
+    <section className="grid items-center gap-5 md:grid-cols-[2fr_3fr]">
+      {card}
+      <div className="space-y-4 text-sm">
+        {metadata}
+        <Metrics stats={stats} />
+      </div>
     </section>
   );
 }
@@ -435,7 +406,7 @@ function TaskDetail({ userId, id, classId }: Props & { userId: string }) {
         />
       ) : (
         <div className="space-y-5">
-          <TaskCard task={a} classId={selected} />
+          <TeacherTaskCard task={a} classId={selected} />
           <details className="rounded-2xl bg-muted/70 px-5 py-3">
             <summary className="cursor-pointer text-sm font-medium">
               {t("webClass:sources")} · {data.sources.length}

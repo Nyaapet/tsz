@@ -9,6 +9,10 @@ import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@tsz/ui/components";
+import {
+  TaskWaterCard,
+  personalTaskTone
+} from "@/features/task/components/TaskWaterCard";
 import { planStatusLabels } from "@/features/task/components/PlanCoverage";
 import { featuredPlan } from "@/features/task/components/plan-api";
 import { useUserStore } from "@/stores/user";
@@ -57,6 +61,48 @@ function HomeWorkspace({ userId }: { userId: string }) {
     featured?.mode !== "legacy_v1"
       ? featured?.current_cycle?.state === "completed"
       : run?.state === "completed";
+  const cycle = featured?.current_cycle;
+  const useRun = !!run && (!cycle || featured?.task.task_type === "daily");
+  const progress = useRun
+    ? {
+        value: run.answered_count,
+        max: run.target_count,
+        label: uiText("webStudentHomeDashboard:progress_this_round")
+      }
+    : cycle && {
+        value: cycle.covered_count,
+        max: cycle.total_count,
+        label: taskText("webTask:coverage_progress_this_cycle")
+      };
+  const cycleSummary =
+    cycle &&
+    (featured?.mode === "adaptive_v1"
+      ? taskText("webTask:adaptive_resume", {
+          v0: cycle.covered_count,
+          v1: cycle.total_count,
+          v2: cycle.total_count - cycle.covered_count
+        })
+      : uiText(
+          mastery
+            ? "webStudentHomeDashboard:confirmed_across_days"
+            : "webStudentHomeDashboard:covered_this_cycle"
+        ) +
+        uiText("webStudentHomeDashboard:v0_v1_questions", {
+          v0: cycle.covered_count,
+          v1: cycle.total_count
+        }));
+  const runSummary =
+    run &&
+    (cycle
+      ? uiText("webStudentHomeDashboard:answered_today_v0_v1", {
+          v0: run.answered_count,
+          v1: run.target_count
+        })
+      : uiText("webStudentHomeDashboard:answered_this_round") +
+        uiText("webStudentHomeDashboard:v0_v1_questions", {
+          v0: run.answered_count,
+          v1: run.target_count
+        }));
   const showRun =
     !!run &&
     (continuing ||
@@ -78,17 +124,6 @@ function HomeWorkspace({ userId }: { userId: string }) {
               >
                 {uiText("webStudentHomeDashboard:learning_home")}
               </h1>
-              <p className="mt-2 min-h-5 text-[13px] text-foreground-muted">
-                {featured &&
-                  uiText("webStudentHomeDashboard:v0_v1_word_lists", {
-                    v0: uiText(
-                      featured.task.task_type === "daily"
-                        ? "webStudentHomeDashboard:daily_task"
-                        : "webStudentHomeDashboard:long_term_task"
-                    ),
-                    v1: featured.task.wordlist_ids.length
-                  })}
-              </p>
             </div>
 
             <div className="flex flex-1 flex-col items-center justify-center py-12 text-center">
@@ -113,86 +148,45 @@ function HomeWorkspace({ userId }: { userId: string }) {
                 </div>
               ) : featured ? (
                 <>
-                  <p className="text-xs font-medium tracking-[0.2em] text-foreground-muted">
-                    {continuing
-                      ? uiText("webStudentHomeDashboard:continue_this_round")
-                      : featured.mode !== "legacy_v1"
-                        ? uiText(planStatusLabels[featured.status])
-                        : completed
-                          ? uiText("webStudentHomeDashboard:round_completed")
-                          : uiText(
-                              "webStudentHomeDashboard:your_learning_tasks"
-                            )}
-                  </p>
-                  <h2 className="mt-5 max-w-full break-words text-5xl font-bold leading-none tracking-tight sm:text-7xl">
-                    {featured.task.name}
-                  </h2>
-                  <span
-                    className="mt-7 h-1.5 w-14 rounded-full bg-primary"
-                    aria-hidden
-                  />
-                  {featured.current_cycle ? (
-                    <div className="mt-8 text-sm text-foreground-muted">
-                      {featured.mode === "adaptive_v1" ? (
-                        taskText("webTask:adaptive_resume", {
-                          v0: featured.current_cycle.covered_count,
-                          v1: featured.current_cycle.total_count,
-                          v2:
-                            featured.current_cycle.total_count -
-                            featured.current_cycle.covered_count
-                        })
-                      ) : (
-                        <>
-                          {mastery
-                            ? uiText(
-                                "webStudentHomeDashboard:confirmed_across_days"
-                              )
+                  <TaskWaterCard
+                    as="article"
+                    heading="h2"
+                    title={featured.task.name}
+                    tone={personalTaskTone(
+                      featured.mode === "legacy_v1"
+                        ? run?.state
+                        : featured.status
+                    )}
+                    subtitle={uiText(
+                      "webStudentHomeDashboard:v0_v1_word_lists",
+                      {
+                        v0: uiText(
+                          featured.task.task_type === "daily"
+                            ? "webStudentHomeDashboard:daily_task"
+                            : "webStudentHomeDashboard:long_term_task"
+                        ),
+                        v1: featured.task.wordlist_ids.length
+                      }
+                    )}
+                    progress={progress}
+                    completed={
+                      completed || featured.status === "today_completed"
+                    }
+                    status={
+                      continuing
+                        ? uiText("webStudentHomeDashboard:continue_this_round")
+                        : featured.mode !== "legacy_v1"
+                          ? uiText(planStatusLabels[featured.status])
+                          : completed
+                            ? uiText("webStudentHomeDashboard:round_completed")
                             : uiText(
-                                "webStudentHomeDashboard:covered_this_cycle"
-                              )}
-                          {uiText("webStudentHomeDashboard:v0_v1_questions", {
-                            v0: featured.current_cycle.covered_count,
-                            v1: featured.current_cycle.total_count
-                          })}
-                        </>
-                      )}
-                      {featured.task.task_type === "daily" && run && (
-                        <p className="mt-2">
-                          {uiText(
-                            "webStudentHomeDashboard:answered_today_v0_v1",
-                            {
-                              v0: run.answered_count,
-                              v1: run.target_count
-                            }
-                          )}
-                        </p>
-                      )}
-                    </div>
-                  ) : (
-                    run && (
-                      <div className="mt-8 w-full max-w-xs space-y-3">
-                        <p className="text-sm text-foreground-muted">
-                          {uiText(
-                            "webStudentHomeDashboard:answered_this_round"
-                          )}{" "}
-                          <span className="text-xl font-bold tabular-nums text-foreground">
-                            {run.answered_count}
-                          </span>
-                          {uiText("webStudentHomeDashboard:v0_questions", {
-                            v0: run.target_count
-                          })}
-                        </p>
-                        <progress
-                          aria-label={uiText(
-                            "webStudentHomeDashboard:progress_this_round"
-                          )}
-                          className="h-1.5 w-full overflow-hidden rounded-full [&::-moz-progress-bar]:bg-primary [&::-webkit-progress-bar]:bg-muted [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-primary"
-                          value={run.answered_count}
-                          max={run.target_count}
-                        />
-                      </div>
-                    )
-                  )}
+                                "webStudentHomeDashboard:your_learning_tasks"
+                              )
+                    }
+                    summary={<span>{useRun ? runSummary : cycleSummary}</span>}
+                  >
+                    {useRun && cycleSummary}
+                  </TaskWaterCard>
                   <Button
                     asChild
                     className="mt-10 w-full sm:w-auto sm:min-w-56"

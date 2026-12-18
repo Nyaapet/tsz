@@ -171,6 +171,9 @@ it.each([false, true])(
       translation ? /翻译题可在反馈后改写/ : /按单词掌握情况安排/
     );
     expect(description).toHaveTextContent(/每日 5 题.*04:00/);
+    expect(
+      screen.getByRole("progressbar", { name: "跨天确认进度" })
+    ).toHaveTextContent("25%");
     expect(description).toHaveTextContent(/2026\/12\/15.*2026\/12\/21/);
     expect(description).toHaveTextContent(/2026\/12\/22 04:00/);
     expect(screen.queryAllByText(/30 题/)).toHaveLength(translation ? 0 : 1);

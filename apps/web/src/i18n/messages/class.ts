@@ -286,6 +286,7 @@ export const webClass = /* @__PURE__ */ defineWebMessages("webClass", {
   today: ["今日进度", "今日進度", "Today"],
   today_mean: ["今日平均进度", "今日平均進度", "Mean today"],
   class_accuracy: ["班级正确率", "班級正確率", "Class accuracy"],
+  completion_rate: ["完成率", "完成率", "Completion rate"],
   completion_summary: [
     "{{completed}} / {{total}} 人完成",
     "{{completed}} / {{total}} 人完成",

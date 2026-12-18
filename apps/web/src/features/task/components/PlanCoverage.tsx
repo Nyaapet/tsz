@@ -9,7 +9,7 @@ import { webTask } from "@/i18n/messages/task";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChoiceScopePreview } from "./ChoiceScopePreview";
-import { LearningProgressBar } from "./LearningProgressBar";
+import { TaskWaterCard, personalTaskTone } from "./TaskWaterCard";
 import { Pager } from "@/features/shell/Page";
 import { HttpError } from "@tsz/api-client";
 import type {
@@ -289,20 +289,50 @@ export function PlanCoverage({
       </div>
     </LibraryDialog>
   );
+  const value = plan.mastery?.mastered_count ?? c?.covered_count ?? 0;
+  const max = c?.total_count ?? 0;
+  const label = uiText(
+    plan.mastery
+      ? "webTask:progress_confirmed_across_days"
+      : "webTask:coverage_progress_this_cycle"
+  );
+  const progressCard = (
+    <TaskWaterCard
+      as="article"
+      heading="h2"
+      title={
+        c && !plan.mastery
+          ? uiText("webTask:cycle_v0_v1", { v0: c.cycle_number, v1: label })
+          : label
+      }
+      tone={personalTaskTone(plan.status)}
+      progress={{ value, max, label }}
+      status={uiText(planStatusLabels[plan.status])}
+      completed={
+        plan.status === "cycle_completed" || plan.status === "today_completed"
+      }
+      summary={
+        max > 0 && (
+          <span>
+            {plan.mastery
+              ? `${value} / ${max}`
+              : uiText("webTask:covered_this_cycle_v0_v1", {
+                  v0: value,
+                  v1: max
+                })}
+          </span>
+        )
+      }
+      subtitle={null}
+    />
+  );
   if (plan.mastery)
     return (
       <section
         aria-label={uiText("webTask:word_mastery")}
         className="space-y-4"
       >
-        <h2 className="text-lg font-semibold">
-          {uiText(planStatusLabels[plan.status])}
-        </h2>
-        <LearningProgressBar
-          label={uiText("webTask:progress_confirmed_across_days")}
-          max={c?.total_count ?? 1}
-          value={plan.mastery.mastered_count}
-        />
+        {progressCard}
         <p className="text-sm text-foreground-muted">
           {uiText(
             "webTask:unstudied_v0_needs_consolidation_v1_confirmed_across_days_v2",
@@ -380,25 +410,7 @@ export function PlanCoverage({
       className="space-y-4"
       aria-label={uiText("webTask:coverage_cycle")}
     >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold">
-          {uiText("webTask:cycle_v0_v1", {
-            v0: c.cycle_number,
-            v1: uiText(planStatusLabels[plan.status])
-          })}
-        </h2>
-        <p className="text-sm text-foreground-muted">
-          {uiText("webTask:covered_this_cycle_v0_v1", {
-            v0: c.covered_count,
-            v1: c.total_count
-          })}
-        </p>
-      </div>
-      <LearningProgressBar
-        label={uiText("webTask:coverage_progress_this_cycle")}
-        max={c.total_count}
-        value={c.covered_count}
-      />
+      {progressCard}
       <p className="text-sm text-foreground-muted">
         {uiText("webTask:covered_v0_answerable_v1_unavailable_v2", {
           v0: c.covered_count,

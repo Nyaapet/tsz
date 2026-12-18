@@ -56,7 +56,22 @@ type CardAction = {
   onClick?: MouseEventHandler<HTMLAnchorElement>;
 };
 
+export function personalTaskTone(state?: string) {
+  return state &&
+    [
+      "expired",
+      "invalidated",
+      "cancelled",
+      "schedule_ended",
+      "source_blocked"
+    ].includes(state)
+    ? "inactive"
+    : "personal";
+}
+
 export function TaskWaterCard({
+  as: Container = "li",
+  compact = false,
   tone,
   title,
   subtitle,
@@ -69,6 +84,8 @@ export function TaskWaterCard({
   heading: Heading = "h3",
   children
 }: {
+  as?: "li" | "article";
+  compact?: boolean;
   tone: "personal" | "classroom" | "inactive" | "unassigned";
   title: string;
   subtitle: ReactNode;
@@ -90,8 +107,12 @@ export function TaskWaterCard({
         )
       : 0;
   return (
-    <li className={styles.item}>
-      <div className={styles.card} data-tone={tone}>
+    <Container className={styles.item}>
+      <div
+        className={styles.card}
+        data-tone={tone}
+        data-compact={compact || undefined}
+      >
         <div
           aria-hidden
           className={styles.fill}
@@ -118,9 +139,11 @@ export function TaskWaterCard({
             <Heading className="text-[17px] font-bold leading-tight tracking-tight">
               {title}
             </Heading>
-            <div className="mt-1 text-xs font-medium leading-5 text-white/85">
-              {subtitle}
-            </div>
+            {subtitle && (
+              <div className="mt-1 text-xs font-medium leading-5 text-white/85">
+                {subtitle}
+              </div>
+            )}
           </div>
           {action && (
             <Link
@@ -197,6 +220,6 @@ export function TaskWaterCard({
           )}
         </div>
       </div>
-    </li>
+    </Container>
   );
 }
