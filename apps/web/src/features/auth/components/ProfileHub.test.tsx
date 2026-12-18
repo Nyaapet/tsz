@@ -34,7 +34,11 @@ vi.mock("@/features/teacher-certification/TeacherIdentityProvider", () => ({
 }));
 
 vi.mock("@/lib/request", () => ({
-  api: { auth: { me: vi.fn(), accountDeletion: vi.fn() } }
+  api: {
+    coins: { wallet: vi.fn(async () => ({ balance: "33" })) },
+    wordList: { mine: vi.fn(async () => ({ pagination: { total: 12 } })) },
+    auth: { me: vi.fn(), accountDeletion: vi.fn() }
+  }
 }));
 
 import { api } from "@/lib/request";
@@ -106,7 +110,7 @@ describe("ProfileHub — 渲染", () => {
     ).toBeInTheDocument();
   });
 
-  it("展示昵称 / 联系方式 / ID / 等级口音徽标 / 编辑资料入口", async () => {
+  it("展示昵称 / 联系方式 / ID / 偏好面板 / 编辑资料入口", async () => {
     render(<ProfileHub />);
 
     expect(await screen.findByText("Along")).toBeInTheDocument();
@@ -121,7 +125,30 @@ describe("ProfileHub — 渲染", () => {
     expect(screen.getByText("英式")).toBeInTheDocument();
     const editLink = screen.getByRole("link", { name: "编辑资料" });
     expect(editLink).toHaveAttribute("href", "/account/profile");
-    expect(editLink).toHaveClass("rounded-full", "bg-primary");
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: /学习偏好/ }));
+    expect(
+      await screen.findByRole("radio", { name: "英式英语" })
+    ).toBeChecked();
+    await user.keyboard("{Escape}");
+    expect(await screen.findByText("12 个词表")).toBeVisible();
+    expect(await screen.findByText("33 天生币")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: /外观与语言/ }));
+    expect(
+      await screen.findByRole("button", { name: "跟随系统" })
+    ).toBeVisible();
+  });
+
+  it("资产请求失败不影响其他入口，也不冒充零余额", async () => {
+    vi.mocked(api.coins.wallet).mockRejectedValueOnce(new Error("offline"));
+    vi.mocked(api.wordList.mine).mockRejectedValueOnce(new Error("offline"));
+    render(<ProfileHub />);
+    expect(await screen.findByText("余额暂不可用")).toBeVisible();
+    expect(screen.getByRole("link", { name: /我的词表/ })).toHaveAttribute(
+      "href",
+      "/account/wordlists"
+    );
+    expect(screen.queryByText("暂无词表")).toBeNull();
   });
 
   it("保留长昵称，邮箱脱敏，手机可展开完整 ID", async () => {
@@ -159,12 +186,16 @@ describe("ProfileHub — 渲染", () => {
     expect(toggle).toHaveTextContent(`ID:${id}`);
   });
 
-  it("learning_settings 为 null → 不渲染徽标", async () => {
+  it("learning_settings 为 null → 允许补全配置并返回个人中心", async () => {
     mockMe.mockResolvedValue(meResponse({ learning_settings: null }));
     render(<ProfileHub />);
     await screen.findByText("Along");
     expect(screen.queryByText("A1")).not.toBeInTheDocument();
     expect(screen.queryByText("英式")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "学习偏好" }));
+    expect(
+      await screen.findByRole("link", { name: "完成学习设置" })
+    ).toHaveAttribute("href", "/onboarding?redirect=%2Faccount");
   });
 
   it("已就绪入口跳对应路由", async () => {
@@ -357,7 +388,7 @@ describe("ProfileHub — 交互", () => {
     });
     rerender(<ProfileHub />);
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-    const back = screen.getByRole("button", { name: "返回工作台" });
+    const back = screen.getByRole("button", { name: "返回教学工作台" });
     expect(back).toBeEnabled();
     await user.click(back);
     expect(mockReplace).toHaveBeenCalledWith("/teacher/classes");
@@ -411,7 +442,12 @@ describe("ProfileHub — 交互", () => {
       await screen.findByText("Along");
       const user = userEvent.setup();
 
-      await user.click(screen.getByRole("button", { name: "返回工作台" }));
+      expect(Boolean(screen.queryByText("已认证教师"))).toBe(verified);
+      await user.click(
+        screen.getByRole("button", {
+          name: verified ? "返回教学工作台" : "返回学习工作台"
+        })
+      );
       expect(mockReplace).toHaveBeenCalledWith(destination);
       expect(mockBack).not.toHaveBeenCalled();
     }

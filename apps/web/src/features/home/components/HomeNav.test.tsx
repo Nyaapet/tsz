@@ -118,7 +118,7 @@ describe("HomeNav", () => {
       detail: 0
     });
     await actions.click(
-      await screen.findByRole("menuitem", { name: "偏好设置" })
+      await screen.findByRole("menuitem", { name: "外观与语言" })
     );
     expect(
       screen.getByRole("button", { name: "跟随系统" })

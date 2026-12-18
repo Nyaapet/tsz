@@ -20,6 +20,7 @@ import { profileKey } from "@/lib/user";
 interface LearningPreferencesProps {
   userId: string;
   accentOnly?: boolean;
+  returnTo?: "/account" | "/student/home";
 }
 
 export function LearningPreferences(props: LearningPreferencesProps) {
@@ -28,7 +29,8 @@ export function LearningPreferences(props: LearningPreferencesProps) {
 
 function AccountPreferences({
   userId,
-  accentOnly = false
+  accentOnly = false,
+  returnTo = "/student/home"
 }: LearningPreferencesProps) {
   const uiText = useWebText(webStudentHome);
   const client = useQueryClient();
@@ -89,7 +91,7 @@ function AccountPreferences({
           </div>
         ) : !settings ? (
           <Button asChild variant="outline">
-            <Link href="/onboarding?redirect=%2Fstudent%2Fhome">
+            <Link href={`/onboarding?redirect=${encodeURIComponent(returnTo)}`}>
               {uiText("webStudentHomePreferences:complete_learning_settings")}
             </Link>
           </Button>

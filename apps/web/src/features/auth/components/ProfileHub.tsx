@@ -1,6 +1,7 @@
 "use client";
+import { ProfileLinks } from "./ProfileLinks";
+import { webHomeAccount } from "@/i18n/messages/home/account";
 import { ListSkeleton } from "@/features/shell/Loading";
-import { webCommon, localText } from "@/i18n/catalog";
 
 import { useWebLocale, useWebText } from "@/i18n/client";
 import { webAuthProfile as webAuth } from "@/i18n/messages/auth/profile";
@@ -14,50 +15,12 @@ import {
 } from "@/features/shell/Page";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import {
-  ArrowLeft,
-  UserPlus,
-  BookOpen,
-  Coins,
-  ShieldCheck,
-  ChevronRight,
-  ChevronDown,
-  Copy,
-  Check
-} from "@/icons";
+import { Badge, Pencil, ArrowLeft, ChevronDown, Copy, Check } from "@/icons";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/request";
 import { displayNameOf, maskContact, profileKey } from "@/lib/user";
 import { useTeacherIdentity } from "@/features/teacher-certification/TeacherIdentityProvider";
-
-const variantMessages = {
-  BrE: localText(webCommon, "webCommon:shared_british"),
-  AmE: localText(webCommon, "webCommon:shared_american")
-};
-
-const TILES = [
-  {
-    label: localText(webAuth, "webAuthProfile:my_word_lists"),
-    href: "/account/wordlists",
-    icon: BookOpen
-  },
-  {
-    label: localText(webAuth, "webAuthProfile:my_coins"),
-    href: "/account/coins",
-    icon: Coins
-  },
-  {
-    label: localText(webAuth, "webAuthProfile:invite_friends"),
-    href: "/account/invitations",
-    icon: UserPlus
-  },
-  {
-    label: localText(webAuth, "webAuthProfile:account_security"),
-    href: "/account/security",
-    icon: ShieldCheck
-  }
-];
 
 export function ProfileHub() {
   const id = useUserStore((s) => s.user?.id);
@@ -68,7 +31,8 @@ function Account({ userId }: { userId: string }) {
   const uiText = useWebText(webAuth);
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { identity, ready, error } = useTeacherIdentity();
+  const homeText = useWebText(webHomeAccount);
+  const { identity, verified, ready, error } = useTeacherIdentity();
   const locale = useWebLocale();
   const deletion = useQuery({
     queryKey: ["account-deletion", userId],
@@ -162,7 +126,13 @@ function Account({ userId }: { userId: string }) {
         className="-ml-3 mb-2 sm:mb-5 inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm text-foreground-muted transition-colors hover:bg-surface/80 hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50"
       >
         <ArrowLeft className="size-4" strokeWidth={1.8} aria-hidden />
-        {uiText("webAuthProfile:back_to_workspace")}
+        {uiText(
+          !ready
+            ? "webAuthProfile:back_to_workspace"
+            : identity === "teacher"
+              ? "webAuthProfile:back_teaching"
+              : "webAuthProfile:back_learning"
+        )}
       </button>
       {error && (
         <div
@@ -186,9 +156,9 @@ function Account({ userId }: { userId: string }) {
         </div>
       )}
       <PageHeader title={uiText("webAuthProfile:account")} />
-      <div className="glass rounded-3xl px-5 py-4 sm:px-7 sm:py-6">
+      <div className="glass rounded-3xl px-4 pt-4 pb-1 sm:px-6 sm:pt-6 sm:pb-3">
         <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 sm:gap-x-5">
-          <div className="row-span-2 size-12 shrink-0 overflow-hidden rounded-full ring-4 ring-primary/10 sm:size-16">
+          <div className="row-span-2 size-12 self-start mt-1 shrink-0 overflow-hidden rounded-full ring-4 ring-primary/10 sm:size-16">
             {user.avatar_url && user.avatar_url !== avatarFailedUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
@@ -203,82 +173,87 @@ function Account({ userId }: { userId: string }) {
               </span>
             )}
           </div>
-          <p className="text-lg font-bold tracking-tight text-foreground [overflow-wrap:anywhere] sm:text-xl">
-            {displayName}
-          </p>
-          <Link
-            href="/account/profile"
-            className="inline-flex min-h-11 max-w-32 items-center justify-center rounded-full bg-primary px-4 text-center text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:row-span-2 sm:max-w-none sm:px-5"
-          >
-            {uiText("webAuthProfile:edit_profile")}
-          </Link>
-          <div className="col-span-2 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm text-foreground-muted sm:col-span-1">
-            {contact && <p className="[overflow-wrap:anywhere]">{contact}</p>}
-            {learning_settings && (
-              <div className="flex flex-wrap gap-1.5 text-xs">
-                <span className="rounded-full bg-muted px-2 py-1">
-                  {learning_settings.cefr_level}
+          <div className="flex items-center gap-2 min-w-0">
+            <p className="min-w-0 text-lg font-bold tracking-tight text-foreground [overflow-wrap:anywhere] sm:text-xl">
+              {displayName}
+            </p>
+            {verified && (
+              <span className="inline-flex shrink-0 items-center gap-1 text-xs text-primary">
+                <Badge size={16} aria-hidden />
+                <span className="sr-only sm:not-sr-only">
+                  {homeText("webHomeAccount:certified_teacher")}
                 </span>
-                <span className="rounded-full bg-muted px-2 py-1">
-                  {uiText(variantMessages[learning_settings.english_variant])}
-                </span>
-              </div>
+              </span>
             )}
           </div>
-        </div>
-        <div className="mt-4 flex items-center justify-between gap-2 border-t border-border/60 pt-2 text-sm text-foreground-muted">
-          {user.id.length > 16 && (
+          <Link
+            href="/account/profile"
+            className="inline-flex min-h-11 max-w-32 items-center justify-center rounded-full bg-primary-muted gap-2 px-3 text-center text-sm font-medium text-primary transition-colors hover:bg-primary/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary row-span-2 sm:row-span-3 sm:max-w-none sm:px-5"
+          >
+            <Pencil className="hidden size-4 sm:block" aria-hidden />
+            {uiText("webAuthProfile:edit_profile")}
+          </Link>
+          <p className="min-w-0 text-sm text-foreground-muted [overflow-wrap:anywhere]">
+            {contact}
+          </p>
+          <div className="col-start-2 col-end-4 sm:col-end-3 flex items-center min-w-0 text-xs text-foreground-muted">
+            {user.id.length > 16 && (
+              <button
+                type="button"
+                className="flex min-h-11 min-w-0 items-center gap-1 rounded-lg text-left text-xs focus-visible:outline-2 focus-visible:outline-primary"
+                aria-label={uiText(
+                  expanded ? "webAuthProfile:hide_id" : "webAuthProfile:show_id"
+                )}
+                aria-expanded={expanded}
+                aria-describedby="account-id"
+                onClick={() => setExpanded(!expanded)}
+              >
+                <span id="account-id" className="break-all">
+                  ID:
+                  {expanded
+                    ? user.id
+                    : user.id.slice(0, 6) + "…" + user.id.slice(-6)}
+                </span>
+                <ChevronDown
+                  aria-hidden
+                  className={`size-4 shrink-0 ${expanded ? "rotate-180" : ""}`}
+                />
+              </button>
+            )}
+            {user.id.length <= 16 && (
+              <span className="min-w-0 break-all">ID:{user.id}</span>
+            )}
             <button
               type="button"
-              className="flex min-h-11 min-w-0 items-center gap-1 rounded-lg text-left text-xs focus-visible:outline-2 focus-visible:outline-primary sm:hidden"
-              aria-label={uiText(
-                expanded ? "webAuthProfile:hide_id" : "webAuthProfile:show_id"
-              )}
-              aria-expanded={expanded}
-              aria-describedby="account-mobile-id"
-              onClick={() => setExpanded(!expanded)}
+              onClick={() => copyId(user.id)}
+              aria-label={uiText("webAuthProfile:copy_id")}
+              className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-lg font-medium hover:text-primary focus-visible:outline-2 focus-visible:outline-primary"
             >
-              <span id="account-mobile-id" className="break-all">
-                ID:
-                {expanded
-                  ? user.id
-                  : user.id.slice(0, 6) + "…" + user.id.slice(-6)}
+              {copyState === "copied" ? (
+                <Check aria-hidden className="size-4" />
+              ) : (
+                <Copy aria-hidden className="size-4" />
+              )}
+              <span
+                role="status"
+                className={
+                  copyState === "idle"
+                    ? "sr-only"
+                    : copyState === "failed"
+                      ? "text-danger"
+                      : "text-primary"
+                }
+              >
+                {uiText(
+                  copyState === "copied"
+                    ? "webAuthProfile:copied"
+                    : copyState === "failed"
+                      ? "webAuthProfile:copy_failed"
+                      : "webAuthProfile:copy"
+                )}
               </span>
-              <ChevronDown
-                aria-hidden
-                className={`size-4 shrink-0 ${expanded ? "rotate-180" : ""}`}
-              />
             </button>
-          )}
-          <span
-            className={`min-w-0 break-all text-xs sm:text-sm ${user.id.length > 16 ? "hidden sm:block" : ""}`}
-          >
-            ID:{user.id}
-          </span>
-          <button
-            type="button"
-            onClick={() => copyId(user.id)}
-            aria-label={uiText("webAuthProfile:copy_id")}
-            className="inline-flex min-h-11 min-w-24 shrink-0 items-center justify-end gap-1.5 rounded-lg font-medium text-primary focus-visible:outline-2 focus-visible:outline-primary"
-          >
-            {copyState === "copied" ? (
-              <Check aria-hidden className="size-4" />
-            ) : (
-              <Copy aria-hidden className="size-4" />
-            )}
-            <span
-              role="status"
-              className={copyState === "failed" ? "text-danger" : ""}
-            >
-              {uiText(
-                copyState === "copied"
-                  ? "webAuthProfile:copied"
-                  : copyState === "failed"
-                    ? "webAuthProfile:copy_failed"
-                    : "webAuthProfile:copy"
-              )}
-            </span>
-          </button>
+          </div>
         </div>
       </div>
       {pending && !deletion.isError && !deletion.isFetching && (
@@ -299,26 +274,11 @@ function Account({ userId }: { userId: string }) {
           </span>
         </Link>
       )}
-      <div className="mt-4 grid grid-cols-2 gap-3 sm:mt-6 sm:gap-4">
-        {TILES.map(({ href, label, icon: Icon }) => (
-          <Link
-            key={href}
-            href={href}
-            className="glass flex min-h-24 flex-col items-center justify-center gap-2 rounded-3xl p-3 text-center text-sm font-medium text-foreground transition-colors hover:border-primary/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:min-h-20 sm:flex-row sm:justify-start sm:gap-4 sm:px-5 sm:text-left"
-          >
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-muted text-primary">
-              <Icon className="size-5" strokeWidth={1.7} aria-hidden />
-            </span>
-            <span className="min-w-0 [overflow-wrap:anywhere]">
-              {uiText(label)}
-            </span>
-            <ChevronRight
-              className="ml-auto hidden size-4 text-foreground-subtle sm:block"
-              aria-hidden
-            />
-          </Link>
-        ))}
-      </div>
+      <ProfileLinks
+        userId={userId}
+        student={user.roles.includes("student")}
+        settings={learning_settings}
+      />
     </PageShell>
   );
 }
