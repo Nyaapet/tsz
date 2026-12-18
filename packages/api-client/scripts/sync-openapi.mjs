@@ -83,6 +83,8 @@ const RUNTIME_SCHEMA_ROOTS = [
   "NextPublishInput",
   "NextPublicationState",
   "NextStudioDocument",
+  "NextStudioYuqueInput",
+  "NextStudioYuqueDocument",
   "NextStudioChatInput",
   "NextStudioEvent",
   "NextStudioThreadPage",

@@ -60,6 +60,24 @@ afterEach(() => {
 });
 
 describe("智能词库工作台契约", () => {
+  it("语雀读取使用独立的文档契约并保留鉴权和读取失败", () => {
+    const problem = { $ref: "#/components/schemas/ProblemDetails" };
+    expect(
+      snapshot.operationSchemas["post /admin/lexicon-next/studio/yuque"]
+    ).toMatchObject({
+      request: { $ref: "#/components/schemas/NextStudioYuqueInput" },
+      responses: {
+        200: { $ref: "#/components/schemas/NextStudioYuqueDocument" },
+        401: problem,
+        403: problem,
+        413: problem,
+        422: problem,
+        429: problem,
+        503: problem
+      }
+    });
+  });
+
   it("存档与聊天绑定正确的请求、成功响应及冲突错误", () => {
     const doc = { $ref: "#/components/schemas/NextStudioDocument" };
     const problem = { $ref: "#/components/schemas/ProblemDetails" };
@@ -182,6 +200,85 @@ describe("智能词库工作台契约", () => {
     expect(accepts({ question: "问".repeat(4001) })).toBe(false);
     expect(accepts({ instructions: "规".repeat(4000) })).toBe(true);
     expect(accepts({ instructions: "规".repeat(4001) })).toBe(false);
+  });
+});
+
+describe("工作台读取公开语雀文档", () => {
+  const link = { url: "https://www.yuque.com/editor/book/we" };
+  const doc = { title: "we", body_html: "<p>我们</p>" };
+
+  it("通过后台鉴权发送链接，返回原始 HTML 且不缓存", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(Response.json(doc));
+    vi.stubGlobal("fetch", fetcher);
+    await expect(client().yuque(link)).resolves.toEqual(doc);
+    const [url, init] = fetcher.mock.calls[0]!;
+    expect(url).toBe(`${path}/yuque`);
+    expect(init?.method).toBe("POST");
+    expect(JSON.parse(String(init?.body))).toEqual(link);
+    expect(new Headers(init?.headers).get("Authorization")).toBe(
+      "Bearer admin"
+    );
+    expect(new Headers(init?.headers).get("Cache-Control")).toBe("no-store");
+  });
+
+  it("不发送空链接、超长链接和附带草稿的请求", async () => {
+    const fetcher = vi.fn<typeof fetch>();
+    vi.stubGlobal("fetch", fetcher);
+    for (const body of [
+      { url: "" },
+      { url: "x".repeat(2049) },
+      { ...link, draft: {} }
+    ])
+      await expect(client().yuque(body)).rejects.toBeInstanceOf(
+        ClientResponseError
+      );
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { title: "", body_html: "<p>我们</p>" },
+    { title: "we", body_html: "" },
+    { title: "we", bodyHtml: "<p>我们</p>" }
+  ])("拒绝未读到有效标题和正文的响应", async (value) => {
+    vi.stubGlobal("fetch", async () => Response.json(value));
+    await expect(client().yuque(link)).rejects.toBeInstanceOf(
+      ClientResponseError
+    );
+  });
+
+  it("取消读取后丢弃迟到的正文", async () => {
+    const controller = new AbortController();
+    vi.stubGlobal("fetch", async () => {
+      controller.abort();
+      return Response.json(doc);
+    });
+    await expect(client().yuque(link, controller.signal)).rejects.toMatchObject(
+      {
+        name: "AbortError"
+      }
+    );
+  });
+
+  it("遇 401 不重放链接，保留 422 的具体原因", async () => {
+    const error = {
+      type: "about:blank",
+      title: "Unprocessable Entity",
+      status: 422,
+      code: "invalid_request_body",
+      meta: { code: "yuque_not_public" }
+    };
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response(null, { status: 401 }))
+      .mockResolvedValueOnce(Response.json(error, { status: 422 }));
+    vi.stubGlobal("fetch", fetcher);
+    const api = client({ onRefresh: async () => "new-token" });
+    await expect(api.yuque(link)).rejects.toMatchObject({ status: 401 });
+    await expect(api.yuque(link)).rejects.toMatchObject({
+      status: 422,
+      meta: error.meta
+    });
+    expect(fetcher).toHaveBeenCalledTimes(2);
   });
 });
 

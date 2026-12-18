@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED from backend docs/openapi.json via `pnpm --filter @tsz/api-client sync:openapi`. 勿手改。",
-  "_source": "/Users/darwish/.codex/worktrees/adaptive-wordlist/tsz-rust/docs/openapi.json",
-  "_generatedAt": "2026-12-18T03:13:51.958Z",
+  "_source": "/Users/darwish/.codex/worktrees/admin-workbench/tsz-rust/docs/openapi.json",
+  "_generatedAt": "2026-12-18T05:10:49.055Z",
   "paths": {
     "/admin/admins": ["get", "post"],
     "/admin/admins/create-code": ["post"],
@@ -82,6 +82,7 @@
     "/admin/lexicon-next/studio/receipt": ["post"],
     "/admin/lexicon-next/studio/threads": ["get"],
     "/admin/lexicon-next/studio/threads/{id}": ["get"],
+    "/admin/lexicon-next/studio/yuque": ["post"],
     "/admin/lexicon-next/test-fixtures/dialect-pair": ["post"],
     "/admin/lexicon-next/test-resources/copy-draft": ["post"],
     "/admin/lexicon-next/test-resources/multi-select-reviews": ["post"],
@@ -4858,6 +4859,18 @@
         "403": { "$ref": "#/components/schemas/ProblemDetails" },
         "404": { "$ref": "#/components/schemas/ProblemDetails" },
         "422": { "$ref": "#/components/schemas/ProblemDetails" }
+      }
+    },
+    "post /admin/lexicon-next/studio/yuque": {
+      "request": { "$ref": "#/components/schemas/NextStudioYuqueInput" },
+      "responses": {
+        "200": { "$ref": "#/components/schemas/NextStudioYuqueDocument" },
+        "401": { "$ref": "#/components/schemas/ProblemDetails" },
+        "403": { "$ref": "#/components/schemas/ProblemDetails" },
+        "413": { "$ref": "#/components/schemas/ProblemDetails" },
+        "422": { "$ref": "#/components/schemas/ProblemDetails" },
+        "429": { "$ref": "#/components/schemas/ProblemDetails" },
+        "503": { "$ref": "#/components/schemas/ProblemDetails" }
       }
     },
     "post /admin/lexicon-next/test-fixtures/dialect-pair": {
@@ -11172,7 +11185,7 @@
           "type": "string",
           "description": "Manual estimate, not a percentage. Exactly one decimal place on output.",
           "example": "95.0",
-          "pattern": "^(?:[0-9]|[1-9][0-9])(?:\\.[0-9])?$"
+          "pattern": "^(?:0?0\\.[1-9]|(?:0?[1-9]|[1-9][0-9])(?:\\.[0-9])?|100(?:\\.0)?)$"
         }
       },
       "additionalProperties": false
@@ -11882,6 +11895,19 @@
       "properties": {
         "name": { "type": "string", "maxLength": 160, "minLength": 1 },
         "text": { "type": "string", "maxLength": 12000, "minLength": 1 }
+      },
+      "additionalProperties": false
+    },
+    "NextStudioYuqueInput": {
+      "type": "object",
+      "required": ["url"],
+      "properties": {
+        "url": {
+          "type": "string",
+          "description": "Public HTTPS document URL. Query and fragment are never sent upstream.",
+          "maxLength": 2048,
+          "minLength": 1
+        }
       },
       "additionalProperties": false
     },
