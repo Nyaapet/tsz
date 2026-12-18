@@ -14,6 +14,7 @@ import { randomUuid } from "@tsz/shared";
 import { localText, type WebNotice, webErrorText } from "@/i18n/catalog";
 import { useWebLocale, useWebText } from "@/i18n/client";
 
+import { webShell } from "@/i18n/messages/shell";
 import { webTask } from "@/i18n/messages/task";
 import { webFollowAlong } from "@/i18n/messages/wordlist/follow-along";
 
@@ -31,7 +32,14 @@ import { onlineManager, useQuery, useQueryClient } from "@tanstack/react-query";
 import { flushSync } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, ChevronRight, CircleHelp, Plus, X } from "lucide-react";
+import {
+  ArrowRight,
+  CalendarCheck,
+  ChevronRight,
+  CircleHelp,
+  Plus,
+  X
+} from "lucide-react";
 import {
   Button,
   Popover,
@@ -299,6 +307,7 @@ export function LearningTaskList() {
 }
 function TaskList({ userId }: { userId: string }) {
   const classText = useWebText(webClass);
+  const shellText = useWebText(webShell);
   const uiText = useWebText(webTask);
   const client = useQueryClient();
   const [returnKey] = useState(() => [
@@ -392,6 +401,12 @@ function TaskList({ userId }: { userId: string }) {
                 {uiText("webTask:task_list_progress_help")}
               </PopoverContent>
             </Popover>
+            <Button asChild size="sm" variant="outline">
+              <Link href="/student/check-ins">
+                <CalendarCheck aria-hidden className="size-4" />
+                {shellText("webShell:check_ins")}
+              </Link>
+            </Button>
             <Button asChild size="sm">
               <Link href="/student/tasks/new">
                 <Plus className="size-4" aria-hidden />

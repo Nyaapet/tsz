@@ -126,6 +126,8 @@ const ROOTS = [
   "DictionaryEntry",
   "AudioAssetUrlResponse",
   "AudioStatuses",
+  "CheckInMonth",
+  "CheckInDetail",
   "LearningRewardDay",
   "LoginRewardDay",
   "LearningPreview",
