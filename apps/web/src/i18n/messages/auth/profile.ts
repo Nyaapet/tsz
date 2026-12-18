@@ -12,6 +12,11 @@ export const webAuthProfile = /* @__PURE__ */ defineWebMessages(
       "返回學習工作臺",
       "Back to learning workspace"
     ],
+    pending_deletion: ["注销待生效", "註銷待生效", "Deletion pending"],
+    both_contacts: ["手机号 · 邮箱", "手機號碼 · 電郵", "Phone · Email"],
+    no_email: ["未绑定邮箱", "未綁定電郵", "No email linked"],
+    no_phone: ["未绑定手机号", "未綁定手機號碼", "No phone linked"],
+    no_contact: ["未绑定联系方式", "未綁定聯絡方式", "No contact linked"],
     assets: ["学习与资产", "學習與資產", "Learning and assets"],
     personal_settings: ["个人设置", "個人設定", "Personal settings"],
     study_preferences: ["学习偏好", "學習偏好", "Learning preferences"],
@@ -168,15 +173,16 @@ export const webAuthProfile = /* @__PURE__ */ defineWebMessages(
       "選擇頭像圖片",
       "Choose an avatar image"
     ],
+    avatar_saved: ["头像已更新", "頭像已更新", "Avatar updated"],
     change_avatar: ["更换头像", "更換頭像", "Change avatar"],
     avatar: ["头像", "頭像", "Avatar"],
     change_nickname: ["修改昵称", "修改暱稱", "Change nickname"],
     display_name: ["昵称", "暱稱", "Display name"],
     enter_a_display_name: ["请输入昵称", "請輸入暱稱", "Enter a display name"],
-    saved: ["已保存", "已儲存", "Saved"],
+    saved: ["昵称已保存", "暱稱已儲存", "Display name saved"],
     cancel: ["取消", "取消", "Cancel"],
     saving: ["保存中...", "儲存中...", "Saving…"],
-    save: ["保存", "儲存", "Save"],
+    save: ["保存昵称", "儲存暱稱", "Save display name"],
     learning_settings: ["个人学习配置", "個人學習配置", "Learning settings"],
     difficulty_level: ["难度级别", "難度級別", "Difficulty level"],
     about_difficulty_levels: [
@@ -236,10 +242,11 @@ export const webAuthProfile = /* @__PURE__ */ defineWebMessages(
       "圖片處理失敗，請重試",
       "Could not process the image. Try again."
     ],
+    choose_again: ["重新选择图片", "重新選擇圖片", "Choose another image"],
     crop_avatar: ["裁剪头像", "裁剪頭像", "Crop avatar"],
     drag_the_image_or_use_the_arrow_keys_to_position_it_zoom_then_confirm_th: [
-      "拖动图片或使用方向键调整位置，缩放后确认圆形预览。",
-      "拖動圖片或使用方向鍵調整位置，縮放後確認圓形預覽。",
+      "拖动图片或用方向键调整位置。",
+      "拖動圖片或用方向鍵調整位置。",
       "Drag the image or use the arrow keys to position it. Zoom, then confirm the circular preview."
     ],
     adjust_avatar_position: [
@@ -255,7 +262,7 @@ export const webAuthProfile = /* @__PURE__ */ defineWebMessages(
     reading_image: ["正在读取图片…", "正在讀取圖片…", "Reading image…"],
     zoom: ["缩放", "縮放", "Zoom"],
     processing: ["正在处理…", "正在處理…", "Processing…"],
-    confirm_and_upload: ["确认并上传", "確認並上傳", "Confirm and upload"],
+    confirm_and_upload: ["保存头像", "儲存頭像", "Save avatar"],
     v0_english_v1: [
       "{{v0}}英语（{{v1}}）",
       "{{v0}}英語（{{v1}}）",

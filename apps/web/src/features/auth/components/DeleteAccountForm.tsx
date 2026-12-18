@@ -17,7 +17,7 @@ import type {
   CreateAccountDeletionRequest
 } from "@tsz/types";
 import { HttpError, RequestTimeoutError } from "@tsz/api-client";
-import { isAuthCode, randomUuid } from "@tsz/shared";
+import { isAuthCode, randomUuid, formatCoins } from "@tsz/shared";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   useEffect,
@@ -27,14 +27,18 @@ import {
   useState,
   type FormEvent
 } from "react";
-import { useRouter } from "next/navigation";
+import { currentAccount } from "../learning-settings";
+import { maskContact } from "@/lib/user";
+import { modalInDocument, showModal } from "@/lib/show-modal";
 import { api, clearSession } from "@/lib/request";
 import { useUserStore } from "@/stores/user";
 import { AUTH_INPUT_CLASS } from "../shared";
 import { cn } from "@tsz/ui/lib/cn";
-import { ArrowLeft } from "@/icons";
+
 import { PageHeader, PageShell } from "@/features/shell/Page";
 
+const summaryClass =
+  "mt-4 grid gap-3 rounded-2xl bg-muted p-4 text-sm [&>div]:flex [&>div]:justify-between [&>div]:gap-3 [&_dt]:shrink-0 [&_dt]:text-foreground-muted [&_dd]:text-right [&_dd]:font-medium [&_dd]:[overflow-wrap:anywhere]";
 const CODE_COUNTDOWN = 60;
 
 const CHANNEL_LABEL: Record<AccountDeletionChannel, WebNotice> = {
@@ -128,6 +132,102 @@ function accountDeletionError(error: unknown): WebNotice {
   );
 }
 
+function CancelDeletion({
+  busy,
+  onConfirm
+}: {
+  busy: boolean;
+  onConfirm: () => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const t = useWebText(webAuth);
+  return (
+    <>
+      <Button
+        className="min-h-12 w-full"
+        disabled={busy}
+        onClick={() => {
+          if (ref.current) void showModal(ref.current);
+        }}
+      >
+        {t(
+          busy
+            ? "webAuthSecurity:cancelling"
+            : "webAuthSecurity:cancel_deletion_request"
+        )}
+      </Button>
+      {modalInDocument(
+        <dialog
+          ref={ref}
+          aria-labelledby="cancel-title"
+          className="fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-md rounded-3xl bg-surface p-6 text-foreground shadow-float backdrop:bg-black/30"
+        >
+          <h2 id="cancel-title" className="text-xl font-semibold">
+            {t("webAuthSecurity:undo_title")}
+          </h2>
+          <p className="mt-3 text-sm leading-6 text-foreground-muted">
+            {t("webAuthSecurity:undo_help")}
+          </p>
+          <div className="mt-6 grid grid-cols-2 gap-3">
+            <Button
+              variant="outline"
+              className="min-h-12"
+              onClick={() => ref.current?.close()}
+            >
+              {t("webAuthSecurity:cancel")}
+            </Button>
+            <Button
+              className="min-h-12"
+              onClick={() => {
+                ref.current?.close();
+                onConfirm();
+              }}
+            >
+              {t("webAuthSecurity:undo_confirm")}
+            </Button>
+          </div>
+        </dialog>
+      )}
+    </>
+  );
+}
+function RemainingTime({ duration }: { duration: number }) {
+  const text = useWebText(webAuth);
+  const [seconds, setSeconds] = useState(() => Math.ceil(duration / 1000));
+  useEffect(() => {
+    const start = performance.now();
+    const timer = window.setInterval(() => {
+      setSeconds(
+        Math.max(0, Math.ceil((duration - (performance.now() - start)) / 1000))
+      );
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [duration]);
+  return (
+    <p
+      className="text-center text-3xl font-semibold tabular-nums text-primary sm:text-4xl"
+      role="timer"
+    >
+      <span aria-hidden>
+        {[
+          Math.floor(seconds / 3600),
+          Math.floor(seconds / 60) % 60,
+          seconds % 60
+        ]
+          .map((v) => String(v).padStart(2, "0"))
+          .join(" : ")}
+      </span>
+      <span className="sr-only">
+        {text("webAuthSecurity:remaining_time", {
+          v0: Math.floor(seconds / 3600),
+          v1: Math.floor(seconds / 60) % 60,
+          v2: seconds % 60
+        })}
+      </span>
+    </p>
+  );
+}
+
 export function DeleteAccountForm() {
   const user = useUserStore((state) => state.user);
   return <AccountDeletionForm key={user?.id ?? "anonymous"} />;
@@ -138,7 +238,11 @@ function AccountDeletionForm() {
   const locale = useWebLocale();
   const uiText = useWebText(webAuth);
   const user = useUserStore((state) => state.user);
-  const router = useRouter();
+  const current = currentAccount(user?.id ?? "");
+  const back = {
+    href: "/account/security",
+    label: uiText("webAuthSecurity:back_to_account_security")
+  };
   const dialogRef = useRef<HTMLDivElement>(null);
   const dialogWasOpen = useRef(false);
 
@@ -307,11 +411,13 @@ function AccountDeletionForm() {
     setError("");
     try {
       const request = await api.auth.cancelAccountDeletion(id);
+      if (!current()) return;
       if (request.id !== id || request.status !== "cancelled")
         throw new Error("unconfirmed cancellation");
       setDeletionState({ ...deletionState, request });
       reportCancelled();
     } catch (cause) {
+      if (!current()) return;
       if (cause instanceof HttpError && cause.code === "invalid_token") {
         expireSession();
         return;
@@ -366,6 +472,7 @@ function AccountDeletionForm() {
   }, [confirmOpen]);
 
   function expireSession() {
+    if (!current()) return;
     clearProtection();
     clearSession();
     window.location.replace("/login?session=expired");
@@ -399,13 +506,9 @@ function AccountDeletionForm() {
       setCodeRequested(true);
       setCountdown(CODE_COUNTDOWN);
       setMessage(
-        localText(
-          webAuth,
-          "webAuthSecurity:a_code_was_sent_to_your_bound_v0_check_for_it",
-          {
-            v0: CHANNEL_LABEL[channel]
-          }
-        )
+        localText(webAuth, "webAuthSecurity:sent_to", {
+          v0: maskContact(user?.[channel])
+        })
       );
     } catch (cause: unknown) {
       handleRequestError(cause);
@@ -443,6 +546,7 @@ function AccountDeletionForm() {
     };
     try {
       const request = await api.auth.requestAccountDeletion(input);
+      if (!current()) return;
       changedDeletion();
       setConfirmOpen(false);
       if (request.status === "pending") {
@@ -482,6 +586,7 @@ function AccountDeletionForm() {
         );
       }
     } catch (cause: unknown) {
+      if (!current()) return;
       if (cause instanceof HttpError && cause.code === "invalid_token") {
         expireSession();
         return;
@@ -537,7 +642,7 @@ function AccountDeletionForm() {
     return (
       <PageShell size="sm">
         <PageHeader
-          eyebrow={uiText("webAuthSecurity:account_security")}
+          back={back}
           title={uiText("webAuthSecurity:delete_account")}
         />
         {loading || (checkingDeadline && !error) ? (
@@ -574,66 +679,73 @@ function AccountDeletionForm() {
     return (
       <PageShell size="sm">
         <PageHeader
-          eyebrow={uiText("webAuthSecurity:account_security")}
+          back={back}
           title={uiText("webAuthSecurity:account_deletion_pending")}
         />
-        <div className="glass rounded-3xl p-2">
-          <div className="rounded-[20px] bg-surface/70 p-6 text-sm leading-6 sm:p-8">
-            <p>
-              {uiText(
-                "webAuthSecurity:deletion_takes_effect_after_72_consecutive_hours_you_can_still_sign_in_a"
-              )}
-            </p>
-            <p className="mt-3">
-              {uiText("webAuthSecurity:takes_effect")}
-              <time dateTime={request.effective_at}>
-                {new Date(request.effective_at).toLocaleString(locale, {
-                  timeZoneName: "short"
-                })}
-              </time>
-            </p>
-            <p className="mt-3">
-              {uiText(
-                "webAuthSecurity:confirmed_balance_v0_all_wallet_transactions_are_paused_cancelling_keeps",
-                { v0: request.confirmed_balance }
-              )}
-            </p>
-            <p className="mt-4 rounded-2xl bg-muted/70 px-4 py-3 text-foreground-muted">
-              {uiText(
-                "webAuthSecurity:once_deletion_takes_effect_the_account_cannot_be_used_remaining_expire_a"
-              )}
-            </p>
-            {error && (
-              <p role="alert" className="mt-3 text-danger">
-                {uiText(error)}
-              </p>
-            )}
-            <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-              {error && (
-                <Button
-                  variant="outline"
-                  disabled={deleting}
-                  onClick={() => {
-                    setDeleting(true);
-                    setError("");
-                    void reloadState()
-                      .then(changedDeletion)
-                      .catch(handleRequestError)
-                      .finally(() => setDeleting(false));
-                  }}
-                >
-                  {uiText("webAuthSecurity:reload")}
-                </Button>
-              )}
-              <Button disabled={deleting} onClick={cancelDeletion}>
-                {deleting
-                  ? uiText("webAuthSecurity:cancelling")
-                  : uiText("webAuthSecurity:cancel_deletion_request")}
-              </Button>
-              <Button variant="outline" onClick={() => router.back()}>
-                {uiText("webAuthSecurity:back")}
-              </Button>
+        <div className="glass rounded-[20px] p-5 text-sm leading-6 sm:rounded-3xl sm:p-7">
+          <RemainingTime
+            key={request.id + deletionState.server_time}
+            duration={
+              Date.parse(request.effective_at) -
+              Date.parse(deletionState.server_time)
+            }
+          />
+          <p className="mt-1 text-center text-foreground-muted">
+            {uiText("webAuthSecurity:until_deletion")}
+          </p>
+          <dl className={summaryClass}>
+            <div>
+              <dt>{uiText("webAuthSecurity:effective")}</dt>
+              <dd>
+                <time dateTime={request.effective_at}>
+                  {new Date(request.effective_at).toLocaleString(locale, {
+                    timeZoneName: "short"
+                  })}
+                </time>
+              </dd>
             </div>
+            <div>
+              <dt>{uiText("webAuthSecurity:balance_confirmed")}</dt>
+              <dd>{formatCoins(request.confirmed_balance)}</dd>
+            </div>
+            <div>
+              <dt>{uiText("webAuthSecurity:wallet")}</dt>
+              <dd>{uiText("webAuthSecurity:frozen")}</dd>
+            </div>
+          </dl>
+          <p className="mt-4">{uiText("webAuthSecurity:deadline_notice")}</p>
+          <p className="mt-2 text-foreground-muted">
+            {uiText(
+              "webAuthSecurity:once_deletion_takes_effect_the_account_cannot_be_used_remaining_expire_a"
+            )}
+          </p>
+          {error && (
+            <p role="alert" className="mt-3 text-danger">
+              {uiText(error)}
+            </p>
+          )}
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+            {error && (
+              <Button
+                variant="outline"
+                disabled={deleting}
+                onClick={() => {
+                  setDeleting(true);
+                  setError("");
+                  void reloadState()
+                    .then(changedDeletion)
+                    .catch(handleRequestError)
+                    .finally(() => setDeleting(false));
+                }}
+              >
+                {uiText("webAuthSecurity:reload")}
+              </Button>
+            )}
+            <CancelDeletion
+              key={request.id}
+              busy={deleting}
+              onConfirm={cancelDeletion}
+            />
           </div>
         </div>
       </PageShell>
@@ -644,15 +756,12 @@ function AccountDeletionForm() {
     return (
       <PageShell size="sm">
         <PageHeader
-          eyebrow={uiText("webAuthSecurity:account_security")}
+          back={back}
           title={uiText("webAuthSecurity:cannot_delete_account")}
           description={uiText(
             "webAuthSecurity:no_phone_number_or_email_is_bound_to_this_account_contact_support_first"
           )}
         />
-        <Button variant="outline" onClick={() => router.back()}>
-          {uiText("webAuthSecurity:back")}
-        </Button>
       </PageShell>
     );
   }
@@ -665,152 +774,126 @@ function AccountDeletionForm() {
           inert={confirmOpen}
           aria-hidden={confirmOpen || undefined}
         >
-          <Button
-            variant="ghost"
-            size="sm"
-            className="-ml-3 mb-5 gap-1.5 px-3 font-normal text-foreground-muted"
-            onClick={() => router.back()}
+          <PageHeader
+            back={back}
+            title={uiText("webAuthSecurity:delete_account")}
+          />
+          <section
+            aria-labelledby="deletion-warning-title"
+            className="glass rounded-[20px] p-5 sm:rounded-3xl sm:p-7"
           >
-            <ArrowLeft className="size-4" strokeWidth={1.8} aria-hidden />
-            {uiText("webAuthSecurity:back")}
-          </Button>
-          <p className="mb-3 text-xs font-medium tracking-[0.2em] text-foreground-muted">
-            {uiText("webAuthSecurity:account_security")}
-          </p>
-          <h1 className="mb-8 text-3xl font-bold tracking-tight text-foreground sm:text-[34px]">
-            {uiText("webAuthSecurity:delete_account")}
-          </h1>
-
-          <div className="glass rounded-3xl p-2">
-            <div className="rounded-[20px] bg-surface/70 p-6 sm:p-8">
-              <section
-                aria-labelledby="deletion-warning-title"
-                className="mb-7 rounded-2xl border border-danger/20 bg-danger-muted p-4 text-danger"
-              >
-                <h2 id="deletion-warning-title" className="font-semibold">
-                  {uiText("webAuthSecurity:before_deleting_your_account")}
-                </h2>
-                <p className="mt-2 text-sm leading-6">
-                  {uiText(
-                    "webAuthSecurity:deletion_takes_effect_after_72_hours_and_can_be_cancelled_before_then_tr"
-                  )}
-                </p>
-              </section>
-
-              <form className="space-y-6" onSubmit={continueDeletion}>
-                <fieldset disabled={sending || deleting}>
-                  <legend className="mb-3 text-sm font-medium text-foreground">
-                    {uiText("webAuthSecurity:1_choose_a_verification_method")}
-                  </legend>
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    {channels.map((item) => (
-                      <label
-                        key={item}
-                        className={cn(
-                          "flex min-h-16 cursor-pointer items-center gap-3 rounded-2xl border bg-surface p-4 text-sm transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary",
-                          channel === item
-                            ? "border-primary/40 bg-primary-muted text-primary"
-                            : "border-border text-foreground-muted hover:border-primary/40"
-                        )}
-                      >
-                        <input
-                          type="radio"
-                          name="deletion-channel"
-                          value={item}
-                          checked={channel === item}
-                          onChange={() => switchChannel(item)}
-                          className="size-4 accent-primary"
-                        />
-                        <span className="min-w-0">
-                          <span className="block font-medium">
-                            {uiText("webAuthSecurity:verify_by_v0", {
-                              v0: uiText(CHANNEL_LABEL[item])
-                            })}
-                          </span>
-                          <span className="block truncate text-xs text-foreground-subtle">
-                            {item === "phone" ? user?.phone : user?.email}
-                          </span>
-                        </span>
-                      </label>
-                    ))}
-                  </div>
-                </fieldset>
-
-                <div>
-                  <label
-                    htmlFor="account-deletion-code"
-                    className="mb-2 block text-sm font-medium text-foreground"
-                  >
-                    {uiText("webAuthSecurity:2_enter_the_verification_code")}
-                  </label>
-                  <div className="flex flex-col gap-3 sm:flex-row">
-                    <input
-                      id="account-deletion-code"
-                      type="text"
-                      inputMode="numeric"
-                      autoComplete="one-time-code"
-                      maxLength={6}
-                      placeholder={uiText(
-                        "webAuthSecurity:6_digit_verification_code"
-                      )}
-                      value={code}
-                      aria-describedby="deletion-code-help"
-                      disabled={sending || deleting}
-                      onChange={(event) =>
-                        setCode(event.target.value.replace(/\D/g, ""))
-                      }
-                      className={cn(AUTH_INPUT_CLASS, "min-w-0 flex-1")}
-                    />
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="shrink-0"
-                      onClick={requestCode}
-                      disabled={!canSendCode}
-                    >
-                      {sending
-                        ? uiText("webAuthSecurity:sending_2")
-                        : countdown > 0
-                          ? uiText("webAuthSecurity:resend_in_v0_seconds", {
-                              v0: countdown
-                            })
-                          : codeRequested
-                            ? uiText("webAuthSecurity:resend")
-                            : uiText("webAuthSecurity:get_code")}
-                    </Button>
-                  </div>
-                  <p
-                    id="deletion-code-help"
-                    className="mt-2 px-5 text-xs leading-5 text-foreground-muted"
-                  >
-                    {uiText(
-                      "webAuthSecurity:request_a_code_first_then_enter_the_6_digits_you_receive"
-                    )}
-                  </p>
-                </div>
-
-                {message && (
-                  <p role="status" className="text-sm text-success">
-                    {uiText(message)}
-                  </p>
-                )}
-                {error && !confirmOpen && (
-                  <p role="alert" className="text-sm text-danger">
-                    {uiText(error)}
-                  </p>
-                )}
-
-                <Button
-                  id="continue-account-deletion"
-                  type="submit"
-                  className="w-full"
-                  disabled={!canContinue}
+            <h2 id="deletion-warning-title" className="text-lg font-semibold">
+              {uiText("webAuthSecurity:before_deleting_your_account")}
+            </h2>
+            <dl className={summaryClass}>
+              <div>
+                <dt>{uiText("webAuthSecurity:wait")}</dt>
+                <dd>{uiText("webAuthSecurity:grace")}</dd>
+              </div>
+              <div>
+                <dt>{uiText("webAuthSecurity:wallet")}</dt>
+                <dd>{uiText("webAuthSecurity:during_wait")}</dd>
+              </div>
+              <div>
+                <dt>{uiText("webAuthSecurity:current_balance")}</dt>
+                <dd>{formatCoins(deletionState.coin_balance)}</dd>
+              </div>
+            </dl>
+            <p className="mt-4 text-sm leading-6 text-danger">
+              {uiText("webAuthSecurity:consequences")}
+            </p>
+          </section>
+          <form
+            className="glass mt-4 space-y-4 rounded-[20px] p-5 sm:rounded-3xl sm:p-7"
+            onSubmit={continueDeletion}
+          >
+            <fieldset disabled={sending || deleting} className="min-w-0">
+              <legend className="text-lg font-semibold">
+                {uiText("webAuthSecurity:verify_identity")}
+              </legend>
+              <div className="mb-2 flex min-h-11 items-center justify-between gap-2 text-sm">
+                <span
+                  className="break-all text-foreground-muted"
+                  aria-live="polite"
                 >
-                  {uiText("webAuthSecurity:next")}
+                  {uiText(CHANNEL_LABEL[channel])}{" "}
+                  {maskContact(user?.[channel])}
+                </span>
+                {channels.length > 1 && (
+                  <button
+                    type="button"
+                    className="min-h-11 shrink-0 text-sm font-medium text-primary hover:underline focus-visible:outline-2"
+                    onClick={() =>
+                      switchChannel(channel === "phone" ? "email" : "phone")
+                    }
+                  >
+                    {uiText("webAuthSecurity:switch_channel")}
+                  </button>
+                )}
+              </div>
+              <label htmlFor="account-deletion-code" className="sr-only">
+                {uiText("webAuthSecurity:verification_code")}
+              </label>
+              <div className="flex gap-2">
+                <input
+                  id="account-deletion-code"
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  maxLength={6}
+                  placeholder={uiText(
+                    "webAuthSecurity:6_digit_verification_code"
+                  )}
+                  value={code}
+
+                  disabled={sending || deleting}
+                  onChange={(event) =>
+                    setCode(event.target.value.replace(/\D/g, ""))
+                  }
+                  className={cn(
+                    AUTH_INPUT_CLASS,
+                    "min-w-0 flex-1 rounded-2xl px-3 text-base"
+                  )}
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="min-h-12 shrink-0 rounded-2xl border-0 bg-primary-muted px-3 text-primary"
+                  onClick={requestCode}
+                  disabled={!canSendCode}
+                >
+                  {sending
+                    ? uiText("webAuthSecurity:sending_2")
+                    : countdown > 0
+                      ? uiText("webAuthSecurity:resend_in_v0_seconds", {
+                          v0: countdown
+                        })
+                      : codeRequested
+                        ? uiText("webAuthSecurity:resend")
+                        : uiText("webAuthSecurity:get_code")}
                 </Button>
-              </form>
-            </div>
-          </div>
+              </div>
+            </fieldset>
+            {message && (
+              <p role="status" className="text-sm text-success">
+                {uiText(message)}
+              </p>
+            )}
+            {error && !confirmOpen && (
+              <p role="alert" className="text-sm text-danger">
+                {uiText(error)}
+              </p>
+            )}
+
+            <Button
+              id="continue-account-deletion"
+              type="submit"
+              className="min-h-12 w-full"
+              disabled={!canContinue}
+            >
+              {uiText("webAuthSecurity:next")}
+            </Button>
+          </form>
         </div>
       </PageShell>
 
@@ -829,7 +912,7 @@ function AccountDeletionForm() {
             aria-modal="true"
             aria-labelledby="confirm-deletion-title"
             aria-describedby="confirm-deletion-description"
-            className="w-full max-w-md rounded-3xl border border-border/60 bg-surface p-6 shadow-float outline-hidden sm:p-8"
+            className="max-h-[90dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-3xl border border-border/60 bg-surface p-6 shadow-float outline-hidden sm:p-8"
             onKeyDown={(event) => {
               if (event.key === "Escape" && !deleting) {
                 setConfirmOpen(false);
@@ -867,17 +950,21 @@ function AccountDeletionForm() {
             >
               {uiText("webAuthSecurity:submit_account_deletion_request")}
             </h2>
+            <div className="mt-4 grid gap-2 rounded-2xl bg-muted px-4 py-3 text-sm font-medium [overflow-wrap:anywhere]">
+              <p>{uiText("webAuthSecurity:grace")}</p>
+              <p>
+                {uiText("webAuthSecurity:confirmed_balance_v0", {
+                  v0: deletionState.coin_balance
+                })}
+              </p>
+            </div>
             <p
               id="confirm-deletion-description"
-              className="mt-3 text-sm leading-6 text-foreground-muted"
+              className="mt-3 whitespace-pre-wrap text-sm leading-6 text-foreground-muted [overflow-wrap:anywhere]"
             >
               {deletionState.consent_text}
             </p>
-            <p className="mt-4 rounded-2xl bg-muted/70 px-4 py-3 text-sm font-medium">
-              {uiText("webAuthSecurity:confirmed_balance_v0", {
-                v0: deletionState.coin_balance
-              })}
-            </p>
+
             <label className="mt-4 flex items-start gap-3 text-sm leading-6">
               <input
                 type="checkbox"
@@ -905,7 +992,7 @@ function AccountDeletionForm() {
                 {uiText(error)}
               </p>
             )}
-            <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+            <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end [&_button]:min-h-12">
               <Button
                 type="button"
                 variant="outline"

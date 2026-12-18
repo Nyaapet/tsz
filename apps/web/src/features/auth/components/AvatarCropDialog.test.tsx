@@ -87,7 +87,7 @@ function open() {
 
 it("等待解码后展示圆形预览；缩放、拖动及键盘调整后的导出区域与预览一致", async () => {
   const { onConfirm } = open();
-  const confirm = screen.getByRole("button", { name: "确认并上传" });
+  const confirm = screen.getByRole("button", { name: "保存头像" });
   expect(confirm).toBeDisabled();
   fireEvent.load(source);
   const preview = screen.getByAltText("圆形头像预览");
@@ -146,18 +146,18 @@ it("损坏图片不允许确认；编码失败可以重试", async () => {
   const view = open();
   fireEvent.error(source);
   expect(screen.getByRole("alert")).toHaveTextContent("图片无法读取");
-  expect(screen.getByRole("button", { name: "确认并上传" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "保存头像" })).toBeDisabled();
   view.unmount();
   open();
   fireEvent.load(source);
   vi.mocked(exportAvatarCrop).mockRejectedValueOnce(
     new Error("图片处理失败，请重试")
   );
-  fireEvent.click(screen.getByRole("button", { name: "确认并上传" }));
+  fireEvent.click(screen.getByRole("button", { name: "保存头像" }));
   await waitFor(() =>
     expect(screen.getByRole("alert")).toHaveTextContent("图片处理失败")
   );
-  expect(screen.getByRole("button", { name: "确认并上传" })).toBeEnabled();
+  expect(screen.getByRole("button", { name: "保存头像" })).toBeEnabled();
 });
 
 it("编码期间锁定确认与取消，防止重复上传", async () => {
@@ -169,7 +169,7 @@ it("编码期间锁定确认与取消，防止重复上传", async () => {
       resolve = r;
     })
   );
-  fireEvent.click(screen.getByRole("button", { name: "确认并上传" }));
+  fireEvent.click(screen.getByRole("button", { name: "保存头像" }));
   expect(screen.getByRole("button", { name: "正在处理…" })).toBeDisabled();
   expect(screen.getByRole("button", { name: "取消" })).toBeDisabled();
   fireEvent(
@@ -181,4 +181,21 @@ it("编码期间锁定确认与取消，防止重复上传", async () => {
     resolve(new File(["done"], "avatar.webp", { type: "image/webp" }));
   });
   expect(onConfirm).toHaveBeenCalledTimes(1);
+});
+
+it("裁剪中重选后移除旧预览、重置缩放，等待新图解码后再允许保存", () => {
+  const { onConfirm } = open();
+  fireEvent.load(source);
+  fireEvent.change(screen.getByRole("slider"), { target: { value: "2" } });
+  const previous = source;
+  fireEvent.change(screen.getByLabelText("重新选择图片"), {
+    target: { files: [new File(["other"], "other.png", { type: "image/png" })] }
+  });
+  expect(source).not.toBe(previous);
+  expect(revoke).toHaveBeenCalledWith("blob:avatar-source");
+  expect(screen.getByRole("slider")).toHaveValue("1");
+  expect(screen.getByRole("button", { name: "保存头像" })).toBeDisabled();
+  fireEvent.load(source);
+  expect(screen.getByRole("button", { name: "保存头像" })).toBeEnabled();
+  expect(onConfirm).not.toHaveBeenCalled();
 });

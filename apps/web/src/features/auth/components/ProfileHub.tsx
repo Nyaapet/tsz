@@ -3,7 +3,8 @@ import { ProfileLinks } from "./ProfileLinks";
 import { webHomeAccount } from "@/i18n/messages/home/account";
 import { ListSkeleton } from "@/features/shell/Loading";
 
-import { useWebLocale, useWebText } from "@/i18n/client";
+import { DeletionLink, useAccountDeletion } from "./AccountDeletionStatus";
+import { useWebText } from "@/i18n/client";
 import { webAuthProfile as webAuth } from "@/i18n/messages/auth/profile";
 
 import { useUserStore } from "@/stores/user";
@@ -33,28 +34,7 @@ function Account({ userId }: { userId: string }) {
   const queryClient = useQueryClient();
   const homeText = useWebText(webHomeAccount);
   const { identity, verified, ready, error } = useTeacherIdentity();
-  const locale = useWebLocale();
-  const deletion = useQuery({
-    queryKey: ["account-deletion", userId],
-    queryFn: async () => {
-      const { request, server_time } = await api.auth.accountDeletion();
-      return request?.status === "pending"
-        ? { at: request.effective_at, serverTime: server_time }
-        : null;
-    },
-    retry: false,
-    gcTime: 0,
-    refetchOnMount: "always",
-    refetchOnWindowFocus: "always"
-  });
-  const { data: pending, refetch: refreshDeletion } = deletion;
-  useEffect(() => {
-    if (!pending) return;
-    const remaining = Date.parse(pending.at) - Date.parse(pending.serverTime);
-    if (!(remaining > 0)) return;
-    const timer = window.setTimeout(() => void refreshDeletion(), remaining);
-    return () => window.clearTimeout(timer);
-  }, [pending, refreshDeletion]);
+  const deletion = useAccountDeletion(userId);
   const profile = useQuery({
     queryKey: profileKey(userId),
     queryFn: ({ signal }) => api.auth.me({ signal }),
@@ -156,9 +136,31 @@ function Account({ userId }: { userId: string }) {
         </div>
       )}
       <PageHeader title={uiText("webAuthProfile:account")} />
-      <div className="glass rounded-3xl px-4 pt-4 pb-1 sm:px-6 sm:pt-6 sm:pb-3">
+      <div className="glass relative isolate overflow-hidden rounded-3xl bg-linear-to-r from-surface via-surface to-primary-muted px-4 pt-4 pb-1 sm:px-8 sm:pt-6 sm:pb-3">
+        <svg
+          aria-hidden
+          viewBox="0 0 500 150"
+          className="pointer-events-none absolute right-0 bottom-0 -z-10 hidden h-36 text-primary lg:block"
+          fill="currentColor"
+        >
+          <path opacity=".07" d="M0 150Q110 110 220 132T500 96V150Z" />
+          <path opacity=".1" d="M130 150Q260 98 360 130T500 118V150Z" />
+          <path
+            opacity=".55"
+            d="M44 118C115 115 220 86 180 61S135 141 264 60"
+            stroke="currentColor"
+            strokeDasharray="4 6"
+            strokeWidth="1.5"
+            fill="none"
+          />
+          <g transform="translate(245 27) rotate(-10)">
+            <path opacity=".32" d="M0 15L65 0 41 46 27 28Z" />
+            <path opacity=".95" d="M21 24L65 0 27 28 19 39Z" />
+            <path opacity=".52" d="M27 28L65 0 41 46Z" />
+          </g>
+        </svg>
         <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 sm:gap-x-5">
-          <div className="row-span-2 size-12 self-start mt-1 shrink-0 overflow-hidden rounded-full ring-4 ring-primary/10 sm:size-16">
+          <div className="row-span-2 size-14 self-center shrink-0 overflow-hidden rounded-full ring-4 ring-primary/10 sm:size-20 sm:row-span-3">
             {user.avatar_url && user.avatar_url !== avatarFailedUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
@@ -173,8 +175,8 @@ function Account({ userId }: { userId: string }) {
               </span>
             )}
           </div>
-          <div className="flex items-center gap-2 min-w-0">
-            <p className="min-w-0 text-lg font-bold tracking-tight text-foreground [overflow-wrap:anywhere] sm:text-xl">
+          <div className="flex items-center gap-2 min-w-0 flex-wrap">
+            <p className="min-w-0 text-lg font-bold tracking-tight text-foreground [overflow-wrap:anywhere] sm:text-2xl">
               {displayName}
             </p>
             {verified && (
@@ -188,15 +190,33 @@ function Account({ userId }: { userId: string }) {
           </div>
           <Link
             href="/account/profile"
-            className="inline-flex min-h-11 max-w-32 items-center justify-center rounded-full bg-primary-muted gap-2 px-3 text-center text-sm font-medium text-primary transition-colors hover:bg-primary/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary row-span-2 sm:row-span-3 sm:max-w-none sm:px-5"
+            className="inline-flex min-h-11 max-w-32 items-center justify-center rounded-full bg-surface border border-border shadow-sm gap-2 px-3 text-center text-sm font-medium text-primary transition-colors hover:bg-primary/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary row-span-2 sm:row-span-3 sm:max-w-none sm:px-5"
           >
             <Pencil className="hidden size-4 sm:block" aria-hidden />
             {uiText("webAuthProfile:edit_profile")}
           </Link>
-          <p className="min-w-0 text-sm text-foreground-muted [overflow-wrap:anywhere]">
-            {contact}
-          </p>
-          <div className="col-start-2 col-end-4 sm:col-end-3 flex items-center min-w-0 text-xs text-foreground-muted">
+          <div className="flex flex-wrap gap-1.5 text-xs font-medium text-primary">
+            {user.roles.includes("student") && learning_settings && (
+              <>
+                <span className="rounded-lg bg-primary-muted px-2 py-1">
+                  {learning_settings.cefr_level}
+                </span>
+                <span className="rounded-lg bg-primary-muted px-2 py-1">
+                  {uiText(
+                    learning_settings.english_variant === "BrE"
+                      ? "webCommon:shared_british"
+                      : "webCommon:shared_american"
+                  )}
+                </span>
+              </>
+            )}
+          </div>
+          <div className="col-span-full sm:col-start-2 sm:col-end-3 flex flex-wrap items-center min-w-0 text-xs text-foreground-muted max-sm:border-t max-sm:border-border/60">
+            {contact && (
+              <span className="mr-auto break-all sm:mr-4 sm:text-sm">
+                {contact}
+              </span>
+            )}
             {user.id.length > 16 && (
               <button
                 type="button"
@@ -256,28 +276,24 @@ function Account({ userId }: { userId: string }) {
           </div>
         </div>
       </div>
-      {pending && !deletion.isError && !deletion.isFetching && (
-        <Link
-          href="/account/delete"
-          className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-danger/30 bg-surface p-4 text-sm focus-visible:outline-2 focus-visible:outline-primary"
-        >
-          <span>
-            {uiText("webAuthProfile:deletion_deadline")}{" "}
-            <time dateTime={pending.at}>
-              {new Date(pending.at).toLocaleString(locale, {
-                timeZoneName: "short"
-              })}
-            </time>
-          </span>
-          <span className="font-medium text-danger">
-            {uiText("webAuthProfile:review_deletion")}
-          </span>
-        </Link>
+      {deletion.data && !deletion.isError && !deletion.isFetching && (
+        <DeletionLink at={deletion.data.at} />
       )}
       <ProfileLinks
         userId={userId}
         student={user.roles.includes("student")}
         settings={learning_settings}
+        securitySummary={uiText(
+          deletion.data && !deletion.isError && !deletion.isFetching
+            ? "webAuthProfile:pending_deletion"
+            : user.phone && user.email
+              ? "webAuthProfile:both_contacts"
+              : user.phone
+                ? "webAuthProfile:no_email"
+                : user.email
+                  ? "webAuthProfile:no_phone"
+                  : "webAuthProfile:no_contact"
+        )}
       />
     </PageShell>
   );

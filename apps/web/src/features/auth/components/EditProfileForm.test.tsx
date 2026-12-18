@@ -52,7 +52,7 @@ vi.mock("./AvatarCropDialog", () => ({
           )
         }
       >
-        确认并上传
+        保存头像
       </button>
     </div>
   )
@@ -102,100 +102,6 @@ beforeEach(() => {
   mockUnavailable.mockReturnValue(false);
 });
 
-describe("个人学习配置", () => {
-  it("难度说明通过 help 图标弹出，Escape 和点外部可关闭，不提交表单", async () => {
-    const user = userEvent.setup();
-    render(<EditProfileForm />);
-    await screen.findByDisplayValue("Alice");
-    const trigger = screen.getByRole("button", { name: "难度级别说明" });
-    expect(trigger).toHaveAttribute("aria-expanded", "false");
-    expect(
-      screen.queryByText("难度首次确认后不可修改。")
-    ).not.toBeInTheDocument();
-    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
-    await user.click(trigger);
-    expect(screen.getByRole("tooltip")).toHaveTextContent(
-      "如需修改，请联系官方客服"
-    );
-    expect(trigger).toHaveAttribute("aria-expanded", "true");
-    await user.keyboard("{Escape}");
-    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
-    expect(trigger).toHaveFocus();
-    await user.click(trigger);
-    fireEvent.pointerDown(document.body);
-    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
-    expect(mockUpdate).not.toHaveBeenCalled();
-    expect(api.auth.updateEnglishVariant).not.toHaveBeenCalled();
-  });
-  it("难度只读，保存偏好只传口音，不提交昵称", async () => {
-    const save = vi.mocked(api.auth.updateEnglishVariant);
-    save.mockResolvedValue({
-      learning_settings: { cefr_level: "A1", english_variant: "AmE" },
-      onboarded: true
-    });
-    const user = userEvent.setup();
-    render(<EditProfileForm />);
-    await screen.findByDisplayValue("Alice");
-    expect(
-      screen.getByRole("button", { name: "难度级别说明" })
-    ).toBeInTheDocument();
-    expect(screen.queryByDisplayValue("A1")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "保存偏好" })).toBeDisabled();
-    await user.click(screen.getByRole("radio", { name: "美式英语（AmE）" }));
-    await user.click(screen.getByRole("button", { name: "保存偏好" }));
-    expect(await screen.findByText("偏好已保存")).toBeVisible();
-    expect(save).toHaveBeenCalledExactlyOnceWith({
-      english_variant: "AmE"
-    });
-    expect(mockUpdate).not.toHaveBeenCalled();
-    expect(screen.getByText("A1")).toBeInTheDocument();
-    expect(
-      screen.getByRole("radio", { name: "美式英语（AmE）" })
-    ).toBeChecked();
-    expect(screen.getByRole("button", { name: "保存偏好" })).toBeDisabled();
-  });
-
-  it("失败不丢失选择或改变难度，允许重试", async () => {
-    const save = vi.mocked(api.auth.updateEnglishVariant);
-    save.mockRejectedValueOnce(new Error("offline"));
-    save.mockResolvedValueOnce({
-      learning_settings: { cefr_level: "A1", english_variant: "AmE" },
-      onboarded: true
-    });
-    const user = userEvent.setup();
-    render(<EditProfileForm />);
-    await screen.findByDisplayValue("Alice");
-    await user.click(screen.getByRole("radio", { name: "美式英语（AmE）" }));
-    await user.click(screen.getByRole("button", { name: "保存偏好" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "英美偏好保存失败，请稍后重试"
-    );
-    expect(
-      screen.getByRole("radio", { name: "美式英语（AmE）" })
-    ).toBeChecked();
-    expect(screen.getByText("A1")).toBeVisible();
-    await user.click(screen.getByRole("button", { name: "保存偏好" }));
-    expect(await screen.findByText("偏好已保存")).toBeVisible();
-    expect(save).toHaveBeenCalledTimes(2);
-  });
-
-  it("未配置账号有引导入口，不显示默认难度", async () => {
-    mockMe.mockResolvedValue(
-      meResponse({ learning_settings: null, onboarded: false })
-    );
-    render(<EditProfileForm />);
-    await screen.findByDisplayValue("Alice");
-    expect(screen.getByRole("link", { name: "完成学习配置" })).toHaveAttribute(
-      "href",
-      "/onboarding"
-    );
-    expect(screen.queryByText("A1")).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "保存偏好" })
-    ).not.toBeInTheDocument();
-  });
-});
-
 describe("头像错误码", () => {
   it("旧 API 的 404 在新页面中文降级，不改变用户资料", async () => {
     const old = userWith();
@@ -208,7 +114,7 @@ describe("头像错误码", () => {
         files: [new File(["image"], "avatar.png", { type: "image/png" })]
       }
     });
-    fireEvent.click(screen.getByRole("button", { name: "确认并上传" }));
+    fireEvent.click(screen.getByRole("button", { name: "保存头像" }));
     expect(
       await screen.findByText("该功能暂未开放，敬请期待")
     ).toBeInTheDocument();
@@ -239,7 +145,7 @@ describe("头像错误码", () => {
         files: [new File(["image"], "avatar.png", { type: "image/png" })]
       }
     });
-    fireEvent.click(screen.getByRole("button", { name: "确认并上传" }));
+    fireEvent.click(screen.getByRole("button", { name: "保存头像" }));
     expect(await screen.findByText(message)).toBeInTheDocument();
     expect(useUserStore.getState().user?.avatar_url).toBe(old.avatar_url);
     expect(screen.getByAltText("头像")).toHaveAttribute("src", old.avatar_url);
@@ -261,20 +167,18 @@ describe("EditProfileForm — 加载与渲染", () => {
     render(<EditProfileForm />);
 
     expect(
-      (await screen.findByRole("button", { name: "更换头像" })).textContent
+      (await screen.findByRole("button", { name: "更换头像" })).querySelector(
+        "span"
+      )?.textContent
     ).toBe(initial);
   });
 
-  it("挂载即拉取 /me,展示联系方式 / 等级口音徽标 / 昵称回填", async () => {
+  it("挂载即拉取 /me,只编辑头像与昵称，学习偏好由个人中心管理", async () => {
     render(<EditProfileForm />);
 
-    expect(
-      await screen.findByText(PHONE.slice(0, 3) + "****" + PHONE.slice(-4))
-    ).toBeInTheDocument();
-    expect(screen.getByText("A1")).toBeInTheDocument();
-    expect(
-      screen.getByRole("radio", { name: "英式英语（BrE）" })
-    ).toBeChecked();
+    await screen.findByDisplayValue("Alice");
+    expect(screen.queryByText(/138\*+7777/)).toBeNull();
+    expect(screen.queryByRole("radio")).toBeNull();
     expect(screen.getByDisplayValue("Alice")).toBeInTheDocument();
     expect(mockMe).toHaveBeenCalledTimes(1);
   });
@@ -324,15 +228,15 @@ describe("EditProfileForm — 昵称", () => {
     const user = userEvent.setup();
     await user.clear(input);
     await user.type(input, "Bob");
-    await user.click(screen.getByRole("button", { name: "保存" }));
+    await user.click(screen.getByRole("button", { name: "保存昵称" }));
     expect(input).toBeDisabled();
     await user.type(input, "Carol");
     expect(input).toHaveValue("Bob");
     resolve({ user: userWith({ display_name: "Bob" }) });
-    await screen.findByText("已保存");
+    await screen.findByText("昵称已保存");
     expect(input).toBeEnabled();
     await user.type(input, "by");
-    expect(screen.queryByText("已保存")).not.toBeInTheDocument();
+    expect(screen.queryByText("昵称已保存")).not.toBeInTheDocument();
     expect(useUserStore.getState().user?.display_name).toBe("Bob");
   });
 
@@ -341,8 +245,8 @@ describe("EditProfileForm — 昵称", () => {
     render(<EditProfileForm />);
     const input = await screen.findByDisplayValue("Alice");
     fireEvent.change(input, { target: { value: "😀😃" } });
-    fireEvent.click(screen.getByRole("button", { name: "保存" }));
-    await screen.findByText("已保存");
+    fireEvent.click(screen.getByRole("button", { name: "保存昵称" }));
+    await screen.findByText("昵称已保存");
     expect(screen.getByRole("button", { name: "更换头像" })).toHaveTextContent(
       "😀"
     );
@@ -374,10 +278,10 @@ describe("EditProfileForm — 昵称", () => {
       render(<EditProfileForm />);
       const input = await screen.findByDisplayValue("Alice");
       fireEvent.change(input, { target: { value: "Bob" } });
-      fireEvent.click(screen.getByRole("button", { name: "保存" }));
+      fireEvent.click(screen.getByRole("button", { name: "保存昵称" }));
       expect(await screen.findByText(message)).toBeInTheDocument();
       expect(useUserStore.getState().user?.display_name).toBe("Alice");
-      expect(screen.queryByText("已保存")).not.toBeInTheDocument();
+      expect(screen.queryByText("昵称已保存")).not.toBeInTheDocument();
     }
   );
 
@@ -389,7 +293,7 @@ describe("EditProfileForm — 昵称", () => {
     expect(input).not.toHaveAttribute("maxlength");
     fireEvent.change(input, { target: { value: name } });
     expect(screen.getByText("50/50")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "保存" }));
+    fireEvent.click(screen.getByRole("button", { name: "保存昵称" }));
     await waitFor(() => expect(mockUpdate).toHaveBeenCalledWith(name));
   });
 
@@ -398,7 +302,7 @@ describe("EditProfileForm — 昵称", () => {
     const input = await screen.findByDisplayValue("Alice");
     fireEvent.change(input, { target: { value: "字".repeat(51) } });
     expect(screen.getByText("昵称不能超过 50 个字符")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "保存" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "保存昵称" })).toBeDisabled();
     fireEvent.submit(container.querySelector('form[aria-label="修改昵称"]')!);
     expect(mockUpdate).not.toHaveBeenCalled();
   });
@@ -423,7 +327,7 @@ describe("EditProfileForm — 昵称", () => {
     const input = await screen.findByDisplayValue("Alice");
     fireEvent.change(input, { target: { value: "\u0085Bob\u0085" } });
     expect(screen.getByText("3/50")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "保存" }));
+    fireEvent.click(screen.getByRole("button", { name: "保存昵称" }));
     await waitFor(() => expect(mockUpdate).toHaveBeenCalledWith("Bob"));
   });
 
@@ -458,12 +362,12 @@ describe("EditProfileForm — 昵称", () => {
     const user = userEvent.setup();
     await user.clear(input);
     await user.type(input, "Bob");
-    await user.click(screen.getByRole("button", { name: "保存" }));
-    await screen.findByText("已保存");
+    await user.click(screen.getByRole("button", { name: "保存昵称" }));
+    await screen.findByText("昵称已保存");
     await user.type(input, "by");
-    expect(screen.queryByText("已保存")).not.toBeInTheDocument();
+    expect(screen.queryByText("昵称已保存")).not.toBeInTheDocument();
     expect(input).toHaveValue("Bobby");
-    expect(screen.getByRole("button", { name: "保存" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "保存昵称" })).toBeEnabled();
   });
 
   it("保存等待中锁住昵称，回包后恢复编辑且提示只对应保存值", async () => {
@@ -474,12 +378,12 @@ describe("EditProfileForm — 昵称", () => {
     const user = userEvent.setup();
     await user.clear(input);
     await user.type(input, "Bob");
-    await user.click(screen.getByRole("button", { name: "保存" }));
+    await user.click(screen.getByRole("button", { name: "保存昵称" }));
     expect(input).toBeDisabled();
     await user.type(input, "Carol");
     expect(input).toHaveValue("Bob");
     resolve({ user: userWith({ display_name: "Bob" }) });
-    await screen.findByText("已保存");
+    await screen.findByText("昵称已保存");
     expect(input).toBeEnabled();
     expect(useUserStore.getState().user?.display_name).toBe("Bob");
   });
@@ -495,7 +399,7 @@ describe("EditProfileForm — 昵称", () => {
     await user.type(input, "🙂".repeat(50));
     expect(input).toHaveValue("🙂".repeat(50));
     expect(screen.getByText("50/50")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "保存" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "保存昵称" })).toBeEnabled();
     await user.type(input, "🙂{Enter}");
     expect(input).toHaveValue("🙂".repeat(51));
     expect(screen.getByText("51/50")).toBeInTheDocument();
@@ -507,7 +411,7 @@ describe("EditProfileForm — 昵称", () => {
     render(<EditProfileForm />);
     await screen.findByDisplayValue("Alice");
 
-    expect(screen.getByRole("button", { name: "保存" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "保存昵称" })).toBeDisabled();
     expect(mockUpdate).not.toHaveBeenCalled();
   });
 
@@ -529,11 +433,11 @@ describe("EditProfileForm — 昵称", () => {
     const input = screen.getByDisplayValue("Alice");
     await user.clear(input);
     await user.type(input, "Bob");
-    await user.click(screen.getByRole("button", { name: "保存" }));
+    await user.click(screen.getByRole("button", { name: "保存昵称" }));
 
     await waitFor(() => {
       expect(mockUpdate).toHaveBeenCalledWith("Bob");
-      expect(screen.getByText("已保存")).toBeInTheDocument();
+      expect(screen.getByText("昵称已保存")).toBeInTheDocument();
     });
     expect(useUserStore.getState().user?.display_name).toBe("Bob");
   });
@@ -550,7 +454,7 @@ describe("EditProfileForm — 昵称", () => {
     expect(
       screen.getByText("昵称不能包含 < > 或不可见字符")
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "保存" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "保存昵称" })).toBeDisabled();
     expect(mockUpdate).not.toHaveBeenCalled();
   });
 
@@ -569,7 +473,7 @@ describe("EditProfileForm — 昵称", () => {
     expect(
       screen.queryByText("昵称不能包含 < > 或不可见字符")
     ).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "保存" }));
+    await user.click(screen.getByRole("button", { name: "保存昵称" }));
     await waitFor(() => {
       expect(mockUpdate).toHaveBeenCalledWith("Tom&Jerry");
     });
@@ -588,7 +492,7 @@ describe("EditProfileForm — 昵称", () => {
     // 零宽空格(U+200B)预检同样能拦;此处直接走后端拒绝路径,
     // 验证 PROFILE_ERRORS 的键与后端原文逐字一致。
     await user.type(input, "Bob");
-    await user.click(screen.getByRole("button", { name: "保存" }));
+    await user.click(screen.getByRole("button", { name: "保存昵称" }));
 
     await waitFor(() => {
       expect(
@@ -606,7 +510,7 @@ describe("EditProfileForm — 昵称", () => {
     expect(
       screen.queryByText("昵称不能包含 < > 或不可见字符")
     ).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "保存" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "保存昵称" })).toBeDisabled();
     expect(mockUpdate).not.toHaveBeenCalled();
   });
 
@@ -619,7 +523,7 @@ describe("EditProfileForm — 昵称", () => {
     const input = screen.getByDisplayValue("Alice");
     await user.clear(input);
     await user.type(input, "Bob");
-    await user.click(screen.getByRole("button", { name: "保存" }));
+    await user.click(screen.getByRole("button", { name: "保存昵称" }));
 
     await waitFor(() => {
       expect(screen.getByText("昵称需为 1–50 个字符")).toBeInTheDocument();
@@ -635,7 +539,7 @@ describe("EditProfileForm — 昵称", () => {
     const input = screen.getByDisplayValue("Alice");
     await user.clear(input);
     await user.type(input, "Bob");
-    await user.click(screen.getByRole("button", { name: "保存" }));
+    await user.click(screen.getByRole("button", { name: "保存昵称" }));
     await waitFor(() => {
       expect(screen.getByText("昵称需为 1–50 个字符")).toBeInTheDocument();
     });
@@ -653,7 +557,7 @@ describe("EditProfileForm — 昵称", () => {
     // testing-library 默认 normalizer 会 trim,能匹配到 " Alice "。
     await screen.findByDisplayValue("Alice");
 
-    expect(screen.getByRole("button", { name: "保存" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "保存昵称" })).toBeDisabled();
     expect(mockUpdate).not.toHaveBeenCalled();
   });
 });
@@ -670,7 +574,7 @@ describe("EditProfileForm — 头像上传", () => {
   async function pickFile(user: ReturnType<typeof userEvent.setup>) {
     const file = pngFile();
     await user.upload(screen.getByLabelText("选择头像图片"), file);
-    await user.click(screen.getByRole("button", { name: "确认并上传" }));
+    await user.click(screen.getByRole("button", { name: "保存头像" }));
     return file;
   }
 
@@ -685,9 +589,9 @@ describe("EditProfileForm — 头像上传", () => {
     await user.upload(screen.getByLabelText("选择头像图片"), source);
     expect(screen.getByRole("dialog", { name: "裁剪头像" })).toBeVisible();
     expect(mockUploadAvatar).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "保存" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "保存昵称" })).toBeDisabled();
     fireEvent.submit(
-      screen.getByRole("button", { name: "保存" }).closest("form")!
+      screen.getByRole("button", { name: "保存昵称" }).closest("form")!
     );
     expect(mockUpdate).not.toHaveBeenCalled();
     await user.click(screen.getByRole("button", { name: "取消裁剪" }));
@@ -695,9 +599,9 @@ describe("EditProfileForm — 头像上传", () => {
     await waitFor(() =>
       expect(screen.getByRole("button", { name: "更换头像" })).toHaveFocus()
     );
-    expect(screen.getByRole("button", { name: "保存" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "保存昵称" })).toBeEnabled();
     await user.upload(screen.getByLabelText("选择头像图片"), source);
-    await user.click(screen.getByRole("button", { name: "确认并上传" }));
+    await user.click(screen.getByRole("button", { name: "保存头像" }));
     await waitFor(() => expect(mockUploadAvatar).toHaveBeenCalledTimes(1));
     expect(mockUploadAvatar.mock.calls[0]![0]).not.toBe(source);
     expect(mockUploadAvatar.mock.calls[0]![0].type).toBe("image/webp");
@@ -728,12 +632,12 @@ describe("EditProfileForm — 头像上传", () => {
     const input = screen.getByDisplayValue("Alice");
     await user.clear(input);
     await user.type(input, "Bob");
-    await user.click(screen.getByRole("button", { name: "保存" }));
-    await screen.findByText("已保存");
+    await user.click(screen.getByRole("button", { name: "保存昵称" }));
+    await screen.findByText("昵称已保存");
 
     // 点头像只是弹选图框,用户可能直接取消——提示应保留。
     await user.click(screen.getByRole("button", { name: "更换头像" }));
-    expect(screen.getByText("已保存")).toBeInTheDocument();
+    expect(screen.getByText("昵称已保存")).toBeInTheDocument();
   });
 
   it("选图成功 → 调 uploadAvatar、store 与页面头像更新为新 avatar_url", async () => {
@@ -752,6 +656,7 @@ describe("EditProfileForm — 头像上传", () => {
       expect(screen.getByAltText("头像")).toHaveAttribute("src", AVATAR_URL);
     });
     expect(useUserStore.getState().user?.avatar_url).toBe(AVATAR_URL);
+    expect(screen.getByText("头像已更新")).toBeVisible();
     expect(screen.getByAltText("头像")).toHaveClass("bg-white");
   });
 
@@ -766,17 +671,17 @@ describe("EditProfileForm — 头像上传", () => {
     const input = screen.getByDisplayValue("Alice");
     await user.clear(input);
     await user.type(input, "Bob");
-    expect(screen.getByRole("button", { name: "保存" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "保存昵称" })).toBeEnabled();
 
     await pickFile(user);
     expect(screen.getByRole("button", { name: "更换头像" })).toBeDisabled();
     // 并发 commit 会互相覆盖,上传中保存必须锁死。
-    expect(screen.getByRole("button", { name: "保存" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "保存昵称" })).toBeDisabled();
 
     resolve(userWith({ avatar_url: AVATAR_URL }));
     await waitFor(() => {
       expect(screen.getByRole("button", { name: "更换头像" })).toBeEnabled();
-      expect(screen.getByRole("button", { name: "保存" })).toBeEnabled();
+      expect(screen.getByRole("button", { name: "保存昵称" })).toBeEnabled();
     });
   });
 
@@ -794,13 +699,13 @@ describe("EditProfileForm — 头像上传", () => {
 
     // requestSubmit()/回车隐式提交可绕过按钮 disabled,handleSubmit 必须自己拦。
     fireEvent.submit(
-      screen.getByRole("button", { name: "保存" }).closest("form")!
+      screen.getByRole("button", { name: "保存昵称" }).closest("form")!
     );
     expect(mockUpdate).not.toHaveBeenCalled();
 
     resolve(userWith({ avatar_url: AVATAR_URL }));
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "保存" })).toBeEnabled();
+      expect(screen.getByRole("button", { name: "保存昵称" })).toBeEnabled();
     });
   });
 
@@ -814,7 +719,7 @@ describe("EditProfileForm — 头像上传", () => {
     const input = screen.getByDisplayValue("Alice");
     await user.clear(input);
     await user.type(input, "Bob");
-    await user.click(screen.getByRole("button", { name: "保存" }));
+    await user.click(screen.getByRole("button", { name: "保存昵称" }));
 
     const clickSpy = vi.spyOn(
       screen.getByLabelText<HTMLInputElement>("选择头像图片"),
@@ -824,7 +729,7 @@ describe("EditProfileForm — 头像上传", () => {
     expect(clickSpy).not.toHaveBeenCalled();
 
     resolve({ user: userWith({ display_name: "Bob" }) });
-    await screen.findByText("已保存");
+    await screen.findByText("昵称已保存");
   });
 
   it("上传失败 → 头像下方红字翻译文案,原头像不变(仍显示首字母占位)", async () => {
@@ -920,32 +825,14 @@ describe("EditProfileForm — 交互", () => {
       screen.getByRole("heading", { level: 1, name: "编辑资料" })
     ).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "基本资料" })).toBeVisible();
-    expect(screen.getByRole("region", { name: "个人学习配置" })).toBeVisible();
+    expect(screen.queryByRole("region", { name: "个人学习配置" })).toBeNull();
     expect(screen.getByRole("link", { name: "返回个人中心" })).toHaveAttribute(
       "href",
       "/account"
     );
-    expect(
-      screen.getByRole("button", { name: "难度级别说明" })
-    ).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "取消" }));
     expect(mockBack).toHaveBeenCalledTimes(1);
   });
-});
-
-it("昵称草稿与偏好草稿独立提示，保存其中之一保留另一项", async () => {
-  render(<EditProfileForm />);
-  fireEvent.change(await screen.findByDisplayValue("Alice"), {
-    target: { value: "Alice B" }
-  });
-  fireEvent.click(screen.getByRole("radio", { name: /美式英语/ }));
-  expect(screen.getByText("昵称尚未保存")).toBeVisible();
-  expect(screen.getByText("偏好尚未保存")).toBeVisible();
-  mockUpdate.mockResolvedValue({ user: userWith({ display_name: "Alice B" }) });
-  fireEvent.click(screen.getByRole("button", { name: "保存" }));
-  await screen.findByText("已保存");
-  expect(screen.queryByText("昵称尚未保存")).toBeNull();
-  expect(screen.getByText("偏好尚未保存")).toBeVisible();
 });
 
 it("昵称响应只覆盖昵称，不回滚另一个入口已保存的头像", async () => {
@@ -957,8 +844,8 @@ it("昵称响应只覆盖昵称，不回滚另一个入口已保存的头像", a
   fireEvent.change(await screen.findByDisplayValue("Alice"), {
     target: { value: "Bob" }
   });
-  fireEvent.click(screen.getByRole("button", { name: "保存" }));
-  await screen.findByText("已保存");
+  fireEvent.click(screen.getByRole("button", { name: "保存昵称" }));
+  await screen.findByText("昵称已保存");
   expect(useUserStore.getState().user).toMatchObject({
     avatar_url,
     display_name: "Bob"
@@ -979,7 +866,7 @@ it("切号后丢弃未完成的昵称保存", async () => {
   fireEvent.change(await screen.findByDisplayValue("Alice"), {
     target: { value: "Bob" }
   });
-  fireEvent.click(screen.getByRole("button", { name: "保存" }));
+  fireEvent.click(screen.getByRole("button", { name: "保存昵称" }));
   const other = userWith({ id: "another", display_name: "Carol" });
   await act(async () => {
     useUserStore.setState({ user: other });

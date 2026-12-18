@@ -5,9 +5,11 @@ import { useWebText } from "@/i18n/client";
 import { webAuthProfile as webAuth } from "@/i18n/messages/auth/profile";
 
 import { useEffect, useRef, useState } from "react";
+import { AVATAR_ACCEPT } from "../avatar";
 import { Button } from "@tsz/ui/components";
 import { modalInDocument, showModal } from "@/lib/show-modal";
 import {
+  avatarSourceError,
   exportAvatarCrop,
   getAvatarCrop,
   type AvatarPosition
@@ -16,7 +18,7 @@ import {
 const clamp = (value: number) => Math.max(-1, Math.min(1, value));
 
 export function AvatarCropDialog({
-  file,
+  file: initialFile,
   onCancel,
   onConfirm
 }: {
@@ -25,6 +27,8 @@ export function AvatarCropDialog({
   onConfirm: (file: File) => void;
 }) {
   const uiText = useWebText(webAuth);
+  const [file, setFile] = useState(initialFile);
+  const picker = useRef<HTMLInputElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [image, setImage] = useState<HTMLImageElement | null>(null);
   const [zoom, setZoom] = useState(1);
@@ -125,11 +129,45 @@ export function AvatarCropDialog({
         event.preventDefault();
         if (!busy) onCancel();
       }}
-      className="m-auto max-h-[90vh] supports-[height:1dvh]:max-h-[90dvh] w-[calc(100%-2rem)] max-w-sm overflow-y-auto rounded-3xl border border-border bg-surface p-6 text-foreground shadow-float backdrop:bg-foreground/30 backdrop:backdrop-blur-sm"
+      className="mx-auto mt-auto mb-0 rounded-b-none sm:my-auto sm:rounded-b-3xl max-h-[90vh] supports-[height:1dvh]:max-h-[90dvh] w-full sm:w-[calc(100%-2rem)] max-w-none sm:max-w-sm overflow-y-auto rounded-t-3xl border border-border bg-surface p-6 text-foreground shadow-float backdrop:bg-foreground/30 backdrop:backdrop-blur-sm"
     >
-      <h2 id="avatar-crop-title" className="text-xl font-bold tracking-tight">
-        {uiText("webAuthProfile:crop_avatar")}
-      </h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="avatar-crop-title" className="text-xl font-bold tracking-tight">
+          {uiText("webAuthProfile:crop_avatar")}
+        </h2>
+        <input
+          ref={picker}
+          className="hidden"
+          type="file"
+          accept={AVATAR_ACCEPT}
+          aria-label={uiText("webAuthProfile:choose_again")}
+          disabled={busy}
+          onChange={(event) => {
+            const next = event.target.files?.[0];
+            event.target.value = "";
+            if (!next || busy) return;
+            const invalid = avatarSourceError(next);
+            if (invalid) {
+              setError(invalid);
+              return;
+            }
+            drag.current = null;
+            setImage(null);
+            setError("");
+            setZoom(1);
+            setPosition({ x: 0, y: 0 });
+            setFile(next);
+          }}
+        />
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => picker.current?.click()}
+          className="min-h-11 text-sm font-medium text-primary hover:underline focus-visible:outline-2 disabled:opacity-50"
+        >
+          {uiText("webAuthProfile:choose_again")}
+        </button>
+      </div>
       <p
         id="avatar-crop-description"
         className="mt-2 text-sm leading-6 text-foreground-muted"
@@ -251,7 +289,7 @@ export function AvatarCropDialog({
         <Button
           type="button"
           variant="outline"
-          className="flex-1"
+          className="min-h-12 flex-1"
           disabled={busy}
           onClick={onCancel}
         >
@@ -259,7 +297,7 @@ export function AvatarCropDialog({
         </Button>
         <Button
           type="button"
-          className="flex-1"
+          className="min-h-12 flex-1"
           disabled={!image || busy}
           onClick={() => void confirm()}
         >

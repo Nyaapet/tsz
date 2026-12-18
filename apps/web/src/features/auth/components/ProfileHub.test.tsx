@@ -37,7 +37,11 @@ vi.mock("@/lib/request", () => ({
   api: {
     coins: { wallet: vi.fn(async () => ({ balance: "33" })) },
     wordList: { mine: vi.fn(async () => ({ pagination: { total: 12 } })) },
-    auth: { me: vi.fn(), accountDeletion: vi.fn() }
+    auth: {
+      me: vi.fn(),
+      updateEnglishVariant: vi.fn(),
+      accountDeletion: vi.fn()
+    }
   }
 }));
 
@@ -121,8 +125,12 @@ describe("ProfileHub — 渲染", () => {
     ).toBeVisible();
     expect(screen.queryByText(userWith().phone!)).toBeNull();
     expect(screen.getByText("ID:u-123")).toBeInTheDocument();
-    expect(screen.getByText("A1")).toBeInTheDocument();
-    expect(screen.getByText("英式")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /学习偏好/ })).toHaveTextContent(
+      "A1"
+    );
+    expect(screen.getByRole("button", { name: /学习偏好/ })).toHaveTextContent(
+      "英式"
+    );
     const editLink = screen.getByRole("link", { name: "编辑资料" });
     expect(editLink).toHaveAttribute("href", "/account/profile");
     const user = userEvent.setup();
@@ -479,5 +487,30 @@ it("待注销时在个人中心显示具体期限并可直达撤销页", async (
   expect(link.querySelector("time")).toHaveAttribute(
     "datetime",
     "2026-12-20T00:00:00Z"
+  );
+});
+
+it("安全入口按绑定情况展示摘要，学习偏好失败后保留选择并可重试", async () => {
+  const save = vi.mocked(api.auth.updateEnglishVariant);
+  save.mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce({
+    learning_settings: { cefr_level: "A1", english_variant: "AmE" },
+    onboarded: true
+  });
+  const user = userEvent.setup();
+  render(<ProfileHub />);
+  expect(
+    await screen.findByRole("link", { name: /账号安全.*未绑定邮箱/ })
+  ).toBeVisible();
+  await user.click(screen.getByRole("button", { name: /学习偏好/ }));
+  await user.click(await screen.findByRole("radio", { name: "美式英语" }));
+  await user.click(screen.getByRole("button", { name: "保存学习偏好" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent(/保存失败/);
+  expect(screen.getByRole("radio", { name: "美式英语" })).toBeChecked();
+  await user.click(screen.getByRole("button", { name: "保存学习偏好" }));
+  expect(await screen.findByText("英美偏好已保存")).toBeVisible();
+  expect(save).toHaveBeenLastCalledWith({ english_variant: "AmE" });
+  await user.keyboard("{Escape}");
+  expect(screen.getByRole("button", { name: /学习偏好/ })).toHaveTextContent(
+    /A1.*美式/
   );
 });

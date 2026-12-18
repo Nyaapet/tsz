@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState, useSyncExternalStore } from "react";
+import { useId, useState, useSyncExternalStore } from "react";
 import type { InterfaceLocale } from "@tsz/shared/i18n";
 import type { InterfacePreferences } from "@tsz/shared/i18n/preferences";
 import {
@@ -29,7 +29,7 @@ export function InterfaceLanguage({
 }) {
   const uiText = useWebText(webPreferences);
   const id = useId();
-  const selectRef = useRef<HTMLButtonElement>(null);
+  const [trigger, setTrigger] = useState<HTMLButtonElement | null>(null);
   const snapshot = useSyncExternalStore(
     controller.subscribe,
     controller.getSnapshot,
@@ -96,13 +96,14 @@ export function InterfaceLanguage({
             value={snapshot.linkLocale ?? snapshot.preference ?? "browser"}
             disabled={snapshot.saving || snapshot.refreshing}
             onValueChange={(value) => {
-              if (selectRef.current) void save(value, selectRef.current);
+              if (trigger) void save(value, trigger);
             }}
           >
-            <SelectTrigger id={id} ref={selectRef}>
+            <SelectTrigger id={id} ref={setTrigger}>
               <SelectValue />
             </SelectTrigger>
-            <SelectContent>
+            {/* 原生模态框外的节点不可交互，选项需与触发器处于同一层。 */}
+            <SelectContent container={trigger?.closest("dialog")}>
               <SelectItem value="browser">
                 {uiText("webPreferences:browser")}
               </SelectItem>

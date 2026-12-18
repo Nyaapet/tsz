@@ -41,6 +41,7 @@ export function BindPhoneForm() {
       </p>
       <div className="mt-8 rounded-3xl border border-border bg-surface p-5 shadow-sm sm:p-8">
         <ContactForm
+          key={user.id}
           user={user}
           action={{ channel: "phone", operation: "bind" }}
           onSuccess={() => {
