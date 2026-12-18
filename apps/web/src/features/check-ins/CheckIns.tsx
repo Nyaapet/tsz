@@ -1,18 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  CalendarCheck,
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  Flame,
-  Minus,
-  Moon
-} from "@/icons";
+import { Check, Clock3, Info, Moon } from "@/icons";
+import { MonthGrid } from "./MonthGrid";
+import { Today, TaskLink, progress } from "./Today";
+import styles from "./check-ins.module.css";
 import { Button } from "@tsz/ui/components";
-import type { CheckInDay, CheckInStatus } from "@tsz/types";
+import type { CheckInDay } from "@tsz/types";
 import { PageHeader, PageNotice, PageShell } from "@/features/shell/Page";
 import { LibraryDialog } from "@/features/wordlist/components/LibraryDialog";
 import { useWebLocale, useWebText } from "@/i18n/client";
@@ -20,31 +15,6 @@ import { webCheckIns } from "@/i18n/messages/check-ins";
 import { webShell } from "@/i18n/messages/shell";
 import { api } from "@/lib/request";
 import { useUserStore } from "@/stores/user";
-
-function progress(day: CheckInDay) {
-  if (day.status === "rest" || day.status === "completed") return 100;
-  return day.total
-    ? Math.min(99, Math.round((day.answered / day.total) * 100))
-    : 0;
-}
-
-function monthDate(month: string, offset = 0, day = 1) {
-  const [year, number] = month.split("-").map(Number);
-  return new Date(Date.UTC(year!, number! - 1 + offset, day));
-}
-
-const tones = {
-  completed: "bg-success text-surface",
-  incomplete: "bg-check-in-missed text-surface",
-  in_progress: "bg-primary-muted text-primary",
-  rest: "bg-muted text-foreground-muted"
-} as const;
-
-function StatusIcon({ status }: { status: CheckInStatus }) {
-  const Icon =
-    status === "completed" ? Check : status === "rest" ? Moon : Minus;
-  return <Icon aria-hidden className="size-3" strokeWidth={2.5} />;
-}
 
 function RetryNotice({ retry }: { retry: () => void }) {
   const t = useWebText(webCheckIns);
@@ -60,10 +30,12 @@ function RetryNotice({ retry }: { retry: () => void }) {
 
 function Detail({
   summary,
+  today,
   userId,
   close
 }: {
   summary: CheckInDay;
+  today: boolean;
   userId: string;
   close: () => void;
 }) {
@@ -93,6 +65,13 @@ function Detail({
     refetchOnMount: "always"
   });
   const data = detail.data;
+  const active = today && data?.day.status === "in_progress";
+  const tone =
+    data?.day.status === "completed"
+      ? "text-success"
+      : data?.day.status === "incomplete"
+        ? "text-check-in-missed"
+        : "text-primary";
   return (
     <LibraryDialog
       sheet
@@ -109,16 +88,30 @@ function Detail({
         <RetryNotice retry={() => void detail.refetch()} />
       ) : !data ? (
         <p role="status">{t("webCheckIns:loading")}</p>
+      ) : data.day.status === "rest" ? (
+        <div className="flex gap-3 rounded-2xl bg-muted p-4">
+          <Moon aria-hidden className="size-5 shrink-0 text-foreground-muted" />
+          <div>
+            <strong>
+              {t("webCheckIns:rest")} · {progress(data.day)}%
+            </strong>
+            <p className="mt-1 text-sm text-foreground-muted">
+              {t("webCheckIns:rest_rule")}
+            </p>
+          </div>
+        </div>
       ) : (
         <>
           <div className="rounded-2xl bg-muted/65 p-4 sm:p-5">
             <div className="flex items-center justify-between gap-2">
-              <span
-                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${tones[data.day.status]}`}
-              >
-                {t(`webCheckIns:${data.day.status}`)}
-              </span>
-              <strong className="text-2xl tabular-nums">
+              <strong>
+                {active
+                  ? t("webCheckIns:remaining", {
+                      count: data.day.total - data.day.answered
+                    })
+                  : t(`webCheckIns:${data.day.status}`)}
+              </strong>
+              <strong className={`text-2xl tabular-nums ${tone}`}>
                 {progress(data.day)}%
               </strong>
             </div>
@@ -127,54 +120,97 @@ function Detail({
               className="my-3 h-1.5 overflow-hidden rounded-full bg-border"
             >
               <div
-                className={`h-full rounded-full ${data.day.status === "rest" ? "bg-foreground-subtle" : data.day.status === "completed" ? "bg-success" : data.day.status === "incomplete" ? "bg-check-in-missed" : "bg-primary"}`}
+                className={`h-full rounded-full bg-current ${tone}`}
                 style={{ width: progress(data.day) + "%" }}
               />
             </div>
-            {data.day.status === "rest" ? (
-              <p className="text-sm text-foreground-muted">
-                {t("webCheckIns:rest_rule")}
-              </p>
-            ) : (
-              <div className="flex justify-between text-sm">
-                <span className="text-foreground-muted">
-                  {t("webCheckIns:questions")}
-                </span>
-                <span className="font-semibold tabular-nums">
-                  {data.day.answered} / {data.day.total}
-                </span>
-              </div>
-            )}
+            <div className="flex justify-between text-sm">
+              <span className="text-foreground-muted">
+                {t("webCheckIns:questions")}
+              </span>
+              <span className="font-semibold tabular-nums">
+                {data.day.answered} / {data.day.total}
+              </span>
+            </div>
           </div>
-          {data.tasks.length > 0 && (
-            <section className="mt-6">
-              <h3 className="mb-1 text-sm font-semibold">
-                {t("webCheckIns:tasks")}
-              </h3>
-              <ul className="divide-y divide-border">
-                {data.tasks.map((task, i) => (
-                  <li
-                    key={i}
-                    className="flex items-center justify-between gap-3 py-3"
-                  >
-                    <div className="min-w-0">
-                      <p className="break-words text-sm font-medium">
-                        {task.name}
-                      </p>
-                      <span className="text-xs text-foreground-muted">
-                        {t(`webCheckIns:${task.source}`)}
+          {[false, true].map((done) => {
+            const tasks = data.tasks.filter((task) =>
+              done ? task.answered >= task.total : task.answered < task.total
+            );
+            if (!tasks.length) return null;
+            return (
+              <section className="mt-5" key={String(done)}>
+                <h3 className="text-sm font-semibold text-foreground-muted">
+                  {done
+                    ? t("webCheckIns:completed")
+                    : today
+                      ? t("webCheckIns:pending")
+                      : t("webCheckIns:incomplete")}
+                </h3>
+                <ul className="divide-y divide-border">
+                  {tasks.map((task, i) => (
+                    <li
+                      key={i}
+                      className="flex items-center justify-between gap-3 py-3"
+                    >
+                      <div className="min-w-0">
+                        <p className="break-words text-sm font-medium">
+                          {task.name}
+                        </p>
+                        <span className="text-xs text-foreground-muted">
+                          {t(`webCheckIns:${task.source}`)}
+                        </span>
+                      </div>
+                      <span
+                        className={`flex shrink-0 items-center gap-1 text-sm font-medium tabular-nums ${done ? "text-success" : ""}`}
+                      >
+                        {done && <Check className="size-4" aria-hidden />}
+                        {task.answered} / {task.total}
                       </span>
-                    </div>
-                    <span className="shrink-0 text-sm font-medium tabular-nums">
-                      {task.answered} / {task.total}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            );
+          })}
+          {active && <TaskLink full />}
         </>
       )}
+    </LibraryDialog>
+  );
+}
+
+function Rules({ close }: { close: () => void }) {
+  const t = useWebText(webCheckIns);
+  return (
+    <LibraryDialog sheet title={t("webCheckIns:rules")} onClose={close}>
+      {[
+        {
+          Icon: Check,
+          title: t("webCheckIns:earn_title"),
+          text: t("webCheckIns:earn")
+        },
+        {
+          Icon: Clock3,
+          title: t("webCheckIns:time_title"),
+          text: [t("webCheckIns:day_rule"), t("webCheckIns:changes")].join(" ")
+        },
+        {
+          Icon: Moon,
+          title: t("webCheckIns:streak_title"),
+          text: t("webCheckIns:streak_rule")
+        }
+      ].map(({ Icon, title, text }) => (
+        <section key={title} className="mt-5 flex gap-3">
+          <Icon aria-hidden className="mt-0.5 size-5 shrink-0 text-primary" />
+          <div>
+            <h3 className="font-semibold">{title}</h3>
+            <p className="mt-1 text-sm leading-6 text-foreground-muted">
+              {text}
+            </p>
+          </div>
+        </section>
+      ))}
     </LibraryDialog>
   );
 }
@@ -198,18 +234,21 @@ export function CheckIns() {
 function Calendar({ userId }: { userId: string }) {
   const t = useWebText(webCheckIns);
   const shell = useWebText(webShell);
-  const locale = useWebLocale();
   const client = useQueryClient();
   const [month, setMonth] = useState<string>();
   const [date, setDate] = useState<string>();
-  const query = useQuery({
-    queryKey: ["check-ins", userId, "month", month ?? "current"],
-    queryFn: ({ signal }) => api.checkIns.month(month, { signal }),
-    refetchOnWindowFocus: "always",
-    refetchOnMount: "always"
-  });
+  const [rules, setRules] = useState(false);
+  const panel = useRef<HTMLElement>(null);
+  const pendingFocus = useRef<string | null>(null);
+  // Keep the business day subscribed while browsing history. Neither the
+  // current streak nor the next rollover belongs to the selected month.
+  const current = useMonth(userId);
+  const history = useMonth(userId, month ?? null);
+  const query = month ? history : current;
   const data = query.data;
-  const nextDay = data?.next_day_at;
+  const live = current.data;
+  const today = live?.days.find((day) => day.date === live.business_day);
+  const nextDay = live?.next_day_at;
   useEffect(() => {
     if (!nextDay) return;
     let cancelled = false;
@@ -232,222 +271,117 @@ function Calendar({ userId }: { userId: string }) {
     };
   }, [client, nextDay, userId]);
 
-  const first = data && monthDate(data.month);
-  const dayCount = data ? monthDate(data.month, 1, 0).getUTCDate() : 0;
-  const records = new Map(data?.days.map((d) => [d.date, d]));
-  const current = data?.business_day.slice(0, 7);
-  const selected = date && records.get(date);
-  const weekdays = new Intl.DateTimeFormat(locale, {
-    weekday: locale.startsWith("zh") ? "narrow" : "short",
-    timeZone: "UTC"
-  });
-  function changeMonth(offset: number) {
-    if (!data) return;
-    const target = monthDate(data.month, offset).toISOString().slice(0, 7);
+  useEffect(() => {
+    if (!pendingFocus.current || !data) return;
+    const focus =
+      panel.current?.querySelector<HTMLButtonElement>(
+        `[data-date="${pendingFocus.current}"]`
+      ) ?? panel.current?.querySelector<HTMLButtonElement>('[tabindex="0"]');
+    focus?.focus();
+    pendingFocus.current = null;
+  }, [data]);
+  function change(month?: string, focus?: string) {
     setDate(undefined);
-    setMonth(target === current ? undefined : target);
+    pendingFocus.current = focus ?? "last";
+    setMonth(month);
+    if (!month) void current.refetch();
   }
-
+  const selected =
+    date === today?.date ? today : data?.days.find((day) => day.date === date);
+  const loading = (
+    <div
+      role="status"
+      className="glass min-h-72 rounded-3xl p-6 text-sm text-foreground-muted motion-safe:animate-pulse"
+    >
+      {t("webCheckIns:loading")}
+    </div>
+  );
   return (
-    <PageShell size="md">
-      <PageHeader
-        title={shell("webShell:check_ins")}
-        back={{ href: "/student/practice", label: shell("webShell:my_tasks") }}
-      />
-      {query.isError ? (
-        <div className="space-y-4">
-          <RetryNotice retry={() => void query.refetch()} />
-          {month && (
-            <Button variant="outline" onClick={() => setMonth(undefined)}>
-              {t("webCheckIns:current")}
-            </Button>
-          )}
-        </div>
-      ) : !data || !first ? (
-        <div role="status" className="glass rounded-3xl p-6">
-          <span className="text-sm text-foreground-muted">
-            {t("webCheckIns:loading")}
-          </span>
-          <div
-            aria-hidden
-            className="mt-5 h-64 rounded-2xl bg-muted motion-safe:animate-pulse"
-          />
-        </div>
-      ) : (
-        <section className="glass overflow-hidden rounded-3xl">
-          <div className="flex flex-wrap items-center justify-between gap-4 px-4 pt-5 sm:px-8 sm:pt-7">
-            <h2
-              aria-live="polite"
-              className="text-2xl font-bold tracking-tight"
+    <PageShell size="lg">
+      <div className={styles.page}>
+        <PageHeader
+          title={shell("webShell:check_ins")}
+          back={{
+            href: "/student/practice",
+            label: shell("webShell:my_tasks")
+          }}
+          actions={
+            <Button
+              variant="ghost"
+              size="compact"
+              onClick={() => setRules(true)}
+              className="-mr-2 text-foreground-muted"
             >
-              {first.toLocaleDateString(locale, {
-                year: "numeric",
-                month: "long",
-                timeZone: "UTC"
-              })}
-            </h2>
-            <div className="flex items-center gap-1">
-              {data.month !== current && (
-                <Button
-                  variant="ghost"
-                  size="compact"
-                  onClick={() => setMonth(undefined)}
-                >
-                  {t("webCheckIns:current")}
-                </Button>
-              )}
-              <Button
-                size="icon"
-                variant="outline"
-                aria-label={t("webCheckIns:previous")}
-                disabled={data.month <= data.first_day.slice(0, 7)}
-                onClick={() => changeMonth(-1)}
-              >
-                <ChevronLeft className="size-4" aria-hidden />
-              </Button>
-              <Button
-                size="icon"
-                variant="outline"
-                aria-label={t("webCheckIns:next")}
-                disabled={!!current && data.month >= current}
-                onClick={() => changeMonth(1)}
-              >
-                <ChevronRight className="size-4" aria-hidden />
-              </Button>
-            </div>
-          </div>
-          <dl className="mx-4 my-5 grid grid-cols-2 gap-2 sm:mx-8 sm:my-6 sm:gap-4">
-            {[
-              {
-                label: t("webCheckIns:streak"),
-                value: data.streak,
-                Icon: Flame
-              },
-              {
-                label: t("webCheckIns:monthly"),
-                value: data.completed_days,
-                Icon: CalendarCheck
-              }
-            ].map(({ label, value, Icon }) => (
-              <div
-                key={label}
-                className="rounded-2xl border border-border/60 bg-muted/40 px-3 py-3 sm:px-5"
-              >
-                <dt className="flex items-center gap-2 text-xs font-medium text-foreground-muted">
-                  <Icon aria-hidden className="size-4" />
-                  {label}
-                </dt>
-                <dd className="mt-1 flex items-baseline gap-1.5">
-                  <strong className="text-3xl tracking-tight tabular-nums">
-                    {value}
-                  </strong>
-                  <span className="text-xs text-foreground-muted">
-                    {t("webCheckIns:days", { count: value })}
-                  </span>
-                </dd>
-              </div>
-            ))}
-          </dl>
-          <div className="mx-2 grid grid-cols-7 gap-y-0.5 sm:mx-6">
-            {Array.from({ length: 7 }, (_, i) => (
-              <span
-                key={i}
-                className="border-y border-border/60 bg-muted/45 py-2.5 text-center text-xs font-medium text-foreground-muted"
-              >
-                {weekdays.format(new Date(Date.UTC(2023, 0, i + 1)))}
-              </span>
-            ))}
-            {Array.from({ length: first.getUTCDay() }, (_, i) => (
-              <span key={"blank" + i} aria-hidden />
-            ))}
-            {Array.from({ length: dayCount }, (_, i) => {
-              const number = i + 1;
-              const iso = data.month + "-" + String(number).padStart(2, "0");
-              const day = records.get(iso);
-              const today = iso === data.business_day;
-              if (!day)
-                return (
-                  <span
-                    key={iso}
-                    aria-label={iso + " · " + t("webCheckIns:unrecorded")}
-                    className={`grid min-h-16 place-items-center text-sm tabular-nums sm:min-h-20 ${iso < data.first_day ? "text-foreground-subtle/60" : "text-foreground-muted"}`}
-                  >
-                    {number}
-                  </span>
-                );
-              const percent = progress(day);
-              return (
-                <button
-                  key={iso}
-                  type="button"
-                  aria-label={[
-                    iso,
-                    today ? t("webCheckIns:today") : null,
-                    t(`webCheckIns:${day.status}`),
-                    percent + "%"
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                  aria-current={today ? "date" : undefined}
-                  onClick={() => setDate(iso)}
-                  className="group relative grid min-h-16 place-items-center rounded-xl focus-visible:outline-2 focus-visible:outline-primary sm:min-h-20"
-                >
-                  {today ? (
-                    <span
-                      className="grid size-10 place-items-center rounded-full sm:size-12"
-                      style={{
-                        background: `conic-gradient(rgb(var(--ch-${day.status === "rest" ? "foreground-subtle" : day.status === "completed" ? "success" : "primary"})) ${percent}%, rgb(var(--ch-border)) 0)`
-                      }}
-                    >
-                      <span className="flex size-[calc(100%-6px)] flex-col items-center justify-center rounded-full bg-surface leading-none">
-                        <strong className="text-sm tabular-nums">
-                          {number}
-                        </strong>
-                        <span className="text-[10px] font-medium tabular-nums text-foreground-muted">
-                          {percent}%
-                        </span>
-                      </span>
-                    </span>
-                  ) : (
-                    <span
-                      className={`relative grid size-9 place-items-center rounded-full text-sm font-semibold tabular-nums group-hover:ring-2 group-hover:ring-border sm:size-11 ${tones[day.status]}`}
-                    >
-                      {number}
-                      <span
-                        className={`absolute -right-0.5 -bottom-0.5 rounded-full border-2 border-surface ${tones[day.status]}`}
-                      >
-                        <StatusIcon status={day.status} />
-                      </span>
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-          <footer className="mt-4 space-y-2 border-t border-border/60 px-4 py-4 sm:px-8 sm:py-5">
-            <ul className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-foreground-muted">
-              {(["completed", "incomplete", "rest"] as const).map((status) => (
-                <li key={status} className="flex items-center gap-1.5">
-                  <span className={`rounded-full p-1 ${tones[status]}`}>
-                    <StatusIcon status={status} />
-                  </span>
-                  {t(`webCheckIns:${status}`)}
-                </li>
-              ))}
-            </ul>
-            <p className="text-xs leading-5 text-foreground-muted">
-              {t("webCheckIns:day_rule")}
-            </p>
-          </footer>
-        </section>
-      )}
-      {selected && (
-        <Detail
-          userId={userId}
-          summary={selected}
-          close={() => setDate(undefined)}
+              <Info aria-hidden className="size-4" />
+              {t("webCheckIns:rules")}
+            </Button>
+          }
         />
-      )}
+        {current.isError ? (
+          <RetryNotice retry={() => void current.refetch()} />
+        ) : !live ? (
+          loading
+        ) : (
+          <div className={styles.layout}>
+            {today ? (
+              <Today
+                day={today}
+                streak={live.streak}
+                first={live.first_day === today.date}
+                onDetail={() => setDate(today.date)}
+              />
+            ) : (
+              <RetryNotice retry={() => void current.refetch()} />
+            )}
+            <section
+              ref={panel}
+              className={`glass rounded-3xl border border-border ${styles.calendar}`}
+            >
+              {query.isError ? (
+                <div className="space-y-4">
+                  <RetryNotice retry={() => void query.refetch()} />
+                  <Button variant="outline" onClick={() => change()}>
+                    {t("webCheckIns:current")}
+                  </Button>
+                </div>
+              ) : !data ? (
+                loading
+              ) : (
+                <MonthGrid
+                  key={data.month}
+                  data={data}
+                  select={setDate}
+                  change={change}
+                />
+              )}
+            </section>
+          </div>
+        )}
+        {selected && (
+          <Detail
+            summary={selected}
+            today={selected.date === live?.business_day}
+            userId={userId}
+            close={() => setDate(undefined)}
+          />
+        )}
+        {rules && <Rules close={() => setRules(false)} />}
+      </div>
     </PageShell>
   );
+}
+
+function useMonth(userId: string, month?: string | null) {
+  return useQuery({
+    queryKey: [
+      "check-ins",
+      userId,
+      "month",
+      month === undefined ? "current" : month
+    ],
+    queryFn: ({ signal }) => api.checkIns.month(month ?? undefined, { signal }),
+    enabled: month !== null,
+    refetchOnWindowFocus: "always",
+    refetchOnMount: "always"
+  });
 }

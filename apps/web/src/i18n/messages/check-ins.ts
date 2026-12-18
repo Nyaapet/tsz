@@ -9,7 +9,91 @@ export const webCheckIns = /* @__PURE__ */ defineWebMessages(
       "A student account is required to view check-ins."
     ],
     streak: ["当前连续打卡", "目前連續打卡", "Current streak"],
-    monthly: ["本月打卡", "本月打卡", "Check-ins this month"],
+    monthly: [
+      "已打卡 {{count}} 天",
+      "已打卡 {{count}} 天",
+      "{{count}} days checked in"
+    ],
+    rests: ["休息 {{count}} 天", "休息 {{count}} 天", "{{count}} rest days"],
+    remaining: [
+      "今日还差 {{count}} 题",
+      "今日還差 {{count}} 題",
+      "{{count}} questions left today"
+    ],
+    not_started: [
+      "今天有 {{count}} 题",
+      "今天有 {{count}} 題",
+      "{{count}} questions today"
+    ],
+    answered: [
+      "已答 {{answered}} / {{total}} 题",
+      "已答 {{answered}} / {{total}} 題",
+      "Answered {{answered}} / {{total}}"
+    ],
+    finished: [
+      "已完成 {{count}} 题",
+      "已完成 {{count}} 題",
+      "{{count}} questions completed"
+    ],
+    today_done: ["今日已打卡", "今日已打卡", "Checked in today"],
+    today_rest: ["今天休息", "今天休息", "Rest day today"],
+    no_tasks: ["今天没有每日任务", "今天沒有每日任務", "No daily tasks today"],
+    neutral: [
+      "休息日不增加也不中断连续天数",
+      "休息日不增加也不中斷連續天數",
+      "Rest days keep your streak unchanged."
+    ],
+    first: ["今天开始打卡", "今天開始打卡", "Start your streak today"],
+    start_hint: [
+      "完成今天的每日任务即可打卡",
+      "完成今天的每日任務即可打卡",
+      "Finish today's daily tasks to check in."
+    ],
+    next_streak: [
+      "今天完成后将达到 {{count}} 天",
+      "今天完成後將達到 {{count}} 天",
+      "Finish today for a {{count}}-day streak."
+    ],
+    week: [
+      "已连续打卡一周，明天继续！",
+      "已連續打卡一週，明天繼續！",
+      "A full week! Keep it up tomorrow."
+    ],
+    done_hint: [
+      "今天的每日任务已全部完成",
+      "今天的每日任務已全部完成",
+      "All daily tasks completed today."
+    ],
+    go: ["去我的任务", "前往我的任務", "Go to my tasks"],
+    detail: ["查看明细", "檢視明細", "View details"],
+    pending: ["待完成", "待完成", "To do"],
+    rules: ["打卡规则", "打卡規則", "Check-in rules"],
+    earn_title: ["怎样算打卡成功？", "怎樣算打卡成功？", "How do I check in?"],
+    earn: [
+      "完成当天所有个人和班级每日任务即可自动打卡。按有效作答计数，不要求全部答对。",
+      "完成當天所有個人和班級每日任務即可自動打卡。按有效作答計數，不要求全部答對。",
+      "Complete all personal and class daily tasks to check in automatically. Valid answers count even when incorrect."
+    ],
+    time_title: [
+      "每天什么时候结算？",
+      "每天什麼時候結算？",
+      "When does a new day start?"
+    ],
+    changes: [
+      "当天收到新任务后，进度会重新计算。",
+      "當天收到新任務後，進度會重新計算。",
+      "New daily tasks can change today’s progress."
+    ],
+    streak_title: [
+      "连续天数怎么算？",
+      "連續天數怎麼算？",
+      "How does my streak work?"
+    ],
+    streak_rule: [
+      "休息日不增加也不中断连续天数。有每日任务且到截止时间仍未完成，连续天数才会中断。",
+      "休息日不增加也不中斷連續天數。有每日任務且到截止時間仍未完成，連續天數才會中斷。",
+      "Rest days keep your streak unchanged. Your streak ends if you leave daily tasks unfinished at the deadline."
+    ],
     days: ["天", "天", "days"],
     previous: ["上个月", "上個月", "Previous month"],
     next: ["下个月", "下個月", "Next month"],
@@ -43,5 +127,12 @@ export const webCheckIns = /* @__PURE__ */ defineWebMessages(
     personal: ["个人任务", "個人任務", "Personal task"]
   },
   {},
-  { days: { parameter: "count", one: "day" } }
+  {
+    monthly: { parameter: "count", one: "{{count}} day checked in" },
+    rests: { parameter: "count", one: "{{count}} rest day" },
+    remaining: { parameter: "count", one: "{{count}} question left today" },
+    not_started: { parameter: "count", one: "{{count}} question today" },
+    finished: { parameter: "count", one: "{{count}} question completed" },
+    days: { parameter: "count", one: "day" }
+  }
 );
