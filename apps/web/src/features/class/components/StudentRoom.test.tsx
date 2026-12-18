@@ -125,6 +125,21 @@ it("只给已分配可练任务提供个人练习链接，打开列表不提前�
   expect(unassigned.queryByText(/%/)).toBeNull();
   expect(c.next).not.toHaveBeenCalled();
 });
+it("已分配但暂无目标时不显示百分比，也不提供练习入口", async () => {
+  const work = {
+    ...task.work,
+    status: "empty",
+    today_total: 0,
+    today_answered: 0,
+    progress: { total: 0, covered: 0, answered: 0, graded: 0, correct: 0 }
+  };
+  c.studentTasks.mockResolvedValue({ items: [{ ...task, work }], total: 1 });
+  renderWithProviders(<StudentRoom id="c" />);
+  const link = await screen.findByRole("link", { name: "第二单元" });
+  expect(link.closest("li")).not.toHaveTextContent("%");
+  expect(screen.queryByRole("progressbar")).toBeNull();
+  expect(screen.queryByRole("link", { name: /学习/ })).toBeNull();
+});
 it("失效任务保留总进度和简介入口，不能进入练习", async () => {
   c.studentTasks.mockResolvedValue({
     items: [{ ...task, work: { ...task.work, status: "expired" } }],

@@ -140,6 +140,8 @@ export function TaskWaterCard({
             className="size-16 place-self-center text-white/60"
             strokeWidth={1.4}
           />
+        ) : progress && progress.max <= 0 ? (
+          <div className={styles.number}>—</div>
         ) : (
           <div
             className={styles.number}

@@ -192,7 +192,7 @@ function ClassWorkCard({
           </p>
         )
       }
-      progress={total > 0 ? { value, max: total, label } : null}
+      progress={{ value, max: total, label }}
       summary={
         total > 0 ? (
           <span>

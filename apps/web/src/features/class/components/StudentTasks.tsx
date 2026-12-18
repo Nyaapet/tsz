@@ -184,11 +184,7 @@ function Task({
         practice={practice}
         completed={w?.status === "completed" || w?.status === "today_completed"}
         status={w ? status : t("webClass:intro")}
-        progress={
-          value !== null && max !== null && max > 0
-            ? { value, max, label }
-            : null
-        }
+        progress={value !== null && max !== null ? { value, max, label } : null}
         summary={
           !w ? (
             <span>{t("webClass:unassigned")}</span>
