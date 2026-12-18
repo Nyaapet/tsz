@@ -1,5 +1,6 @@
 import { ClientResponseError } from "./client-response-error";
 import type {
+  DictionarySuggestions,
   DictionaryEntry,
   LookupResponse,
   LookupRequest,
@@ -21,6 +22,13 @@ function decode<T>(name: RuntimeSchemaRoot, value: unknown): T {
 }
 export function createDictionaryEndpoints(http: HttpClient) {
   return {
+    suggest: (q: string, options?: { signal?: AbortSignal }) =>
+      http
+        .get<unknown>(
+          `/dictionary/suggest?${new URLSearchParams({ q })}`,
+          options
+        )
+        .then((v) => decode<DictionarySuggestions>("DictionarySuggestions", v)),
     lookup: (input: LookupRequest, options?: { signal?: AbortSignal }) =>
       http
         .post<unknown>("/dictionary/lookup", input, options)

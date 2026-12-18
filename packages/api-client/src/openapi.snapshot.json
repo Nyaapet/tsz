@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED from backend docs/openapi.json via `pnpm --filter @tsz/api-client sync:openapi`. 勿手改。",
-  "_source": "/Users/darwish/.codex/worktrees/student-check-ins/tsz-rust/docs/openapi.json",
-  "_generatedAt": "2026-12-18T09:01:54.649Z",
+  "_source": "/Users/darwish/.codex/worktrees/dictionary-autocomplete/tsz-rust/docs/openapi.json",
+  "_generatedAt": "2026-12-18T10:47:42.628Z",
   "paths": {
     "/admin/admins": ["get", "post"],
     "/admin/admins/create-code": ["post"],
@@ -251,6 +251,7 @@
     "/dictionary/entries/{id}/audio/{asset_id}": ["get"],
     "/dictionary/feedback": ["post"],
     "/dictionary/lookup": ["post"],
+    "/dictionary/suggest": ["get"],
     "/i18n/capabilities": ["get"],
     "/me": ["get", "patch"],
     "/me/account-deletion": ["get", "post"],

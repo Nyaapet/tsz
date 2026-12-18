@@ -249,16 +249,8 @@ export const webDictionary = /* @__PURE__ */ defineWebMessages(
       "刪除歷史 {{v0}}",
       "Delete history item {{v0}}"
     ],
-    scroll_search_history_left: [
-      "向左滚动搜索历史",
-      "向左滾動搜尋歷史",
-      "Scroll search history left"
-    ],
-    scroll_search_history_right: [
-      "向右滚动搜索历史",
-      "向右滾動搜尋歷史",
-      "Scroll search history right"
-    ],
+    recent: ["最近查过", "最近查過", "Recent searches"],
+    suggestions: ["查词建议", "查詞建議", "Suggestions"],
     dictionary: ["词典", "詞典", "Dictionary"],
     find_english_entries: [
       "查找英文词条",
@@ -266,9 +258,9 @@ export const webDictionary = /* @__PURE__ */ defineWebMessages(
       "Find English entries"
     ],
     enter_a_keyword_to_look_up_a_word: [
-      "输入词条关键词，快速查词",
-      "輸入詞條關鍵詞，快速查詞",
-      "Enter a keyword to look up a word"
+      "输入英文单词或短语",
+      "輸入英文單字或片語",
+      "Enter an English word or phrase"
     ],
     search: ["查询", "查詢", "Search"],
     enter_an_entry_keyword_of_1_100_characters: [

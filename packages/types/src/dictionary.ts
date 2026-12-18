@@ -85,3 +85,13 @@ export interface DictionaryFeedback {
 export interface LookupFeedbackReceipt {
   receipt_id: string;
 }
+
+export interface DictionarySuggestions {
+  items: {
+    entry_id: string;
+    term: string;
+    pos: string;
+    gloss: string;
+    correction: boolean;
+  }[];
+}

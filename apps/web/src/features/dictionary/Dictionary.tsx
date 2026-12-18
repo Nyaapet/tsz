@@ -1,30 +1,25 @@
 "use client";
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import {
+  useInfiniteQuery,
+  useQuery,
+  useQueryClient
+} from "@tanstack/react-query";
 import { HttpError } from "@tsz/api-client";
 import { SearchX } from "lucide-react";
 import { Button } from "@tsz/ui/components";
 import { cn } from "@tsz/ui/lib/cn";
 import { ListEmpty } from "@/features/shell/ListEmpty";
 import { ListSkeleton } from "@/features/shell/Loading";
-import { SearchField } from "@/features/shell/SearchField";
+import { DictionarySearch } from "./DictionarySearch";
 import { useWebText } from "@/i18n/client";
 import { webDictionary } from "@/i18n/messages/dictionary";
 import { useUserStore } from "@/stores/user";
 import { api } from "@/lib/request";
-import {
-  addHistory,
-  normalizeTerm,
-  readHistory,
-  historySnapshot,
-  parseHistory,
-  subscribeHistory,
-  writeHistory
-} from "./history";
+import { addHistory, readHistory, writeHistory } from "./history";
 import { DictionaryResults } from "./DictionaryResults";
-import { SearchHistory } from "./SearchHistory";
 
 type ResultsCursor = { page: number; group: "legacy" | "all" | "contains" };
 export function Dictionary({
@@ -52,16 +47,7 @@ function DictionaryBody({
 }) {
   const uiText = useWebText(webDictionary);
   const router = useRouter();
-  const composing = useRef(false);
-  const searchInput = useRef<HTMLInputElement>(null);
-  const [input, setInput] = useState(query);
-  const snapshot = useSyncExternalStore(
-    subscribeHistory,
-    () => historySnapshot(userId),
-    () => "[]"
-  );
-  const history = parseHistory(snapshot);
-  const [invalid, setInvalid] = useState(false);
+  const client = useQueryClient();
   const profile = useQuery({
     queryKey: ["student-home", userId, "profile"],
     enabled: !!userId && !!query,
@@ -118,25 +104,45 @@ function DictionaryBody({
   const first = results.data?.pages[0];
   const failed = results.isError && !results.isFetchNextPageError;
   const hasResults = first && ("outcome" in first || first.items.length);
-  function search(term: string) {
-    const q = normalizeTerm(term);
-    if (!q || Array.from(q).length > 100 || /\p{Cc}/u.test(term)) {
-      setInvalid(true);
+  // Carry an explicit search across App Router remounts. Opening a deep link,
+  // revalidation and returning after deleting a record must not recreate it.
+  useEffect(() => {
+    if (
+      !userId ||
+      page !== 1 ||
+      results.isFetching ||
+      !results.isFetchedAfterMount
+    )
       return;
-    }
-    searchInput.current?.blur();
-    setInvalid(false);
-    if (userId) writeHistory(userId, addHistory(readHistory(userId), q));
+    const key = ["dictionary", userId, "pending-history"];
+    if (client.getQueryData(key) !== query) return;
+    client.removeQueries({ queryKey: key, exact: true });
+    if (failed || !first) return;
+    const hit =
+      "outcome" in first
+        ? first.exact_groups.length > 0
+        : first.items.some(
+            ({ content }) => content.label.toLowerCase() === query.toLowerCase()
+          );
+    if (hit) writeHistory(userId, addHistory(readHistory(userId), query));
+  }, [
+    client,
+    failed,
+    first,
+    page,
+    query,
+    results.isFetching,
+    results.isFetchedAfterMount,
+    userId
+  ]);
+  function search(q: string) {
+    if (userId)
+      client.setQueryData(["dictionary", userId, "pending-history"], q);
     if (q === query && page === 1) {
-      setInput(q);
       void results.refetch();
       return;
     }
     router.push(`/dictionary?${new URLSearchParams({ q })}`);
-  }
-  function remove(term: string) {
-    const next = history.filter((t) => t !== term);
-    if (userId) writeHistory(userId, next);
   }
   return (
     <div
@@ -144,101 +150,15 @@ function DictionaryBody({
         "animate-in mx-auto px-4 sm:px-6",
         query
           ? "pt-4 pb-10 md:pt-6"
-          : "flex min-h-[70vh] max-w-2xl flex-col justify-center py-12"
+          : "max-w-2xl pt-[clamp(3rem,22svh,15rem)] pb-12 has-[form:focus-within]:max-md:pt-4"
       )}
     >
-      <div
-        className={cn(
-          "grid items-center gap-x-5 gap-y-4",
-          query && "grid-cols-[1fr_auto] md:grid-cols-[auto_minmax(0,1fr)_auto]"
-        )}
-      >
-        <h1 className="text-3xl font-bold tracking-tight sm:text-[34px]">
-          {uiText("webDictionary:dictionary")}
-        </h1>
-        <form
-          role="search"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!composing.current) search(input);
-          }}
-          className={cn(
-            "min-w-0",
-            query &&
-              "col-span-2 row-start-2 md:col-span-1 md:row-start-auto md:max-w-xl"
-          )}
-        >
-          <label
-            htmlFor="dictionary-search"
-            className={
-              query ? "sr-only" : "mb-2 block px-4 text-sm font-medium"
-            }
-          >
-            {uiText("webDictionary:find_english_entries")}
-          </label>
-          <div className="flex items-center gap-2">
-            <SearchField
-              ref={searchInput}
-              id="dictionary-search"
-              value={input}
-              onCompositionStart={() => {
-                composing.current = true;
-              }}
-              onCompositionEnd={() => {
-                composing.current = false;
-              }}
-              onValueChange={(value) => {
-                setInput(value);
-                setInvalid(false);
-              }}
-              placeholder={uiText(
-                "webDictionary:enter_a_keyword_to_look_up_a_word"
-              )}
-              autoComplete="off"
-              aria-invalid={invalid}
-              aria-describedby={
-                invalid ? "dictionary-search-message" : undefined
-              }
-              className="min-w-0 flex-1"
-            />
-            <Button type="submit" size="lg" className="min-h-12">
-              {uiText("webDictionary:search")}
-            </Button>
-          </div>
-          {invalid && (
-            <p
-              id="dictionary-search-message"
-              role="alert"
-              className="mt-2 px-4 text-sm text-danger"
-            >
-              {uiText(
-                "webDictionary:enter_an_entry_keyword_of_1_100_characters"
-              )}
-            </p>
-          )}
-        </form>
-      </div>
-      {history.length > 0 && (
-        <div className="flex items-center gap-2">
-          <div className="min-w-0 flex-1">
-            <SearchHistory
-              terms={history}
-              onSearch={search}
-              onRemove={remove}
-            />
-          </div>
-          <Button
-            size="compact"
-            variant="ghost"
-            className="mt-2 shrink-0 text-xs text-foreground-muted"
-            onClick={() => {
-              if (userId) writeHistory(userId, []);
-            }}
-          >
-            {uiText("webDictionary:lookup_clear")}
-          </Button>
-        </div>
-      )}
+      <DictionarySearch
+        key={query}
+        userId={userId}
+        query={query}
+        onSearch={search}
+      />
       {query && (
         <section
           aria-label={uiText("webDictionary:search_results")}

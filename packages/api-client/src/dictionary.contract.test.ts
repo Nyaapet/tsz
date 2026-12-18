@@ -125,3 +125,17 @@ it("分组查询与报错提交只用 POST，接受取消信号并拒绝无效�
   await expect(api.feedback(request)).rejects.toThrow();
   await expect(api.lookup({ q: "went" })).rejects.toThrow();
 });
+
+it("联想按词面编码、支持取消并校验简释", async () => {
+  const get = vi
+    .fn()
+    .mockResolvedValueOnce({ items: [] })
+    .mockResolvedValueOnce({ items: [{ term: "a&b" }] });
+  const { dictionary } = createEndpoints({ get } as unknown as HttpClient);
+  const signal = new AbortController().signal;
+  await expect(dictionary.suggest("a&b", { signal })).resolves.toEqual({
+    items: []
+  });
+  expect(get).toHaveBeenCalledWith("/dictionary/suggest?q=a%26b", { signal });
+  await expect(dictionary.suggest("a&b")).rejects.toThrow();
+});
