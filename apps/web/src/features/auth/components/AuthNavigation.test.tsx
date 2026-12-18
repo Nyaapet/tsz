@@ -86,13 +86,13 @@ function submit(mode: "password" | "register") {
     target: { value: " Mixed!密码🙂 river cloud " }
   });
   if (mode === "register") {
-    fireEvent.change(screen.getByPlaceholderText("请输入验证码"), {
+    fireEvent.change(screen.getByLabelText("验证码"), {
       target: { value: "123456" }
     });
   }
   fireEvent.click(
     screen.getByRole("button", {
-      name: mode === "register" ? "立即注册" : "立即登录"
+      name: mode === "register" ? "注册账号" : "登录"
     })
   );
 }

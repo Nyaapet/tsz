@@ -5,31 +5,34 @@ import { webAuthAccess as webAuth } from "@/i18n/messages/auth/access";
 import Link from "next/link";
 import { BrandMark } from "@/features/home/components/BrandMark";
 import type { ReactNode } from "react";
+import styles from "./AuthShell.module.css";
 import { AuthBranding } from "./AuthBranding";
 
-// 登录、注册、找回密码共用骨架：左侧品牌区，右侧毛玻璃表单卡。
+export const authTabClass =
+  "rounded-xl px-2 text-sm duration-[180ms] data-[state=active]:font-semibold data-[state=active]:text-primary";
+
+// 登录、注册、找回密码共用骨架：左侧品牌区，手机端让表单独占内容区。
 export function AuthShell({ children }: { children: ReactNode }) {
   const uiText = useWebText(webAuth);
   return (
-    <main className="flex min-h-screen flex-col">
-      <header className="flex h-20 shrink-0 items-center px-6 sm:px-8">
+    <main className={styles.shell}>
+      <header className="flex h-[76px] shrink-0 items-center px-6 sm:px-[5%]">
         <Link
           href="/"
-          className="inline-flex items-center gap-2.5 rounded-sm text-2xl font-bold tracking-tight text-foreground transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+          className="inline-flex items-center gap-2.5 rounded-sm text-lg sm:text-xl font-bold tracking-tight text-foreground transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
         >
-          <BrandMark />
+          <span className="grid size-8 place-items-center rounded-[10px] bg-primary text-primary-foreground">
+            <BrandMark className="scale-90" />
+          </span>
           {uiText("webAuthAccess:brand")}
         </Link>
       </header>
-      <div className="mx-auto grid w-full max-w-6xl flex-1 items-center gap-16 px-4 pb-16 pt-4 sm:px-8 lg:grid-cols-[minmax(0,1fr)_440px] lg:gap-20 lg:pb-24">
+      <div className="mx-auto grid w-full max-w-[1150px] flex-1 items-start px-6 pt-4 pb-8 sm:items-center sm:px-10 lg:grid-cols-[minmax(0,1fr)_450px] lg:gap-16 xl:gap-24">
         <AuthBranding />
         <div
-          className="animate-in glass mx-auto w-full max-w-[440px] rounded-3xl p-2"
-          style={{ animationDelay: "0.08s" }}
+          className={`${styles.card} [&_input]:h-12 [&_input]:rounded-[14px] [&_input]:text-base [&_input]:placeholder:text-sm [&_label]:ml-0 [&_p[id$=-message]]:mx-0 [&_p[id$=-message]]:mt-1.5 [&_p[id$=-message]]:text-[13px] [&_p[id$=-message]]:wrap-anywhere`}
         >
-          <div className="rounded-[20px] bg-surface/70 px-6 py-8 sm:px-9 sm:py-10">
-            {children}
-          </div>
+          {children}
         </div>
       </div>
       <footer className="pb-6 text-center text-xs text-foreground-subtle">

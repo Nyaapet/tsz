@@ -37,8 +37,8 @@ async function fillForm(
   user: ReturnType<typeof userEvent.setup>,
   { phone = VALID_PHONE, code = VALID_CODE, password = VALID_PASSWORD } = {}
 ) {
-  await user.type(screen.getByPlaceholderText("请输入手机号"), phone);
-  await user.type(screen.getByPlaceholderText("请输入验证码"), code);
+  await user.type(screen.getByPlaceholderText("请输入手机号或邮箱"), phone);
+  await user.type(screen.getByLabelText("验证码"), code);
   await user.type(screen.getByPlaceholderText("请输入新密码"), password);
 }
 
@@ -50,8 +50,7 @@ describe("ForgotPasswordForm — 按钮状态", () => {
 
   it("切换真实邮箱目标可立即发码，同一归一化目标保持冷却", async () => {
     mockForgot.mockResolvedValue({ status: "ok" });
-    await userEvent.setup().click(screen.getByRole("tab", { name: "邮箱" }));
-    const account = screen.getByPlaceholderText("请输入邮箱");
+    const account = screen.getByPlaceholderText("请输入手机号或邮箱");
     fireEvent.change(account, { target: { value: "first@example.com" } });
     fireEvent.click(screen.getByRole("button", { name: "获取验证码" }));
     await waitFor(() =>
@@ -73,7 +72,10 @@ describe("ForgotPasswordForm — 按钮状态", () => {
 
   it("仅填手机号 → 重置按钮仍禁用", async () => {
     const user = userEvent.setup();
-    await user.type(screen.getByPlaceholderText("请输入手机号"), VALID_PHONE);
+    await user.type(
+      screen.getByPlaceholderText("请输入手机号或邮箱"),
+      VALID_PHONE
+    );
     expect(screen.getByRole("button", { name: "重置密码" })).toBeDisabled();
   });
 
@@ -91,15 +93,21 @@ describe("ForgotPasswordForm — 按钮状态", () => {
 
   it("非法手机号的错误关联输入框，修正后移除错误", async () => {
     const user = userEvent.setup();
-    const account = screen.getByLabelText("手机号码");
+    const account = screen.getByLabelText("手机号或邮箱");
     await user.type(account, "123");
+    expect(account).toHaveAttribute("aria-invalid", "false");
+    await user.tab();
     expect(account).toHaveAttribute("aria-invalid", "true");
-    expect(account).toHaveAccessibleDescription("手机号码错误");
+    expect(account).toHaveAccessibleDescription(
+      "手机号或邮箱格式错误，请检查后重试"
+    );
     await user.clear(account);
     await user.type(account, VALID_PHONE);
     expect(account).toHaveAttribute("aria-invalid", "false");
     expect(account).not.toHaveAttribute("aria-describedby");
-    expect(screen.queryByText("手机号码错误")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("手机号或邮箱格式错误，请检查后重试")
+    ).not.toBeInTheDocument();
   });
 });
 
@@ -115,7 +123,10 @@ describe("ForgotPasswordForm — 获取验证码", () => {
     renderWithProviders(<ForgotPasswordForm />);
     const user = userEvent.setup();
 
-    await user.type(screen.getByPlaceholderText("请输入手机号"), VALID_PHONE);
+    await user.type(
+      screen.getByPlaceholderText("请输入手机号或邮箱"),
+      VALID_PHONE
+    );
     await user.click(screen.getByRole("button", { name: "获取验证码" }));
 
     await waitFor(() => {
@@ -135,7 +146,10 @@ describe("ForgotPasswordForm — 获取验证码", () => {
     renderWithProviders(<ForgotPasswordForm />);
     const user = userEvent.setup();
 
-    await user.type(screen.getByPlaceholderText("请输入手机号"), VALID_PHONE);
+    await user.type(
+      screen.getByPlaceholderText("请输入手机号或邮箱"),
+      VALID_PHONE
+    );
     await user.click(screen.getByRole("button", { name: "获取验证码" }));
 
     expect(
@@ -151,7 +165,10 @@ describe("ForgotPasswordForm — 获取验证码", () => {
     renderWithProviders(<ForgotPasswordForm />);
     const user = userEvent.setup();
 
-    await user.type(screen.getByPlaceholderText("请输入手机号"), VALID_PHONE);
+    await user.type(
+      screen.getByPlaceholderText("请输入手机号或邮箱"),
+      VALID_PHONE
+    );
     await user.click(screen.getByRole("button", { name: "获取验证码" }));
 
     await waitFor(() => {
@@ -230,19 +247,18 @@ describe("ForgotPasswordForm — 重置流程", () => {
     });
   });
 
-  it("邮箱 tab 重置 → forgot/reset 均以邮箱为 identifier", async () => {
+  it("邮箱重置 → forgot/reset 均以邮箱为 identifier", async () => {
     mockForgot.mockResolvedValueOnce({ status: "sent" });
     mockReset.mockResolvedValueOnce({ status: "reset" });
     renderWithProviders(<ForgotPasswordForm />);
     const user = userEvent.setup();
 
-    await user.click(screen.getByRole("tab", { name: "邮箱" }));
     const email = "alice@example.com";
-    await user.type(screen.getByPlaceholderText("请输入邮箱"), email);
+    await user.type(screen.getByPlaceholderText("请输入手机号或邮箱"), email);
     await user.click(screen.getByRole("button", { name: "获取验证码" }));
     await waitFor(() => expect(mockForgot).toHaveBeenCalledWith(email));
 
-    await user.type(screen.getByPlaceholderText("请输入验证码"), VALID_CODE);
+    await user.type(screen.getByLabelText("验证码"), VALID_CODE);
     await user.type(
       screen.getByPlaceholderText("请输入新密码"),
       " Mixed!密码🙂 river cloud "
@@ -299,7 +315,10 @@ describe("ForgotPasswordForm — 交互细节", () => {
     renderWithProviders(<ForgotPasswordForm />);
     const user = userEvent.setup();
 
-    await user.type(screen.getByPlaceholderText("请输入手机号"), VALID_PHONE);
+    await user.type(
+      screen.getByPlaceholderText("请输入手机号或邮箱"),
+      VALID_PHONE
+    );
     await user.click(screen.getByRole("button", { name: "获取验证码" }));
 
     await waitFor(() => {
@@ -314,10 +333,10 @@ describe("ForgotPasswordForm — 安全边界", () => {
     const user = userEvent.setup();
     await fillForm(user, { code: "12345" });
     expect(screen.getByRole("button", { name: "重置密码" })).toBeDisabled();
-    await user.type(screen.getByPlaceholderText("请输入验证码"), "6");
+    await user.type(screen.getByLabelText("验证码"), "6");
     expect(screen.getByRole("button", { name: "重置密码" })).toBeEnabled();
-    await user.clear(screen.getByPlaceholderText("请输入手机号"));
-    expect(screen.getByPlaceholderText("请输入验证码")).toHaveValue("");
+    await user.clear(screen.getByPlaceholderText("请输入手机号或邮箱"));
+    expect(screen.getByLabelText("验证码")).toHaveValue("");
   });
 
   it("邮箱发码与重置使用同一规范化值", async () => {
@@ -325,13 +344,12 @@ describe("ForgotPasswordForm — 安全边界", () => {
     mockReset.mockResolvedValueOnce({ status: "ok" });
     renderWithProviders(<ForgotPasswordForm />);
     const user = userEvent.setup();
-    await user.click(screen.getByRole("tab", { name: "邮箱" }));
-    fireEvent.change(screen.getByPlaceholderText("请输入邮箱"), {
+    fireEvent.change(screen.getByPlaceholderText("请输入手机号或邮箱"), {
       target: { value: "Alice@EXAMPLE.com" }
     });
     await user.click(screen.getByRole("button", { name: "获取验证码" }));
     expect(mockForgot).toHaveBeenCalledWith("alice@example.com");
-    await user.type(screen.getByPlaceholderText("请输入验证码"), VALID_CODE);
+    await user.type(screen.getByLabelText("验证码"), VALID_CODE);
     await user.type(
       screen.getByPlaceholderText("请输入新密码"),
       VALID_PASSWORD
@@ -344,7 +362,7 @@ describe("ForgotPasswordForm — 安全边界", () => {
     );
   });
 
-  it("发码进行中锁定输入、切换和重置，避免使用过期目标", async () => {
+  it("发码进行中锁定输入和重置，避免使用过期目标", async () => {
     let release!: (value: { status: string }) => void;
     mockForgot.mockReturnValueOnce(
       new Promise((resolve) => {
@@ -355,22 +373,21 @@ describe("ForgotPasswordForm — 安全边界", () => {
     const user = userEvent.setup();
     await fillForm(user);
     await user.click(screen.getByRole("button", { name: "获取验证码" }));
-    expect(screen.getByPlaceholderText("请输入手机号")).toBeDisabled();
-    expect(screen.getByPlaceholderText("请输入验证码")).toBeDisabled();
+    expect(screen.getByPlaceholderText("请输入手机号或邮箱")).toBeDisabled();
+    expect(screen.getByLabelText("验证码")).toBeDisabled();
     expect(screen.getByPlaceholderText("请输入新密码")).toBeDisabled();
-    expect(screen.getByRole("tab", { name: "邮箱" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "返回登录" })).toBeDisabled();
     fireEvent.submit(container.querySelector("form")!);
     expect(mockReset).not.toHaveBeenCalled();
     release({ status: "ok" });
     await waitFor(() =>
-      expect(screen.getByPlaceholderText("请输入手机号")).toBeEnabled()
+      expect(screen.getByPlaceholderText("请输入手机号或邮箱")).toBeEnabled()
     );
     expect(screen.getByRole("button", { name: "返回登录" })).toBeEnabled();
-    expect(screen.getByPlaceholderText("请输入验证码")).toHaveValue("");
+    expect(screen.getByLabelText("验证码")).toHaveValue("");
   });
 
-  it("重置进行中重复submit不重发，发码与渠道切换也锁定", async () => {
+  it("重置进行中重复submit不重发，发码与账号也锁定", async () => {
     let release!: (value: { status: string }) => void;
     mockReset.mockReturnValueOnce(
       new Promise((resolve) => {
@@ -384,7 +401,6 @@ describe("ForgotPasswordForm — 安全边界", () => {
     fireEvent.submit(container.querySelector("form")!);
     expect(mockReset).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("button", { name: "获取验证码" })).toBeDisabled();
-    expect(screen.getByRole("tab", { name: "邮箱" })).toBeDisabled();
     release({ status: "ok" });
     await waitFor(() =>
       expect(mockPush).toHaveBeenCalledWith("/login?reset=success")
@@ -392,111 +408,32 @@ describe("ForgotPasswordForm — 安全边界", () => {
   });
 });
 
-// ── 手机 / 邮箱 tab ───────────────────────────────────
-describe("ForgotPasswordForm — 手机/邮箱 tab", () => {
-  it("默认手机 tab → 显示手机号输入框", () => {
-    renderWithProviders(<ForgotPasswordForm />);
-    expect(screen.getByPlaceholderText("请输入手机号")).toBeInTheDocument();
-  });
-
-  it("方向键保留输入，空格确认才切换渠道", async () => {
-    renderWithProviders(<ForgotPasswordForm />);
-    const user = userEvent.setup();
-    await fillForm(user);
-    const phone = screen.getByRole("tab", { name: "手机" });
-    const email = screen.getByRole("tab", { name: "邮箱" });
-    await user.click(phone);
-    await user.keyboard("{ArrowRight}");
-    await waitFor(() => expect(email).toHaveFocus());
-    expect(phone).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByPlaceholderText("请输入手机号")).toHaveValue(
-      VALID_PHONE
-    );
-    expect(screen.getByPlaceholderText("请输入验证码")).toHaveValue(VALID_CODE);
-    await user.keyboard(" ");
-    expect(email).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("tabpanel")).toHaveAccessibleName("邮箱");
-    expect(screen.getByPlaceholderText("请输入邮箱")).toHaveValue("");
-    expect(screen.getByPlaceholderText("请输入验证码")).toHaveValue("");
-    expect(screen.getByPlaceholderText("请输入新密码")).toHaveValue(
-      VALID_PASSWORD
-    );
-    expect(document.querySelectorAll("#reset-account")).toHaveLength(1);
-    expect(mockReset).not.toHaveBeenCalled();
-    expect(mockForgot).not.toHaveBeenCalled();
-  });
-
-  it("切到邮箱 tab → 显示邮箱输入框", async () => {
-    renderWithProviders(<ForgotPasswordForm />);
-    const user = userEvent.setup();
-
-    await user.click(screen.getByRole("tab", { name: "邮箱" }));
-
-    expect(screen.getByPlaceholderText("请输入邮箱")).toBeInTheDocument();
-  });
-
-  it("邮箱 tab 输入非法邮箱 → 显示邮箱格式错误", async () => {
-    renderWithProviders(<ForgotPasswordForm />);
-    const user = userEvent.setup();
-
-    await user.click(screen.getByRole("tab", { name: "邮箱" }));
-    await user.type(screen.getByPlaceholderText("请输入邮箱"), "not-an-email");
-
-    expect(screen.getByText("邮箱格式错误")).toBeInTheDocument();
-  });
-
-  it("邮箱 tab 非法邮箱 → 获取验证码按钮禁用", async () => {
-    renderWithProviders(<ForgotPasswordForm />);
-    const user = userEvent.setup();
-
-    await user.click(screen.getByRole("tab", { name: "邮箱" }));
-    await user.type(screen.getByPlaceholderText("请输入邮箱"), "bad@");
-
-    expect(screen.getByRole("button", { name: "获取验证码" })).toBeDisabled();
-  });
-
-  it("切换渠道 → 清空已填账号与验证码", async () => {
-    renderWithProviders(<ForgotPasswordForm />);
-    const user = userEvent.setup();
-
-    await user.type(screen.getByPlaceholderText("请输入手机号"), VALID_PHONE);
-    await user.type(screen.getByPlaceholderText("请输入验证码"), VALID_CODE);
-
-    await user.click(screen.getByRole("tab", { name: "邮箱" }));
-
-    expect(screen.getByPlaceholderText("请输入邮箱")).toHaveValue("");
-    expect(screen.getByPlaceholderText("请输入验证码")).toHaveValue("");
-  });
-
-  it("切换渠道 → 重置倒计时（可重新获取验证码）", async () => {
-    mockForgot.mockResolvedValueOnce({ status: "sent" });
-    renderWithProviders(<ForgotPasswordForm />);
-    const user = userEvent.setup();
-
-    // 手机渠道先发一次，进入倒计时。
-    await user.type(screen.getByPlaceholderText("请输入手机号"), VALID_PHONE);
-    await user.click(screen.getByRole("button", { name: "获取验证码" }));
-    await waitFor(() =>
-      expect(screen.getByRole("button", { name: /后重发/ })).toBeDisabled()
-    );
-
-    // 切到邮箱：倒计时应被清零，「获取验证码」按钮回归。
-    await user.click(screen.getByRole("tab", { name: "邮箱" }));
-    expect(
-      screen.getByRole("button", { name: "获取验证码" })
-    ).toBeInTheDocument();
-  });
-
-  it("点击当前所在 tab → 不清空已填内容", async () => {
-    renderWithProviders(<ForgotPasswordForm />);
-    const user = userEvent.setup();
-
-    await user.type(screen.getByPlaceholderText("请输入手机号"), VALID_PHONE);
-    // 再次点击「手机」（当前 tab）：switchTab 提前 return，内容保留。
-    await user.click(screen.getByRole("tab", { name: "手机" }));
-
-    expect(screen.getByPlaceholderText("请输入手机号")).toHaveValue(
-      VALID_PHONE
-    );
-  });
+it("跨渠道切换清除验证码，恢复原目标的倒计时", async () => {
+  mockForgot.mockResolvedValue({ status: "ok" });
+  renderWithProviders(<ForgotPasswordForm />);
+  const account = screen.getByLabelText("手机号或邮箱");
+  const code = screen.getByLabelText("验证码");
+  fireEvent.change(account, { target: { value: VALID_PHONE } });
+  fireEvent.click(screen.getByRole("button", { name: "获取验证码" }));
+  await waitFor(() => expect(code).toHaveFocus());
+  fireEvent.change(code, { target: { value: VALID_CODE } });
+  fireEvent.change(account, { target: { value: "test@example.com" } });
+  expect(code).toHaveValue("");
+  expect(screen.getByRole("button", { name: "获取验证码" })).toBeEnabled();
+  fireEvent.change(account, { target: { value: VALID_PHONE } });
+  expect(screen.getByRole("button", { name: /后重发/ })).toBeDisabled();
+});
+it("重置完成后保留安全的回跳目标与邀请信息", async () => {
+  mockReset.mockResolvedValue({ status: "ok" });
+  renderWithProviders(
+    <ForgotPasswordForm redirect="/student/practice" invite="ABC" />
+  );
+  const user = userEvent.setup();
+  await fillForm(user);
+  await user.click(screen.getByRole("button", { name: "重置密码" }));
+  await waitFor(() =>
+    expect(mockPush).toHaveBeenCalledWith(
+      "/login?reset=success&redirect=%2Fstudent%2Fpractice&invite=ABC"
+    )
+  );
 });

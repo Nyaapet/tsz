@@ -73,7 +73,7 @@ beforeEach(() => {
 
 async function fillForm(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByPlaceholderText("请输入手机号"), PHONE);
-  await user.type(screen.getByPlaceholderText("请输入验证码"), CODE);
+  await user.type(screen.getByLabelText("验证码"), CODE);
   await user.type(screen.getByPlaceholderText("请输入登录密码"), PASSWORD);
 }
 
@@ -84,7 +84,7 @@ describe("RegisterForm — 手机号验证码注册", () => {
     renderWithProviders(<RegisterForm />);
     const user = userEvent.setup();
     await fillForm(user);
-    await user.click(screen.getByRole("button", { name: "立即注册" }));
+    await user.click(screen.getByRole("button", { name: "注册账号" }));
     const back = screen.getByRole("button", { name: "返回" });
     expect(back.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
     expect(back.querySelector("svg")).toHaveAttribute("data-icon", "ArrowLeft");
@@ -104,7 +104,7 @@ describe("RegisterForm — 手机号验证码注册", () => {
     const { unmount } = renderWithProviders(<RegisterForm />);
     const user = userEvent.setup();
     await fillForm(user);
-    await user.click(screen.getByRole("button", { name: "立即注册" }));
+    await user.click(screen.getByRole("button", { name: "注册账号" }));
     unmount();
     const next = { ...authResult().user, id: "new-user", display_name: "Bob" };
     useUserStore.setState({ user: next, onboarded: true });
@@ -119,7 +119,7 @@ describe("RegisterForm — 手机号验证码注册", () => {
     const { unmount } = renderWithProviders(<RegisterForm />);
     const user = userEvent.setup();
     await fillForm(user);
-    await user.click(screen.getByRole("button", { name: "立即注册" }));
+    await user.click(screen.getByRole("button", { name: "注册账号" }));
     await waitFor(() => expect(mockMe).toHaveBeenCalled());
     unmount();
     const next = { ...authResult().user, id: "new-user", display_name: "Bob" };
@@ -138,7 +138,9 @@ describe("RegisterForm — 手机号验证码注册", () => {
   it("手机号和邮箱注册入口均可用", async () => {
     renderWithProviders(<RegisterForm />);
     expect(screen.getByPlaceholderText("请输入手机号")).toBeInTheDocument();
-    await userEvent.setup().click(screen.getByRole("tab", { name: "邮箱" }));
+    await userEvent
+      .setup()
+      .click(screen.getByRole("tab", { name: "邮箱注册" }));
     expect(screen.getByPlaceholderText("请输入邮箱")).toBeInTheDocument();
     expect(screen.queryByPlaceholderText("请输入手机号")).toBeNull();
   });
@@ -147,19 +149,19 @@ describe("RegisterForm — 手机号验证码注册", () => {
     renderWithProviders(<RegisterForm />);
     const user = userEvent.setup();
     await fillForm(user);
-    const phone = screen.getByRole("tab", { name: "手机" });
-    const email = screen.getByRole("tab", { name: "邮箱" });
+    const phone = screen.getByRole("tab", { name: "手机注册" });
+    const email = screen.getByRole("tab", { name: "邮箱注册" });
     await user.click(phone);
     await user.keyboard("{ArrowRight}");
     await waitFor(() => expect(email).toHaveFocus());
     expect(phone).toHaveAttribute("aria-selected", "true");
     expect(screen.getByPlaceholderText("请输入手机号")).toHaveValue(PHONE);
-    expect(screen.getByPlaceholderText("请输入验证码")).toHaveValue(CODE);
+    expect(screen.getByLabelText("验证码")).toHaveValue(CODE);
     await user.keyboard("{Enter}");
     expect(email).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("tabpanel")).toHaveAccessibleName("邮箱");
+    expect(screen.getByRole("tabpanel")).toHaveAccessibleName("邮箱注册");
     expect(screen.getByPlaceholderText("请输入邮箱")).toHaveValue("");
-    expect(screen.getByPlaceholderText("请输入验证码")).toHaveValue("");
+    expect(screen.getByLabelText("验证码")).toHaveValue("");
     expect(screen.getByPlaceholderText("请输入登录密码")).toHaveValue(PASSWORD);
     for (const tab of [phone, email]) {
       expect(
@@ -190,9 +192,9 @@ describe("RegisterForm — 手机号验证码注册", () => {
       "student@example.com",
       "register"
     );
-    await user.type(screen.getByPlaceholderText("请输入验证码"), CODE);
+    await user.type(screen.getByLabelText("验证码"), CODE);
     await user.type(screen.getByPlaceholderText("请输入登录密码"), PASSWORD);
-    await user.click(screen.getByRole("button", { name: "立即注册" }));
+    await user.click(screen.getByRole("button", { name: "注册账号" }));
     expect(
       await screen.findByText("注册成功，但加载账号信息失败，请重试")
     ).toBeInTheDocument();
@@ -204,7 +206,7 @@ describe("RegisterForm — 手机号验证码注册", () => {
       },
       { signal: expect.any(AbortSignal) }
     );
-    expect(screen.getByRole("tab", { name: "手机" })).toBeDisabled();
+    expect(screen.getByRole("tab", { name: "手机注册" })).toBeDisabled();
     mockMe.mockResolvedValueOnce({
       user: emailUser,
       active_role: "student",
@@ -225,13 +227,13 @@ describe("RegisterForm — 手机号验证码注册", () => {
     const user = userEvent.setup();
     await fillForm(user);
     await user.click(screen.getByRole("button", { name: "获取验证码" }));
-    expect(screen.getByRole("tab", { name: "邮箱" })).toBeDisabled();
+    expect(screen.getByRole("tab", { name: "邮箱注册" })).toBeDisabled();
     send.resolve();
     await screen.findByRole("button", { name: "60s 后重发" });
-    await user.click(screen.getByRole("tab", { name: "邮箱" }));
+    await user.click(screen.getByRole("tab", { name: "邮箱注册" }));
     expect(screen.getByPlaceholderText("请输入邮箱")).toHaveValue("");
-    expect(screen.getByPlaceholderText("请输入验证码")).toHaveValue("");
-    expect(screen.getByRole("button", { name: "立即注册" })).toBeDisabled();
+    expect(screen.getByLabelText("验证码")).toHaveValue("");
+    expect(screen.getByRole("button", { name: "注册账号" })).toBeDisabled();
     await user.type(
       screen.getByPlaceholderText("请输入邮箱"),
       "user@example.com"
@@ -247,24 +249,24 @@ describe("RegisterForm — 手机号验证码注册", () => {
       screen.getByPlaceholderText("请输入邮箱"),
       "user@example.com"
     );
-    await user.type(screen.getByPlaceholderText("请输入验证码"), CODE);
+    await user.type(screen.getByLabelText("验证码"), CODE);
     await user.type(screen.getByPlaceholderText("请输入登录密码"), PASSWORD);
-    await user.click(screen.getByRole("button", { name: "立即注册" }));
+    await user.click(screen.getByRole("button", { name: "注册账号" }));
     expect(
       await screen.findByText("该邮箱已注册，请直接登录")
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "立即注册" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "注册账号" })).toBeEnabled();
   });
 
   it("手机号、验证码、密码均合法后才允许提交", async () => {
     renderWithProviders(<RegisterForm />);
     const user = userEvent.setup();
-    const submit = screen.getByRole("button", { name: "立即注册" });
+    const submit = screen.getByRole("button", { name: "注册账号" });
     expect(submit).toBeDisabled();
     await user.type(screen.getByPlaceholderText("请输入手机号"), PHONE);
     await user.type(screen.getByPlaceholderText("请输入登录密码"), PASSWORD);
     expect(submit).toBeDisabled();
-    await user.type(screen.getByPlaceholderText("请输入验证码"), CODE);
+    await user.type(screen.getByLabelText("验证码"), CODE);
     expect(submit).toBeEnabled();
   });
 
@@ -274,11 +276,11 @@ describe("RegisterForm — 手机号验证码注册", () => {
       renderWithProviders(<RegisterForm />);
       const user = userEvent.setup();
       await user.type(screen.getByPlaceholderText("请输入手机号"), PHONE);
-      await user.type(screen.getByPlaceholderText("请输入验证码"), invalidCode);
+      await user.type(screen.getByLabelText("验证码"), invalidCode);
       await user.type(screen.getByPlaceholderText("请输入登录密码"), PASSWORD);
 
       expect(screen.getByText("请输入有效的数字验证码")).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "立即注册" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "注册账号" })).toBeDisabled();
     }
   );
 
@@ -301,7 +303,7 @@ describe("RegisterForm — 手机号验证码注册", () => {
     await user.type(email, "Student@EXAMPLE.com");
     await user.click(screen.getByRole("button", { name: "获取验证码" }));
     await screen.findByRole("button", { name: "60s 后重发" });
-    const code = screen.getByPlaceholderText("请输入验证码");
+    const code = screen.getByLabelText("验证码");
     await user.type(code, CODE);
     fireEvent.change(email, { target: { value: " student@example.com " } });
     expect(email).toHaveValue("student@example.com");
@@ -320,7 +322,7 @@ describe("RegisterForm — 手机号验证码注册", () => {
     renderWithProviders(<RegisterForm />);
     const user = userEvent.setup();
     const phoneInput = screen.getByPlaceholderText("请输入手机号");
-    const codeInput = screen.getByPlaceholderText("请输入验证码");
+    const codeInput = screen.getByLabelText("验证码");
 
     await user.type(phoneInput, PHONE);
     await user.click(screen.getByRole("button", { name: "获取验证码" }));
@@ -346,11 +348,11 @@ describe("RegisterForm — 手机号验证码注册", () => {
     send.resolve();
     await screen.findByRole("button", { name: "60s 后重发" });
 
-    await user.type(screen.getByPlaceholderText("请输入验证码"), CODE);
+    await user.type(screen.getByLabelText("验证码"), CODE);
     await user.type(screen.getByPlaceholderText("请输入登录密码"), PASSWORD);
     const registration = deferred<AuthResponse>();
     mockRegister.mockReturnValueOnce(registration.promise);
-    await user.click(screen.getByRole("button", { name: "立即注册" }));
+    await user.click(screen.getByRole("button", { name: "注册账号" }));
     expect(phoneInput).toBeDisabled();
     registration.resolve(authResult());
     await waitFor(() =>
@@ -363,6 +365,8 @@ describe("RegisterForm — 手机号验证码注册", () => {
     const user = userEvent.setup();
     const phone = screen.getByLabelText("手机号码");
     await user.type(phone, "12345");
+    expect(phone).toHaveAttribute("aria-invalid", "false");
+    await user.tab();
     expect(phone).toHaveAttribute("aria-invalid", "true");
     expect(phone).toHaveAccessibleDescription("手机号码错误");
     expect(screen.getByRole("button", { name: "获取验证码" })).toBeDisabled();
@@ -377,23 +381,29 @@ describe("RegisterForm — 手机号验证码注册", () => {
   it("密码帮助与错误使用同一描述位置，不重复显示", async () => {
     renderWithProviders(<RegisterForm />);
     const user = userEvent.setup();
-    const password = screen.getByLabelText("密码");
-    expect(password).toHaveAccessibleDescription("密码至少 15 位");
+    const password = screen.getByLabelText("设置密码");
+    expect(password).toHaveAccessibleDescription(
+      "15–128 个字符，区分大小写，支持符号和空格"
+    );
     await user.type(password, "short");
+    expect(password).toHaveAccessibleDescription("还需输入 10 个字符");
+    await user.tab();
     expect(password).toHaveAttribute("aria-invalid", "true");
     expect(password).toHaveAccessibleDescription("密码至少需要 15 个字符");
-    expect(screen.queryByText("密码至少 15 位")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("15–128 个字符，区分大小写，支持符号和空格")
+    ).not.toBeInTheDocument();
     await user.clear(password);
     await user.type(password, PASSWORD);
     expect(password).toHaveAttribute("aria-invalid", "false");
-    expect(password).toHaveAccessibleDescription("密码至少 15 位");
+    expect(password).toHaveAccessibleDescription("✓ 长度符合要求");
   });
 
   it("注册成功直接使用返回会话并发布用户态", async () => {
     renderWithProviders(<RegisterForm />);
     const user = userEvent.setup();
     await fillForm(user);
-    await user.click(screen.getByRole("button", { name: "立即注册" }));
+    await user.click(screen.getByRole("button", { name: "注册账号" }));
 
     await waitFor(() => {
       expect(mockRegister).toHaveBeenCalledWith(
@@ -418,7 +428,7 @@ describe("RegisterForm — 手机号验证码注册", () => {
     renderWithProviders(<RegisterForm />);
     const user = userEvent.setup();
     await fillForm(user);
-    await user.click(screen.getByRole("button", { name: "立即注册" }));
+    await user.click(screen.getByRole("button", { name: "注册账号" }));
     await waitFor(() => expect(useUserStore.getState().onboarded).toBe(false));
     expect(mockPush).not.toHaveBeenCalled();
   });
@@ -438,9 +448,9 @@ describe("RegisterForm — 手机号验证码注册", () => {
     renderWithProviders(<RegisterForm />);
     const user = userEvent.setup();
     await fillForm(user);
-    await user.click(screen.getByRole("button", { name: "立即注册" }));
+    await user.click(screen.getByRole("button", { name: "注册账号" }));
     expect(await screen.findByText(expected)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "立即注册" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "注册账号" })).toBeEnabled();
   });
 
   it("发码失败显示提示并恢复发码按钮", async () => {
@@ -452,7 +462,7 @@ describe("RegisterForm — 手机号验证码注册", () => {
     expect(
       await screen.findByText("验证码服务暂时不可用，请稍后再试")
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "获取验证码" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "重新获取" })).toBeEnabled();
   });
 
   it("旧版 Safari 从注册返回登录时保留邀请码与回跳目标", async () => {
@@ -498,7 +508,7 @@ it.each(["FEDCBA9876543210", ""])(
     fireEvent.change(input, { target: { value: finalCode } });
     const user = userEvent.setup();
     await fillForm(user);
-    await user.click(screen.getByRole("button", { name: "立即注册" }));
+    await user.click(screen.getByRole("button", { name: "注册账号" }));
     await waitFor(() => expect(mockRegister).toHaveBeenCalledOnce());
     expect(mockRegister.mock.calls[0]![0]).toEqual({
       phone: PHONE,

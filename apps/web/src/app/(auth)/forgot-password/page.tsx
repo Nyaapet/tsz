@@ -12,6 +12,19 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default function ForgotPasswordPage() {
-  return <ForgotPasswordForm />;
+export default async function ForgotPasswordPage({
+  searchParams
+}: {
+  searchParams: Promise<{
+    redirect?: string | string[];
+    invite?: string | string[];
+  }>;
+}) {
+  const { redirect, invite } = await searchParams;
+  return (
+    <ForgotPasswordForm
+      redirect={typeof redirect === "string" ? redirect : undefined}
+      invite={typeof invite === "string" ? invite : undefined}
+    />
+  );
 }

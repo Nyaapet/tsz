@@ -9,11 +9,7 @@ import {
 
 import { HttpError, type AuthResponse } from "@tsz/api-client";
 
-import {
-  passwordLengthErrorCode,
-  displayNameErrorCode,
-  PASSWORD_MIN_LENGTH
-} from "@tsz/shared";
+import { passwordLengthErrorCode, displayNameErrorCode } from "@tsz/shared";
 
 import { safeRedirectPath } from "@tsz/shared/auth";
 import type { Role } from "@tsz/types";
@@ -97,14 +93,6 @@ export const WEB_PASSWORD_HINT = localText(
 
 /** 新用户引导页路径（选择难度等级 + 英式/美式）。 */
 export const ONBOARDING_PATH = "/onboarding";
-
-export const AUTH_PASSWORD_HINT = localText(
-  webCommon,
-  "webCommon:shared_use_at_least_v0_characters_for_your_password",
-  {
-    v0: PASSWORD_MIN_LENGTH
-  }
-);
 
 // 登录 / 注册表单共用的输入框样式。
 export const AUTH_INPUT_CLASS =
