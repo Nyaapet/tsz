@@ -142,24 +142,14 @@ function Prompt({
             {cefr}
           </span>
         )}
-        <span className="min-w-0 break-words">{text}</span>
+        <span className="min-w-0 wrap-anywhere">{text}</span>
       </li>
     );
   }
 
   return (
     <div className="w-full min-w-0">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div aria-hidden="true" className="flex flex-wrap items-center gap-1.5">
-          {posLabel && (
-            <span className="rounded-full bg-primary-muted px-2.5 py-0.5 text-xs font-semibold text-foreground">
-              {posLabel}
-            </span>
-          )}
-          <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-foreground-muted">
-            {uiText("webFollowAlong:read_aloud")}
-          </span>
-        </div>
+      <div className="flex flex-wrap items-center justify-end gap-2">
         {transport ? (
           <button
             type="button"
@@ -190,12 +180,10 @@ function Prompt({
         <h2
           ref={heading}
           tabIndex={-1}
-          className="max-w-full focus:outline-hidden"
+          className="read-heading max-w-full focus:outline-hidden"
         >
-          <span className="sr-only">
-            {uiText("webFollowAlong:read_aloud")}
-            {posLabel ? ` ${posLabel} ` : " "}
-          </span>
+          <span>{uiText("webFollowAlong:read_aloud")}</span>
+          {posLabel && <span className="word-part">{posLabel}</span>}
           <span
             lang={question.locale}
             className="block font-(family-name:--tsz-font-words) text-[clamp(1.85rem,5.2vw,3.5rem)] font-bold leading-[1.12] tracking-tight break-normal [overflow-wrap:anywhere] text-foreground"
@@ -246,7 +234,7 @@ function Prompt({
       </div>
 
       {meanings.length > 0 && (
-        <div className="mx-auto mt-3 w-full max-w-xl rounded-2xl border border-border/60 bg-muted/50 px-3 py-2 text-left sm:mt-4 sm:px-5 sm:py-3">
+        <div className="read-meanings">
           <ul className="space-y-1 text-sm leading-5 text-foreground sm:text-[15px] sm:leading-6">
             {meanings.slice(0, 3).map(meaning)}
           </ul>
@@ -263,7 +251,7 @@ function Prompt({
                 type="button"
                 variant="ghost"
                 size="compact"
-                className="-ml-2 mt-1.5 text-primary"
+                className="-ml-2 mt-1.5 min-h-11 text-primary"
                 aria-expanded={expanded}
                 aria-controls={meaningsId}
                 onClick={() => setExpanded(!expanded)}
@@ -430,6 +418,7 @@ export function FollowAlongQuestion({
   let feedback = "";
   let micLabel = uiText("webFollowAlong:record_again");
   let micAction: () => void = () => {
+    demonstrationRef.current?.stop();
     stopMyPlayback();
     void capture.start();
   };
@@ -506,7 +495,6 @@ export function FollowAlongQuestion({
       break;
   }
 
-  const showStatus = Boolean(feedback) || recording;
   const recordingProgress = Math.min(elapsed / maxRecordingSeconds, 1);
 
   const stageFooter = question.content_available ? (
@@ -585,7 +573,7 @@ export function FollowAlongQuestion({
   return (
     <div className="flex min-h-[calc(var(--tsz-viewport-height)-11rem)] flex-col justify-center [@media(max-height:600px)]:-mt-3">
       <PracticeStage
-        className="space-y-2 sm:space-y-3"
+        className="read-practice space-y-2 sm:space-y-3"
         header={
           <header className="space-y-1.5 px-1 sm:space-y-2.5">
             <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
@@ -678,7 +666,7 @@ export function FollowAlongQuestion({
               />
             </PracticeStagePrompt>
             <PracticeStageAction className="px-3 py-2 sm:px-6 sm:py-3">
-              <div className="flex min-h-28 flex-col items-center justify-center gap-1.5 text-center sm:min-h-32">
+              <div className="read-controls flex min-h-28 flex-col items-center justify-center gap-1.5 text-center sm:min-h-32">
                 {review && (
                   <p className="text-xs leading-5 text-foreground-muted">
                     {uiText("webFollowAlong:review_note")}
@@ -686,14 +674,11 @@ export function FollowAlongQuestion({
                 )}
                 <div
                   role="status"
-                  className={cn(
-                    !showStatus || recording
-                      ? "sr-only"
-                      : "text-sm leading-5 text-foreground-muted"
-                  )}
+                  className="text-sm leading-5 text-foreground-muted"
                 >
                   <div
                     className={cn(
+                      recording && "sr-only",
                       resultWav &&
                         "flex items-center justify-center gap-2 text-base font-semibold text-foreground"
                     )}
@@ -767,7 +752,7 @@ export function FollowAlongQuestion({
                       level={level}
                       progress={recordingProgress}
                       labelId={recordingLabel}
-                      describedById={showStatus ? feedbackId : undefined}
+                      describedById={feedback ? feedbackId : undefined}
                       disabled={
                         pendingSave ||
                         phase === "cancelling_assessment" ||

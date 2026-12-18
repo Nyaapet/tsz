@@ -20,6 +20,8 @@ export function SingleChoiceQuestion({
   pendingAnswer,
   busy,
   uncertain,
+  selected,
+  onConfirm,
   onChoose,
   onUnsure,
   supportsExplanation,
@@ -34,6 +36,8 @@ export function SingleChoiceQuestion({
   pendingAnswer?: string;
   busy: boolean;
   uncertain: boolean;
+  selected: string;
+  onConfirm: () => void;
   onChoose: (optionId: string) => void;
   onUnsure?: () => void;
   supportsExplanation: boolean;
@@ -44,6 +48,8 @@ export function SingleChoiceQuestion({
   const text = useWebText(webTask);
   const [expanded, setExpanded] = useState(false);
   const { meaning_choice: meaning, feedback, prompt } = question;
+  const usage = meaning?.usage;
+  const chars = Array.from(usage?.text ?? "");
   const options = meaning?.options ?? question.options ?? [];
   const correct = options.find(
     (o) => o.option_id === feedback?.correct_option_id
@@ -100,7 +106,7 @@ export function SingleChoiceQuestion({
     available: question.content_available
   };
   return (
-    <div className="px-4 pt-5 pb-4 @[534px]:px-6 @[534px]:py-6 @[636px]:px-9 @[636px]:pt-8">
+    <div className="single-practice">
       {(question.practice_kind || !meaning) && (
         <div
           className={cn(
@@ -133,7 +139,7 @@ export function SingleChoiceQuestion({
           )}
         </div>
       )}
-      <div className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 @[636px]:min-h-[68px]">
+      <div className="single-heading flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 @[636px]:min-h-[68px]">
         <h1
           className={cn(
             "min-w-0 font-bold leading-tight tracking-tight wrap-anywhere",
@@ -145,14 +151,33 @@ export function SingleChoiceQuestion({
           <span className="sr-only">
             {text("webTask:question_v0", { v0: question.position + 1 })}{" "}
           </span>
-          {meaning?.spelling ?? prompt?.definition}
+          {usage &&
+          usage.highlight_start >= 0 &&
+          usage.highlight_start < usage.highlight_end &&
+          usage.highlight_end <= chars.length ? (
+            <span className="single-usage">
+              {chars.slice(0, usage.highlight_start).join("")}
+              <mark>
+                {chars
+                  .slice(usage.highlight_start, usage.highlight_end)
+                  .join("")}
+              </mark>
+              {chars.slice(usage.highlight_end).join("")}
+            </span>
+          ) : (
+            (meaning?.spelling ?? prompt?.definition)
+          )}
         </h1>
-        {meaning && <LearningAnswerAudio {...audio} prompt="word" />}
+        {meaning && (
+          <LearningAnswerAudio {...audio} prompt={usage ? "usage" : "word"} />
+        )}
       </div>
+      <p className="text-base">{text("webTask:multiple_choice")}</p>
       <p
         role="status"
         className={cn(
           "mt-4 mb-2.5 text-sm font-medium leading-6 text-foreground-muted @[534px]:mt-6 @[534px]:mb-3.5 @[534px]:text-[15px]",
+          !feedback && !busy && "sr-only",
           feedback &&
             !unsure &&
             (feedback.is_correct ? "text-success" : "text-danger")
@@ -188,7 +213,7 @@ export function SingleChoiceQuestion({
         )}
       </p>
       <div
-        className="grid grid-cols-1 gap-2.5 @[534px]:grid-cols-2 @[636px]:gap-3.5"
+        className="grid grid-cols-1 gap-3 @[640px]:grid-cols-2 @[700px]:gap-4"
         role="group"
         aria-label={text("webTask:multiple_choice")}
       >
@@ -205,6 +230,8 @@ export function SingleChoiceQuestion({
               key={id}
               type="button"
               disabled={locked}
+              aria-pressed={meaning && !feedback ? selected === id : undefined}
+              data-result={right ? "right" : wrong ? "wrong" : undefined}
               onClick={() => onChoose(id)}
               onKeyDown={(event) => {
                 const { key, currentTarget } = event;
@@ -221,7 +248,7 @@ export function SingleChoiceQuestion({
                   [(index + delta + options.length) % options.length]?.focus();
               }}
               className={cn(
-                "flex min-h-14 min-w-0 items-center gap-2.5 rounded-[14px] border-2 px-3 py-3 text-left text-[15px] leading-relaxed transition-colors enabled:cursor-pointer enabled:hover:border-primary enabled:hover:bg-primary-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary @[534px]:min-h-15 @[534px]:text-base @[636px]:min-h-[70px] @[636px]:gap-3 @[636px]:px-4 @[636px]:py-4",
+                "flex min-h-14 min-w-0 items-center gap-2.5 rounded-[14px] border-2 px-3 py-3 text-left text-[15px] leading-relaxed transition-colors enabled:cursor-pointer enabled:hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary @[534px]:min-h-15 @[534px]:text-base @[636px]:min-h-[70px] @[636px]:gap-3 @[636px]:px-4 @[636px]:py-4",
                 right
                   ? "border-success bg-success-muted"
                   : wrong
@@ -284,11 +311,14 @@ export function SingleChoiceQuestion({
                   </span>
                 )}
               </span>
+              {"pos_label" in option && option.pos_label && (
+                <span className="option-pos">{option.pos_label}</span>
+              )}
             </button>
           );
         })}
       </div>
-      <div className="mt-4 flex min-h-11 flex-wrap items-center justify-between gap-2 @[534px]:mt-6">
+      <div className="single-actions mt-4 flex min-h-11 flex-wrap items-center justify-between gap-2 @[534px]:mt-6">
         {feedback ? (
           <>
             {(supportsExplanation || explanation) && (
@@ -315,7 +345,7 @@ export function SingleChoiceQuestion({
           </>
         ) : (
           <>
-            <span className="hidden items-center gap-1.5 text-[13px] text-foreground-muted @[534px]:flex">
+            <span className="sr-only">
               <kbd className="rounded border border-border bg-muted px-1.5">
                 1
               </kbd>
@@ -330,11 +360,21 @@ export function SingleChoiceQuestion({
                 type="button"
                 variant="secondary"
                 size="lg"
-                className="ml-auto"
+                className={meaning ? "mr-auto" : "ml-auto"}
                 disabled={locked}
                 onClick={onUnsure}
               >
                 {text("webTask:not_sure")}
+              </Button>
+            )}
+            {meaning && (
+              <Button
+                className="practice-submit"
+                type="button"
+                disabled={locked || !selected}
+                onClick={onConfirm}
+              >
+                {text("webTask:confirm_choice")}
               </Button>
             )}
           </>

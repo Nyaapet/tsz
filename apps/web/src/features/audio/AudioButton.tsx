@@ -27,6 +27,7 @@ interface AudioButtonProps {
   showPlaybackStatus?: boolean;
   children?: ReactNode;
   ref?: Ref<AudioButtonHandle>;
+  onEnded?: () => void;
   onPlayRequest?: (handle: AudioButtonHandle) => void;
 }
 
@@ -41,7 +42,8 @@ function AudioPlayback({
   showPlaybackStatus,
   children,
   ref,
-  onPlayRequest
+  onPlayRequest,
+  onEnded
 }: AudioButtonProps) {
   const uiText = useWebText(webAudio);
   const [busy, setBusy] = useState(false);
@@ -143,11 +145,12 @@ function AudioPlayback({
           setError(true);
         }
       };
-      if (showPlaybackStatus || practiceUrl.current) {
+      if (showPlaybackStatus || onEnded || practiceUrl.current) {
         element.onended = () => {
           if (player.current !== element) return;
           releasePracticeAudio();
           setPlaying(false);
+          onEnded?.();
         };
       }
       await element.play();

@@ -2,13 +2,14 @@
 
 import { useEffect, useId, useRef, useState, type Ref } from "react";
 import { createPortal } from "react-dom";
-import { TriangleAlert } from "lucide-react";
+import { Check, X, TriangleAlert } from "lucide-react";
 import type {
   LearningTranslationAction,
   LearningTranslationQuestion,
   TranslationAssessment
 } from "@tsz/types";
 import { Button } from "@tsz/ui/components";
+import { usePracticeViewport } from "./usePracticeViewport";
 import { useReloadProtection } from "@tsz/shared/recovery";
 import { cn } from "@tsz/ui/lib/cn";
 import {
@@ -45,9 +46,11 @@ function usedTarget(assessment?: TranslationAssessment) {
 
 export function TranslationDetails({
   question,
+  compact = false,
   showVerdict = true
 }: {
   question: LearningTranslationQuestion;
+  compact?: boolean;
   showVerdict?: boolean;
 }) {
   const uiText = useWebText(webTask);
@@ -73,14 +76,16 @@ export function TranslationDetails({
         </p>
       )}
       {first?.comment && <p>{first.comment}</p>}
-      {question.stage !== "rewrite" && question.first_answer && (
-        <p className="text-foreground-muted">
-          {uiText("webTask:your_answer")}
-          <span lang="en" className="font-medium text-foreground">
-            {question.first_answer}
-          </span>
-        </p>
-      )}
+      {(!compact || question.rewrite_answer) &&
+        question.stage !== "rewrite" &&
+        question.first_answer && (
+          <p className="text-foreground-muted">
+            {uiText("webTask:your_answer")}
+            <span lang="en" className="font-medium text-foreground">
+              {question.first_answer}
+            </span>
+          </p>
+        )}
       {usedTarget(first) && (
         <p className="font-medium text-success">
           {uiText("webTask:translation_independent")}
@@ -88,7 +93,7 @@ export function TranslationDetails({
       )}
       {question.rewrite_answer && (
         <div>
-          {!referenceMatches(question.rewrite_answer) && (
+          {!compact && !referenceMatches(question.rewrite_answer) && (
             <p className="text-foreground-muted">
               {uiText("webTask:translation_rewritten")}
               <span lang="en" className="font-medium text-foreground">
@@ -114,7 +119,8 @@ export function TranslationDetails({
           ) : null}
         </div>
       )}
-      {question.reference &&
+      {!compact &&
+        question.reference &&
         (!referenceMatches(shownAnswer) || question.rewrite_answer) && (
           <div className="border-t border-border/60 pt-3">
             <p className="text-foreground-muted">
@@ -158,6 +164,18 @@ export function TranslationQuestion({
   const posText = useWebText(webFollowAlong);
   const inputId = useId();
   const { stage, clues, target_word, part_of_speech } = question;
+  const styles = [
+    "word_for_word",
+    "balanced_fluency",
+    "adapted_creation"
+  ] as const;
+  const clue = clues[0];
+  const submitted = question.rewrite_answer ?? question.first_answer;
+  const verdict = (
+    question.rewrite_answer
+      ? question.rewrite_assessment
+      : question.first_assessment
+  )?.meaning;
   const rewrite = stage === "rewrite";
   const initialAnswer = rewrite ? (question.first_answer ?? "") : "";
   const [draft, setDraft] = useState(initialAnswer);
@@ -170,55 +188,11 @@ export function TranslationQuestion({
   const editable = stage === "answer" || rewrite;
   const formRef = useRef<HTMLFormElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
-  const actionsRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const viewport = window.visualViewport;
-    const form = formRef.current;
-    const input = inputRef.current;
-    const actions = actionsRef.current;
-    if (!editable || !viewport || !form || !input || !actions) return;
-
-    const nav = form.closest("main")?.previousElementSibling?.firstElementChild;
-    let frame = 0;
-    const schedule = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        if (
-          document.activeElement !== input ||
-          viewport.scale !== 1 ||
-          window.innerHeight - viewport.height < 100
-        )
-          return;
-
-        // Safari may include document scrolling in offsetTop. Compare with
-        // client rects in the same coordinate space instead.
-        const offset = Math.max(0, viewport.pageTop - window.scrollY);
-        const top =
-          Math.max(offset, nav?.getBoundingClientRect().bottom ?? 0) + 8;
-        const bottom = offset + viewport.height - 8;
-        const inputTop = input.getBoundingClientRect().top;
-        const actionsBottom = actions.getBoundingClientRect().bottom;
-        const delta = Math.min(
-          inputTop - top,
-          Math.max(0, actionsBottom - bottom)
-        );
-        if (Math.abs(delta) > 1)
-          window.scrollBy({ top: delta, behavior: "instant" });
-      });
-    };
-    input.addEventListener("focus", schedule);
-    // Let learners scroll back to the prompt until they resume editing.
-    input.addEventListener("input", schedule);
-    viewport.addEventListener("resize", schedule);
-    window.addEventListener("resize", schedule);
-    return () => {
-      cancelAnimationFrame(frame);
-      input.removeEventListener("focus", schedule);
-      input.removeEventListener("input", schedule);
-      viewport.removeEventListener("resize", schedule);
-      window.removeEventListener("resize", schedule);
-    };
-  }, [editable]);
+  const composing = usePracticeViewport(
+    formRef,
+    editable ? stage : undefined,
+    "sentence"
+  );
   useReloadProtection(
     "translation-answer",
     retrySubmission
@@ -248,20 +222,30 @@ export function TranslationQuestion({
   return (
     <form
       ref={formRef}
-      className="landscape:min-[960px]:grid landscape:min-[960px]:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] any-pointer-coarse:[&_button]:min-h-11"
+      className="sentence-practice any-pointer-coarse:[&_button]:min-h-11"
       onSubmit={(event) => {
         event.preventDefault();
-        if (editable && canSubmit) {
+        if (editable && canSubmit && !composing.current) {
           onAction({ action: rewrite ? "rewrite" : "submit", answer: draft });
         }
       }}
     >
       <PracticeStagePrompt className="min-w-0 space-y-3 px-4 py-4 sm:px-7 sm:py-6 landscape:min-[960px]:self-center">
-        <h1 className="inline-flex rounded-full bg-primary-muted px-2.5 py-0.5 text-xs font-semibold text-foreground">
-          {uiText("webTask:translation_prompt")}
-        </h1>
-        <p className="text-xl font-bold leading-snug tracking-tight wrap-anywhere text-foreground sm:text-2xl">
-          {clues[0]?.text}
+        <h1>{uiText("webTask:translation_prompt")}</h1>
+        {clue && (
+          <ul data-practice-clue="">
+            <li>
+              {styles.includes(clue.style) && (
+                <span data-style={clue.style}>
+                  {uiText(`webTask:${clue.style}`)}
+                </span>
+              )}
+              <span>{clue.text}</span>
+            </li>
+          </ul>
+        )}
+        <p className="sentence-instruction">
+          {uiText("webTask:sentence_instruction")}
         </p>
         {rewrite && (
           <div
@@ -289,14 +273,44 @@ export function TranslationQuestion({
         ) : (
           (stage === "review" || stage === "complete") && (
             <div aria-live="polite">
-              <TranslationDetails question={question} />
+              {submitted && (
+                <div className="sentence-result">
+                  <strong>{uiText("webTask:write_sentence")}</strong>
+                  <div>
+                    <p lang="en">{submitted}</p>
+                    {verdict === "correct" ? (
+                      <Check aria-hidden />
+                    ) : verdict === "needs_work" ? (
+                      <X aria-hidden />
+                    ) : null}
+                  </div>
+                  {question.reference &&
+                    normalizedAnswer(question.reference) !==
+                      normalizedAnswer(submitted) && (
+                      <p>
+                        {uiText("webTask:correct_answer")}{" "}
+                        <b lang="en">{question.reference}</b>{" "}
+                        <Check aria-hidden />
+                      </p>
+                    )}
+                </div>
+              )}
+              <TranslationDetails question={question} compact={!!submitted} />
             </div>
           )
         )}
         {editable && (
           <div className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-x-2 text-sm font-medium">
-              <label htmlFor={inputId}>
+              {!rewrite && (
+                <strong className="text-lg">
+                  {uiText("webTask:write_sentence")}
+                </strong>
+              )}
+              <label
+                className={rewrite ? undefined : "sr-only"}
+                htmlFor={inputId}
+              >
                 {uiText(
                   rewrite
                     ? "webTask:translation_rewrite_answer"
@@ -306,7 +320,7 @@ export function TranslationQuestion({
               {initialAnswer && (
                 <button
                   type="button"
-                  className="-my-2 py-2 text-primary hover:underline"
+                  className="min-h-11 py-2 text-primary hover:underline"
                   aria-expanded={showOriginal}
                   aria-controls={`${inputId}-original`}
                   onClick={() => setShowOriginal(!showOriginal)}
@@ -321,6 +335,7 @@ export function TranslationQuestion({
             </div>
             {showOriginal && (
               <p
+                data-original-answer=""
                 id={`${inputId}-original`}
                 lang="en"
                 className="wrap-anywhere text-sm leading-6 text-foreground-muted"
@@ -329,6 +344,7 @@ export function TranslationQuestion({
               </p>
             )}
             <textarea
+              data-sentence-input=""
               ref={inputRef}
               id={inputId}
               aria-describedby={
@@ -381,7 +397,7 @@ export function TranslationQuestion({
           </p>
         )}
         <div
-          ref={actionsRef}
+          data-sentence-actions=""
           className="flex flex-wrap items-center justify-end gap-2 [&_button]:h-auto [&_button]:whitespace-normal"
         >
           {stage === "complete" ? (

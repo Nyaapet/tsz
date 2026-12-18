@@ -4,11 +4,6 @@ import type { ReactNode } from "react";
 import { cn } from "@tsz/ui/lib/cn";
 import { Segmented } from "@/features/shell/Page";
 
-/**
- * 统一练题专注舞台（Quizlet 方案 A 四层层次）：
- * L1 顶栏与通栏进度条 → L2 悬浮题面主卡（PracticeStagePrompt）→
- * L3 浅底作答交互舱（PracticeStageAction）→ L4 卡外次要操作带（footer）。
- */
 export function PracticeStage({
   header,
   footer,
@@ -21,17 +16,14 @@ export function PracticeStage({
   className?: string;
 }) {
   return (
-    <div className={cn("mx-auto w-full max-w-[44rem] space-y-3.5", className)}>
+    <div className={cn("practice-stage mx-auto w-full", className)}>
       {header}
-      <section className="overflow-hidden rounded-[24px] border border-border/80 bg-surface shadow-[0_18px_40px_-18px_rgb(15_23_42/0.14),0_2px_6px_rgb(15_23_42/0.04)] dark:border-border dark:shadow-[0_20px_48px_-16px_rgb(0_0_0/0.65),0_0_0_1px_rgb(255_255_255/0.05)]">
-        {children}
-      </section>
+      <section>{children}</section>
       {footer}
     </div>
   );
 }
 
-/** L2 题面内舱：承载词面、音标、词性、释义等核心阅读信息。 */
 export function PracticeStagePrompt({
   children,
   className
@@ -39,14 +31,9 @@ export function PracticeStagePrompt({
   children: ReactNode;
   className?: string;
 }) {
-  return (
-    <div className={cn("bg-surface px-5 py-6 sm:px-9 sm:py-8", className)}>
-      {children}
-    </div>
-  );
+  return <div className={cn("practice-prompt", className)}>{children}</div>;
 }
 
-/** L3 作答交互舱：与 L2 靠清晰明度差与分隔线形成“上读下操”的层次分离。 */
 export function PracticeStageAction({
   children,
   className
@@ -54,16 +41,7 @@ export function PracticeStageAction({
   children: ReactNode;
   className?: string;
 }) {
-  return (
-    <div
-      className={cn(
-        "border-t border-border/80 bg-muted/75 px-5 py-5 sm:px-9 sm:py-6",
-        className
-      )}
-    >
-      {children}
-    </div>
-  );
+  return <div className={cn("practice-action", className)}>{children}</div>;
 }
 
 /**

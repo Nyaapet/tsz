@@ -542,13 +542,13 @@ export function HandwritingAnswerField({
       className="grid w-full min-w-0 gap-2 sm:gap-3 group-data-compact/spell:gap-1"
       data-drawing={drawing ? "" : undefined}
     >
-      <div className="flex min-h-11 select-none flex-wrap items-center justify-between gap-2 [-webkit-touch-callout:none]">
+      <div className="writing-tools flex min-h-11 select-none flex-wrap items-center justify-between gap-2 [-webkit-touch-callout:none]">
         {hasHandwriting ? (
           <span
             className={
               showBoard && !graded
-                ? "sr-only sm:not-sr-only sm:text-sm sm:font-medium sm:text-foreground-muted"
-                : "px-1 text-sm font-medium text-foreground-muted"
+                ? "sr-only sm:not-sr-only sm:text-2xl sm:font-medium"
+                : "px-1 text-lg sm:text-2xl font-medium"
             }
           >
             {text("webTask:practice_answer")}
@@ -556,7 +556,7 @@ export function HandwritingAnswerField({
         ) : (
           <label
             htmlFor={answerId}
-            className="px-1 text-sm font-medium text-foreground-muted"
+            className="px-1 text-lg sm:text-2xl font-medium"
           >
             {text("webTask:practice_answer")}
           </label>
@@ -704,7 +704,7 @@ export function HandwritingAnswerField({
               {!ink && !drawing && !graded && (
                 <span
                   aria-hidden
-                  className="pointer-events-none absolute inset-x-6 top-1/2 -translate-y-1/2 text-center text-sm text-foreground-subtle"
+                  className="writing-placeholder pointer-events-none absolute inset-x-6 top-1/2 -translate-y-1/2 text-center text-sm text-foreground-subtle"
                 >
                   {text("webTask:write_answer_here")}
                 </span>

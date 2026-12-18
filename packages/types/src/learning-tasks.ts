@@ -156,7 +156,8 @@ export interface LearningQuestion {
   follow_along?: FollowAlongQuestion;
   meaning_choice?: {
     spelling: string;
-    options: { option_id: string; definition: string }[];
+    usage?: { text: string; highlight_start: number; highlight_end: number };
+    options: { option_id: string; definition: string; pos_label?: string }[];
   };
   form_spelling?: boolean;
   multi_select?: {
@@ -164,7 +165,7 @@ export interface LearningQuestion {
     list_scoped?: boolean;
     highlight_start: number;
     highlight_end: number;
-    options: { option_id: string; definition: string }[];
+    options: { option_id: string; definition: string; pos_label?: string }[];
   };
   feedback: {
     selected_option_ids?: string[];
@@ -251,6 +252,11 @@ export interface LearningAudioSelection {
   expires_at: string;
 }
 export interface LearningQuestionAudio {
+  readings?: {
+    style: "strong" | "weak" | "normal" | "citation";
+    phonetic: string;
+    audio: LearningAudioSelection | null;
+  }[];
   phonetic?: string;
   policy_version: string;
   occurrence: number;

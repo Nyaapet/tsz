@@ -81,6 +81,8 @@ export const webTask = /* @__PURE__ */ defineWebMessages(
       "播放用法發音",
       "Play usage pronunciation"
     ],
+    reading_strong: ["强读", "強讀", "Strong form"],
+    reading_weak: ["弱读", "弱讀", "Weak form"],
     reveal_spelling_hint: [
       "显示发音提示",
       "顯示發音提示",
@@ -1183,8 +1185,35 @@ export const webTask = /* @__PURE__ */ defineWebMessages(
       "播放單詞發音",
       "Play word pronunciation"
     ],
-    write_answer_here: ["在此手写", "在此手寫", "Write here"],
-    practice_answer: ["你的答案", "你的答案", "Your answer"],
+    write_answer_here: [
+      "请在此处书写答案",
+      "請在此處書寫答案",
+      "Write your answer here"
+    ],
+    confirm_choice: ["提交", "提交", "Submit"],
+    write_prompt: ["请写出", "請寫出", "Write"],
+    practice_answer: [
+      "写出正确单词或短语",
+      "寫出正確單字或片語",
+      "Write the correct word or phrase"
+    ],
+    write_sentence: [
+      "写出正确的句子",
+      "寫出正確的句子",
+      "Write the correct sentence"
+    ],
+    sentence_instruction: [
+      "请仔细揣摩，将英语原句写出来。",
+      "請仔細揣摩，將英語原句寫出來。",
+      "Think carefully and write the original English sentence."
+    ],
+    word_for_word: ["初阶 逐字直译", "初階 逐字直譯", "Basic · Literal"],
+    balanced_fluency: [
+      "中阶 语句通顺",
+      "中階 語句通順",
+      "Intermediate · Fluent"
+    ],
+    adapted_creation: ["高阶 深层重构", "高階 深層重構", "Advanced · Adapted"],
     read_chinese_choose_english: [
       "看中文，选英文",
       "看中文，選英文",

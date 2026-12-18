@@ -1,6 +1,6 @@
 "use client";
 
-import { RotateCcw, X } from "lucide-react";
+import { Mic, RotateCcw, X } from "lucide-react";
 import { Button } from "@tsz/ui/components";
 import { cn } from "@tsz/ui/lib/cn";
 
@@ -74,7 +74,7 @@ export function VoiceWaveButton({
   const retry = mode === "retry";
   const clampedProgress = clampUnit(progress);
   const ringOffset = RING_CIRCUMFERENCE * (1 - clampedProgress);
-  const showWing = mode === "idle" || recording;
+  const showWing = recording;
 
   const wingBarClass = cn(
     "w-[3.5px] rounded-full transition-[height,background-color] duration-100 ease-out sm:w-1",
@@ -87,7 +87,7 @@ export function VoiceWaveButton({
         aria-hidden="true"
         className={cn(
           "flex h-9 items-center gap-[3.5px] transition-opacity duration-200 sm:h-11 sm:gap-1",
-          showWing ? "opacity-100" : "opacity-30"
+          showWing ? "opacity-100" : "hidden"
         )}
       >
         {IDLE_LEFT_WING.map((idleHeight, index) => (
@@ -108,7 +108,7 @@ export function VoiceWaveButton({
         ))}
       </div>
 
-      <div className="relative grid size-[4.75rem] place-items-center sm:size-[5.25rem]">
+      <div className="relative grid size-[clamp(6.75rem,14dvh,7.75rem)] place-items-center md:size-[clamp(9rem,16dvh,10rem)]">
         {recording && (
           <span
             aria-hidden="true"
@@ -163,16 +163,18 @@ export function VoiceWaveButton({
           aria-describedby={describedById || undefined}
           onClick={onClick}
           className={cn(
-            "relative z-10 size-14 rounded-full transition-[scale,background-color,box-shadow] duration-150 motion-safe:enabled:hover:scale-[1.03] motion-safe:enabled:active:scale-[0.97] sm:size-16",
+            "relative z-10 size-[90%] rounded-full transition-[scale,background-color] duration-150 motion-safe:enabled:hover:scale-[1.03] motion-safe:enabled:active:scale-[0.97]",
             recording
               ? "bg-danger text-danger-foreground shadow-[0_10px_24px_-8px_rgb(var(--ch-danger)/0.6)] hover:bg-danger/90"
-              : "bg-primary text-primary-foreground shadow-[0_10px_22px_-8px_rgb(var(--ch-primary)/0.55)] hover:bg-primary/90"
+              : "border border-[#bbb] bg-white text-[#2052ff] shadow-none hover:bg-blue-50"
           )}
         >
           {busy ? (
             <X className="size-6" aria-hidden="true" />
           ) : retry ? (
             <RotateCcw className="size-6" aria-hidden="true" />
+          ) : !recording ? (
+            <Mic aria-hidden className="size-[65%] [&_rect]:fill-current" />
           ) : (
             <span
               aria-hidden="true"
@@ -197,7 +199,7 @@ export function VoiceWaveButton({
         aria-hidden="true"
         className={cn(
           "flex h-9 items-center gap-[3.5px] transition-opacity duration-200 sm:h-11 sm:gap-1",
-          showWing ? "opacity-100" : "opacity-30"
+          showWing ? "opacity-100" : "hidden"
         )}
       >
         {IDLE_RIGHT_WING.map((idleHeight, index) => (

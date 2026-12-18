@@ -130,7 +130,7 @@ export function createLearningTaskEndpoints(http: HttpClient) {
         .then((v) => decode<LearningQuestionAudio>("LearningQuestionAudio", v)),
     practiceAudio: (path: string, signal: AbortSignal) => {
       if (
-        !/^\/me\/learning-runs\/[0-9a-f-]{36}\/questions\/[0-9a-f-]{36}\/practice-audio\/(follow|uk|us)$/.test(
+        !/^\/me\/learning-runs\/[0-9a-f-]{36}\/questions\/[0-9a-f-]{36}\/practice-audio\/(follow|(uk|us)(-strong|-weak)?)$/.test(
           path
         )
       )
