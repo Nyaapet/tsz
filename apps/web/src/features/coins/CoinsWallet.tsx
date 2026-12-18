@@ -2,64 +2,31 @@
 import { keepNonEmptyPage } from "@/lib/list-placeholder";
 import { ListEmpty } from "@/features/shell/ListEmpty";
 import { ListSkeleton, UpdatingList } from "@/features/shell/Loading";
-
-import { lookupWebNotice, type WebNotice, localText } from "@/i18n/catalog";
-
-import { useWebLocale, useWebText } from "@/i18n/client";
-
+import { useWebText } from "@/i18n/client";
 import { webCoinsWallet as webCoins } from "@/i18n/messages/coins/wallet";
-
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatCoins } from "@tsz/shared";
 import { Button } from "@tsz/ui/components";
 import Link from "next/link";
 import { useState } from "react";
-import {
-  ArrowDownLeft,
-  ArrowUpRight,
-  BookOpen,
-  ChevronDown,
-  ChevronRight,
-  Coins,
-  RefreshCw,
-  Users
-} from "lucide-react";
+import { ArrowLeft, ChevronRight, RefreshCw } from "@/icons/WalletActions";
 import { api } from "@/lib/request";
-import { PageHeader, PageNotice, PageShell } from "@/features/shell/Page";
-import { LoginRewardSummary } from "./LoginReward";
-import { LearningRewardSummary } from "./LearningRewardSummary";
+import { PageNotice } from "@/features/shell/Page";
 import { useUserStore } from "@/stores/user";
+import {
+  WalletCoins,
+  InviteFriendsIcon,
+  TipCoinIcon
+} from "@/icons/WalletIcons";
+import { WalletEntries, coinNumber } from "./WalletEntries";
+import { WalletRewards } from "./WalletRewards";
+import { WalletHelp } from "./WalletHelp";
 
-const SOURCES: Record<string, WebNotice> = {
-  wordlist_tip: localText(webCoins, "webCoinsWallet:word_list_tip"),
-  wordlist_custom_audio: localText(
-    webCoins,
-    "webCoinsWallet:custom_entry_audio"
-  ),
-  wordlist_custom_audio_refund: localText(
-    webCoins,
-    "webCoinsWallet:custom_entry_audio_refund"
-  ),
-  invitation_reward: localText(webCoins, "webCoinsWallet:invitation_reward"),
-  learning_reward: localText(webCoins, "webCoinsWallet:daily_learning_reward"),
-  daily_login_reward: localText(
-    webCoins,
-    "webCoinsWallet:daily_sign_in_reward"
-  ),
-  manual_purchase: localText(webCoins, "webCoinsWallet:purchase_credit"),
-  manual_reward: localText(webCoins, "webCoinsWallet:manual_reward"),
-  manual_reversal: localText(webCoins, "webCoinsWallet:reverse_manual_credits"),
-  account_closure: localText(
-    webCoins,
-    "webCoinsWallet:balance_forfeited_on_account_closure"
-  )
-};
 export function CoinsWallet() {
   const id = useUserStore((s) => s.user?.id);
   return id ? <Wallet key={id} id={id} /> : null;
 }
 function Wallet({ id }: { id: string }) {
-  const locale = useWebLocale();
   const uiText = useWebText(webCoins);
   const client = useQueryClient();
   const isStudent = useUserStore((s) => s.user?.roles.includes("student"));
@@ -76,206 +43,164 @@ function Wallet({ id }: { id: string }) {
       api.coins.entries({ page, page_size: 20, snapshot }, { signal }),
     placeholderData: (data) => keepNonEmptyPage(data)
   });
-  const contact = process.env.NEXT_PUBLIC_COINS_SUPPORT_CONTACT?.trim();
-  function refresh() {
+
+  function resetPage() {
     setPage(1);
     setSnapshot(undefined);
-    void client
-      .fetchQuery({
-        queryKey: ["login-reward", id],
-        queryFn: ({ signal }) => api.loginReward.claim({ signal }),
-        staleTime: 0
-      })
-      .catch(() => {
-        /* Query keeps the error for the reward summary. */
-      });
+  }
+  function refresh() {
+    resetPage();
     void client.invalidateQueries({ queryKey: ["coins", "user", id] });
     void client.invalidateQueries({ queryKey: ["learning-rewards", id] });
   }
+  const balance = wallet.isError ? undefined : wallet.data?.balance;
   return (
-    <PageShell>
-      <PageHeader
-        back={{
-          href: "/account",
-          label: uiText("webCoinsWallet:back_to_account")
-        }}
-        title={uiText("webCoinsWallet:my_coins")}
-        actions={
+    <div className="animate-in mx-auto max-w-[848px] px-4 pt-2 pb-16 sm:px-6 sm:pt-5">
+      <header className="mb-3 sm:mb-5">
+        <Link
+          href="/account"
+          className="inline-flex min-h-11 items-center gap-2 rounded-lg text-[13px] text-foreground-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary"
+        >
+          <ArrowLeft className="size-4" aria-hidden />
+          {uiText("webCoinsWallet:back_to_account")}
+        </Link>
+        <div className="flex min-h-11 items-center justify-between gap-2 sm:mt-1">
+          <h1 className="text-[25px] font-bold tracking-tight sm:text-3xl">
+            {uiText("webCoinsWallet:my_coins")}
+          </h1>
           <Button
             type="button"
             variant="ghost"
             size="compact"
+            className="-mr-3 text-foreground-muted"
             onClick={refresh}
           >
-            <RefreshCw className="size-4" strokeWidth={1.8} aria-hidden />
+            <RefreshCw className="size-4" aria-hidden />
             {uiText("webCoinsWallet:refresh")}
           </Button>
-        }
-      />
-      <div className="glass rounded-3xl p-2">
-        <section
-          aria-label={uiText("webCoinsWallet:wallet_balance")}
-          className="rounded-[20px] bg-surface/70 p-5 sm:p-8"
-        >
-          <div className="grid items-center gap-6 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-8">
-            <div className="min-w-0">
-              <div className="flex items-center gap-3">
-                <span
-                  className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary-muted text-primary"
-                  aria-hidden
-                >
-                  <Coins className="size-5" strokeWidth={1.8} />
-                </span>
-                <h2 className="text-sm font-medium text-foreground-muted">
-                  {uiText("webCoinsWallet:current_balance")}
-                </h2>
-              </div>
-              <div className="mt-3 flex min-h-16 items-center">
-                {wallet.isError ? (
-                  <p role="alert" className="text-sm leading-6 text-danger">
-                    {uiText(
-                      "webCoinsWallet:could_not_load_your_balance_try_again_the_current_balance_is_unknown"
-                    )}
-                  </p>
-                ) : wallet.isPending ? (
-                  <p role="status" className="text-sm text-foreground-muted">
-                    {uiText("webCoinsWallet:loading_balance")}
-                  </p>
-                ) : (
-                  <p
-                    aria-label={formatCoins(wallet.data.balance)}
-                    className="min-w-0 break-all text-5xl font-semibold tracking-tight text-foreground sm:text-[56px] sm:leading-tight"
-                  >
-                    {formatCoins(wallet.data.balance).replace(" 天生币", "")}
-                    <span className="ml-2 inline-block text-sm font-normal tracking-normal text-foreground-muted">
-                      {uiText("webCoinsWallet:coins")}
-                    </span>
-                  </p>
-                )}
-              </div>
-              <p className="mt-3 text-xs leading-5 text-foreground-muted">
-                {uiText(
-                  "webCoinsWallet:shared_by_your_student_and_teacher_roles"
-                )}
-              </p>
-              <p
-                role="status"
-                className="text-xs leading-5 text-foreground-muted"
-              >
-                {wallet.isFetching && wallet.data && !wallet.isError
-                  ? uiText("webCoinsWallet:updating_balance")
-                  : null}
-              </p>
-            </div>
-            <nav
-              aria-label={uiText("webCoinsWallet:pages")}
-              className="grid gap-1 border-t border-border/60 pt-3 sm:border-l sm:border-t-0 sm:pl-6 sm:pt-0"
-            >
-              {[
-                {
-                  href: "/account/invitations",
-                  label: localText(webCoins, "webCoinsWallet:invite_friends"),
-                  icon: Users
-                },
-                {
-                  href: "/account/wordlist-tips",
-                  label: localText(webCoins, "webCoinsWallet:word_list_tips"),
-                  icon: BookOpen
-                }
-              ].map(({ href, label, icon: Icon }) => (
-                <Button
-                  key={href}
-                  asChild
-                  variant="ghost"
-                  size="compact"
-                  className="justify-start"
-                >
-                  <Link href={href}>
-                    <Icon
-                      className="size-4 text-foreground-muted"
-                      strokeWidth={1.8}
-                      aria-hidden
-                    />
-                    {uiText(label)}
-                    <ChevronRight
-                      className="ml-auto size-4 text-foreground-muted"
-                      strokeWidth={1.8}
-                      aria-hidden
-                    />
-                  </Link>
-                </Button>
-              ))}
-            </nav>
-          </div>
-          {!wallet.isError && wallet.data?.status === "deletion_pending" && (
-            <div
-              role="status"
-              className="mt-5 rounded-2xl bg-muted p-4 text-sm leading-6"
-            >
+        </div>
+      </header>
+      <section
+        aria-label={uiText("webCoinsWallet:wallet_balance")}
+        className="relative rounded-[20px] border border-border/80 bg-surface bg-linear-[109deg,var(--color-surface)_29%,#fff4d9_125%] px-[19px] pt-[17px] pb-1.5 shadow-sm sm:rounded-3xl sm:px-[30px] sm:pt-[22px] sm:pb-3 dark:bg-linear-[109deg,var(--color-surface)_29%,#392e1d_125%]"
+      >
+        {balance !== undefined && balance.length <= 6 && (
+          <WalletCoins
+            className={`${balance.length > 4 ? "max-sm:hidden" : ""} top-3.5 right-[2%] w-[40%] max-w-[138px] sm:top-2 sm:right-[5%] sm:w-[28%] sm:max-w-56`}
+          />
+        )}
+        <div className="flex items-center gap-1 text-sm">
+          <h2>{uiText("webCoinsWallet:current_balance")}</h2>
+          <WalletHelp />
+        </div>
+        <div className="my-1 flex min-h-[52px] items-center sm:min-h-[61px]">
+          {wallet.isError ? (
+            <div role="alert" className="text-sm text-danger">
               {uiText(
-                "webCoinsWallet:your_account_is_awaiting_deletion_all_wallet_credits_and_spending_are_pa"
+                "webCoinsWallet:could_not_load_your_balance_try_again_the_current_balance_is_unknown"
               )}
-              <Link
-                className="ml-2 rounded-sm text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-primary"
-                href="/account/delete"
+              <Button
+                variant="link"
+                size="compact"
+                onClick={() => void wallet.refetch()}
               >
-                {uiText("webCoinsWallet:view_deletion_request")}
-              </Link>
+                {uiText("webCoinsWallet:reload")}
+              </Button>
             </div>
-          )}
-          {!wallet.isError && wallet.data?.status === "closed" && (
-            <p className="mt-4 text-sm text-foreground-muted">
-              {uiText("webCoinsWallet:your_wallet_is_closed")}
+          ) : balance === undefined ? (
+            <p role="status" className="text-sm text-foreground-muted">
+              {uiText("webCoinsWallet:loading_balance")}
+            </p>
+          ) : (
+            <p
+              aria-label={formatCoins(balance)}
+              className="min-w-0 break-all text-[44px] leading-[1.18] font-semibold tracking-tight tabular-nums sm:text-[52px]"
+            >
+              {coinNumber(balance)}
+              <span className="ml-2 inline-block text-[15px] font-medium tracking-normal">
+                {uiText("webCoinsWallet:coins")}
+              </span>
             </p>
           )}
-        </section>
-        <section
-          aria-labelledby="wallet-rewards"
-          className="px-5 py-5 sm:px-8 sm:py-6"
+        </div>
+        <p className="text-xs leading-5 text-foreground-muted sm:text-[13px]">
+          {uiText("webCoinsWallet:shared_by_your_student_and_teacher_roles")}
+        </p>
+        <p role="status" className="text-xs text-foreground-muted">
+          {wallet.isFetching && balance !== undefined
+            ? uiText("webCoinsWallet:updating_balance")
+            : null}
+        </p>
+        <nav
+          aria-label={uiText("webCoinsWallet:pages")}
+          className="mt-3.5 flex flex-wrap items-center justify-between gap-x-2 border-t border-amber-800/15 pt-1 sm:mt-[19px] sm:justify-start sm:gap-6"
         >
-          <h2
-            id="wallet-rewards"
-            className="text-sm font-semibold text-foreground"
-          >
-            {uiText("webCoinsWallet:daily_rewards")}
-          </h2>
-          <div
-            className={
-              isStudent
-                ? "mt-5 grid gap-5 divide-y divide-border/60 sm:grid-cols-2 sm:gap-6 sm:divide-x sm:divide-y-0"
-                : "mt-5"
+          {[
+            {
+              href: "/account/invitations",
+              label: uiText("webCoinsWallet:invite_friends"),
+              Icon: InviteFriendsIcon
+            },
+            {
+              href: "/account/wordlist-tips",
+              label: uiText("webCoinsWallet:word_list_tips"),
+              Icon: TipCoinIcon
             }
+          ].map(({ href, label, Icon }) => (
+            <Link
+              key={href}
+              href={href}
+              className="flex min-h-11 items-center gap-1.5 text-[13px] font-medium hover:text-primary focus-visible:outline-2 focus-visible:outline-primary sm:gap-2 sm:text-sm sm:last:border-l sm:last:border-amber-800/15 sm:last:pl-6"
+            >
+              <Icon className="size-5 sm:size-[22px]" />
+              {label}
+              <ChevronRight
+                className="size-3.5 text-foreground-muted"
+                aria-hidden
+              />
+            </Link>
+          ))}
+        </nav>
+        {!wallet.isError && wallet.data?.status === "deletion_pending" && (
+          <div
+            role="status"
+            className="mt-5 rounded-2xl bg-muted p-4 text-sm leading-6"
           >
-            <LoginRewardSummary
-              onAward={() => {
-                setPage(1);
-                setSnapshot(undefined);
-              }}
-            />
-            {isStudent && (
-              <div className="min-w-0 pt-5 sm:pl-6 sm:pt-0">
-                <LearningRewardSummary
-                  key={id}
-                  userId={id}
-                  onAward={refresh}
-                  embedded
-                />
-              </div>
+            {uiText(
+              "webCoinsWallet:your_account_is_awaiting_deletion_all_wallet_credits_and_spending_are_pa"
             )}
+            <Link
+              className="ml-2 rounded-sm text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+              href="/account/delete"
+            >
+              {uiText("webCoinsWallet:view_deletion_request")}
+            </Link>
           </div>
-        </section>
-      </div>
-      <section aria-labelledby="wallet-entries" className="mt-9">
-        <div className="mb-4 flex items-center justify-between gap-3">
-          <h2
-            id="wallet-entries"
-            className="text-xl font-semibold tracking-tight text-foreground"
-          >
+        )}
+        {!wallet.isError && wallet.data?.status === "closed" && (
+          <p className="mt-4 text-sm text-foreground-muted">
+            {uiText("webCoinsWallet:your_wallet_is_closed")}
+          </p>
+        )}
+      </section>
+      {(wallet.isError || !wallet.data || wallet.data.status === "open") && (
+        <WalletRewards id={id} student={!!isStudent} onAward={resetPage} />
+      )}
+      <section aria-labelledby="wallet-entries">
+        <div className="mt-3 mb-1 flex min-h-11 items-center justify-between sm:mt-[18px] sm:mb-2">
+          <h2 id="wallet-entries" className="text-lg font-semibold sm:text-xl">
             {uiText("webCoinsWallet:account_history")}
+            <span className="sr-only">
+              （{uiText("webCoinsWallet:coins")}）
+            </span>
           </h2>
-          <span className="text-xs text-foreground-muted">
-            {uiText("webCoinsWallet:newest_first")}
-          </span>
+          {entries.data && !entries.isError && (
+            <span className="text-xs text-foreground-muted sm:text-[13px]">
+              {uiText("webCoinsWallet:total", {
+                v0: entries.data.pagination.total
+              })}
+            </span>
+          )}
         </div>
         {entries.isError ? (
           <PageNotice tone="error">
@@ -309,65 +234,7 @@ function Wallet({ id }: { id: string }) {
                 </p>
               </ListEmpty>
             ) : (
-              <ul className="divide-y divide-border/60 rounded-3xl border border-border/60 bg-surface/70 px-5 sm:px-8">
-                {entries.data.items.map((entry) => {
-                  const outgoing = entry.delta.startsWith("-");
-                  const Icon = outgoing ? ArrowUpRight : ArrowDownLeft;
-                  return (
-                    <li
-                      key={entry.id}
-                      className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-3 py-5"
-                    >
-                      <div className="flex min-w-0 items-center gap-3">
-                        <span
-                          className="hidden size-9 shrink-0 items-center justify-center rounded-full bg-muted text-foreground-muted sm:flex"
-                          aria-hidden
-                        >
-                          <Icon className="size-4" strokeWidth={1.8} />
-                        </span>
-                        <div className="min-w-0">
-                          <p className="text-sm font-medium leading-6 text-foreground">
-                            {uiText(
-                              lookupWebNotice(SOURCES, entry.source_type)
-                            ) ||
-                              (entry.kind === "transfer"
-                                ? uiText("webCoinsWallet:credit_debit")
-                                : uiText("webCoinsWallet:coin_entry"))}
-                          </p>
-                          <time
-                            dateTime={entry.created_at}
-                            className="mt-1 block text-xs leading-5 text-foreground-muted"
-                          >
-                            {new Date(entry.created_at).toLocaleString(locale, {
-                              year: "numeric",
-                              month: "2-digit",
-                              day: "2-digit",
-                              hour: "2-digit",
-                              minute: "2-digit",
-                              hour12: false
-                            })}
-                          </time>
-                        </div>
-                      </div>
-                      <div className="min-w-0 text-right">
-                        <p
-                          className={`break-all text-sm font-semibold leading-6 tabular-nums ${
-                            outgoing ? "text-foreground" : "text-success"
-                          }`}
-                        >
-                          {outgoing ? "" : "+"}
-                          {formatCoins(entry.delta)}
-                        </p>
-                        <p className="mt-1 break-all text-xs leading-5 tabular-nums text-foreground-muted">
-                          {uiText("webCoinsWallet:balance_v0", {
-                            v0: formatCoins(entry.balance_after)
-                          })}
-                        </p>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
+              <WalletEntries items={entries.data.items} />
             )}
             {(entries.data.pagination.total_pages > 1 || page > 1) && (
               <nav
@@ -385,7 +252,8 @@ function Wallet({ id }: { id: string }) {
                   {uiText("webCoinsWallet:previous_page")}
                 </Button>
                 <span className="min-w-16 text-center text-sm tabular-nums text-foreground-muted">
-                  {uiText("webCoinsWallet:page_v0", { v0: page })}
+                  {entries.data.pagination.page} /{" "}
+                  {entries.data.pagination.total_pages}
                 </span>
                 <Button
                   type="button"
@@ -408,42 +276,6 @@ function Wallet({ id }: { id: string }) {
           </UpdatingList>
         )}
       </section>
-      <details className="group mt-7 border-t border-border/60 pt-2">
-        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-xl text-sm text-foreground-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
-          {uiText("webCoinsWallet:use_and_purchase_information")}
-          <ChevronDown
-            className="size-4 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none"
-            strokeWidth={1.8}
-            aria-hidden
-          />
-        </summary>
-        <div className="space-y-4 pb-3 pt-1 text-sm leading-6 text-foreground-muted">
-          <p>
-            {uiText(
-              "webCoinsWallet:tip_another_author_s_published_word_list_when_all_its_entries_are_availa"
-            )}
-          </p>
-          <div>
-            <h3 className="font-medium text-foreground">
-              {uiText("webCoinsWallet:contact_support_to_purchase")}
-            </h3>
-            {contact ? (
-              <p className="mt-1 break-words">{contact}</p>
-            ) : (
-              <p className="mt-1">
-                {uiText(
-                  "webCoinsWallet:support_contact_details_are_not_configured_check_platform_announcements"
-                )}
-              </p>
-            )}
-            <p className="mt-2">
-              {uiText(
-                "webCoinsWallet:purchases_are_verified_manually_by_support_online_payments_and_withdrawa"
-              )}
-            </p>
-          </div>
-        </div>
-      </details>
-    </PageShell>
+    </div>
   );
 }

@@ -67,7 +67,7 @@ afterEach(() => {
 it("restored sessions auto-award once and refresh only the same user's wallet", async () => {
   vi.mocked(api.loginReward.claim).mockResolvedValue(awarded);
   const { client, invalidated } = open();
-  await screen.findByText(/登录奖励已到账 1/);
+  await screen.findByText(/\+1 天生币已到账/);
   expect(api.loginReward.claim).toHaveBeenCalledTimes(1);
   expect(invalidated).toHaveBeenCalledWith({
     queryKey: ["coins", "user", "a"]
@@ -90,7 +90,7 @@ it("does not request before session restoration or phone binding", async () => {
   expect(api.loginReward.claim).not.toHaveBeenCalled();
   vi.mocked(api.loginReward.claim).mockResolvedValue(awarded);
   act(() => seed("a"));
-  await screen.findByText(/登录奖励已到账 1/);
+  await screen.findByText(/\+1 天生币已到账/);
 });
 
 it("404 is visible in the wallet and never blocks login or learning", async () => {
@@ -159,7 +159,10 @@ it("an idle page never awards across days; the first interaction settles the cur
     await vi.advanceTimersByTimeAsync(10);
   });
   expect(api.loginReward.claim).toHaveBeenCalledTimes(2);
-  expect(screen.getByText(/2026-10-18 登录奖励已到账/)).toBeInTheDocument();
+  expect(screen.getByText("+1 天生币已到账").closest("time")).toHaveAttribute(
+    "datetime",
+    "2026-10-18"
+  );
   expect(invalidated).toHaveBeenCalledTimes(4);
 });
 
@@ -175,7 +178,7 @@ it("rechecks a paused wallet on return without requiring logout", async () => {
   const { invalidated } = open();
   await screen.findByText(/钱包暂停或关闭/);
   act(() => fireEvent(window, new Event("focus")));
-  await screen.findByText(/登录奖励已到账 1/);
+  await screen.findByText(/\+1 天生币已到账/);
   expect(api.loginReward.claim).toHaveBeenCalledTimes(2);
   expect(invalidated).toHaveBeenCalledTimes(2);
 });
@@ -189,7 +192,7 @@ it("does not claim while initially hidden and claims when the user returns", asy
   expect(api.loginReward.claim).not.toHaveBeenCalled();
   visibility.mockReturnValue("visible");
   act(() => fireEvent(document, new Event("visibilitychange")));
-  await screen.findByText(/登录奖励已到账 1/);
+  await screen.findByText(/\+1 天生币已到账/);
   expect(api.loginReward.claim).toHaveBeenCalledTimes(1);
   visibility.mockRestore();
 });
@@ -239,7 +242,10 @@ it("the first interaction after activation bypasses the previous day's retry coo
     await vi.advanceTimersByTimeAsync(10);
   });
   expect(api.loginReward.claim).toHaveBeenCalledTimes(2);
-  expect(screen.getByText(/2026-10-18 登录奖励已到账/)).toBeInTheDocument();
+  expect(screen.getByText("+1 天生币已到账").closest("time")).toHaveAttribute(
+    "datetime",
+    "2026-10-18"
+  );
 });
 
 it("a failed new-day attempt still throttles repeated interactions on that day", async () => {

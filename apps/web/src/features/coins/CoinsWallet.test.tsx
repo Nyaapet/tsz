@@ -212,7 +212,7 @@ it("refresh after pagination discards snapshot and reloads the cached first page
       <CoinsWallet />
     </QueryClientProvider>
   );
-  await screen.findByText("+1 天生币");
+  await screen.findByLabelText("+1 天生币");
   const { fireEvent } = await import("@testing-library/react");
   fireEvent.click(screen.getByText("下一页"));
   await waitFor(() =>
@@ -223,7 +223,7 @@ it("refresh after pagination discards snapshot and reloads the cached first page
   );
   latest = true;
   fireEvent.click(screen.getByText("刷新"));
-  expect(await screen.findByText("+987 天生币")).toBeInTheDocument();
+  expect(await screen.findByLabelText("+987 天生币")).toBeInTheDocument();
   expect(vi.mocked(api.coins.entries).mock.calls.at(-1)?.[0]).toMatchObject({
     page: 1,
     snapshot: undefined
@@ -273,7 +273,12 @@ it("manual refresh also reloads rewards earned on another device", async () => {
     settled_at: null
   });
   open();
-  await screen.findByText(/奖励进度 0\/2/);
+  await screen.findByText("+13 天生币");
+  expect(screen.getByText("已完成 0 / 2 道不同题目")).toBeVisible();
+  expect(screen.getByRole("link", { name: "去学习" })).toHaveAttribute(
+    "href",
+    "/student/practice"
+  );
   vi.mocked(api.learningRewards.day).mockResolvedValue({
     business_day: "2026-10-07",
     server_time: "2026-10-07T01:00:00Z",
@@ -295,9 +300,105 @@ it("manual refresh also reloads rewards earned on another device", async () => {
   await act(async () => {
     screen.getByRole("button", { name: "刷新" }).click();
   });
-  await screen.findByText(/该日奖励已到账 13/);
+  await screen.findByText("+13 天生币已到账");
+  expect(screen.queryByRole("link", { name: "去学习" })).toBeNull();
   await screen.findByLabelText("13 天生币");
   expect(
     vi.mocked(api.coins.entries).mock.lastCall?.[0]?.snapshot
   ).toBeUndefined();
+});
+
+it("groups transfers by local day, distinguishes directions and keeps the server total", async () => {
+  vi.mocked(api.coins.wallet).mockResolvedValue({
+    owner_type: "user",
+    owner_id: "u1",
+    balance: "2",
+    status: "open"
+  });
+  const day = new Date();
+  day.setHours(12, 0, 0, 0);
+  const yesterday = new Date(day);
+  yesterday.setDate(day.getDate() - 1);
+  vi.mocked(api.coins.entries).mockResolvedValue({
+    items: [day, day, yesterday].map((date, i) => ({
+      id: String(3 - i),
+      operation_id: String(i),
+      kind: "transfer",
+      source_type: "wordlist_tip",
+      delta: i === 1 ? "-1" : "1",
+      balance_after: i === 1 ? "1" : "2",
+      created_at: date.toISOString()
+    })),
+    snapshot: "3",
+    pagination: { page: 1, page_size: 20, total: 31, total_pages: 2 }
+  });
+  open();
+  await screen.findByText("今天");
+  expect(screen.getByText("昨天")).toBeVisible();
+  expect(screen.getAllByText("收到词表投币")).toHaveLength(2);
+  expect(screen.getByText("给词表投币")).toBeVisible();
+  expect(screen.getByText("共 31 笔")).toBeVisible();
+  expect(screen.getByText("1 / 2")).toBeVisible();
+});
+it("refresh reads the wallet without initiating a login settlement", async () => {
+  vi.mocked(api.coins.wallet).mockResolvedValue({
+    owner_type: "user",
+    owner_id: "u1",
+    balance: "2",
+    status: "open"
+  });
+  open();
+  await screen.findByLabelText("2 天生币");
+  await act(async () => screen.getByRole("button", { name: "刷新" }).click());
+  await waitFor(() => expect(api.coins.wallet).toHaveBeenCalledTimes(2));
+  expect(api.loginReward.claim).not.toHaveBeenCalled();
+});
+
+it("does not fetch student progress or expose study actions to a teacher-only account", async () => {
+  useUserStore.setState({
+    user: {
+      id: "u1",
+      display_name: "teacher",
+      avatar_url: "",
+      roles: ["teacher"],
+      active_role: "teacher"
+    }
+  });
+  vi.mocked(api.coins.wallet).mockResolvedValue({
+    owner_type: "user",
+    owner_id: "u1",
+    balance: "4",
+    status: "open"
+  });
+  open();
+  await screen.findByLabelText("4 天生币");
+  expect(screen.getByRole("heading", { name: "登录奖励" })).toBeVisible();
+  expect(screen.queryByRole("heading", { name: "学习奖励" })).toBeNull();
+  expect(api.learningRewards.day).not.toHaveBeenCalled();
+});
+it("hides reward actions when the wallet is paused and offers the recovery path", async () => {
+  vi.mocked(api.coins.wallet).mockResolvedValue({
+    owner_type: "user",
+    owner_id: "u1",
+    balance: "9",
+    status: "deletion_pending"
+  });
+  vi.mocked(api.learningRewards.day).mockResolvedValue({
+    business_day: "2026-10-07",
+    server_time: "2026-10-07T01:00:00Z",
+    status: "in_progress",
+    rule_version: "v1",
+    minimum_units: 10,
+    daily_amount: "5",
+    qualifying_units: 6,
+    awarded_amount: "0",
+    operation_id: null,
+    settled_at: null
+  });
+  open();
+  expect(
+    await screen.findByRole("link", { name: "查看注销申请" })
+  ).toHaveAttribute("href", "/account/delete");
+  expect(screen.queryByRole("link", { name: "继续学习" })).toBeNull();
+  expect(screen.queryByRole("region", { name: "今日奖励" })).toBeNull();
 });
