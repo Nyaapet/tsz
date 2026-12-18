@@ -36,11 +36,9 @@ import {
 import {
   Load,
   Problem,
-  TaskStatus,
   useTaskStatusLabel,
   TaskKind,
   TaskHistorySwitch,
-  Progress,
   hint,
   loadOptions,
   httpStatus
@@ -229,28 +227,41 @@ function ClassWorkCard({
 function WorkInfo({ work: w }: { work: ClassWork }) {
   const t = useWebText(webClass);
   const names = Array.from(new Set(w.class_names));
+  const status = useTaskStatusLabel(w.status, true);
+  const label = t("webClass:total_progress");
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="min-w-0 break-words">
-          <p className={hint}>
+      <TaskWaterCard
+        as="article"
+        compact
+        title={w.kind === "fixed" ? t("webClass:fixed") : w.name}
+        subtitle={
+          <>
             {names.join(" · ")}
             {names.length < w.class_names.length &&
               t("webClass:class_count", { n: w.class_names.length })}
             {w.kind !== "fixed" && (
               <>
-                {" "}
-                {names.length > 0 && "· "}
+                {names.length > 0 && " · "}
                 <TaskKind kind={w.kind} />
               </>
             )}
-          </p>
-          <h3 className="mt-1 text-xl font-bold">
-            {w.kind === "fixed" ? t("webClass:fixed") : w.name}
-          </h3>
-        </div>
-        <TaskStatus status={w.status} blocked={w.blocked} student />
-      </div>
+            {w.blocked && <p>{t("webClass:blocked")}</p>}
+            {w.status === "expired" && <p>{t("webClass:expired_hint")}</p>}
+          </>
+        }
+        tone={w.status === "expired" ? "inactive" : "classroom"}
+        status={status}
+        completed={w.status === "completed" || w.status === "today_completed"}
+        progress={{ value: w.progress.covered, max: w.progress.total, label }}
+        summary={
+          w.progress.total > 0 && (
+            <span>
+              {label} {w.progress.covered} / {w.progress.total}
+            </span>
+          )
+        }
+      />
       {w.wordlists.length > 0 && (
         <details className="break-words text-sm text-foreground-muted">
           <summary className="cursor-pointer">
@@ -264,7 +275,6 @@ function WorkInfo({ work: w }: { work: ClassWork }) {
           {t("webClass:updated", { added: w.added, removed: w.removed })}
         </p>
       )}
-      <Progress p={w.progress} />
       {w.kind === "daily" && (
         <p className={hint}>
           {t("webClass:today")} {w.today_answered} / {w.today_total}

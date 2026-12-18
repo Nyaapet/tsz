@@ -56,7 +56,12 @@ import type {
 import { api } from "@/lib/request";
 import { cn } from "@tsz/ui/lib/cn";
 import { LearningProgressBar as ProgressBar } from "./LearningProgressBar";
-import { TaskSectionHeader, TaskWaterCard, taskGrid } from "./TaskWaterCard";
+import {
+  TaskSectionHeader,
+  TaskWaterCard,
+  taskGrid,
+  personalTaskTone
+} from "./TaskWaterCard";
 import { LearningPlanCreator } from "./LearningPlanCreator";
 import { SingleChoiceQuestion } from "./SingleChoiceQuestion";
 import { SpellingFeedback } from "./SpellingFeedback";
@@ -540,18 +545,7 @@ function PersonalTaskCard({
         }),
         onClick: onTaskOpen
       }}
-      tone={
-        state &&
-        [
-          "expired",
-          "invalidated",
-          "cancelled",
-          "schedule_ended",
-          "source_blocked"
-        ].includes(state)
-          ? "inactive"
-          : "personal"
-      }
+      tone={personalTaskTone(state)}
       completed={
         state === "completed" ||
         state === "cycle_completed" ||
@@ -798,16 +792,33 @@ function TaskDetail({ userId, id }: { userId: string; id: string }) {
           />
           {q.data.mode === "legacy_v1" && (
             <>
-              <div className="flex items-center justify-between gap-3">
-                <h2 className={sectionTitle}>
-                  {uiText("webTask:progress_this_round")}
-                </h2>
-                <span className="rounded-full bg-muted px-2.5 py-1 text-xs text-foreground-muted">
-                  {r
-                    ? uiText(runLabels[r.state])
-                    : uiText("webTask:not_started")}
-                </span>
-              </div>
+              <TaskWaterCard
+                as="article"
+                heading="h2"
+                title={uiText("webTask:progress_this_round")}
+                subtitle={null}
+                tone={personalTaskTone(r?.state)}
+                status={
+                  r ? uiText(runLabels[r.state]) : uiText("webTask:not_started")
+                }
+                completed={r?.state === "completed"}
+                progress={
+                  r && {
+                    value: r.answered_count,
+                    max: r.target_count,
+                    label: r.practice_mode
+                      ? uiText("webTask:progress_this_practice")
+                      : uiText("webTask:progress_this_round")
+                  }
+                }
+                summary={
+                  r && (
+                    <span>
+                      {r.answered_count} / {r.target_count}
+                    </span>
+                  )
+                }
+              />
               {r ? (
                 <>
                   <dl className="grid grid-cols-3 gap-3">
@@ -824,15 +835,6 @@ function TaskDetail({ userId, id }: { userId: string; id: string }) {
                       value={r.correct_count}
                     />
                   </dl>
-                  <ProgressBar
-                    value={r.answered_count}
-                    max={r.target_count}
-                    label={
-                      r.practice_mode
-                        ? uiText("webTask:progress_this_practice")
-                        : uiText("webTask:progress_this_round")
-                    }
-                  />
                 </>
               ) : (
                 <p className={hintText}>

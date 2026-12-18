@@ -23,7 +23,6 @@ import { ListEmpty } from "@/features/shell/ListEmpty";
 import { Segmented } from "@/features/shell/Page";
 import { SearchField } from "@/features/shell/SearchField";
 import { LearningProgressBar } from "@/features/task/components/LearningProgressBar";
-import { TaskStatusBadge } from "@/features/task/components/TaskStatusBadge";
 import { useWebText } from "@/i18n/client";
 import { webClass } from "@/i18n/messages/class";
 import { useSearch } from "./shared";
@@ -395,32 +394,6 @@ export function useTaskStatusLabel(status: string, student = false) {
   return labels[status] ?? "—";
 }
 
-export function TaskStatus({
-  status,
-  blocked,
-  student = false
-}: {
-  status: string;
-  blocked: boolean;
-  student?: boolean;
-}) {
-  const t = useWebText(webClass);
-  const label = useTaskStatusLabel(status, student);
-  return (
-    <span className="inline-flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-5">
-      <TaskStatusBadge
-        label={label}
-        state={status === "expired" ? "invalidated" : status}
-      />
-      {status === "expired" && (
-        <span className="text-foreground-muted">
-          {t("webClass:expired_hint")}
-        </span>
-      )}
-      {blocked && <span className="text-danger">{t("webClass:blocked")}</span>}
-    </span>
-  );
-}
 export function TaskKind({ kind }: { kind: string }) {
   const t = useWebText(webClass);
   return t(
