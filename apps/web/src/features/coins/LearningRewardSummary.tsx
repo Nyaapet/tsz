@@ -94,13 +94,13 @@ export function LearningRewardSummary({
     return (
       <section
         aria-label={uiText("webCoinsRewards:daily_learning_reward")}
-        className="glass rounded-2xl px-4 py-1.5 sm:px-5"
+        className="rounded-2xl bg-surface px-4 py-1.5 ring-1 ring-border/60 sm:px-5"
       >
         <details className="group/learning-rules">
           <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
             <Coins
               aria-hidden
-              className="size-5 shrink-0 text-primary"
+              className="size-5 shrink-0 text-amber-600 dark:text-amber-400"
               strokeWidth={1.8}
             />
             <span className="text-sm font-semibold">
