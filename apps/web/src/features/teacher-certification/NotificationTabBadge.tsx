@@ -8,7 +8,9 @@ import { notificationQuery } from "./notification-query";
 
 export function NotificationTabBadge() {
   const locale = useWebLocale();
-  const userId = useUserStore((state) => state.user?.id);
+  const userId = useUserStore((state) =>
+    state.user?.phone ? state.user.id : undefined
+  );
   const hydrated = useUserStore((state) => state.hydrated);
   const query = useQuery({
     ...notificationQuery(userId, 1, locale),

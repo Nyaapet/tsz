@@ -9,6 +9,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { InterfacePreferencesProvider } from "@tsz/shared/i18n/react";
 import type { InterfaceLocale } from "@tsz/shared/i18n";
 import { interfacePreferences } from "@/lib/interface-preferences";
+import { usePathname } from "next/navigation";
 import dynamic from "next/dynamic";
 import { Suspense, useEffect, useLayoutEffect } from "react";
 import { getQueryClient } from "@/lib/query-client";
@@ -44,6 +45,9 @@ const ReactQueryDevtools = dynamic(
 );
 
 function SessionRestorer() {
+  const authPage = ["/login", "/register", "/forgot-password"].includes(
+    usePathname()
+  );
   const uiText = useWebText(webApp);
   const { retry, retrying } = useSessionRestore();
   const localeReady = useWebLocaleReady();
@@ -58,7 +62,11 @@ function SessionRestorer() {
   return (
     <div
       role="alert"
-      className="animate-in fixed inset-x-4 top-20 z-[60] mx-auto max-w-md rounded-3xl border border-border/60 bg-surface/90 px-6 py-5 text-center text-foreground shadow-float backdrop-blur-xl"
+      className={
+        authPage
+          ? "flex flex-wrap items-center justify-center gap-x-4 bg-surface px-4 py-2 text-center text-foreground [&_button]:mt-0"
+          : "animate-in fixed inset-x-4 top-20 z-[60] mx-auto max-w-md rounded-3xl border border-border/60 bg-surface/90 px-6 py-5 text-center text-foreground shadow-float backdrop-blur-xl"
+      }
     >
       <p className="text-sm leading-6">
         {refreshUnconfirmed

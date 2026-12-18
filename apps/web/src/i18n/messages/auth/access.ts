@@ -2,6 +2,31 @@ import { defineWebMessages } from "../../catalog";
 export const webAuthAccess = /* @__PURE__ */ defineWebMessages(
   "webAuthAccess",
   {
+    phone_register: ["手机注册", "手機註冊", "Phone"],
+    email_register: ["邮箱注册", "郵箱註冊", "Email"],
+    remaining: [
+      "还需输入 {{v0}} 个字符",
+      "還需輸入 {{v0}} 個字元",
+      "{{v0}} more characters needed"
+    ],
+    length_ok: ["✓ 长度符合要求", "✓ 長度符合要求", "✓ Length requirement met"],
+    set_password: ["设置密码", "設定密碼", "Set password"],
+    six_digits: ["6 位数字", "6 位數字", "6 digits"],
+    sent_to: [
+      "验证码已发送至 {{v0}}",
+      "驗證碼已傳送至 {{v0}}",
+      "Code sent to {{v0}}"
+    ],
+    resend_code: ["重新获取", "重新取得", "Resend code"],
+    phone_required: [
+      "邮箱注册后，仍需绑定手机号才能开始学习。",
+      "郵箱註冊後，仍需繫結手機號才能開始學習。",
+      "After signing up by email, link a phone number to start learning."
+    ],
+    learn: ["学习", "學習", "Learn"],
+    first_review: ["首次复习", "首次複習", "First review"],
+    review_again: ["再次复习", "再次複習", "Review again"],
+    reinforce: ["巩固记忆", "鞏固記憶", "Reinforce"],
     loading: ["加载中...", "載入中...", "Loading..."],
     brand: ["天生会背", "天生会背", "天生会背"],
     bind_phone_number: ["绑定手机号", "繫結手機號", "Bind phone number"],
@@ -178,7 +203,6 @@ export const webAuthAccess = /* @__PURE__ */ defineWebMessages(
     ],
     creating_account: ["注册中...", "註冊中...", "Creating account…"],
     retry_loading: ["重试加载", "重試載入", "Retry loading"],
-    create_account_2: ["立即注册", "立即註冊", "Create account"],
     already_have_an_account: [
       "已有账号？",
       "已有賬號？",
@@ -243,21 +267,20 @@ export const webAuthAccess = /* @__PURE__ */ defineWebMessages(
     ],
     sign_in_method: ["登录方式", "登入方式", "Sign-in method"],
     password_sign_in: ["密码登录", "密碼登入", "Password sign-in"],
-    code_sign_in: ["验证码登录", "驗證碼登入", "Code sign-in"],
+    code_sign_in: ["短信验证码", "簡訊驗證碼", "SMS code"],
     enter_your_phone_number_or_email: [
       "请输入手机号或邮箱",
       "請輸入手機號或郵箱",
       "Enter your phone number or email"
     ],
     signing_in: ["登录中...", "登入中...", "Signing in…"],
-    sign_in_3: ["立即登录", "立即登入", "Sign in"],
     no_account_yet: ["没有账号？", "沒有賬號？", "No account yet?"],
     no_account_create_one: [
       "没有账号，立即注册",
       "沒有賬號，立即註冊",
       "No account? Create one"
     ],
-    forgot_password: ["忘记密码", "忘記密碼", "Forgot password"],
+    forgot_password: ["忘记密码？", "忘記密碼？", "Forgot password?"],
     back_to_sign_in: ["返回登录", "返回登入", "Back to sign-in"],
     reset_password: ["找回密码", "找回密碼", "Reset password"],
     verify_your_identity_using_the_phone_number_or_email_bound_to_your_accou: [

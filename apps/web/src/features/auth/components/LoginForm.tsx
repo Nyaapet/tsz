@@ -19,7 +19,9 @@ import { useEffect, useRef, useState } from "react";
 import { useAuthReloadProtection } from "../hooks/useAuthReloadProtection";
 import { useRouter, useSearchParams } from "next/navigation";
 import { api } from "@/lib/request";
-import { AuthShell } from "./AuthShell";
+import { AuthCodeField, useCodeTimer } from "./AuthFields";
+import { useAuthAccount, recoveryPath } from "./AuthFlow";
+import { AuthShell, authTabClass } from "./AuthShell";
 import { PasswordVisibilityIcon } from "./PasswordVisibilityIcon";
 import {
   completeAuthentication,
@@ -44,28 +46,18 @@ const LOGIN_ERRORS: Record<string, WebNotice> = {
   )
 };
 
-const CODE_COUNTDOWN = 60;
-const cooldownKey = (phone: string) => `tsz:login-code-cooldown:${phone}`;
-
-function savedCooldown(phone: string): number {
-  try {
-    const expiresAt = Number(sessionStorage.getItem(cooldownKey(phone)));
-    return Number.isFinite(expiresAt)
-      ? Math.max(0, Math.ceil((expiresAt - Date.now()) / 1000))
-      : 0;
-  } catch {
-    return 0;
-  }
-}
-
 export function LoginForm() {
   const uiText = useWebText(webAuth);
   const [method, setMethod] = useState<"password" | "code">("password");
   const [code, setCode] = useState("");
-  const [countdown, setCountdown] = useState(0);
+  const [blurred, setBlurred] = useState(false);
+  const flow = useAuthAccount();
   const [sending, setSending] = useState(false);
   const pending = useRef(false);
-  const [account, setAccount] = useState("");
+  const [account, setAccount] = useState(flow.account);
+  const passwordAccount = useRef(flow.account);
+  const smsAccount = useRef("");
+  const [offerSms, setOfferSms] = useState(false);
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -84,6 +76,39 @@ export function LoginForm() {
     ? account.trim().toLowerCase()
     : account.trim();
   const codeLogin = method === "code";
+  const timer = useCodeTimer(identifier, true);
+  const { countdown } = timer;
+  const accountError =
+    blurred &&
+    identifier &&
+    !(codeLogin ? isPhone(identifier) : isValidAccount(identifier))
+      ? uiText(
+          codeLogin
+            ? "webAuthAccess:invalid_phone_number"
+            : "webAuthAccess:invalid_phone_number_or_email_check_and_try_again"
+        )
+      : undefined;
+  function switchMethod(next: "password" | "code") {
+    if (loading || sending || authenticated || method === next) return;
+    if (codeLogin) smsAccount.current = account;
+    else passwordAccount.current = account;
+    const target =
+      isPhone(identifier) &&
+      (!codeLogin || !passwordAccount.current.includes("@"))
+        ? account
+        : codeLogin
+          ? passwordAccount.current
+          : smsAccount.current;
+    setAccount(target);
+    timer.restore(target.trim());
+    setMethod(next);
+    setShowPassword(false);
+    setCode("");
+    setPassword("");
+    setError("");
+    setBlurred(false);
+    setOfferSms(false);
+  }
   const canSubmit =
     (authenticated ||
       (codeLogin
@@ -98,14 +123,9 @@ export function LoginForm() {
     !loading &&
     !sending &&
     !authenticated;
-  useEffect(() => {
-    if (countdown <= 0) return;
-    const timer = setTimeout(() => setCountdown((value) => value - 1), 1000);
-    return () => clearTimeout(timer);
-  }, [countdown]);
 
   async function sendCode() {
-    if (!canSend || pending.current) return;
+    if (!canSend || pending.current) return false;
     pending.current = true;
     const controller = new AbortController();
     pendingRequest.current = controller;
@@ -116,18 +136,13 @@ export function LoginForm() {
         setError("");
         // 新码会替换旧码，避免误提交之前输入的验证码。
         setCode("");
-        try {
-          sessionStorage.setItem(
-            cooldownKey(identifier),
-            String(Date.now() + CODE_COUNTDOWN * 1000)
-          );
-        } catch {
-          // 浏览器禁用存储时仍使用本页倒计时。
-        }
-        setCountdown(CODE_COUNTDOWN);
+        timer.start();
+        return true;
       }
+      return false;
     } catch (error) {
       if (!controller.signal.aborted) setError(securityErrorMessage(error));
+      return false;
     } finally {
       pending.current = false;
       if (!controller.signal.aborted) setSending(false);
@@ -142,6 +157,7 @@ export function LoginForm() {
 
   function openRegistration() {
     if (loading || sending || authenticated) return;
+    flow.remember(identifier);
     const params = new URLSearchParams();
     if (identifier.includes("@")) params.set("method", "email");
     const invite = searchParams.get("invite");
@@ -181,6 +197,8 @@ export function LoginForm() {
     pendingRequest.current = controller;
     const { signal } = controller;
     setError("");
+    setShowPassword(false);
+    setOfferSms(false);
     setLoading(true);
     try {
       if (authenticated) {
@@ -193,6 +211,13 @@ export function LoginForm() {
       }
     } catch (e: unknown) {
       if (signal.aborted) return;
+      setOfferSms(
+        !codeLogin &&
+          isPhone(identifier) &&
+          e instanceof Error &&
+          ((e instanceof HttpError && e.code === "invalid_credentials") ||
+            e.message.toLowerCase() === "invalid credentials")
+      );
       if (codeLogin && e instanceof HttpError) {
         setError(
           e.code === "invalid_credentials"
@@ -229,7 +254,7 @@ export function LoginForm() {
 
   return (
     <AuthShell>
-      <h1 className="mb-8 text-2xl font-bold tracking-tight text-foreground">
+      <h1 className="mb-5 text-[26px] leading-[1.35] font-bold tracking-tight sm:text-[28px] text-foreground">
         {uiText("webAuthAccess:sign_in")}
       </h1>
 
@@ -243,7 +268,7 @@ export function LoginForm() {
           )}
         </p>
       )}
-      {resetSuccess && (
+      {resetSuccess && !codeLogin && !error && (
         <p
           role="status"
           className="mb-6 rounded-lg bg-success-highlight px-4 py-3 text-sm text-success"
@@ -275,29 +300,23 @@ export function LoginForm() {
       <Tabs
         value={method}
         activationMode="manual"
-        onValueChange={(value) => {
-          if (loading || sending || authenticated) return;
-          setMethod(value as "password" | "code");
-          setCode("");
-          setPassword("");
-          setError("");
-        }}
+        onValueChange={(value) => switchMethod(value as typeof method)}
       >
         <TabsList
-          className="mb-7"
+          className="mb-6 rounded-[15px] p-1"
           aria-label={uiText("webAuthAccess:sign_in_method")}
         >
           <TabsTrigger
+            className={authTabClass + (sending ? " disabled:opacity-100" : "")}
             value="password"
             disabled={loading || sending || authenticated}
-            className={sending ? "disabled:opacity-100" : undefined}
           >
             {uiText("webAuthAccess:password_sign_in")}
           </TabsTrigger>
           <TabsTrigger
+            className={authTabClass + (sending ? " disabled:opacity-100" : "")}
             value="code"
             disabled={loading || sending || authenticated}
-            className={sending ? "disabled:opacity-100" : undefined}
           >
             {uiText("webAuthAccess:code_sign_in")}
           </TabsTrigger>
@@ -314,6 +333,7 @@ export function LoginForm() {
           >
             <FormField
               htmlFor="login-account"
+              error={accountError}
               label={
                 codeLogin
                   ? uiText("webAuthAccess:phone_number")
@@ -322,6 +342,11 @@ export function LoginForm() {
             >
               <Input
                 id="login-account"
+                aria-invalid={!!accountError}
+                aria-describedby={
+                  accountError ? "login-account-message" : undefined
+                }
+                onBlur={() => setBlurred(true)}
                 type={codeLogin ? "tel" : "text"}
                 autoComplete="username"
                 className="text-base"
@@ -337,55 +362,54 @@ export function LoginForm() {
                   const next = e.target.value.trim();
                   if (next !== identifier) {
                     setCode("");
-                    setCountdown(isPhone(next) ? savedCooldown(next) : 0);
+                    timer.restore(next);
                   }
+                  setBlurred(false);
                   setAccount(e.target.value);
                   setError("");
                 }}
               />
             </FormField>
             {codeLogin ? (
-              <FormField
-                htmlFor="login-code"
-                label={uiText("webAuthAccess:verification_code")}
-              >
-                <div className="flex gap-2">
-                  <Input
-                    id="login-code"
-                    inputMode="numeric"
-                    autoComplete="one-time-code"
-                    maxLength={6}
-                    placeholder={uiText("webAuthAccess:enter_the_6_digit_code")}
-                    value={code}
-                    readOnly={sending}
-                    disabled={!canInteract || loading || authenticated}
-                    onChange={(event) => {
-                      setCode(event.target.value);
-                      setError("");
-                    }}
-                    className="min-w-0 flex-1 text-base"
-                  />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={!canInteract || !canSend}
-                    onClick={() => void sendCode()}
-                  >
-                    {sending
-                      ? uiText("webAuthAccess:sending_2")
-                      : countdown
-                        ? uiText("webAuthAccess:resend_in_v0_s", {
-                            v0: countdown
-                          })
-                        : uiText("webAuthAccess:get_code")}
-                  </Button>
-                </div>
-              </FormField>
+              <AuthCodeField
+                id="login-code"
+                value={code}
+                identifier={identifier}
+                countdown={countdown}
+                sending={sending}
+                disabled={!canInteract || loading || authenticated}
+                readOnly={sending}
+                canSend={canInteract && canSend}
+                onSend={sendCode}
+                onChange={(value) => {
+                  setCode(value);
+                  setError("");
+                }}
+              />
             ) : (
-              <FormField
-                htmlFor="login-password"
-                label={uiText("webAuthAccess:password_2")}
-              >
+              <div>
+                <div className="mb-2 flex justify-between gap-2 font-medium text-sm">
+                  <label htmlFor="login-password">
+                    {uiText("webAuthAccess:password_2")}
+                  </label>
+                  <button
+                    type="button"
+                    className="text-primary hover:underline disabled:opacity-50"
+                    disabled={loading || sending || authenticated}
+                    onClick={() => {
+                      flow.remember(identifier);
+                      router.push(
+                        recoveryPath(
+                          "/forgot-password",
+                          searchParams.get("redirect"),
+                          searchParams.get("invite")
+                        )
+                      );
+                    }}
+                  >
+                    {uiText("webAuthAccess:forgot_password")}
+                  </button>
+                </div>{" "}
                 <div className="relative">
                   <Input
                     id="login-password"
@@ -410,7 +434,7 @@ export function LoginForm() {
                     size="icon"
                     onClick={() => setShowPassword((v) => !v)}
                     disabled={loading || sending || authenticated}
-                    className="absolute right-1 top-1/2 -translate-y-1/2"
+                    className="absolute right-1 top-1/2 size-11 -translate-y-1/2"
                     aria-label={
                       showPassword
                         ? uiText("webAuthAccess:hide_password")
@@ -420,29 +444,38 @@ export function LoginForm() {
                     <PasswordVisibilityIcon visible={showPassword} />
                   </Button>
                 </div>
-              </FormField>
+              </div>
             )}
             {error && (
               <p role="alert" className="mx-4 text-sm leading-5 text-danger">
-                {uiText(error)}
+                {uiText(error)}{" "}
+                {offerSms && (
+                  <button
+                    type="button"
+                    className="text-primary hover:underline"
+                    onClick={() => switchMethod("code")}
+                  >
+                    {uiText("webAuthAccess:code_sign_in")}
+                  </button>
+                )}
               </p>
             )}
             <Button
               type="submit"
               disabled={!canInteract || !canSubmit}
-              className="w-full"
+              className="min-h-12 w-full text-base font-semibold"
             >
               {loading
                 ? uiText("webAuthAccess:signing_in")
                 : authenticated
                   ? uiText("webAuthAccess:retry_loading")
-                  : uiText("webAuthAccess:sign_in_3")}
+                  : uiText("webAuthAccess:sign_in")}
             </Button>
           </form>
         </TabsContent>
       </Tabs>
 
-      <div className="mt-7 flex items-center justify-between gap-4 text-sm">
+      <div className="mt-5 text-center text-sm">
         <div className="text-foreground-muted">
           {uiText("webAuthAccess:no_account_yet")}{" "}
           <button
@@ -455,17 +488,6 @@ export function LoginForm() {
             {uiText("webAuthAccess:create_account")}
           </button>
         </div>
-        <button
-          type="button"
-          disabled={loading || sending || authenticated}
-          onClick={() => {
-            if (!loading && !sending && !authenticated)
-              router.push("/forgot-password");
-          }}
-          className="shrink-0 rounded-sm text-foreground-muted hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-50"
-        >
-          {uiText("webAuthAccess:forgot_password")}
-        </button>
       </div>
     </AuthShell>
   );

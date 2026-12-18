@@ -1,3 +1,4 @@
+import { AuthFlow } from "@/features/auth/components/AuthFlow";
 import { GuestGuard } from "@/features/auth/components/GuestGuard";
 import { PublicPreferences } from "@/i18n/PublicPreferences";
 
@@ -11,8 +12,8 @@ export default function AuthLayout({
   return (
     <GuestGuard>
       <div className="relative min-h-screen">
-        <PublicPreferences className="glass fixed right-6 top-6 z-50 sm:right-8" />
-        {children}
+        <PublicPreferences className="glass absolute right-5 top-4 z-50 sm:right-8" />
+        <AuthFlow>{children}</AuthFlow>
       </div>
     </GuestGuard>
   );

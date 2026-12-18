@@ -81,7 +81,7 @@ describe("LoginForm — 密码与手机验证码登录", () => {
     );
     const view = renderWithProviders(tree("zh-Hans"));
     const user = await fillLogin();
-    await user.click(screen.getByRole("button", { name: "立即登录" }));
+    await user.click(screen.getByRole("button", { name: "登录" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "账号或密码不正确"
     );
@@ -102,15 +102,15 @@ describe("LoginForm — 密码与手机验证码登录", () => {
       );
       renderWithProviders(<LoginForm />);
       const user = await fillLogin();
-      await user.click(screen.getByRole("button", { name: "立即登录" }));
+      await user.click(screen.getByRole("button", { name: "登录" }));
       expect(await screen.findByRole("alert")).toHaveTextContent(message);
       expect(screen.getByLabelText("手机号或邮箱")).toHaveValue("13800138000");
-      expect(screen.getByRole("button", { name: "立即登录" })).toBeEnabled();
+      expect(screen.getByRole("button", { name: "登录" })).toBeEnabled();
       expect(mockMe).not.toHaveBeenCalled();
       expect(useUserStore.getState().user).toBeNull();
 
       mockLogin.mockResolvedValueOnce(AUTH_OK);
-      await user.click(screen.getByRole("button", { name: "立即登录" }));
+      await user.click(screen.getByRole("button", { name: "登录" }));
       await waitFor(() =>
         expect(useUserStore.getState().user).toEqual(ME_USER)
       );
@@ -126,7 +126,7 @@ describe("LoginForm — 密码与手机验证码登录", () => {
       "aria-selected",
       "true"
     );
-    expect(screen.getByRole("tab", { name: "验证码登录" })).toHaveAttribute(
+    expect(screen.getByRole("tab", { name: "短信验证码" })).toHaveAttribute(
       "aria-selected",
       "false"
     );
@@ -148,7 +148,7 @@ describe("LoginForm — 密码与手机验证码登录", () => {
     renderWithProviders(<LoginForm />);
     const user = userEvent.setup();
     const passwordTab = screen.getByRole("tab", { name: "密码登录" });
-    const codeTab = screen.getByRole("tab", { name: "验证码登录" });
+    const codeTab = screen.getByRole("tab", { name: "短信验证码" });
     await user.type(screen.getByLabelText("手机号或邮箱"), "13800138000");
     await user.type(screen.getByLabelText("密码"), "abc123");
     await user.click(passwordTab);
@@ -161,7 +161,7 @@ describe("LoginForm — 密码与手机验证码登录", () => {
 
     await user.keyboard("{Enter}");
     expect(codeTab).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("tabpanel")).toHaveAccessibleName("验证码登录");
+    expect(screen.getByRole("tabpanel")).toHaveAccessibleName("短信验证码");
     expect(screen.getByLabelText("手机号")).toHaveValue("13800138000");
 
     await user.keyboard("{ArrowLeft}");
@@ -175,12 +175,12 @@ describe("LoginForm — 密码与手机验证码登录", () => {
   it("账号或密码不完整时不可提交，回车也不发送请求", async () => {
     renderWithProviders(<LoginForm />);
     const user = userEvent.setup();
-    expect(screen.getByRole("button", { name: "立即登录" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "登录" })).toBeDisabled();
     await user.type(screen.getByLabelText("密码"), "abc123{Enter}");
     expect(mockLogin).not.toHaveBeenCalled();
     await user.type(screen.getByLabelText("手机号或邮箱"), "notvalid{Enter}");
     expect(mockLogin).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "立即登录" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "登录" })).toBeDisabled();
   });
 
   it("登录及资料加载等待期间不能进入找回密码", async () => {
@@ -190,8 +190,8 @@ describe("LoginForm — 密码与手机验证码登录", () => {
     mockMe.mockReturnValueOnce(new Promise((done) => (resolveMe = done)));
     renderWithProviders(<LoginForm />);
     const user = await fillLogin();
-    await user.click(screen.getByRole("button", { name: "立即登录" }));
-    const forgot = screen.getByRole("button", { name: "忘记密码" });
+    await user.click(screen.getByRole("button", { name: "登录" }));
+    const forgot = screen.getByRole("button", { name: "忘记密码？" });
     expect(forgot).toBeDisabled();
     await user.click(forgot);
     expect(mockPush).not.toHaveBeenCalled();
@@ -213,7 +213,7 @@ describe("LoginForm — 密码与手机验证码登录", () => {
     mockLogin.mockReturnValueOnce(new Promise((done) => (resolve = done)));
     const { unmount } = renderWithProviders(<LoginForm />);
     const user = await fillLogin();
-    await user.click(screen.getByRole("button", { name: "立即登录" }));
+    await user.click(screen.getByRole("button", { name: "登录" }));
     unmount();
     const next = { ...ME_USER, id: "new-user", display_name: "Bob" };
     useUserStore.setState({ user: next, onboarded: true });
@@ -250,7 +250,7 @@ describe("LoginForm — 密码与手机验证码登录", () => {
     } as never);
     renderWithProviders(<LoginForm />);
     const user = await fillLogin();
-    await user.click(screen.getByRole("button", { name: "立即登录" }));
+    await user.click(screen.getByRole("button", { name: "登录" }));
     await waitFor(() =>
       expect(useUserStore.getState()).toMatchObject({
         user: ME_USER,
@@ -269,7 +269,7 @@ describe("LoginForm — 密码与手机验证码登录", () => {
     mockLogin.mockRejectedValueOnce(new Error("invalid credentials"));
     renderWithProviders(<LoginForm />);
     const user = await fillLogin("Student@EXAMPLE.com", "OldPass!");
-    await user.click(screen.getByRole("button", { name: "立即登录" }));
+    await user.click(screen.getByRole("button", { name: "登录" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "账号或密码错误，请重新输入"
     );
@@ -292,16 +292,16 @@ describe("LoginForm — 密码与手机验证码登录", () => {
     mockLogin.mockRejectedValueOnce(new Error(backend));
     renderWithProviders(<LoginForm />);
     const user = await fillLogin();
-    await user.click(screen.getByRole("button", { name: "立即登录" }));
+    await user.click(screen.getByRole("button", { name: "登录" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(message);
-    expect(screen.getByRole("button", { name: "立即登录" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "登录" })).toBeEnabled();
   });
 
   it("非 Error 拒绝显示兜底提示", async () => {
     mockLogin.mockRejectedValueOnce("boom");
     renderWithProviders(<LoginForm />);
     const user = await fillLogin();
-    await user.click(screen.getByRole("button", { name: "立即登录" }));
+    await user.click(screen.getByRole("button", { name: "登录" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "登录失败，请稍后重试"
     );
@@ -323,7 +323,7 @@ describe("LoginForm — 密码与手机验证码登录", () => {
     await user.click(
       screen.getByRole("button", { name: "没有账号，立即注册" })
     );
-    await user.click(screen.getByRole("button", { name: "忘记密码" }));
+    await user.click(screen.getByRole("button", { name: "忘记密码？" }));
     expect(mockPush).toHaveBeenCalledWith("/register");
     expect(mockPush).toHaveBeenCalledWith("/forgot-password");
   });
@@ -343,7 +343,7 @@ describe("LoginForm — 密码与手机验证码登录", () => {
 async function openCodeLogin() {
   renderWithProviders(<LoginForm />);
   const user = userEvent.setup();
-  await user.click(screen.getByRole("tab", { name: "验证码登录" }));
+  await user.click(screen.getByRole("tab", { name: "短信验证码" }));
   await user.type(screen.getByLabelText("手机号"), "13800138000");
   return user;
 }
@@ -360,7 +360,7 @@ it("手机验证码登录严格验证手机号和六位码，发码后冷却并�
   expect(api.auth.sendCode).toHaveBeenCalledWith("13800138000", "login");
   expect(screen.getByRole("button", { name: /后重发/ })).toBeDisabled();
   await user.type(screen.getByLabelText("验证码"), "12345");
-  expect(screen.getByRole("button", { name: "立即登录" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "登录" })).toBeDisabled();
   await user.type(screen.getByLabelText("验证码"), "6{Enter}");
   await waitFor(() => expect(useUserStore.getState().user).toEqual(ME_USER));
   expect(api.auth.loginWithCode).toHaveBeenCalledWith("13800138000", "123456", {
@@ -373,14 +373,14 @@ it("发码后重新打开页面仍对同一手机号保持冷却", async () => {
   vi.mocked(api.auth.sendCode).mockResolvedValueOnce(undefined);
   const { unmount } = renderWithProviders(<LoginForm />);
   const user = userEvent.setup();
-  await user.click(screen.getByRole("tab", { name: "验证码登录" }));
+  await user.click(screen.getByRole("tab", { name: "短信验证码" }));
   await user.type(screen.getByLabelText("手机号"), "13800138000");
   await user.click(screen.getByRole("button", { name: "获取验证码" }));
   expect(screen.getByRole("button", { name: /后重发/ })).toBeDisabled();
 
   unmount();
   renderWithProviders(<LoginForm />);
-  await user.click(screen.getByRole("tab", { name: "验证码登录" }));
+  await user.click(screen.getByRole("tab", { name: "短信验证码" }));
   await user.type(screen.getByLabelText("手机号"), "13800138000");
   expect(screen.getByRole("button", { name: /后重发/ })).toBeDisabled();
   expect(api.auth.sendCode).toHaveBeenCalledTimes(1);
@@ -433,14 +433,14 @@ it("验证码发码在途禁止切换、提交和重复发码；失败后允许�
   expect(screen.getByLabelText("手机号")).not.toBeDisabled();
   expect(screen.getByLabelText("验证码")).toHaveAttribute("readonly");
   expect(screen.getByLabelText("验证码")).not.toBeDisabled();
-  expect(screen.getByRole("button", { name: "立即登录" })).toBeDisabled();
-  await user.click(screen.getByRole("button", { name: "发送中…" }));
+  expect(screen.getByRole("button", { name: "登录" })).toBeDisabled();
+  await user.click(screen.getByRole("button", { name: "发送中..." }));
   expect(api.auth.sendCode).toHaveBeenCalledTimes(1);
   await act(async () =>
     reject(new HttpError(503, "unavailable", [], "otp_unavailable"))
   );
   expect(screen.getByRole("alert")).toHaveTextContent("验证码服务暂不可用");
-  expect(screen.getByRole("button", { name: "获取验证码" })).toBeEnabled();
+  expect(screen.getByRole("button", { name: "重新获取" })).toBeEnabled();
 });
 
 it("限流后重试时保留提示，成功后才清除", async () => {
@@ -458,8 +458,8 @@ it("限流后重试时保留提示，成功后才清除", async () => {
     "验证码发送过于频繁"
   );
 
-  await user.click(screen.getByRole("button", { name: "获取验证码" }));
-  expect(screen.getByRole("button", { name: "发送中…" })).toBeDisabled();
+  await user.click(screen.getByRole("button", { name: "重新获取" }));
+  expect(screen.getByRole("button", { name: "发送中..." })).toBeDisabled();
   expect(screen.getByRole("alert")).toHaveTextContent("验证码发送过于频繁");
   await act(async () => resolve());
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
@@ -470,7 +470,7 @@ it("手机登录输入第六个零后才能提交模拟验证码", async () => {
   const user = await openCodeLogin();
   await user.click(screen.getByRole("button", { name: "获取验证码" }));
   await user.type(screen.getByLabelText("验证码"), "00000");
-  expect(screen.getByRole("button", { name: "立即登录" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "登录" })).toBeDisabled();
   await user.type(screen.getByLabelText("验证码"), "0{Enter}");
   await waitFor(() =>
     expect(api.auth.loginWithCode).toHaveBeenCalledWith(
@@ -479,4 +479,46 @@ it("手机登录输入第六个零后才能提交模拟验证码", async () => {
       expect.anything()
     )
   );
+});
+
+it("短信登录不显示邮箱，切回恢复邮箱且不恢复密码", async () => {
+  renderWithProviders(<LoginForm />);
+  const user = userEvent.setup();
+  await fillLogin("study@example.com");
+  await user.click(screen.getByRole("tab", { name: /验证码/ }));
+  expect(screen.getByLabelText("手机号")).toHaveValue("");
+  expect(screen.queryByRole("button", { name: /忘记密码/ })).toBeNull();
+  await user.click(screen.getByRole("tab", { name: "密码登录" }));
+  expect(screen.getByLabelText("手机号或邮箱")).toHaveValue(
+    "study@example.com"
+  );
+  expect(screen.getByLabelText("密码")).toHaveValue("");
+});
+it("找回密码保留站内目标，不将账号放进地址", async () => {
+  params.redirect = "/student/practice";
+  renderWithProviders(<LoginForm />);
+  await fillLogin("study@example.com");
+  await userEvent
+    .setup()
+    .click(screen.getByRole("button", { name: /忘记密码/ }));
+  expect(mockPush).toHaveBeenCalledWith(
+    "/forgot-password?redirect=%2Fstudent%2Fpractice"
+  );
+});
+
+it("重置成功后的新密码提示只在密码登录且没有登录错误时显示", async () => {
+  params.reset = "success";
+  mockLogin.mockRejectedValueOnce(new Error("invalid credentials"));
+  renderWithProviders(<LoginForm />);
+  const user = userEvent.setup();
+  const notice = () => screen.queryByText(/密码重置成功/);
+  expect(notice()).toBeVisible();
+  await user.click(screen.getByRole("tab", { name: "短信验证码" }));
+  expect(notice()).toBeNull();
+  await user.click(screen.getByRole("tab", { name: "密码登录" }));
+  expect(notice()).toBeVisible();
+  await fillLogin();
+  await user.click(screen.getByRole("button", { name: "登录" }));
+  expect(await screen.findByRole("alert")).toBeVisible();
+  expect(notice()).toBeNull();
 });

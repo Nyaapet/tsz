@@ -44,7 +44,7 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams()
 }));
 const session = vi.hoisted(() => ({
-  user: { id: "user-1" } as { id: string } | null,
+  user: { id: "user-1" } as { id: string; phone?: string } | null,
   hydrated: true
 }));
 vi.mock("@/stores/user", () => ({
@@ -73,7 +73,7 @@ const tree = (list = false) => (
 
 beforeEach(() => {
   vi.clearAllMocks();
-  session.user = { id: "user-1" };
+  session.user = { id: "user-1", phone: "13800138000" };
   session.hydrated = true;
   document.head.innerHTML =
     '<title>首页 | 天生会背</title><link rel="icon" href="/icon.png">';
@@ -179,7 +179,7 @@ it("clears the previous account badge and ignores late image loads after logout"
   const view = render(tree());
   await waitFor(() => expect(document.title).toContain("(3)"));
   const oldImage = images.at(-1);
-  session.user = { id: "user-2" };
+  session.user = { id: "user-2", phone: "13800138001" };
   vi.mocked(api.teacherCertification.notifications).mockResolvedValue(data(0));
   view.rerender(tree());
   await waitFor(() => expect(document.title).toBe("首页 | 天生会背"));
@@ -270,4 +270,24 @@ it("first boot and locale effects keep an unread prefix without an observer loop
     observers.forEach((observer) => observer.disconnect());
     document.documentElement.removeAttribute("data-locale-pending");
   }
+});
+
+it("邮箱账号补绑前不轮询受保护的通知，补绑后恢复", async () => {
+  session.user = { id: "email-only" };
+  const badge = (
+    <QueryClientProvider client={client}>
+      <NotificationTabBadge />
+    </QueryClientProvider>
+  );
+  const view = render(badge);
+  expect(api.teacherCertification.notifications).not.toHaveBeenCalled();
+  session.user = { id: "email-only", phone: "13800138002" };
+  view.rerender(
+    <QueryClientProvider client={client}>
+      <NotificationTabBadge />
+    </QueryClientProvider>
+  );
+  await waitFor(() =>
+    expect(api.teacherCertification.notifications).toHaveBeenCalledTimes(1)
+  );
 });

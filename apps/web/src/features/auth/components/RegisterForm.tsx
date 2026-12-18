@@ -1,9 +1,6 @@
 "use client";
 import { webCommon, type WebNotice, localText } from "@/i18n/catalog";
-import {
-  passwordErrorMessage,
-  passwordLengthError
-} from "@/features/auth/shared";
+import { passwordErrorMessage } from "@/features/auth/shared";
 
 import { useWebText } from "@/i18n/client";
 import { webAuthAccess as webAuth } from "@/i18n/messages/auth/access";
@@ -25,16 +22,15 @@ import { useAuthReloadProtection } from "../hooks/useAuthReloadProtection";
 import { ArrowLeft } from "@/icons";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/request";
-import { AuthShell } from "./AuthShell";
-import { PasswordVisibilityIcon } from "./PasswordVisibilityIcon";
+import { AuthCodeField, useCodeTimer, NewPasswordField } from "./AuthFields";
+import { useAuthAccount } from "./AuthFlow";
+import { AuthShell, authTabClass } from "./AuthShell";
+
 import {
-  AUTH_PASSWORD_HINT,
   completeAuthentication,
   persistSession,
   translateAuthError
 } from "../shared";
-
-const CODE_COUNTDOWN = 60;
 
 const REGISTER_ERRORS: Record<string, WebNotice> = {
   "invalid code": localText(
@@ -87,11 +83,17 @@ export function RegisterForm({
   const uiText = useWebText(webAuth);
   const [inviteCode, setInviteCode] = useState(initialInviteCode);
   const [method, setMethod] = useState(initialMethod);
-  const [contact, setContact] = useState("");
+  const flow = useAuthAccount();
+  const [contact, setContact] = useState(() =>
+    (initialMethod === "email" ? isEmail : isPhone)(flow.account)
+      ? flow.account
+      : ""
+  );
+  const [inviteOpen, setInviteOpen] = useState(Boolean(initialInviteCode));
   const [code, setCode] = useState("");
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [countdown, setCountdown] = useState(0);
+
+  const [blurred, setBlurred] = useState(false);
   const [sending, setSending] = useState(false);
   const [loading, setLoading] = useState(false);
   const [registered, setRegistered] = useState(false);
@@ -106,31 +108,20 @@ export function RegisterForm({
 
   const router = useRouter();
 
-  useEffect(() => {
-    if (countdown <= 0) return;
-    const timer = setTimeout(() => setCountdown((value) => value - 1), 1000);
-    return () => clearTimeout(timer);
-  }, [countdown]);
-
   const identifier =
     method === "email" ? contact.trim().toLowerCase() : contact.trim();
   const contactValid =
     method === "email" ? isEmail(identifier) : isPhone(identifier);
+  const timer = useCodeTimer(identifier);
+  const { countdown } = timer;
   const codeValid = isAuthCode(code);
   const passwordValid = isRegisterPassword(password);
   const contactError =
-    contact && !contactValid
+    blurred && contact && !contactValid
       ? method === "email"
         ? localText(webAuth, "webAuthAccess:invalid_email_address")
         : localText(webAuth, "webAuthAccess:invalid_phone_number")
       : undefined;
-  const codeError =
-    code && !codeValid
-      ? localText(webAuth, "webAuthAccess:enter_the_6_digit_verification_code")
-      : undefined;
-  const passwordError = password
-    ? (passwordLengthError(password) ?? undefined)
-    : undefined;
   const canSendCode =
     contactValid && countdown === 0 && !sending && !loading && !registered;
   const canSubmit =
@@ -140,11 +131,13 @@ export function RegisterForm({
 
   function translateError(value: unknown, fallback: WebNotice): WebNotice {
     if (value instanceof HttpError) {
-      if (value.code === "invalid_invitation_code")
+      if (value.code === "invalid_invitation_code") {
+        setInviteOpen(true);
         return localText(
           webAuth,
           "webAuthAccess:invalid_invitation_code_change_it_or_clear_it_and_try_again"
         );
+      }
       const passwordMessage = passwordErrorMessage(value.code);
       if (passwordMessage) return passwordMessage;
     }
@@ -184,10 +177,11 @@ export function RegisterForm({
       method === "email"
         ? nextContact.trim().toLowerCase()
         : nextContact.trim();
+    setBlurred(false);
     setContact(nextContact);
     if (nextIdentifier !== identifier) {
       setCode("");
-      setCountdown(0);
+      timer.restore(nextIdentifier);
     }
     setError("");
   }
@@ -197,17 +191,20 @@ export function RegisterForm({
     setMethod(nextMethod);
     setContact("");
     setCode("");
-    setCountdown(0);
+    setBlurred(false);
+    timer.restore("");
     setError("");
   }
 
   async function handleSendCode() {
-    if (!canSendCode) return;
+    if (!canSendCode) return false;
     setError("");
     setSending(true);
     try {
       await api.auth.sendCode(identifier, "register");
-      setCountdown(CODE_COUNTDOWN);
+      setCode("");
+      timer.start();
+      return true;
     } catch (cause: unknown) {
       setError(
         translateError(
@@ -218,6 +215,7 @@ export function RegisterForm({
           )
         )
       );
+      return false;
     } finally {
       setSending(false);
     }
@@ -286,7 +284,7 @@ export function RegisterForm({
         <ArrowLeft aria-hidden="true" size={18} strokeWidth={1.5} />
         {uiText("webAuthAccess:back")}
       </button>
-      <h1 className="mb-8 text-2xl font-bold tracking-tight text-foreground">
+      <h1 className="mb-5 text-[26px] leading-[1.35] font-bold tracking-tight sm:text-[28px] text-foreground">
         {uiText("webAuthAccess:create_account")}
       </h1>
 
@@ -296,24 +294,30 @@ export function RegisterForm({
         activationMode="manual"
       >
         <TabsList
-          className="mb-7"
+          className="mb-6 rounded-[15px] p-1"
           aria-label={uiText("webAuthAccess:registration_method")}
         >
           {(["phone", "email"] as const).map((value) => (
             <TabsTrigger
+              className={authTabClass}
               key={value}
               value={value}
               disabled={sending || loading || registered}
             >
               {value === "phone"
-                ? uiText("webAuthAccess:phone")
-                : uiText("webAuthAccess:email")}
+                ? uiText("webAuthAccess:phone_register")
+                : uiText("webAuthAccess:email_register")}
             </TabsTrigger>
           ))}
         </TabsList>
         {/* 保留非激活面板，保证两个标签的 aria-controls 都有目标。 */}
         <TabsContent value={method === "phone" ? "email" : "phone"} />
         <TabsContent value={method}>
+          {method === "email" && (
+            <p className="mb-5 rounded-xl bg-primary/10 px-3 py-2.5 text-[13px] text-foreground">
+              {uiText("webAuthAccess:phone_required")}
+            </p>
+          )}
           <form
             noValidate
             className="space-y-5"
@@ -331,6 +335,7 @@ export function RegisterForm({
             >
               <Input
                 id="register-contact"
+                onBlur={() => setBlurred(true)}
                 type={method === "email" ? "email" : "tel"}
                 inputMode={method === "email" ? "email" : "tel"}
                 autoComplete={method === "email" ? "email" : "tel"}
@@ -349,99 +354,51 @@ export function RegisterForm({
               />
             </FormField>
 
-            <FormField
-              htmlFor="register-code"
-              label={uiText("webAuthAccess:verification_code")}
-              error={uiText(codeError)}
-            >
-              <div className="flex gap-3">
+            <AuthCodeField
+              id="register-code"
+              identifier={identifier}
+              value={code}
+              countdown={countdown}
+              sending={sending}
+              readOnly={sending}
+              disabled={!canInteract || loading || registered}
+              canSend={canInteract && canSendCode}
+              onSend={handleSendCode}
+              onChange={setCode}
+            />
+            <NewPasswordField
+              id="register-password"
+              value={password}
+              onChange={setPassword}
+              disabled={!canInteract || loading || registered}
+              locked={loading || registered}
+            />
+            <div>
+              <button
+                type="button"
+                disabled={loading || registered}
+                aria-expanded={inviteOpen}
+                aria-controls="invite-field"
+                className="text-sm text-foreground-muted hover:text-primary"
+                onClick={() => setInviteOpen(!inviteOpen)}
+              >
+                <span aria-hidden className="text-primary">
+                  {inviteOpen ? "− " : "＋ "}
+                </span>
+                {uiText("webAuthAccess:invitation_code_optional")}
+              </button>
+              <div id="invite-field" hidden={!inviteOpen} className="mt-2">
                 <Input
-                  id="register-code"
-                  type="text"
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  placeholder={uiText(
-                    "webAuthAccess:enter_the_verification_code"
-                  )}
-                  value={code}
+                  id="register-invite"
+                  aria-label={uiText("webAuthAccess:invitation_code_optional")}
+                  value={inviteCode}
+                  placeholder={uiText("webAuthAccess:enter_an_invitation_code")}
+                  autoComplete="off"
                   disabled={!canInteract || loading || registered}
-                  onChange={(event) => setCode(event.target.value)}
-                  className="min-w-0 flex-1"
-                  aria-invalid={Boolean(codeError)}
-                  aria-describedby={
-                    codeError ? "register-code-message" : undefined
-                  }
+                  onChange={(event) => setInviteCode(event.target.value)}
                 />
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={!canInteract || !canSendCode}
-                  onClick={handleSendCode}
-                  className="shrink-0 px-4 font-medium"
-                >
-                  {sending
-                    ? uiText("webAuthAccess:sending")
-                    : countdown > 0
-                      ? uiText("webAuthAccess:resend_in_v0_s", {
-                          v0: countdown
-                        })
-                      : uiText("webAuthAccess:get_code")}
-                </Button>
               </div>
-            </FormField>
-
-            <FormField
-              htmlFor="register-password"
-              label={uiText("webAuthAccess:password_2")}
-              hint={uiText(AUTH_PASSWORD_HINT)}
-              error={uiText(passwordError)}
-            >
-              <div className="relative">
-                <Input
-                  id="register-password"
-                  type={showPassword ? "text" : "password"}
-                  autoComplete="new-password"
-                  placeholder={uiText(
-                    "webAuthAccess:enter_your_sign_in_password"
-                  )}
-                  value={password}
-                  disabled={!canInteract || loading || registered}
-                  onChange={(event) => setPassword(event.target.value)}
-                  className="pr-14"
-                  aria-invalid={Boolean(passwordError)}
-                  aria-describedby="register-password-message"
-                />
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => setShowPassword((value) => !value)}
-                  disabled={loading || registered}
-                  className="absolute right-1 top-1/2 -translate-y-1/2"
-                  aria-label={
-                    showPassword
-                      ? uiText("webAuthAccess:hide_password")
-                      : uiText("webAuthAccess:show_password")
-                  }
-                >
-                  <PasswordVisibilityIcon visible={showPassword} />
-                </Button>
-              </div>
-            </FormField>
-
-            <FormField
-              htmlFor="register-invite"
-              label={uiText("webAuthAccess:invitation_code_optional")}
-            >
-              <Input
-                id="register-invite"
-                value={inviteCode}
-                placeholder={uiText("webAuthAccess:enter_an_invitation_code")}
-                autoComplete="off"
-                disabled={!canInteract || loading || registered}
-                onChange={(event) => setInviteCode(event.target.value)}
-              />
-            </FormField>
+            </div>
 
             {error && (
               <p role="alert" className="mx-4 text-sm leading-5 text-danger">
@@ -452,7 +409,7 @@ export function RegisterForm({
             <Button
               type="submit"
               disabled={!canInteract || !canSubmit}
-              className="w-full"
+              className="min-h-12 w-full text-base font-semibold"
             >
               {loading
                 ? registered
@@ -460,7 +417,7 @@ export function RegisterForm({
                   : uiText("webAuthAccess:creating_account")
                 : registered
                   ? uiText("webAuthAccess:retry_loading")
-                  : uiText("webAuthAccess:create_account_2")}
+                  : uiText("webAuthAccess:create_account")}
             </Button>
 
             <p className="pt-2 text-center text-sm text-foreground-muted">
@@ -470,6 +427,7 @@ export function RegisterForm({
                 disabled={sending || loading}
                 onClick={() => {
                   if (sending || loading) return;
+                  flow.remember(identifier);
                   const params = new URLSearchParams();
                   if (redirect) params.set("redirect", redirect);
                   if (inviteCode.trim())
