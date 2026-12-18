@@ -4217,3 +4217,212 @@ it("hides reward summary, deadline, and records list during active practice and 
   expect(screen.getByText("本轮记录")).toBeInTheDocument();
   expect(screen.getByText(/截止/)).toBeInTheDocument();
 });
+
+it("词表续练按剩余词数显示进度，跨页自动回到未答题", async () => {
+  const adaptive = {
+    total: 20,
+    remaining: 5,
+    round: 3,
+    round_size: 5,
+    independent: 15,
+    corrected: 0,
+    partial: 0,
+    weak: 0,
+    insufficient: 0,
+    spoken: 0
+  };
+  mocks.run.mockResolvedValue({
+    ...run,
+    practice_mode: "adaptive_v1",
+    adaptive,
+    target_count: 55,
+    answered_count: 50
+  });
+  mocks.questions.mockImplementation(async (_id, { page }) => ({
+    items:
+      page === 1
+        ? [{ ...question, answered: true }]
+        : [
+            {
+              ...question,
+              id: "last",
+              position: 50,
+              prompt: { definition: "待练的词", part_of_speech: "noun" }
+            }
+          ],
+    pagination: { total_pages: 2, total: 55 }
+  }));
+  renderWithProviders(<LearningPractice id="run" />);
+  expect(await screen.findByText(/待练的词/)).toBeVisible();
+  expect(screen.getByText(/剩余 5 个词/)).toBeVisible();
+});
+
+it("直练结束后区分独立和练后通过，能重新练习薄弱词", async () => {
+  const adaptive = {
+    total: 20,
+    round_size: 5,
+    round: 3,
+    remaining: 0,
+    independent: 15,
+    corrected: 4,
+    partial: 1,
+    weak: 0,
+    insufficient: 0,
+    spoken: 0
+  };
+  mocks.run.mockResolvedValue({
+    ...run,
+    state: "completed",
+    practice_mode: "adaptive_v1",
+    adaptive,
+    target_count: 45,
+    answered_count: 45,
+    correct_count: 39
+  });
+  mocks.plansDetail.mockResolvedValue({
+    sources: [{ id: "list", state: "draft" }],
+    question_types: ["spelling_zh_to_en"]
+  });
+  mocks.questions.mockResolvedValue({
+    items: [
+      {
+        ...question,
+        answered: true,
+        feedback: {
+          submitted_answer: "apple",
+          accepted_answers: ["apple"],
+          is_correct: true
+        }
+      }
+    ],
+    pagination: { total_pages: 1, total: 45 }
+  });
+  renderWithProviders(<LearningPractice id="run" />);
+  expect(await screen.findByText("已完成 20 个词，共作答 45 题")).toBeVisible();
+  expect(screen.getByText("独立通过")).toBeVisible();
+  expect(screen.getByText("练习后通过")).toBeVisible();
+  expect(
+    await screen.findByRole("link", { name: "再练薄弱词" })
+  ).toHaveAttribute(
+    "href",
+    "/student/practice/new?wordlist=list&source=owned&weakFrom=run"
+  );
+});
+
+const adaptiveRun = {
+  ...run,
+  practice_mode: "adaptive_v1",
+  adaptive: {
+    round: 1,
+    round_size: 2,
+    total: 2,
+    remaining: 2,
+    independent: 0,
+    corrected: 0,
+    partial: 0,
+    weak: 0,
+    insufficient: 0,
+    spoken: 0
+  }
+};
+
+it.each(["手", "不确定"])(
+  "自动换题时连点「%s」不会误答下一个词",
+  async (action) => {
+    const first = {
+      ...question,
+      prompt: null,
+      meaning_choice: { spelling: "hand", options: pairs }
+    };
+    const second = {
+      ...first,
+      id: "q2",
+      position: 1,
+      meaning_choice: { spelling: "work", options: pairs }
+    };
+    const pagination = { total_pages: 1, total: 2 };
+    mocks.run.mockResolvedValue(adaptiveRun);
+    mocks.questions.mockResolvedValue({ items: [first, second], pagination });
+    mocks.answer.mockImplementationOnce(async () => {
+      const graded = { ...first, answered: true, feedback_pending: true };
+      const advanced = { ...adaptiveRun, answered_count: 1 };
+      mocks.run.mockResolvedValue(advanced);
+      mocks.questions.mockResolvedValue({
+        items: [graded, second],
+        pagination
+      });
+      return { question: graded, question_id: first.id, run: advanced };
+    });
+    renderWithProviders(<LearningPractice id="run" />);
+    const tap = { detail: 1, clientX: 220, clientY: 450 };
+    fireEvent.click(await screen.findByRole("button", { name: action }), tap);
+    await screen.findByText("work");
+    const next = screen.getByRole("button", { name: "不确定" });
+    await waitFor(() => expect(next).toBeEnabled());
+    fireEvent.click(next, { ...tap, detail: 2 });
+    expect(mocks.answer).toHaveBeenCalledOnce();
+    fireEvent.click(next, { detail: 0 });
+    expect(mocks.answer.mock.calls[1]![1]).toMatchObject({
+      question_id: "q2",
+      answer: "不确定"
+    });
+  }
+);
+
+it("自适应跟读两个回合按一个词结算", async () => {
+  mocks.run.mockResolvedValue({
+    ...adaptiveRun,
+    state: "completed",
+    answered_count: 2,
+    adaptive: {
+      ...adaptiveRun.adaptive,
+      total: 1,
+      round: 2,
+      round_size: 1,
+      remaining: 0,
+      insufficient: 1
+    }
+  });
+  mocks.questions.mockResolvedValue({
+    items: [skippedReadAloud, { ...skippedReadAloud, id: "q2", position: 1 }],
+    pagination: { total_pages: 1, total: 2 }
+  });
+  renderWithProviders(<LearningPractice id="run" />);
+  expect(await screen.findByText("已完成 1 个词，共作答 2 题")).toBeVisible();
+  expect(screen.getByText("证据不足")).toBeVisible();
+});
+
+it("先考拼写时不把混练误标为单选题缺少材料", async () => {
+  mocks.run.mockResolvedValue({
+    ...adaptiveRun,
+    question_type: "choice_en_to_zh"
+  });
+  renderWithProviders(<LearningPractice id="run" />);
+  await screen.findByLabelText("英文拼写");
+  expect(screen.queryByText(/本题没有合适的单选选项/)).toBeNull();
+});
+it("自适应首轮跳过翻译不会承诺立即显示参考句", async () => {
+  mocks.run.mockResolvedValue(adaptiveRun);
+  mocks.questions.mockResolvedValue({
+    items: [
+      {
+        ...question,
+        prompt: null,
+        translation: {
+          clues: [{ text: "把画放在墙面正中央。", style: "balanced_fluency" }],
+          stage: "answer",
+          can_retry: false
+        }
+      }
+    ],
+    pagination: { total_pages: 1 }
+  });
+  renderWithProviders(<LearningPractice id="run" />);
+  const input = await screen.findByLabelText("英文译文");
+  fireEvent.change(input, { target: { value: "Put" } });
+  fireEvent.click(screen.getByRole("button", { name: "跳过本题" }));
+  expect(await screen.findByRole("dialog")).toHaveTextContent(
+    "当前译文不会保存"
+  );
+  expect(screen.queryByText(/跳过后会显示参考句/)).toBeNull();
+});

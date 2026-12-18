@@ -2,6 +2,75 @@ import { defineWebMessages } from "../catalog";
 export const webTask = /* @__PURE__ */ defineWebMessages(
   "webTask",
   {
+    previous_practice: [
+      "上次练习结果",
+      "上次練習結果",
+      "Last practice results"
+    ],
+    adaptive_translation_words: [
+      "其中 {{v0}} 个词可练翻译",
+      "其中 {{v0}} 個詞可練翻譯",
+      "Translation available for {{v0}} words"
+    ],
+    adaptive_translation_discard: [
+      "当前译文不会保存，完成确认题后显示参考句。",
+      "目前的譯文不會儲存，完成確認題後顯示參考句。",
+      "Your draft will be discarded. You'll see the reference after the confirmation question."
+    ],
+    adaptive_range: [
+      "可练 {{v0}} 个词，每词 2–4 题",
+      "可練 {{v0}} 個詞，每詞 2–4 題",
+      "{{v0}} words · 2–4 questions per word"
+    ],
+    adaptive_speech: [
+      "可跟读 {{v0}} 个词，每词 2 次",
+      "可跟讀 {{v0}} 個詞，每詞 2 次",
+      "{{v0}} words · 2 read-alouds per word"
+    ],
+    adaptive_resume: [
+      "已完成 {{v0}} / {{v1}} 个词，剩余 {{v2}} 个词",
+      "已完成 {{v0}} / {{v1}} 個詞，剩餘 {{v2}} 個詞",
+      "{{v0}} / {{v1}} words completed · {{v2}} left"
+    ],
+    adaptive_rule: [
+      "每轮打乱顺序，先独立作答，再核对答案和补练。退出后可从上次进度继续。",
+      "每輪打亂順序，先獨立作答，再核對答案和補練。退出後可從上次進度繼續。",
+      "Words are shuffled each round. Try each word before checking answers and practising difficult words. Resume any time."
+    ],
+    adaptive_weak_again: ["再练薄弱词", "再練薄弱詞", "Practise weak words"],
+    adaptive_weak_list: [
+      "{{v0}} · 再练薄弱词",
+      "{{v0}} · 再練薄弱詞",
+      "{{v0}} · Practise weak words"
+    ],
+    adaptive_first_count: [
+      "第 1 轮 · {{v0}} / {{v1}}",
+      "第 1 輪 · {{v0}} / {{v1}}",
+      "Round 1 · {{v0}} / {{v1}}"
+    ],
+    adaptive_round: [
+      "第 {{v0}} 轮 · 剩余 {{v1}} 个词",
+      "第 {{v0}} 輪 · 剩餘 {{v1}} 個詞",
+      "Round {{v0}} · {{v1}} words left"
+    ],
+    adaptive_complete: ["词表练习完成", "詞表練習完成", "Word list complete"],
+    adaptive_summary: [
+      "已完成 {{v0}} 个词，共作答 {{v1}} 题",
+      "已完成 {{v0}} 個詞，共作答 {{v1}} 題",
+      "{{v0}} words completed · {{v1}} questions answered"
+    ],
+    adaptive_independent: ["独立通过", "獨立通過", "Passed independently"],
+    adaptive_corrected: ["练习后通过", "練習後通過", "Passed after practice"],
+    adaptive_partial: ["部分通过", "部分通過", "Partially passed"],
+    adaptive_weak: ["仍需练习", "仍需練習", "Needs practice"],
+    adaptive_insufficient: ["证据不足", "證據不足", "Insufficient evidence"],
+    adaptive_spoken: ["已跟读", "已跟讀", "Read aloud"],
+    adaptive_again: ["重新练习", "重新練習", "Practise again"],
+    adaptive_first: [
+      "作答后先进入下一题，完成确认题后显示答案。",
+      "作答後先進入下一題，完成確認題後顯示答案。",
+      "Answer independently. You'll see the answer after the confirmation questions."
+    ],
     spell_base_form: [
       "根据释义写出原形",
       "根據釋義寫出原形",

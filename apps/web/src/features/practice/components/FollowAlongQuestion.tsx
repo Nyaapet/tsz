@@ -291,6 +291,7 @@ export function FollowAlongQuestion({
   question,
   handled,
   total,
+  moreRounds = false,
   progressState,
   transport = api.followAlong,
   onExitReview,
@@ -304,6 +305,7 @@ export function FollowAlongQuestion({
   question: Question;
   handled: number;
   total: number;
+  moreRounds?: boolean;
   progressState: "idle" | "saving" | "retry";
   transport?: FollowAlongTransport;
   exitHref?: string;
@@ -315,7 +317,7 @@ export function FollowAlongQuestion({
 }) {
   const uiText = useWebText(webFollowAlong);
   const review = !!onExitReview;
-  const last = question.position === total;
+  const last = !moreRounds && question.position === total;
   const capture = useFollowAlongAttempt(
     runId,
     question.id,

@@ -2,6 +2,7 @@
 import { ListSkeleton } from "@/features/shell/Loading";
 import { EmptyState } from "@tsz/ui/components/empty-state";
 import { useWebText } from "@/i18n/client";
+import { webTask } from "@/i18n/messages/task";
 import { webStudentHomeDashboard as webStudentHome } from "@/i18n/messages/student-home/dashboard";
 
 import Link from "next/link";
@@ -40,6 +41,7 @@ export function StudentHome() {
 
 function HomeWorkspace({ userId }: { userId: string }) {
   const uiText = useWebText(webStudentHome);
+  const taskText = useWebText(webTask);
   const tasks = useQuery({
     queryKey: ["learning-plans", userId, "featured"],
     queryFn: ({ signal }) => featuredPlan({ signal }),
@@ -131,15 +133,29 @@ function HomeWorkspace({ userId }: { userId: string }) {
                   />
                   {featured.current_cycle ? (
                     <div className="mt-8 text-sm text-foreground-muted">
-                      {mastery
-                        ? uiText(
-                            "webStudentHomeDashboard:confirmed_across_days"
-                          )
-                        : uiText("webStudentHomeDashboard:covered_this_cycle")}
-                      {uiText("webStudentHomeDashboard:v0_v1_questions", {
-                        v0: featured.current_cycle.covered_count,
-                        v1: featured.current_cycle.total_count
-                      })}
+                      {featured.mode === "adaptive_v1" ? (
+                        taskText("webTask:adaptive_resume", {
+                          v0: featured.current_cycle.covered_count,
+                          v1: featured.current_cycle.total_count,
+                          v2:
+                            featured.current_cycle.total_count -
+                            featured.current_cycle.covered_count
+                        })
+                      ) : (
+                        <>
+                          {mastery
+                            ? uiText(
+                                "webStudentHomeDashboard:confirmed_across_days"
+                              )
+                            : uiText(
+                                "webStudentHomeDashboard:covered_this_cycle"
+                              )}
+                          {uiText("webStudentHomeDashboard:v0_v1_questions", {
+                            v0: featured.current_cycle.covered_count,
+                            v1: featured.current_cycle.total_count
+                          })}
+                        </>
+                      )}
                       {featured.task.task_type === "daily" && run && (
                         <p className="mt-2">
                           {uiText(
