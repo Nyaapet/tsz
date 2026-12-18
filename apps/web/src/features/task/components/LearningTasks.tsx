@@ -39,7 +39,7 @@ import {
   CircleHelp,
   Plus,
   X
-} from "lucide-react";
+} from "@/icons";
 import {
   Button,
   Popover,

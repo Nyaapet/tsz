@@ -33,7 +33,7 @@ import type {
   StartLearningRun,
   Wordlist
 } from "@tsz/types";
-import { BookOpen, Minus, Plus, X } from "lucide-react";
+import { BookOpen, Minus, Plus, X } from "@/icons";
 import { Button, Input } from "@tsz/ui/components";
 import { api } from "@/lib/request";
 import { useOpenPracticeRun } from "@/features/practice/useOpenPracticeRun";

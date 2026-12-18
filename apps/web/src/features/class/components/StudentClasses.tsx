@@ -10,7 +10,7 @@ import { Button, Input, Label } from "@tsz/ui/components";
 import { cn } from "@tsz/ui/lib/cn";
 import { randomUuid } from "@tsz/shared";
 import type { ClassAnswer, ClassExercise, ClassWork } from "@tsz/types";
-import { RefreshCw } from "lucide-react";
+import { RefreshCw } from "@/icons";
 import {
   PageShell,
   PageHeader,

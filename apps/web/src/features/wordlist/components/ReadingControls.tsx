@@ -1,4 +1,4 @@
-import { Check, SlidersHorizontal } from "lucide-react";
+import { Check, SlidersHorizontal } from "@/icons";
 import type { WordlistSort, WordlistView } from "@tsz/types";
 import {
   Button,

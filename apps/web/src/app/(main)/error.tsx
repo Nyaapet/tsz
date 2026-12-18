@@ -1,4 +1,5 @@
 "use client";
+import { TriangleAlert } from "@/icons";
 import { useWebText } from "@/i18n/client";
 import { webApp } from "@/i18n/messages/app";
 
@@ -27,19 +28,7 @@ export default function MainError({
     <PageNotice tone="error">
       <div className="flex flex-col items-center gap-3">
         <span className="flex size-12 items-center justify-center rounded-full bg-primary-muted text-primary [&_svg]:size-5">
-          <svg
-            viewBox="0 0 20 20"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.6"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M10 3.6 18.6 18H1.4L10 3.6Z" />
-            <path d="M10 8.4v3.8" />
-            <path d="M10 15h.01" />
-          </svg>
+          <TriangleAlert size="100%" strokeWidth={1.9} />
         </span>
         <h2 className="text-lg font-semibold tracking-tight text-foreground">
           {resourceError

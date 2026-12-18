@@ -29,7 +29,7 @@ import {
   Sparkles,
   Trash2,
   Upload
-} from "lucide-react";
+} from "@/icons";
 import { api } from "@/lib/request";
 import { downloadExcelTemplate, readExcelFile } from "../excel-client";
 import {

@@ -1,7 +1,7 @@
 "use client";
 import { keepNonEmptyPage } from "@/lib/list-placeholder";
 import { ListEmpty } from "@/features/shell/ListEmpty";
-import { Bookmark } from "lucide-react";
+import { Bookmark } from "@/icons";
 import { ListSkeleton, UpdatingList } from "@/features/shell/Loading";
 
 import { localText, type WebNotice } from "@/i18n/catalog";

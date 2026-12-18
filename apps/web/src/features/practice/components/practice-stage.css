@@ -346,7 +346,7 @@
   padding: 0.2em;
   stroke-width: 3;
 }
-.sentence-result svg.lucide-x {
+.sentence-result svg[data-icon="X"] {
   width: 2rem;
   height: 2rem;
   background: #dc2887;

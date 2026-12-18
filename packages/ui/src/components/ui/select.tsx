@@ -2,7 +2,7 @@
 
 import * as SelectPrimitive from "@radix-ui/react-select";
 import { forwardRef, type ComponentPropsWithoutRef } from "react";
-import { Check, ChevronDown } from "lucide-react";
+import { Check, ChevronDown } from "../../icons";
 import { cn } from "../../lib/cn";
 
 const Select = SelectPrimitive.Root;

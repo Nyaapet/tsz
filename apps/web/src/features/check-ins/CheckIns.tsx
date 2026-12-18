@@ -10,7 +10,7 @@ import {
   Flame,
   Minus,
   Moon
-} from "lucide-react";
+} from "@/icons";
 import { Button } from "@tsz/ui/components";
 import type { CheckInDay, CheckInStatus } from "@tsz/types";
 import { PageHeader, PageNotice, PageShell } from "@/features/shell/Page";

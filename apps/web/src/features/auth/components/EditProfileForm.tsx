@@ -1,4 +1,5 @@
 "use client";
+import { Camera, LoaderCircle, CircleCheck, CircleHelp } from "@/icons";
 import { ListSkeleton } from "@/features/shell/Loading";
 import {
   lookupWebNotice,
@@ -515,12 +516,15 @@ function ProfileEditor({ userId }: { userId: string }) {
                 )}
                 {avatarUploading && (
                   <span className="absolute inset-0 flex items-center justify-center rounded-full bg-black/40">
-                    <SpinnerIcon />
+                    <LoaderCircle
+                      className="animate-spin text-white"
+                      strokeWidth={2.5}
+                    />
                   </span>
                 )}
               </span>
               <span className="absolute bottom-0.5 right-0.5 flex h-7 w-7 items-center justify-center rounded-full bg-primary text-primary-foreground ring-2 ring-surface transition-opacity group-hover:opacity-90">
-                <CameraIcon />
+                <Camera size={14} strokeWidth={2} />
               </span>
             </button>
             {avatarError && (
@@ -585,7 +589,7 @@ function ProfileEditor({ userId }: { userId: string }) {
             )}
             {success && (
               <p className="flex items-center justify-center gap-1.5 rounded-2xl bg-success-highlight px-4 py-3 text-center text-sm font-medium text-success">
-                <CheckIcon />
+                <CircleCheck size={16} strokeWidth={2} />
                 {uiText("webAuthProfile:saved")}
               </p>
             )}
@@ -648,20 +652,7 @@ function ProfileEditor({ userId }: { userId: string }) {
                       onClick={() => setDifficultyHelpOpen((open) => !open)}
                       className="inline-flex size-11 items-center justify-center rounded-full text-foreground-muted hover:bg-muted hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                     >
-                      <svg
-                        width="16"
-                        height="16"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.5"
-                        strokeLinecap="round"
-                        aria-hidden
-                      >
-                        <circle cx="12" cy="12" r="9" />
-                        <path d="M9.5 9a2.5 2.5 0 0 1 5 0c0 1.5-2.5 1.5-2.5 3" />
-                        <path d="M12 16h.01" />
-                      </svg>
+                      <CircleHelp size={16} strokeWidth={1.5} />
                     </button>
                     {difficultyHelpOpen && (
                       <div
@@ -777,62 +768,5 @@ function ProfileEditor({ userId }: { userId: string }) {
         />
       )}
     </PageShell>
-  );
-}
-
-function SpinnerIcon() {
-  return (
-    <svg
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      aria-hidden
-      className="animate-spin text-white"
-    >
-      <circle
-        cx="12"
-        cy="12"
-        r="9"
-        stroke="currentColor"
-        strokeWidth="2.5"
-        strokeOpacity="0.3"
-      />
-      <path
-        d="M21 12a9 9 0 0 0-9-9"
-        stroke="currentColor"
-        strokeWidth="2.5"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
-function CameraIcon() {
-  return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden>
-      <path
-        d="M4 8a2 2 0 0 1 2-2h1.5l1-1.5h5l1 1.5H18a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8z"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinejoin="round"
-      />
-      <circle cx="12" cy="12.5" r="3" stroke="currentColor" strokeWidth="2" />
-    </svg>
-  );
-}
-
-function CheckIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
-      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2" />
-      <path
-        d="M8.5 12.5l2.5 2.5 4.5-5"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
   );
 }

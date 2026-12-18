@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState, useRef } from "react";
-import { Check, Copy } from "lucide-react";
+import { Check, Copy } from "@/icons";
 import { Button } from "@tsz/ui/components";
 import { useWebText } from "@/i18n/client";
 import { useUserStore } from "@/stores/user";

@@ -4,7 +4,7 @@ import { useWebLocale, useWebText } from "@/i18n/client";
 import { webShell } from "@/i18n/messages/shell";
 
 import Link from "next/link";
-import { Bell } from "lucide-react";
+import { Bell } from "@/icons";
 import { useQuery } from "@tanstack/react-query";
 import { useUserStore } from "@/stores/user";
 import { notificationQuery } from "@/features/teacher-certification/notification-query";

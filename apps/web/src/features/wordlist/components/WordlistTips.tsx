@@ -11,7 +11,7 @@ import { webWordlistInteractions as webWordlist } from "@/i18n/messages/wordlist
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ReceiptText, Coins, Check } from "lucide-react";
+import { ArrowRight, ReceiptText, Coins, Check } from "@/icons";
 import { Button } from "@tsz/ui/components";
 import { HttpError } from "@tsz/api-client";
 import { formatCoins, randomUuid } from "@tsz/shared";
@@ -495,6 +495,7 @@ function TipForm({
           href="/account/wordlist-tips"
         >
           {uiText("webWordlistInteractions:view_my_tip_history")}
+          <ArrowRight className="inline size-4 ml-1 align-middle" />
         </Link>
       </div>
     </LibraryDialog>

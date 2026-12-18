@@ -15,7 +15,7 @@ import { useState } from "react";
 import { api } from "@/lib/request";
 import { useUserStore } from "@/stores/user";
 import { cn } from "@tsz/ui/lib/cn";
-import { Copy, RefreshCw } from "lucide-react";
+import { ArrowRight, Copy, RefreshCw } from "@/icons";
 import {
   PageHeader,
   PageNotice,
@@ -265,6 +265,7 @@ function InvitationContent({ id }: { id: string }) {
           className="mt-6 inline-block text-sm text-primary underline-offset-4 hover:underline"
         >
           {uiText("webInvitations:view_balance_and_transactions")}
+          <ArrowRight className="inline size-4 ml-1 align-middle" />
         </Link>
       </section>
     </PageShell>

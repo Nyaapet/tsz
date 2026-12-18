@@ -11,7 +11,7 @@ import {
   taskGrid
 } from "@/features/task/components/TaskWaterCard";
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { Plus } from "@/icons";
 import { PageHeader, PageShell, Pager } from "@/features/shell/Page";
 import { useWebText } from "@/i18n/client";
 import { webClass } from "@/i18n/messages/class";

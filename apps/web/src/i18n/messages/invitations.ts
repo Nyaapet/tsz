@@ -99,9 +99,9 @@ export const webInvitations = /* @__PURE__ */ defineWebMessages(
       "Unpaid: the inviter cannot receive rewards"
     ],
     view_balance_and_transactions: [
-      "查看天生币余额与流水 →",
-      "檢視天生币餘額與流水 →",
-      "View 天生币 balance and transactions →"
+      "查看天生币余额与流水",
+      "檢視天生币餘額與流水",
+      "View 天生币 balance and transactions"
     ],
     when_a_friend_registers_with_your_code_binds_a_phone_number_and_first_me_2:
       [

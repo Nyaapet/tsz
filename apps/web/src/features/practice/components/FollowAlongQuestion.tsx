@@ -18,7 +18,7 @@ import {
   Info,
   Mic,
   Volume2
-} from "lucide-react";
+} from "@/icons";
 import { Button } from "@tsz/ui/components";
 import { cn } from "@tsz/ui/lib/cn";
 import Link from "next/link";

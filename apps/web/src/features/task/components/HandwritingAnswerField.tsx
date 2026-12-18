@@ -10,7 +10,7 @@ import {
   type PointerEvent
 } from "react";
 import { flushSync } from "react-dom";
-import { Check, Keyboard, PenLine, RotateCcw, Trash2, X } from "lucide-react";
+import { Check, Keyboard, PenLine, RotateCcw, Trash2, X } from "@/icons";
 import { Button } from "@tsz/ui/components/button";
 import { Input } from "@tsz/ui/components/input";
 import { cn } from "@tsz/ui/lib/cn";

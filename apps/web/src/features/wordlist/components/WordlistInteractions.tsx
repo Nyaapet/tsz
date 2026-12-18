@@ -9,7 +9,7 @@ import { LibraryFolderPicker } from "./LibraryFolderPicker";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useQueryClient } from "@tanstack/react-query";
-import { Heart, Bookmark, Coins } from "lucide-react";
+import { Heart, Bookmark, Coins } from "@/icons";
 import type {
   Wordlist,
   WordlistInteractionState,

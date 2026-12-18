@@ -234,8 +234,6 @@ export const webPlacement = /* @__PURE__ */ defineWebMessages(
       "正在準備下一組…",
       "Preparing the next group…"
     ],
-    know_it_2: ["← 认识", "← 認識", "← Know it"],
-    don_t_know_it_2: ["不认识 →", "不認識 →", "Don't know it →"],
     swipe_to_answer_left_know_it_right_don_t_know_it: [
       "滑动卡片作答 · 左滑 认识 · 右滑 不认识",
       "滑動卡片作答 · 左滑 認識 · 右滑 不認識",

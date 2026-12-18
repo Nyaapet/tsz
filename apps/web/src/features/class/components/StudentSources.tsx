@@ -4,7 +4,7 @@ import { UpdatingList } from "@/features/shell/Loading";
 import Link from "next/link";
 import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Check, Globe, LockKeyhole } from "lucide-react";
+import { Check, Globe, LockKeyhole } from "@/icons";
 import type { StudentClassSource } from "@tsz/types";
 import { cn } from "@tsz/ui/lib/cn";
 import {

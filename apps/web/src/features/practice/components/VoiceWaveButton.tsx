@@ -1,6 +1,6 @@
 "use client";
 
-import { Mic, RotateCcw, X } from "lucide-react";
+import { Mic, RotateCcw, X } from "@/icons";
 import { Button } from "@tsz/ui/components";
 import { cn } from "@tsz/ui/lib/cn";
 

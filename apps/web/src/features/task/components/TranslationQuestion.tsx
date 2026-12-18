@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type Ref } from "react";
 import { createPortal } from "react-dom";
-import { Check, X, TriangleAlert } from "lucide-react";
+import { Check, X, TriangleAlert } from "@/icons";
 import type {
   LearningTranslationAction,
   LearningTranslationQuestion,

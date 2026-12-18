@@ -2,7 +2,7 @@
 
 import { useWebText } from "@/i18n/client";
 import { webStats } from "@/i18n/messages/stats";
-import { BarChart3 } from "lucide-react";
+import { BarChart3 } from "@/icons";
 import { ComingSoon } from "@/features/shell/ComingSoon";
 
 // 数据统计:学生完成率、打卡情况、词表使用等汇总。

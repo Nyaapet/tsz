@@ -7,7 +7,7 @@ import { webStudentHomeDashboard as webStudentHome } from "@/i18n/messages/stude
 
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight } from "@/icons";
 import { Button } from "@tsz/ui/components";
 import {
   TaskWaterCard,

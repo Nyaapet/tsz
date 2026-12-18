@@ -87,7 +87,7 @@ describe("RegisterForm — 手机号验证码注册", () => {
     await user.click(screen.getByRole("button", { name: "立即注册" }));
     const back = screen.getByRole("button", { name: "返回" });
     expect(back.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
-    expect(back.querySelector("svg")).toHaveClass("lucide-arrow-left");
+    expect(back.querySelector("svg")).toHaveAttribute("data-icon", "ArrowLeft");
     const login = screen.getByRole("button", { name: "已有账号,去登录" });
     expect(back).toBeDisabled();
     expect(login).toBeDisabled();

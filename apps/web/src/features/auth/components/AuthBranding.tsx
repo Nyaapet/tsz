@@ -1,15 +1,20 @@
 "use client";
 
+import {
+  ChartNoAxesCombined,
+  ClipboardList,
+  Coins,
+  type WebIcon
+} from "@/icons";
 import { localText } from "@/i18n/catalog";
 
 import { useWebText } from "@/i18n/client";
 import { webAuthAccess as webAuth } from "@/i18n/messages/auth/access";
-import type { ReactNode } from "react";
 
 const HIGHLIGHTS: {
   title: import("@/i18n/catalog").LocalText;
   desc: import("@/i18n/catalog").LocalText;
-  icon: ReactNode;
+  icon: WebIcon;
 }[] = [
   {
     title: localText(
@@ -20,7 +25,7 @@ const HIGHLIGHTS: {
       webAuth,
       "webAuthAccess:words_return_just_before_you_are_likely_to_forget_them_helping_you_remem"
     ),
-    icon: <path d="M3 17c3-8 6-11 9-11s4 4 9 4M3 21h18" strokeLinecap="round" />
+    icon: ChartNoAxesCombined
   },
   {
     title: localText(webAuth, "webAuthAccess:set_a_goal_and_follow_your_plan"),
@@ -28,12 +33,7 @@ const HIGHLIGHTS: {
       webAuth,
       "webAuthAccess:choose_word_lists_create_daily_or_long_term_tasks_and_track_your_practic"
     ),
-    icon: (
-      <>
-        <rect x="4" y="4" width="16" height="16" rx="3" />
-        <path d="m8.5 12 2.5 2.5 4.5-5" strokeLinecap="round" />
-      </>
-    )
+    icon: ClipboardList
   },
   {
     title: localText(webAuth, "webAuthAccess:earn_rewards_for_consistency"),
@@ -41,12 +41,7 @@ const HIGHLIGHTS: {
       webAuth,
       "webAuthAccess:earn_through_practice_and_check_ins"
     ),
-    icon: (
-      <>
-        <circle cx="12" cy="12" r="8" />
-        <path d="M12 8v8M9.5 10.5h5" strokeLinecap="round" />
-      </>
-    )
+    icon: Coins
   }
 ];
 
@@ -72,17 +67,7 @@ export function AuthBranding() {
             className="flex items-start gap-4 rounded-2xl border border-border/60 bg-muted/70 p-5 backdrop-blur-sm"
           >
             <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-border/50 bg-surface text-primary shadow-sm">
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinejoin="round"
-                className="size-[18px]"
-                aria-hidden
-              >
-                {item.icon}
-              </svg>
+              <item.icon className="size-[18px]" strokeWidth={1.5} />
             </span>
             <div className="pt-0.5">
               <p className="text-sm font-semibold text-foreground">

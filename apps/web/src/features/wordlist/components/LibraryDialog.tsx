@@ -10,7 +10,7 @@ import {
   type RefObject
 } from "react";
 import { useWordlistKeyboard } from "./useWordlistKeyboard";
-import { X } from "lucide-react";
+import { X } from "@/icons";
 import { Button } from "@tsz/ui/components";
 import { cn } from "@tsz/ui/lib/cn";
 import { modalInDocument, showModal } from "@/lib/show-modal";

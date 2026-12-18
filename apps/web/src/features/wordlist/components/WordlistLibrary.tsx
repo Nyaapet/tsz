@@ -21,7 +21,7 @@ import {
   Plus,
   X,
   Trash2
-} from "lucide-react";
+} from "@/icons";
 import { Button, Input } from "@tsz/ui/components";
 import type {
   LibraryAction,

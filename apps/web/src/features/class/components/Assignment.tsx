@@ -9,7 +9,7 @@ import { Button, Input, Label } from "@tsz/ui/components";
 import { cn } from "@tsz/ui/lib/cn";
 import { randomUuid } from "@tsz/shared";
 import type { ClassQuestionType, TaskDraft } from "@tsz/types";
-import { X } from "lucide-react";
+import { X } from "@/icons";
 import {
   PageHeader,
   PageShell,

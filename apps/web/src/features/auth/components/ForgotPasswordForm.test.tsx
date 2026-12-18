@@ -267,7 +267,7 @@ describe("ForgotPasswordForm — 交互细节", () => {
     const user = userEvent.setup();
 
     const back = screen.getByRole("button", { name: "返回登录" });
-    expect(back.querySelector("svg")).toHaveClass("lucide-arrow-left");
+    expect(back.querySelector("svg")).toHaveAttribute("data-icon", "ArrowLeft");
     await user.click(back);
 
     expect(mockPush).toHaveBeenCalledWith("/login");

@@ -8,7 +8,7 @@ import { Button } from "@tsz/ui/components";
 import { ClassCard } from "./ClassLayout";
 import { Invitation } from "./Invitation";
 
-import { UsersRound, UserPlus, Plus } from "lucide-react";
+import { UsersRound, UserPlus, Plus } from "@/icons";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import {

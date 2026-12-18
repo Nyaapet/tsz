@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronRight, ChevronDown, SearchX } from "lucide-react";
+import { ChevronRight, ChevronDown, SearchX } from "@/icons";
 import type {
   CEFRLevel,
   DictionaryEntry,

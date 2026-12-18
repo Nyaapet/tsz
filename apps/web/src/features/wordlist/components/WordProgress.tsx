@@ -1,4 +1,4 @@
-import { BookOpen, Languages, Target, ChevronDown } from "lucide-react";
+import { BookOpen, Languages, Target, ChevronDown } from "@/icons";
 import type {
   WordlistItem,
   WordlistLearningProgress,
