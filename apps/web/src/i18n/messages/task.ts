@@ -7,6 +7,16 @@ export const webTask = /* @__PURE__ */ defineWebMessages(
       "上次練習結果",
       "Last practice results"
     ],
+    adaptive_translation_words: [
+      "其中 {{v0}} 个词可练翻译",
+      "其中 {{v0}} 個詞可練翻譯",
+      "Translation available for {{v0}} words"
+    ],
+    adaptive_translation_discard: [
+      "当前译文不会保存，完成确认题后显示参考句。",
+      "目前的譯文不會儲存，完成確認題後顯示參考句。",
+      "Your draft will be discarded. You'll see the reference after the confirmation question."
+    ],
     adaptive_range: [
       "可练 {{v0}} 个词，每词 2–4 题",
       "可練 {{v0}} 個詞，每詞 2–4 題",

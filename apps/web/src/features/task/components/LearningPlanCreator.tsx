@@ -476,12 +476,13 @@ function PlanForm({
         signal
       }),
     retry: false,
-    refetchOnWindowFocus: directPractice
-      ? (query) =>
-          query.state.data?.adaptive
-            ? "always"
-            : query.state.data?.eligible_count === 0
-      : "always"
+    // Adaptive previews identify a live run. Reopening must see a newly
+    // started or completed run even within the default one-minute cache window.
+    ...(adaptive ? { staleTime: 0 } : {}),
+    refetchOnWindowFocus:
+      directPractice && !adaptive
+        ? (query) => query.state.data?.eligible_count === 0
+        : "always"
   });
   const previewInFlight = preview.fetchStatus !== "idle";
   const [previewSelection, setPreviewSelection] = useState({
@@ -502,9 +503,9 @@ function PlanForm({
     capabilities.isPending ||
     capabilitiesFailed ||
     debounced !== serialized ||
-    // Only a refresh of the current selection can keep the existing preview.
     (directPractice
-      ? previewInFlight && (!preview.data || previewSelection.changing)
+      ? previewInFlight &&
+        (adaptive || !preview.data || previewSelection.changing)
       : preview.isFetching);
   const dateInputsValid =
     kind === "daily" &&
@@ -1543,9 +1544,14 @@ function PlanForm({
                       ) : (
                         preview.data.translation_count !== undefined && (
                           <p className="mt-2 text-sm text-foreground-muted">
-                            {uiText("webTask:translation_question_count", {
-                              v0: preview.data.translation_count
-                            })}
+                            {uiText(
+                              adaptive
+                                ? "webTask:adaptive_translation_words"
+                                : "webTask:translation_question_count",
+                              {
+                                v0: preview.data.translation_count
+                              }
+                            )}
                           </p>
                         )
                       )}

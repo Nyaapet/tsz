@@ -1,3 +1,4 @@
+import { browserQueryDefaults } from "@tsz/shared";
 import { InterfaceI18nProvider } from "@tsz/shared/i18n/react";
 import {
   act,
@@ -2474,4 +2475,43 @@ it("重新回到续练页时读取另一台设备提交的剩余词数", async (
   } finally {
     focusManager.setFocused(undefined);
   }
+});
+
+it("一分钟内重新打开直练时，等待最新续练进度和指纹", async () => {
+  mocks.capabilities.mockResolvedValue({
+    question_types: ["spelling_zh_to_en"],
+    practice_features: ["resume_wordlist_v1"],
+    practice_modes: ["mastery_v1", "adaptive_v1"]
+  });
+  const client = new QueryClient({ defaultOptions: browserQueryDefaults });
+  const form = (
+    <QueryClientProvider client={client}>
+      <LearningTaskCreator wordlistId="list" owned directPractice />
+    </QueryClientProvider>
+  );
+  const view = render(form);
+  await screen.findByText(/可练 35 个词/);
+  view.rerender(<QueryClientProvider client={client} />);
+  let finish!: (value: unknown) => void;
+  mocks.preview.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      })
+  );
+  view.rerender(form);
+  await waitFor(() => expect(mocks.preview).toHaveBeenCalledTimes(2));
+  expect(screen.getByRole("button", { name: "开始练习" })).toBeDisabled();
+  await act(async () =>
+    finish({
+      ...preview,
+      preview_fingerprint: "resume-token",
+      adaptive: { total: 35, remaining: 5, round: 3, round_size: 5 }
+    })
+  );
+  fireEvent.click(await screen.findByRole("button", { name: "继续练习" }));
+  await waitFor(() => expect(mocks.create).toHaveBeenCalledOnce());
+  expect(mocks.create.mock.lastCall![0].preview_fingerprint).toBe(
+    "resume-token"
+  );
 });

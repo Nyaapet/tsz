@@ -1933,6 +1933,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
   // Only use per-question totals when the whole round is present, not one page of a mixed task.
   if (
     completed &&
+    !r.adaptive &&
     !focused &&
     qs.data.pagination.total_pages === 1 &&
     qs.data.items.length > 0 &&
@@ -2267,7 +2268,9 @@ function Practice({ userId, id }: { userId: string; id: string }) {
       )}
       <div
         ref={practiceArea}
-        onClickCapture={advanceClick.guard}
+        onClickCapture={(event) =>
+          advanceClick.guard(event, r.adaptive ? current?.id : undefined)
+        }
         className={
           spelling
             ? "group/spell -mx-3 space-y-4 sm:mx-0 sm:pt-[clamp(0px,5dvh-32px,48px)] any-pointer-coarse:[&_button]:min-h-11 any-pointer-coarse:[&_button]:min-w-11"
@@ -2387,6 +2390,10 @@ function Practice({ userId, id }: { userId: string; id: string }) {
               question={current.follow_along}
               handled={r.answered_count}
               total={r.target_count}
+              moreRounds={
+                r.adaptive &&
+                (r.adaptive.round === 1 || r.adaptive.remaining > 1)
+              }
               progressState={busy ? "saving" : uncertain ? "retry" : "idle"}
               transport={{
                 audio: api.learning.followAlongAudio,
@@ -2416,6 +2423,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
             <TranslationQuestion
               key={`${current.id}:${current.translation.stage}`}
               question={current.translation}
+              deferFeedback={r.adaptive?.round === 1}
               busy={busy || (awaitingFinalRun && run.isFetching)}
               retrySubmission={
                 !!pendingTranslation &&
@@ -2624,6 +2632,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                   </div>
                 )}
                 {choiceTask &&
+                  !r.adaptive &&
                   !choice &&
                   !includesFollowAlong &&
                   r.question_type !== "multi_select_en_to_zh" && (

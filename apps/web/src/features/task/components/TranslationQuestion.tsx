@@ -137,6 +137,7 @@ export function TranslationQuestion({
   question,
   busy,
   retrySubmission,
+  deferFeedback = false,
   error,
   continueLabel,
   continueRef,
@@ -146,6 +147,7 @@ export function TranslationQuestion({
   question: LearningTranslationQuestion;
   busy: boolean;
   retrySubmission: boolean;
+  deferFeedback?: boolean;
   error: string;
   continueLabel: string;
   continueRef: Ref<HTMLButtonElement>;
@@ -405,11 +407,13 @@ export function TranslationQuestion({
                 }}
               >
                 {uiText(
-                  rewrite
-                    ? "webTask:translation_end_rewrite"
-                    : stage === "answer"
-                      ? "webTask:translation_skip"
-                      : "webTask:translation_show_reference"
+                  deferFeedback
+                    ? "webTask:translation_skip_action"
+                    : rewrite
+                      ? "webTask:translation_end_rewrite"
+                      : stage === "answer"
+                        ? "webTask:translation_skip"
+                        : "webTask:translation_show_reference"
                 )}
               </Button>
               {retrySubmission ? (
@@ -459,9 +463,11 @@ export function TranslationQuestion({
         >
           <p className="text-sm leading-6">
             {uiText(
-              rewrite
-                ? "webTask:translation_discard_rewrite"
-                : "webTask:translation_discard"
+              deferFeedback
+                ? "webTask:adaptive_translation_discard"
+                : rewrite
+                  ? "webTask:translation_discard_rewrite"
+                  : "webTask:translation_discard"
             )}
           </p>
           <div className="mt-5 flex flex-wrap justify-end gap-2">
