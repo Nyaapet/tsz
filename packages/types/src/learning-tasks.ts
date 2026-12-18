@@ -74,6 +74,18 @@ export interface LearningTask extends PreviewLearningTask {
   created_at: string;
 }
 export interface LearningRun {
+  adaptive?: {
+    round: number;
+    round_size: number;
+    total: number;
+    remaining: number;
+    independent: number;
+    corrected: number;
+    partial: number;
+    weak: number;
+    insufficient: number;
+    spoken: number;
+  };
   translation_summary?: {
     question_count: number;
     meaning_correct_count: number;
@@ -83,7 +95,7 @@ export interface LearningRun {
     independent_count: number;
     assisted_count: number;
   };
-  practice_mode?: "mastery_v1";
+  practice_mode?: "mastery_v1" | "adaptive_v1";
   id: string;
   task_id: string;
   task_type: LearningTaskType;
@@ -131,6 +143,8 @@ export interface LearningPreview {
   can_start: boolean;
 }
 export interface LearningQuestion {
+  feedback_pending?: boolean;
+  adaptive_result?: string;
   translation?: LearningTranslationQuestion;
   practice_kind?: "review" | "retry";
   id: string;

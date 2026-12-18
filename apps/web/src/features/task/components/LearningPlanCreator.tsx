@@ -57,12 +57,14 @@ import { missingPlans } from "./plan-api";
 export function LearningPlanCreator({
   userId,
   wordlistId,
+  weakFrom,
   dialog,
   owned = false,
   directPractice = false
 }: {
   userId: string;
   wordlistId?: string;
+  weakFrom?: string;
   dialog?: { list: Wordlist; onClose: () => void };
   owned?: boolean;
   directPractice?: boolean;
@@ -81,6 +83,7 @@ export function LearningPlanCreator({
     <PreselectedPlan
       userId={userId}
       wordlistId={wordlistId}
+      weakFrom={weakFrom}
       owned={owned}
       directPractice={directPractice}
     />
@@ -89,11 +92,13 @@ export function LearningPlanCreator({
 function PreselectedPlan({
   userId,
   wordlistId,
+  weakFrom,
   owned,
   directPractice
 }: {
   userId: string;
   wordlistId: string;
+  weakFrom?: string;
   owned: boolean;
   directPractice: boolean;
 }) {
@@ -152,6 +157,7 @@ function PreselectedPlan({
     <PlanForm
       userId={userId}
       initialWordlist={source.data}
+      weakFrom={weakFrom}
       sourceError={source.isError}
       onRetrySource={() => void source.refetch()}
       directPractice={directPractice}
@@ -169,6 +175,7 @@ function suggestedPracticeName(source: string, text: WebText<typeof webTask>) {
 function PlanForm({
   userId,
   initialWordlist,
+  weakFrom,
   onClose,
   sourceError = false,
   onRetrySource,
@@ -180,6 +187,7 @@ function PlanForm({
 }: {
   userId: string;
   initialWordlist?: Wordlist;
+  weakFrom?: string;
   onClose?: () => void;
   sourceError?: boolean;
   onRetrySource?: () => void;
@@ -208,7 +216,9 @@ function PlanForm({
       if (selectionKey && typeof window !== "undefined") {
         try {
           const saved: unknown = JSON.parse(
-            sessionStorage.getItem(selectionKey) ?? "null"
+            sessionStorage.getItem(selectionKey) ??
+              localStorage.getItem(selectionKey) ??
+              "null"
           );
           if (
             Array.isArray(saved) &&
@@ -276,6 +286,9 @@ function PlanForm({
     : capabilities.data;
   const masterySupported =
     advertisedCapabilities?.practice_modes?.includes("mastery_v1") === true;
+  const adaptive =
+    directPractice &&
+    advertisedCapabilities?.practice_modes?.includes("adaptive_v1") === true;
   const meaningChoiceSupported =
     advertisedCapabilities?.question_types.includes("choice_en_to_zh") === true;
   // The persisted checkbox is a choice preference; the service decides the direction.
@@ -314,6 +327,7 @@ function PlanForm({
     advertisedCapabilities?.question_types.includes("translation_zh_to_en") ===
     true;
   const unsupportedSelection =
+    (!!weakFrom && !adaptive) ||
     (followAlong && !followAlongSupported) ||
     (translation && !translationSupported) ||
     (choice && !choiceSupported) ||
@@ -393,6 +407,7 @@ function PlanForm({
       : undefined
   };
   const input: PreviewLearningPlan = {
+    ...(weakFrom ? { weak_from_run_id: weakFrom } : {}),
     ...(translation
       ? {
           translation_mode: questionTypes.length === 1 ? "only_v1" : "mixed_v1"
@@ -404,7 +419,11 @@ function PlanForm({
             choice || multi || spelling ? "mixed_v1" : "only_v1"
         }
       : {}),
-    ...(masterySupported ? { practice_mode: "mastery_v1" as const } : {}),
+    ...(adaptive
+      ? { practice_mode: "adaptive_v1" as const }
+      : masterySupported
+        ? { practice_mode: "mastery_v1" as const }
+        : {}),
     ...(multi || choice
       ? {
           question_type: multi
@@ -415,7 +434,7 @@ function PlanForm({
       : spelling && formSpellingSupported
         ? {
             question_type: "form_spelling_zh_to_en" as const,
-            ...(directPractice ? { reuse_active: true } : {})
+            ...(directPractice && !adaptive ? { reuse_active: true } : {})
           }
         : {}),
     task_type: kind,
@@ -458,7 +477,10 @@ function PlanForm({
       }),
     retry: false,
     refetchOnWindowFocus: directPractice
-      ? (query) => query.state.data?.eligible_count === 0
+      ? (query) =>
+          query.state.data?.adaptive
+            ? "always"
+            : query.state.data?.eligible_count === 0
       : "always"
   });
   const previewInFlight = preview.fetchStatus !== "idle";
@@ -589,8 +611,19 @@ function PlanForm({
       });
       if (!current()) return;
       if (directPractice) {
+        if (selectionKey && adaptive) {
+          try {
+            localStorage.setItem(selectionKey, JSON.stringify(questionTypes));
+          } catch {
+            // The server can still resume the same selection without browser storage.
+          }
+        }
         setCreatedPlan(result);
-        if (result.current_run?.state === "active") {
+        if (
+          result.current_run?.state === "active" ||
+          (result.mode === "adaptive_v1" &&
+            result.current_run?.state === "completed")
+        ) {
           openRun(result.current_run.id);
           return;
         }
@@ -714,9 +747,13 @@ function PlanForm({
             ? uiText("webTask:starting")
             : unknown || createdPlan
               ? uiText("webTask:retry_starting_practice")
-              : uiText(
-                  onClose ? "webTask:enter_practice" : "webTask:start_practice"
-                )
+              : preview.data?.adaptive
+                ? uiText("webTask:continue_practice")
+                : uiText(
+                    onClose
+                      ? "webTask:enter_practice"
+                      : "webTask:start_practice"
+                  )
           : busy
             ? uiText("webTask:creating")
             : unknown
@@ -737,7 +774,11 @@ function PlanForm({
             back={{ ...back, label: uiText(back.label) }}
             title={
               directPractice
-                ? initialWordlist!.name
+                ? weakFrom
+                  ? uiText("webTask:adaptive_weak_list", {
+                      v0: initialWordlist!.name
+                    })
+                  : initialWordlist!.name
                 : uiText("webTask:create_task")
             }
           />
@@ -1311,20 +1352,55 @@ function PlanForm({
                     <>
                       <div className="flex flex-wrap items-start gap-x-4 gap-y-1">
                         <p className="pt-1 font-medium">
-                          {directSingleChoice
-                            ? preview.data.eligible_count > 0
+                          {adaptive && preview.data.adaptive
+                            ? uiText("webTask:adaptive_resume", {
+                                v0:
+                                  preview.data.adaptive.total -
+                                  preview.data.adaptive.remaining,
+                                v1: preview.data.adaptive.total,
+                                v2: preview.data.adaptive.remaining
+                              })
+                            : adaptive && preview.data.eligible_count > 0
                               ? uiText(
-                                  masterySupported &&
-                                    preview.data.eligible_count > 20
-                                    ? "webTask:single_choice_meanings_with_batch_limit"
-                                    : "webTask:single_choice_meanings",
+                                  directFollow
+                                    ? "webTask:adaptive_speech"
+                                    : "webTask:adaptive_range",
                                   { v0: preview.data.eligible_count }
                                 )
-                              : uiText("webTask:no_single_choice_meanings")
-                            : uiText("webTask:available_for_practice_v0", {
-                                v0: preview.data.eligible_count
-                              })}
+                              : directSingleChoice
+                                ? preview.data.eligible_count > 0
+                                  ? uiText(
+                                      masterySupported &&
+                                        preview.data.eligible_count > 20
+                                        ? "webTask:single_choice_meanings_with_batch_limit"
+                                        : "webTask:single_choice_meanings",
+                                      { v0: preview.data.eligible_count }
+                                    )
+                                  : uiText("webTask:no_single_choice_meanings")
+                                : uiText("webTask:available_for_practice_v0", {
+                                    v0: preview.data.eligible_count
+                                  })}
                         </p>
+                        {adaptive &&
+                          initialWordlist &&
+                          preview.data.previous_practice && (
+                            <div className="flex basis-full flex-wrap gap-3 text-sm text-primary">
+                              <Link
+                                href={`/student/practice/${preview.data.previous_practice.run_id}`}
+                              >
+                                {uiText("webTask:previous_practice")}
+                              </Link>
+                              {preview.data.previous_practice.weak_count >
+                                0 && (
+                                <Link
+                                  href={`/student/practice/new?wordlist=${initialWordlist.id}&source=${initialWordlist.state === "published" ? "public" : "owned"}&weakFrom=${preview.data.previous_practice.run_id}`}
+                                >
+                                  {uiText("webTask:adaptive_weak_again")} (
+                                  {preview.data.previous_practice.weak_count})
+                                </Link>
+                              )}
+                            </div>
+                          )}
                         {directFollow && preview.data.eligible_count > 0 && (
                           <p className="basis-full text-xs leading-5 text-foreground-muted">
                             {followText(
@@ -1337,6 +1413,7 @@ function PlanForm({
                           </p>
                         )}
                         {directPractice &&
+                          !adaptive &&
                           spelling &&
                           questionTypes.length === 1 &&
                           masterySupported &&
@@ -1382,7 +1459,8 @@ function PlanForm({
                                 }
                               )}
                             </p>
-                            {!followAlong &&
+                            {!adaptive &&
+                              !followAlong &&
                               !multi &&
                               (mixedPractice ? (
                                 <p>
@@ -1401,19 +1479,25 @@ function PlanForm({
                                 )
                               ))}
                             <p>
-                              {directFollow && masterySupported
-                                ? followText("webFollowAlong:practice_rule")
-                                : masterySupported
-                                  ? uiText(
-                                      "webTask:new_words_reviews_and_retries_follow_mastery_each_practice_starts_with_u"
+                              {adaptive
+                                ? directFollow
+                                  ? followText(
+                                      "webFollowAlong:microphone_notice"
                                     )
-                                  : kind === "daily"
+                                  : uiText("webTask:adaptive_rule")
+                                : directFollow && masterySupported
+                                  ? followText("webFollowAlong:practice_rule")
+                                  : masterySupported
                                     ? uiText(
-                                        "webTask:cover_a_cycle_using_the_daily_question_count_the_final_day_covers_only_t"
+                                        "webTask:new_words_reviews_and_retries_follow_mastery_each_practice_starts_with_u"
                                       )
-                                    : uiText(
-                                        "webTask:cover_a_full_cycle_continue_across_days"
-                                      )}
+                                    : kind === "daily"
+                                      ? uiText(
+                                          "webTask:cover_a_cycle_using_the_daily_question_count_the_final_day_covers_only_t"
+                                        )
+                                      : uiText(
+                                          "webTask:cover_a_full_cycle_continue_across_days"
+                                        )}
                             </p>
                           </div>
                         </details>

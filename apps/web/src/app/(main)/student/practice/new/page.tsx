@@ -7,6 +7,7 @@ export default async function Page({
   searchParams: Promise<{
     wordlist?: string | string[];
     source?: string | string[];
+    weakFrom?: string | string[];
   }>;
 }) {
   const params = await searchParams;
@@ -16,6 +17,9 @@ export default async function Page({
     <LearningTaskCreator
       wordlistId={params.wordlist}
       owned={params.source === "owned"}
+      weakFrom={
+        typeof params.weakFrom === "string" ? params.weakFrom : undefined
+      }
       directPractice
     />
   );

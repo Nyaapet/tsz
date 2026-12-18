@@ -373,3 +373,27 @@ it("快捷设置保持打开时，换号后丢弃前一账号未保存的口音"
   expect(screen.getByRole("radio", { name: "英式英语" })).toBeChecked();
   expect(screen.getByRole("button", { name: "保存学习偏好" })).toBeDisabled();
 });
+
+it("首页词表直练显示待练词数，并接着上次的练习", async () => {
+  mocks.featured.mockResolvedValue({
+    plan: {
+      ...detail,
+      task: { ...detail.task, task_type: "longterm" },
+      mode: "adaptive_v1",
+      status: "ready",
+      can_start: true,
+      current_cycle: { state: "active", covered_count: 15, total_count: 20 },
+      current_run: {
+        ...detail.current_run,
+        answered_count: 40,
+        target_count: 45
+      }
+    }
+  });
+  renderWithProviders(<StudentHome />);
+  expect(await screen.findByText(/剩余 5 个词/)).toBeVisible();
+  expect(screen.getByRole("link", { name: "继续练习" })).toHaveAttribute(
+    "href",
+    "/student/practice/run-a"
+  );
+});

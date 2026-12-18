@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
-  "_source": "/Users/darwish/orca/workspaces/tsz-rust/class-task-daily-limit/docs/openapi.json",
-  "_source_sha256": "2501be931c19528c9d14321fa6e8c9ef54f068c3d1c9a891dd108c214fa47cdf",
+  "_source": "/Users/darwish/.codex/worktrees/adaptive-wordlist/tsz-rust/docs/openapi.json",
+  "_source_sha256": "c4c34a0ca1e6826e05dbb2acc49d923ac94244c8b2909ff6069eda20b7e7d980",
   "roots": [
     "LexiconTaxonomy",
     "LexiconTaxonomyKind",
@@ -270,6 +270,34 @@
           ]
         },
         "server_time": { "type": "string", "format": "date-time" }
+      },
+      "additionalProperties": false
+    },
+    "AdaptiveProgress": {
+      "type": "object",
+      "required": [
+        "round",
+        "round_size",
+        "total",
+        "remaining",
+        "independent",
+        "corrected",
+        "partial",
+        "weak",
+        "insufficient",
+        "spoken"
+      ],
+      "properties": {
+        "corrected": { "type": "integer" },
+        "independent": { "type": "integer" },
+        "insufficient": { "type": "integer" },
+        "partial": { "type": "integer" },
+        "remaining": { "type": "integer" },
+        "round": { "type": "integer" },
+        "round_size": { "type": "integer" },
+        "spoken": { "type": "integer" },
+        "total": { "type": "integer" },
+        "weak": { "type": "integer" }
       },
       "additionalProperties": false
     },
@@ -3666,7 +3694,7 @@
     },
     "LearningPlanMode": {
       "type": "string",
-      "enum": ["legacy_v1", "coverage_v1", "mastery_v1"]
+      "enum": ["legacy_v1", "coverage_v1", "mastery_v1", "adaptive_v1"]
     },
     "LearningPlanPage": {
       "type": "object",
@@ -3698,6 +3726,7 @@
         "timezone"
       ],
       "properties": {
+        "adaptive": { "$ref": "#/$defs/AdaptiveProgress" },
         "available_learning_days": { "type": ["integer", "null"] },
         "business_day": { "type": "string", "format": "date" },
         "can_create": { "type": "boolean" },
@@ -3712,6 +3741,7 @@
           "items": { "$ref": "#/$defs/PracticeTypeReadiness" }
         },
         "preview_fingerprint": { "type": "string" },
+        "previous_practice": { "$ref": "#/$defs/PreviousPractice" },
         "reasons": { "type": "array", "items": { "type": "string" } },
         "server_time": { "type": "string", "format": "date-time" },
         "settings": { "$ref": "#/$defs/LearningContext" },
@@ -3838,6 +3868,7 @@
         "feedback"
       ],
       "properties": {
+        "adaptive_result": { "type": "string" },
         "answered": { "type": "boolean" },
         "content_available": { "type": "boolean" },
         "feedback": {
@@ -3846,6 +3877,7 @@
             { "type": "null" }
           ]
         },
+        "feedback_pending": { "type": "boolean" },
         "follow_along": { "$ref": "#/$defs/LearningFollowAlongQuestion" },
         "form_spelling": { "type": "boolean" },
         "id": { "type": "string", "format": "uuid" },
@@ -3958,6 +3990,7 @@
         "completion_id"
       ],
       "properties": {
+        "adaptive": { "$ref": "#/$defs/AdaptiveProgress" },
         "answered_count": { "type": "integer" },
         "business_day": { "type": ["string", "null"], "format": "date" },
         "completion_id": { "type": ["string", "null"], "format": "uuid" },
@@ -7007,6 +7040,15 @@
           "items": { "$ref": "#/$defs/PracticeReadinessReason" }
         },
         "source_count": { "type": "integer" }
+      },
+      "additionalProperties": false
+    },
+    "PreviousPractice": {
+      "type": "object",
+      "required": ["run_id", "weak_count"],
+      "properties": {
+        "run_id": { "type": "string", "format": "uuid" },
+        "weak_count": { "type": "integer" }
       },
       "additionalProperties": false
     },

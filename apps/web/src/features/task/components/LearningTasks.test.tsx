@@ -4217,3 +4217,94 @@ it("hides reward summary, deadline, and records list during active practice and 
   expect(screen.getByText("本轮记录")).toBeInTheDocument();
   expect(screen.getByText(/截止/)).toBeInTheDocument();
 });
+
+it("词表续练按剩余词数显示进度，跨页自动回到未答题", async () => {
+  const adaptive = {
+    total: 20,
+    remaining: 5,
+    round: 3,
+    round_size: 5,
+    independent: 15,
+    corrected: 0,
+    partial: 0,
+    weak: 0,
+    insufficient: 0,
+    spoken: 0
+  };
+  mocks.run.mockResolvedValue({
+    ...run,
+    practice_mode: "adaptive_v1",
+    adaptive,
+    target_count: 55,
+    answered_count: 50
+  });
+  mocks.questions.mockImplementation(async (_id, { page }) => ({
+    items:
+      page === 1
+        ? [{ ...question, answered: true }]
+        : [
+            {
+              ...question,
+              id: "last",
+              position: 50,
+              prompt: { definition: "待练的词", part_of_speech: "noun" }
+            }
+          ],
+    pagination: { total_pages: 2, total: 55 }
+  }));
+  renderWithProviders(<LearningPractice id="run" />);
+  expect(await screen.findByText(/待练的词/)).toBeVisible();
+  expect(screen.getByText(/剩余 5 个词/)).toBeVisible();
+});
+
+it("直练结束后区分独立和练后通过，能重新练习薄弱词", async () => {
+  const adaptive = {
+    total: 20,
+    round_size: 5,
+    round: 3,
+    remaining: 0,
+    independent: 15,
+    corrected: 4,
+    partial: 1,
+    weak: 0,
+    insufficient: 0,
+    spoken: 0
+  };
+  mocks.run.mockResolvedValue({
+    ...run,
+    state: "completed",
+    practice_mode: "adaptive_v1",
+    adaptive,
+    target_count: 45,
+    answered_count: 45,
+    correct_count: 39
+  });
+  mocks.plansDetail.mockResolvedValue({
+    sources: [{ id: "list", state: "draft" }],
+    question_types: ["spelling_zh_to_en"]
+  });
+  mocks.questions.mockResolvedValue({
+    items: [
+      {
+        ...question,
+        answered: true,
+        feedback: {
+          submitted_answer: "apple",
+          accepted_answers: ["apple"],
+          is_correct: true
+        }
+      }
+    ],
+    pagination: { total_pages: 1, total: 45 }
+  });
+  renderWithProviders(<LearningPractice id="run" />);
+  expect(await screen.findByText("已完成 20 个词，共作答 45 题")).toBeVisible();
+  expect(screen.getByText("独立通过")).toBeVisible();
+  expect(screen.getByText("练习后通过")).toBeVisible();
+  expect(
+    await screen.findByRole("link", { name: "再练薄弱词" })
+  ).toHaveAttribute(
+    "href",
+    "/student/practice/new?wordlist=list&source=owned&weakFrom=run"
+  );
+});

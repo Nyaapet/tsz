@@ -94,6 +94,14 @@ import {
   Segmented,
   panelClass
 } from "@/features/shell/Page";
+const adaptiveLabels = {
+  independent: "webTask:adaptive_independent",
+  corrected: "webTask:adaptive_corrected",
+  partial: "webTask:adaptive_partial",
+  weak: "webTask:adaptive_weak",
+  insufficient: "webTask:adaptive_insufficient",
+  spoken: "webTask:adaptive_spoken"
+} as const;
 const field =
   "mt-2 block min-h-11 w-full rounded-2xl border border-border bg-surface px-4 text-sm text-foreground transition-shadow placeholder:text-foreground-subtle focus:outline-2 focus:outline-offset-2 focus:outline-primary focus-visible:border-primary/50 focus-visible:outline-hidden focus-visible:ring-4 focus-visible:ring-primary/15 disabled:opacity-50";
 const box = `${panelClass} space-y-6`;
@@ -559,10 +567,12 @@ function PersonalTaskCard({
 
 export function LearningTaskCreator({
   wordlistId,
+  weakFrom,
   owned = false,
   directPractice = false
 }: {
   wordlistId?: string;
+  weakFrom?: string;
   owned?: boolean;
   directPractice?: boolean;
 } = {}) {
@@ -573,6 +583,7 @@ export function LearningTaskCreator({
           key={`${id}:${wordlistId ?? "manual"}:${owned}:${directPractice}`}
           userId={id}
           wordlistId={wordlistId}
+          weakFrom={weakFrom}
           owned={owned}
           directPractice={directPractice}
         />
@@ -1224,7 +1235,8 @@ function Practice({ userId, id }: { userId: string; id: string }) {
   const pendingAccepted = !!acceptedPending;
   // A confirmation from a later GET must outlive the current page's query cache.
   if (acceptedPending && intent?.spelling && !busy) {
-    if (acceptedPending.content_available) setLastGraded(acceptedPending);
+    if (acceptedPending.content_available && !acceptedPending.feedback_pending)
+      setLastGraded(acceptedPending);
     else setDraft(null);
     setIntent(null);
     updateError("");
@@ -1266,6 +1278,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
         ].find(
           (result) =>
             result &&
+            !result.feedback_pending &&
             (result.feedback ||
               (result.answered &&
                 isSpellingPrompt(result) &&
@@ -1287,6 +1300,16 @@ function Practice({ userId, id }: { userId: string; id: string }) {
     setIntent(null);
     setDraft(null);
     setLastGraded(null);
+  }
+  // The server only accepts adaptive answers in order, including across pages.
+  const resumePage =
+    active && run.data?.adaptive && !busy && !revealed && !intent
+      ? Math.floor(run.data.answered_count / 50) + 1
+      : page;
+  if (page !== resumePage) {
+    setPage(resumePage);
+    setLastGraded(null);
+    setDraft(null);
   }
   const current = revealed ?? (active && !checkingOther ? next : undefined);
   const focused = !!current || checkingOther;
@@ -1644,7 +1667,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
       if (
         op.current() &&
         !replaying &&
-        previous?.practice_mode &&
+        previous?.practice_mode === "mastery_v1" &&
         isSpellingPrompt(next) &&
         batch.isSuccess &&
         questions.isSuccess &&
@@ -1673,6 +1696,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
       if (op.current()) {
         if (
           receipt?.question?.id === submission.question_id &&
+          !receipt.question.feedback_pending &&
           (receipt.question.feedback ||
             (receipt.question.answered && isSpellingPrompt(receipt.question)))
         ) {
@@ -1685,6 +1709,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
           const graded = refreshed.data?.items.find(
             (q) =>
               q.id === submission.question_id &&
+              !q.feedback_pending &&
               q.answered &&
               q.content_available &&
               (q.feedback || isSpellingPrompt(q))
@@ -1704,6 +1729,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
         if (accepted) {
           if (
             accepted.content_available &&
+            !accepted.feedback_pending &&
             (accepted.feedback || isSpellingPrompt(accepted))
           )
             setLastGraded(accepted);
@@ -1760,6 +1786,11 @@ function Practice({ userId, id }: { userId: string; id: string }) {
       ) {
         // A background read may have observed a newer step while the POST was in flight.
         await refreshTranslation();
+        return;
+      }
+      if (receipt.run.adaptive && receipt.question.answered) {
+        await refreshTranslation();
+        if (receipt.question.feedback_pending) setTranslationIntent(null);
         return;
       }
       client.setQueryData(runKey, receipt.run);
@@ -1850,7 +1881,15 @@ function Practice({ userId, id }: { userId: string; id: string }) {
     : 0;
   const singleChoice = !!(current?.meaning_choice || current?.options);
   const multi = current?.multi_select;
-  const taskHref = `/student/tasks/${r.task_id}`;
+  const source = plan.data?.sources?.[0];
+  const againHref =
+    source &&
+    `/student/practice/new?wordlist=${source.id}&source=${source.state === "published" ? "public" : "owned"}`;
+  const taskHref = r.adaptive
+    ? source
+      ? `${source.state === "published" ? "" : "/account"}/wordlists/${source.id}`
+      : "/account/wordlists"
+    : `/student/tasks/${r.task_id}`;
   const deadline = r.expires_at && (
     <>
       {uiText("webTask:deadline")}
@@ -2139,25 +2178,48 @@ function Practice({ userId, id }: { userId: string; id: string }) {
           </Link>
         </Button>
         <p className="whitespace-nowrap text-center text-sm tabular-nums text-foreground-muted">
-          <span className="font-semibold text-foreground">
-            {current.position + 1}
-          </span>
-          {" / "}
-          {r.target_count}
+          {r.adaptive?.round === 1 ? (
+            uiText("webTask:adaptive_first_count", {
+              v0: current.position + 1,
+              v1: r.adaptive.round_size
+            })
+          ) : r.adaptive ? (
+            uiText("webTask:adaptive_round", {
+              v0: r.adaptive.round,
+              v1: r.adaptive.remaining
+            })
+          ) : (
+            <>
+              <span className="font-semibold text-foreground">
+                {current.position + 1}
+              </span>
+              {" / "}
+              {r.target_count}
+            </>
+          )}
         </p>
         <span className="justify-self-end rounded-full border border-border/80 bg-muted/60 px-2.5 py-0.5 text-xs font-medium text-foreground-muted">
           {r.settings.english_variant}
         </span>
       </div>
       <ProgressBar
-        value={r.answered_count}
-        max={r.target_count}
+        value={
+          r.adaptive
+            ? r.adaptive.round_size - (r.target_count - r.answered_count)
+            : r.answered_count
+        }
+        max={r.adaptive?.round_size ?? r.target_count}
         label={uiText(
           r.practice_mode
             ? "webTask:progress_this_practice"
             : "webTask:progress_this_round"
         )}
       />
+      {r.adaptive?.round === 1 && (
+        <p className="text-center text-xs text-foreground-muted">
+          {uiText("webTask:adaptive_first")}
+        </p>
+      )}
     </header>
   );
   return (
@@ -2166,27 +2228,38 @@ function Practice({ userId, id }: { userId: string; id: string }) {
         <PageHeader
           back={{
             href: taskHref,
-            label:
-              r.state === "invalidated"
+            label: r.adaptive
+              ? uiText("webTask:back_to_word_list")
+              : r.state === "invalidated"
                 ? uiText("webTask:back_to_task_to_restart")
                 : uiText("webTask:task_and_history")
           }}
           eyebrow={`${uiText(runLabels[r.state])} · ${r.settings.cefr_level} / ${r.settings.english_variant}`}
           title={
             r.state === "completed"
-              ? uiText("webTask:batch_completed")
+              ? uiText(
+                  r.adaptive
+                    ? "webTask:adaptive_complete"
+                    : "webTask:batch_completed"
+                )
               : uiText(
                   questionTypeLabel(r.question_type, plan.data?.question_types)
                 )
           }
           description={
             <>
-              {r.practice_mode && !translationSummary
-                ? uiText(
-                    "webTask:up_to_30_questions_including_retries_per_practice_an_incorrect_question"
-                  )
-                : !translationSummary &&
-                  uiText("webTask:completion_counts_valid_answers")}
+              {r.adaptive
+                ? completed &&
+                  uiText("webTask:adaptive_summary", {
+                    v0: r.adaptive.total,
+                    v1: r.answered_count
+                  })
+                : r.practice_mode && !translationSummary
+                  ? uiText(
+                      "webTask:up_to_30_questions_including_retries_per_practice_an_incorrect_question"
+                    )
+                  : !translationSummary &&
+                    uiText("webTask:completion_counts_valid_answers")}
               {deadline}
             </>
           }
@@ -2203,6 +2276,39 @@ function Practice({ userId, id }: { userId: string; id: string }) {
               : "space-y-6"
         }
       >
+        {completed && !revealed && r.adaptive && (
+          <section className={box}>
+            <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+              {Object.entries(adaptiveLabels).map(([key, label]) => {
+                const count = r.adaptive?.[key as keyof typeof adaptiveLabels];
+                return count ? (
+                  <div key={key}>
+                    <dt className={hintText}>{uiText(label)}</dt>
+                    <dd className="text-xl font-semibold tabular-nums">
+                      {count}
+                    </dd>
+                  </div>
+                ) : null;
+              })}
+            </dl>
+            {againHref && (
+              <div className="flex flex-wrap gap-3">
+                {r.adaptive.partial + r.adaptive.weak > 0 && (
+                  <Button asChild>
+                    <Link href={`${againHref}&weakFrom=${r.id}`}>
+                      {uiText("webTask:adaptive_weak_again")}
+                    </Link>
+                  </Button>
+                )}
+                <Button variant="outline" asChild>
+                  <Link href={againHref}>
+                    {uiText("webTask:adaptive_again")}
+                  </Link>
+                </Button>
+              </div>
+            )}
+          </section>
+        )}
         {completed && !revealed && (
           <SummaryRatioCard
             passLabel={passLabel}
@@ -2339,7 +2445,9 @@ function Practice({ userId, id }: { userId: string; id: string }) {
           >
             <SingleChoiceQuestion
               key={current.id}
-              question={current}
+              question={
+                r.adaptive ? { ...current, practice_kind: undefined } : current
+              }
               runId={id}
               userId={userId}
               accent={accent}
@@ -2411,7 +2519,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                             : "webTask:read_chinese_write_english"
                       )}
                     </span>
-                    {current.practice_kind && (
+                    {!r.adaptive && current.practice_kind && (
                       <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-foreground-muted">
                         {uiText(
                           current.practice_kind === "retry"
@@ -2678,7 +2786,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                         v1: r.target_count,
                         v2: r.correct_count
                       })}
-                      {r.practice_mode &&
+                      {r.practice_mode === "mastery_v1" &&
                         r.state === "active" &&
                         uiText("webTask:up_to_30_questions_this_practice")}
                     </p>
@@ -2706,7 +2814,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                       ? uiText(
                           "webTask:this_round_cannot_continue_answer_history_is_available_return_to_the_tas"
                         )
-                      : r.practice_mode && !translationSummary
+                      : !r.adaptive && r.practice_mode && !translationSummary
                         ? uiText(
                             "webTask:practice_completed_correct_words_await_confirmation_on_later_days_unfini"
                           )
@@ -2783,7 +2891,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
             </div>
           </div>
         )}
-        {focused && qs.data.pagination.total_pages > 1 && (
+        {focused && !r.adaptive && qs.data.pagination.total_pages > 1 && (
           <Pager
             page={page}
             total={qs.data.pagination.total_pages}
@@ -2836,6 +2944,17 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                       <span className="mr-2 tabular-nums text-foreground-muted">
                         {q.position + 1}.
                       </span>
+                      {q.adaptive_result &&
+                        Object.entries(adaptiveLabels).map(([key, label]) =>
+                          q.adaptive_result === key ? (
+                            <span
+                              key={key}
+                              className="mr-2 text-xs font-medium text-foreground-muted"
+                            >
+                              {uiText(label)}
+                            </span>
+                          ) : null
+                        )}
                       {q.follow_along?.word ??
                         q.translation?.clues[0]?.text ??
                         q.multi_select?.text ??

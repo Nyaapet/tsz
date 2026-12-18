@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED from backend docs/openapi.json via `pnpm --filter @tsz/api-client sync:openapi`. 勿手改。",
-  "_source": "/Users/darwish/orca/workspaces/tsz-rust/class-task-daily-limit/docs/openapi.json",
-  "_generatedAt": "2026-12-17T13:03:01.219Z",
+  "_source": "/Users/darwish/.codex/worktrees/adaptive-wordlist/tsz-rust/docs/openapi.json",
+  "_generatedAt": "2026-12-18T01:52:49.004Z",
   "paths": {
     "/admin/admins": ["get", "post"],
     "/admin/admins/create-code": ["post"],
@@ -9884,6 +9884,7 @@
         },
         "task_type": { "$ref": "#/components/schemas/LearningTaskType" },
         "translation_mode": { "$ref": "#/components/schemas/TranslationMode" },
+        "weak_from_run_id": { "type": "string", "format": "uuid" },
         "wordlist_ids": {
           "type": "array",
           "items": { "type": "string", "format": "uuid" }
@@ -12056,6 +12057,7 @@
         },
         "task_type": { "$ref": "#/components/schemas/LearningTaskType" },
         "translation_mode": { "$ref": "#/components/schemas/TranslationMode" },
+        "weak_from_run_id": { "type": "string", "format": "uuid" },
         "wordlist_ids": {
           "type": "array",
           "items": { "type": "string", "format": "uuid" }

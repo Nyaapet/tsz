@@ -2337,3 +2337,141 @@ it("个人任务文件夹立即展开，超额不丢选择且一次确认回填"
   await screen.findByText("可练习 35 项内容");
   expect(mocks.preview.mock.calls[0]![0].wordlist_ids).toEqual(["list"]);
 });
+
+it("词表直练协商按词完成，跨天恢复原批次", async () => {
+  mocks.capabilities.mockResolvedValue({
+    question_types: ["spelling_zh_to_en", "form_spelling_zh_to_en"],
+    practice_features: ["resume_wordlist_v1"],
+    practice_modes: ["mastery_v1", "adaptive_v1"]
+  });
+  mocks.create.mockResolvedValue({
+    task: { id: "direct", revision: 1 },
+    current_run: { id: "saved", state: "active" }
+  });
+  renderWithProviders(
+    <LearningTaskCreator wordlistId="list" owned directPractice />
+  );
+  const start = await screen.findByRole("button", { name: "开始练习" });
+  await waitFor(() => expect(start).toBeEnabled());
+  fireEvent.click(start);
+  await waitFor(() =>
+    expect(mocks.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        practice_mode: "adaptive_v1",
+        reuse_active: true
+      }),
+      expect.anything()
+    )
+  );
+  expect(mocks.start).not.toHaveBeenCalled();
+});
+
+it("再次打开词表显示跨天剩余词数，薄弱词重练携带来源", async () => {
+  mocks.capabilities.mockResolvedValue({
+    question_types: ["spelling_zh_to_en", "form_spelling_zh_to_en"],
+    practice_features: ["resume_wordlist_v1"],
+    practice_modes: ["mastery_v1", "adaptive_v1"]
+  });
+  mocks.preview.mockResolvedValue({
+    ...preview,
+    adaptive: { total: 20, remaining: 5, round: 3, round_size: 5 }
+  });
+  renderWithProviders(
+    <LearningTaskCreator
+      wordlistId="list"
+      owned
+      directPractice
+      weakFrom="completed"
+    />
+  );
+  expect(
+    await screen.findByText("已完成 15 / 20 个词，剩余 5 个词")
+  ).toBeVisible();
+  expect(screen.getByRole("button", { name: "继续练习" })).toBeEnabled();
+  expect(mocks.preview.mock.lastCall![0]).toMatchObject({
+    weak_from_run_id: "completed",
+    practice_mode: "adaptive_v1"
+  });
+});
+
+it("整表结束后仍能从词表进入上一次的薄弱词", async () => {
+  mocks.capabilities.mockResolvedValue({
+    question_types: ["spelling_zh_to_en"],
+    practice_features: ["resume_wordlist_v1"],
+    practice_modes: ["mastery_v1", "adaptive_v1"]
+  });
+  mocks.preview.mockResolvedValue({
+    ...preview,
+    previous_practice: { run_id: "previous", weak_count: 5 }
+  });
+  renderWithProviders(
+    <LearningTaskCreator wordlistId="list" owned directPractice />
+  );
+  expect(
+    await screen.findByRole("link", { name: /再练薄弱词.*5/ })
+  ).toHaveAttribute(
+    "href",
+    "/student/practice/new?wordlist=list&source=owned&weakFrom=previous"
+  );
+});
+
+it("续练回执重放时已在另一端完成，打开原练习结果", async () => {
+  mocks.capabilities.mockResolvedValue({
+    question_types: ["spelling_zh_to_en", "form_spelling_zh_to_en"],
+    practice_features: ["resume_wordlist_v1"],
+    practice_modes: ["mastery_v1", "adaptive_v1"]
+  });
+  mocks.preview.mockResolvedValue({
+    ...preview,
+    adaptive: { total: 20, remaining: 5, round: 3, round_size: 5 }
+  });
+  mocks.create
+    .mockRejectedValueOnce(new TypeError("network disconnected"))
+    .mockResolvedValue({
+      mode: "adaptive_v1",
+      task: { id: "existing", revision: 2 },
+      current_run: { id: "saved", state: "completed" },
+      can_start: false
+    });
+  renderWithProviders(
+    <LearningTaskCreator wordlistId="list" owned directPractice />
+  );
+  fireEvent.click(await screen.findByRole("button", { name: "继续练习" }));
+  fireEvent.click(await screen.findByRole("button", { name: "重试开始练习" }));
+  await waitFor(() =>
+    expect(mocks.push).toHaveBeenCalledWith("/student/practice/saved")
+  );
+  expect(mocks.create.mock.calls[0]![0]).toEqual(
+    mocks.create.mock.calls[1]![0]
+  );
+  expect(mocks.start).not.toHaveBeenCalled();
+});
+
+it("重新回到续练页时读取另一台设备提交的剩余词数", async () => {
+  mocks.capabilities.mockResolvedValue({
+    question_types: ["spelling_zh_to_en"],
+    practice_features: ["resume_wordlist_v1"],
+    practice_modes: ["mastery_v1", "adaptive_v1"]
+  });
+  const saved = { total: 20, remaining: 5, round: 3, round_size: 5 };
+  mocks.preview
+    .mockResolvedValueOnce({ ...preview, adaptive: saved })
+    .mockResolvedValue({
+      ...preview,
+      adaptive: { ...saved, remaining: 4 }
+    });
+  renderWithProviders(
+    <LearningTaskCreator wordlistId="list" owned directPractice />
+  );
+  await screen.findByText(/剩余 5 个词/);
+  try {
+    await act(async () => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+    });
+    expect(await screen.findByText(/剩余 4 个词/)).toBeVisible();
+    expect(mocks.create).not.toHaveBeenCalled();
+  } finally {
+    focusManager.setFocused(undefined);
+  }
+});
