@@ -57,7 +57,7 @@ type TreeProps = Props & {
   pages: Record<string, number>;
   changePage: (key: string, page: number) => void;
   search: string;
-  clearSearch: () => void;
+  enterResult: (id: string) => void;
   expanded: Set<string>;
   toggle: (id: string, open?: boolean) => void;
   dropTarget: string | null | undefined;
@@ -69,6 +69,7 @@ export function LibraryTree(props: Props) {
   const uiText = useWebText(webWordlist);
   const { saved, save } = useWordlistReturn<{
     search: string;
+    searchFolder?: string;
     expanded: string[];
     pages: Record<string, number>;
   }>(`tree:${props.space}:${props.trash}`);
@@ -77,17 +78,22 @@ export function LibraryTree(props: Props) {
   const [pages, setPages] = useState<Record<string, number>>(
     saved?.value.pages ?? {}
   );
+  // Search results may be outside every currently loaded tree page.
+  // Read the selected folder directly, keeping the result page for Back.
+  const [searchFolder, enterResult] = useState(saved?.value.searchFolder);
   const [composing, setComposing] = useState(false);
   useEffect(() => {
     if (composing) return;
     if (input.trim() === search) return;
     const timer = setTimeout(() => {
       setPages((prev) => ({ ...prev, search: 1 }));
+      enterResult(undefined);
       setSearch(input.trim());
     }, 250);
     return () => clearTimeout(timer);
   }, [input, composing, search]);
   function clearSearch() {
+    enterResult(undefined);
     setInput("");
     setSearch("");
   }
@@ -242,6 +248,20 @@ export function LibraryTree(props: Props) {
           <ListCollapse className="size-3.5" aria-hidden />
         </button>
       </div>
+      {searchFolder && (
+        <Button
+          type="button"
+          variant="ghost"
+          className="min-h-11 self-start"
+          disabled={props.disabled}
+          onClick={() => {
+            enterResult(undefined);
+            props.onFolder();
+          }}
+        >
+          {uiText("webWordlistLibrary:back_to_results")}
+        </Button>
+      )}
       <div
         className="shrink-0 overflow-x-auto py-1"
         aria-busy={input.trim() !== search}
@@ -253,7 +273,10 @@ export function LibraryTree(props: Props) {
             setPages((prev) => ({ ...prev, [key]: page }))
           }
           onWordlist={(item) => {
-            save({ search, expanded: [...expanded], pages }, item.id);
+            save(
+              { search, searchFolder, expanded: [...expanded], pages },
+              item.id
+            );
             props.onWordlist(item);
           }}
           expanded={expanded}
@@ -261,8 +284,9 @@ export function LibraryTree(props: Props) {
           dropTarget={dropTarget}
           onDropTarget={setDropTarget}
           key={search}
-          search={search}
-          clearSearch={clearSearch}
+          parent={searchFolder}
+          search={searchFolder ? "" : search}
+          enterResult={enterResult}
           disabled={props.disabled || composing || input.trim() !== search}
           depth={0}
         />
@@ -469,7 +493,7 @@ function TreeItem(
               if (folder) {
                 if (props.search) {
                   for (const crumb of item.path) props.toggle(crumb.id, true);
-                  props.clearSearch();
+                  props.enterResult(item.id);
                 }
                 props.toggle(item.id, props.search ? true : undefined);
                 props.onFolder(
@@ -482,6 +506,11 @@ function TreeItem(
             onKeyDown={(event) => {
               if (event.key === "ArrowRight" && folder) {
                 event.preventDefault();
+                if (props.search) {
+                  props.enterResult(item.id);
+                  props.onFolder(item.id);
+                  return;
+                }
                 props.toggle(item.id, true);
               }
               if (event.key === "ArrowLeft") {
@@ -582,7 +611,7 @@ function TreeItem(
         >
           {!props.trash && folder && (
             <>
-              {props.space === "owned" && (
+              {props.space === "owned" && !props.editing && (
                 <DropdownMenuItem
                   data-leaves-page
                   onSelect={() => props.onCreateWordlist(item.id)}

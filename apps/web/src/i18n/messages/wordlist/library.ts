@@ -8,6 +8,7 @@ export const webWordlistLibrary = /* @__PURE__ */ defineWebMessages(
       "切換到學習並做題",
       "Switch to learning and practise"
     ],
+    back_to_results: ["返回搜索结果", "返回搜尋結果", "Back to search results"],
     search_lists: [
       "搜索词表和文件夹",
       "搜尋詞表和資料夾",

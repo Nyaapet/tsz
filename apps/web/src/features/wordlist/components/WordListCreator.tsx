@@ -752,6 +752,15 @@ function Editor({
       };
     }
     try {
+      if (!id && sessionStorage.getItem(storageKey) !== null) {
+        setError(
+          localText(
+            webWordlistLibrary,
+            "webWordlistLibrary:pending_at_destination"
+          )
+        );
+        return;
+      }
       writePendingSave(storageKey, request, {
         name,
         initial,

@@ -1014,3 +1014,36 @@ it("目录跨页面返回后仍保留搜索条件，清除后回到原树", asyn
   fireEvent.keyDown(screen.getByRole("searchbox"), { key: "Escape" });
   expect(await screen.findByRole("button", { name: "英语" })).toBeVisible();
 });
+
+it("搜索跨页文件夹后直接列出子项并可回到搜索结果", async () => {
+  const target = { ...folder, id: "later", name: "跨页目录" };
+  vi.mocked(api.wordList.library.list).mockImplementation(async (_, query) => {
+    if (query?.q || query?.page === 2) return page([target]);
+    if (query?.parent_id === target.id)
+      return page([{ ...file, parent_id: target.id }]);
+    return {
+      ...page([folder]),
+      pagination: { page: 1, page_size: 1, total: 2, total_pages: 2 }
+    };
+  });
+  renderWithProviders(<WordlistLibrary />);
+  fireEvent.change(screen.getByRole("searchbox"), {
+    target: { value: "跨页" }
+  });
+  fireEvent.click(
+    await screen.findByRole("button", { name: /^跨页目录.*根目录/ })
+  );
+  expect(await screen.findByRole("button", { name: "我的备注" })).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "返回搜索结果" }));
+  expect(
+    await screen.findByRole("button", { name: /^跨页目录.*根目录/ })
+  ).toBeVisible();
+});
+
+it("新建草稿时目录菜单不能绕过保存位置检查再次新建", async () => {
+  navigation.params = "space=owned&mode=new";
+  renderWithProviders(<WordlistLibrary />);
+  fireEvent.contextMenu(await screen.findByRole("button", { name: "英语" }));
+  const menu = await screen.findByRole("menu");
+  expect(within(menu).queryByRole("menuitem", { name: "新建词表" })).toBeNull();
+});
