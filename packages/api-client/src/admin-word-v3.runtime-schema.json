@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
-  "_source": "/Users/darwish/.codex/worktrees/five-practice-ui/tsz/../tsz-rust/docs/openapi.json",
-  "_source_sha256": "e5cafc25eca264d536637dc0651be16e4a31ac36d5696802269206061e9aa5c0",
+  "_source": "/Users/darwish/.codex/worktrees/five-practice-ui/tsz-rust/docs/openapi.json",
+  "_source_sha256": "de1911ea926e06494002de4cd6a2a4260f088aba821ce847c70a8891df13e77f",
   "roots": [
     "LexiconTaxonomy",
     "LexiconTaxonomyKind",

@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED from backend docs/openapi.json via `pnpm --filter @tsz/api-client sync:openapi`. 勿手改。",
-  "_source": "/Users/darwish/.codex/worktrees/five-practice-ui/tsz/../tsz-rust/docs/openapi.json",
-  "_generatedAt": "2026-12-18T06:14:21.344Z",
+  "_source": "/Users/darwish/.codex/worktrees/five-practice-ui/tsz-rust/docs/openapi.json",
+  "_generatedAt": "2026-12-18T08:10:09.279Z",
   "paths": {
     "/admin/admins": ["get", "post"],
     "/admin/admins/create-code": ["post"],
