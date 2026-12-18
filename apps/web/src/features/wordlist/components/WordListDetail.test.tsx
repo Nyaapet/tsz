@@ -16,6 +16,7 @@ import { WordProgressPage } from "./WordProgressPage";
 import { WordListDetail } from "./WordListDetail";
 const identity = vi.hoisted(() => ({
   identity: "student",
+  verified: true,
   ready: true,
   error: null
 }));
@@ -446,7 +447,12 @@ function open(
     </QueryClientProvider>
   );
   const result = render(element());
-  return { client, ...result, refresh: () => result.rerender(element()) };
+  return {
+    client,
+    ...result,
+    reopen: () => render(element()),
+    refresh: () => result.rerender(element())
+  };
 }
 
 it.each(["en-GB", "en-US"] as const)(
@@ -1698,7 +1704,11 @@ it("搜索和清空后保留展开的单词，未练词义只提示一次", asyn
   }
   expect(screen.getByText("苹果")).toBeVisible();
   expect(screen.getByText("苹果树")).toBeVisible();
-  expect(screen.getAllByText("未练习")).toHaveLength(1);
+  expect(
+    within(screen.getByRole("region", { name: "单词进度" })).getAllByText(
+      "未练习"
+    )
+  ).toHaveLength(1);
 });
 it("keeps whole-list coverage separate from the visible page and shows sense results", async () => {
   vi.mocked(api.wordList.learningProgress).mockResolvedValue({
@@ -1732,7 +1742,9 @@ it("keeps whole-list coverage separate from the visible page and shows sense res
   );
   expect(screen.getByText("苹果树")).toBeVisible();
   expect(screen.getByText("拼写")).toBeVisible();
-  expect(screen.getByText("未练习")).toBeVisible();
+  expect(
+    within(screen.getByRole("region", { name: "单词进度" })).getByText("未练习")
+  ).toBeVisible();
   act(() => useUserStore.setState({ user: null }));
   await waitFor(() =>
     expect(screen.queryByText("33%")).not.toBeInTheDocument()
@@ -1785,7 +1797,9 @@ it("weights accuracy by graded attempts and separates word-only practice from me
     within(screen.getByRole("region", { name: "单词进度" })).getByText("apple")
   );
   expect(screen.getByText("跟读")).toBeVisible();
-  expect(screen.getByText("未练习")).toBeVisible();
+  expect(
+    within(screen.getByRole("region", { name: "单词进度" })).getByText("未练习")
+  ).toBeVisible();
 });
 it("keeps reading available when the progress endpoint is missing", async () => {
   vi.mocked(api.wordList.learningProgress).mockRejectedValue(
@@ -2091,4 +2105,123 @@ it("完整模式播放时将屏外释义移至固定英文列旁，手动浏览�
   region.scrollLeft = 0;
   fireEvent.click(screen.getByRole("button", { name: "定位到 apple" }));
   await waitFor(() => expect(region.scrollLeft).toBe(427));
+});
+
+it("从学习数据返回恢复词面搜索", async () => {
+  const reader = open(true, 0, "zh-Hans", true);
+  const input = await screen.findByRole("searchbox");
+  fireEvent.change(input, { target: { value: "apple" } });
+  const progress = await screen.findByRole("link", { name: "学习数据" });
+  progress.addEventListener("click", (e) => e.preventDefault());
+  fireEvent.click(progress);
+  reader.unmount();
+  reader.reopen();
+  expect(await screen.findByRole("searchbox")).toHaveValue("apple");
+});
+
+it("只在成功读取个人词表内容后按账号和来源记录最近词表 ID", async () => {
+  const reader = open(true, 0, "zh-Hans", true);
+  await screen.findByRole("heading", { name: "apple" });
+  await waitFor(() =>
+    expect(
+      reader.client.getQueryData([
+        "wordlists",
+        "user",
+        "owner",
+        "recent",
+        "owned"
+      ])
+    ).toBe("list")
+  );
+  expect(
+    reader.client.getQueryData([
+      "wordlists",
+      "user",
+      "owner",
+      "recent",
+      "favorites"
+    ])
+  ).toBeUndefined();
+});
+
+it("手机教师的自建词表直接显示添加到班级，明确做题切换身份", async () => {
+  mobileViewport();
+  identity.identity = "teacher";
+  open(true, 0, "zh-Hans", true);
+  expect(
+    await screen.findByRole("button", { name: "添加到班级" })
+  ).toBeEnabled();
+  expect(screen.getByRole("link", { name: "切换到学习并做题" })).toBeVisible();
+  expect(screen.queryByRole("link", { name: "学习数据" })).toBeNull();
+});
+it("练习状态筛选排除未纳入的词，不改动整表统计", async () => {
+  vi.mocked(api.wordList.learningProgress).mockResolvedValue({
+    revision: 1,
+    items: [
+      {
+        item_id: "entry",
+        units: [
+          {
+            definition: "苹果",
+            results: [
+              { question_type: "spelling", answered: 1, graded: 1, correct: 1 }
+            ]
+          }
+        ]
+      },
+      { item_id: "second-entry", units: [] }
+    ]
+  });
+  openStats();
+  fireEvent.click(await screen.findByRole("button", { name: "加载更多单词" }));
+  await screen.findByText("banana");
+  fireEvent.click(screen.getByRole("button", { name: "未练习" }));
+  expect(screen.queryByText("apple")).toBeNull();
+  expect(screen.getByText("banana")).toBeVisible();
+  expect(screen.getByText("1 / 2 个词")).toBeVisible();
+});
+it("收藏词表直练携带来源而不改变公开读取权限", async () => {
+  open(false, 0, "zh-Hans", true);
+  const url = new URL(
+    (await screen.findByRole("link", { name: "开始做题" })).getAttribute(
+      "href"
+    )!,
+    window.location.origin
+  );
+  expect(url.searchParams.get("source")).toBe("public");
+  expect(url.searchParams.get("space")).toBe("favorites");
+});
+
+it("桌面收藏预览只取公开的首四项，教师不加载个人进度", async () => {
+  const { RecentWordlist } = await import("./RecentWordlist");
+  identity.identity = "teacher";
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <InterfaceI18nProvider locale="zh-Hans">
+        <RecentWordlist
+          item={{
+            wordlist: list,
+            wordlist_id: list.id,
+            id: "node",
+            parent_id: null,
+            name: "收藏备注",
+            revision: 1,
+            trashed_at: null,
+            path: []
+          }}
+          space="favorites"
+          userId="owner"
+          href="/account/wordlists?space=favorites&wordlist=list"
+        />
+      </InterfaceI18nProvider>
+    </QueryClientProvider>
+  );
+  expect(await screen.findByText("apple")).toBeVisible();
+  expect(api.wordList.items).toHaveBeenCalledWith(
+    "list",
+    expect.objectContaining({ page: 1, page_size: 4 }),
+    expect.anything()
+  );
+  expect(api.wordList.myItems).not.toHaveBeenCalled();
+  expect(api.wordList.learningProgress).not.toHaveBeenCalled();
 });

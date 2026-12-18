@@ -8,6 +8,7 @@ export default async function Page({
     wordlist?: string | string[];
     source?: string | string[];
     weakFrom?: string | string[];
+    space?: string | string[];
   }>;
 }) {
   const params = await searchParams;
@@ -15,6 +16,11 @@ export default async function Page({
     redirect("/wordlists");
   return (
     <LearningTaskCreator
+      space={
+        params.space === "owned" || params.space === "favorites"
+          ? params.space
+          : undefined
+      }
       wordlistId={params.wordlist}
       owned={params.source === "owned"}
       weakFrom={

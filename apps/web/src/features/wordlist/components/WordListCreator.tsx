@@ -1,5 +1,8 @@
 "use client";
 import { ListSkeleton } from "@/features/shell/Loading";
+import { LibraryDialog } from "./LibraryDialog";
+import { LibraryFolderPicker } from "./LibraryFolderPicker";
+import { webWordlistLibrary } from "@/i18n/messages/wordlist/library";
 import { CandidateText } from "./CandidateSourceLabel";
 import {
   useWordlistKeyboard,
@@ -148,12 +151,14 @@ function glosses(entry?: WordlistEntry | null) {
 export function WordListCreator({
   id,
   folderId,
+  folderPath,
   embedded = false,
   onSaved,
   onCancel
 }: {
   id?: string;
   folderId?: string;
+  folderPath?: string;
   embedded?: boolean;
   onSaved?: (id: string) => void;
   onCancel?: () => void;
@@ -206,6 +211,7 @@ export function WordListCreator({
       key={`${userId}:${id ?? "new"}`}
       userId={userId}
       folderId={folderId}
+      folderPath={folderPath}
       embedded={embedded}
       onSaved={onSaved}
       onCancel={onCancel}
@@ -217,6 +223,7 @@ export function WordListCreator({
 function Editor({
   userId,
   folderId,
+  folderPath,
   embedded,
   onSaved,
   onCancel,
@@ -225,6 +232,7 @@ function Editor({
 }: {
   userId: string;
   folderId?: string;
+  folderPath?: string;
   embedded?: boolean;
   onSaved?: (id: string) => void;
   onCancel?: () => void;
@@ -232,6 +240,9 @@ function Editor({
   initial?: WordlistEditSnapshot;
 }) {
   const uiText = useWebText(webWordlist);
+  const libraryText = useWebText(webWordlistLibrary);
+  const [choosing, setChoosing] = useState(false);
+  const [blocked, setBlocked] = useState(false);
   const storageKey = pendingSaveKey(userId, id, folderId);
   const [recovery] = useState(() => {
     try {
@@ -923,6 +934,28 @@ function Editor({
     !rows[0]!.text &&
     !rows[0]!.note &&
     !rows[0]!.authorNote;
+  function changeFolder(next: string | null) {
+    if (savingRef.current || pending.current || uncertain) return;
+    try {
+      if (
+        sessionStorage.getItem(
+          pendingSaveKey(userId, undefined, next ?? undefined)
+        )
+      ) {
+        setBlocked(true);
+        return;
+      }
+    } catch {
+      setBlocked(true);
+      return;
+    }
+    // Native history updates the App Router search params without unmounting this draft.
+    const url = new URL(window.location.href);
+    if (next) url.searchParams.set("folder", next);
+    else url.searchParams.delete("folder");
+    window.history.replaceState(null, "", url);
+    setChoosing(false);
+  }
   function cancel() {
     if (
       savingRef.current ||
@@ -1014,6 +1047,49 @@ function Editor({
           </Button>
         )}
       </div>
+      {embedded && (
+        <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-foreground-muted">
+          <span className="min-w-0 wrap-anywhere">
+            {!id && libraryText("webWordlistLibrary:save_to")}{" "}
+            {libraryText("webWordlistLibrary:my_created")} /{" "}
+            {folderPath ??
+              (folderId
+                ? libraryText("webWordlistLibrary:loading_2")
+                : libraryText("webWordlistLibrary:root_folder"))}
+          </span>
+          {!id && (
+            <Button
+              type="button"
+              variant="link"
+              disabled={saving || uncertain}
+              onClick={() => {
+                setBlocked(false);
+                setChoosing(true);
+              }}
+            >
+              {libraryText("webWordlistLibrary:change_location")}
+            </Button>
+          )}
+        </div>
+      )}
+      {choosing && (
+        <LibraryDialog
+          title={libraryText("webWordlistLibrary:change_location")}
+          onClose={() => setChoosing(false)}
+        >
+          {blocked && (
+            <p role="alert" className="mb-3 text-sm text-danger">
+              {libraryText("webWordlistLibrary:pending_at_destination")}
+            </p>
+          )}
+          <LibraryFolderPicker
+            space="owned"
+            busy={saving || uncertain}
+            onCancel={() => setChoosing(false)}
+            onPick={changeFolder}
+          />
+        </LibraryDialog>
+      )}
       {locked && (
         <p className="mt-3 text-sm leading-6 text-foreground-muted">
           {uiText(

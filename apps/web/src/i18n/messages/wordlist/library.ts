@@ -3,6 +3,40 @@ export const webWordlistLibrary = /* @__PURE__ */ defineWebMessages(
   "webWordlistLibrary",
   {
     add_to_classes: ["添加到班级", "新增到班級", "Add to classes"],
+    switch_and_practice: [
+      "切换到学习并做题",
+      "切換到學習並做題",
+      "Switch to learning and practise"
+    ],
+    search_lists: [
+      "搜索词表和文件夹",
+      "搜尋詞表和資料夾",
+      "Search lists and folders"
+    ],
+    search_favorites: [
+      "搜索收藏名、原名或文件夹",
+      "搜尋收藏名、原名或資料夾",
+      "Search labels, original names or folders"
+    ],
+    search_trash: ["搜索回收站", "搜尋回收站", "Search recycle bin"],
+    no_results: ["没有匹配的结果", "沒有符合的結果", "No matches"],
+    my_created: ["我创建的", "我建立的", "Created by me"],
+    my_saved: ["我收藏的", "我收藏的", "Saved by me"],
+    last_open: ["上次打开", "上次開啟", "Last opened"],
+    resume: ["继续阅读", "繼續閱讀", "Continue reading"],
+    practiced: ["已练习", "已練習", "Practised"],
+    unpracticed: ["未练习", "未練習", "Not practised"],
+    save_to: ["保存到", "儲存到", "Save to"],
+    change_location: ["更改位置", "變更位置", "Change location"],
+    pending_at_destination: [
+      "目标文件夹有待确认的保存记录，请先处理或选择其他位置。",
+      "目標資料夾有待確認的儲存記錄，請先處理或選擇其他位置。",
+      "This folder has a pending save. Resolve it or choose a different folder."
+    ],
+    preview: ["词条预览", "詞條預覽", "Entry preview"],
+    empty_trash: ["回收站为空", "回收站是空的", "The recycle bin is empty"],
+    empty_saved: ["还没有收藏词表", "還沒有收藏詞表", "No saved lists yet"],
+    empty_created: ["还没有创建词表", "還沒有建立詞表", "No lists created yet"],
     expand: ["展开", "展開", "Expand"],
     audio_queued: ["语音等待生成", "語音等待產生", "Audio queued"],
     generating_audio: ["语音生成中", "語音產生中", "Generating audio"],
@@ -96,9 +130,9 @@ export const webWordlistLibrary = /* @__PURE__ */ defineWebMessages(
     close_word_list: ["关闭词表", "關閉詞表", "Close word list"],
     loading_word_list: ["正在读取词表…", "正在讀取詞表…", "Loading word list…"],
     the_word_list_does_not_exist_or_is_in_the_recycle_bin_select_another_on: [
-      "词表不存在或已移入回收站，请在左侧重新选择。",
-      "詞表不存在或已移入回收站，請在左側重新選擇。",
-      "The word list does not exist or is in the recycle bin. Select another on the left."
+      "词表不存在或已移入回收站，请从目录重新选择。",
+      "詞表不存在或已移入回收站，請從目錄重新選擇。",
+      "The word list does not exist or is in the recycle bin. Select another from the directory."
     ],
     this_list_is_in_the_recycle_bin_restore_it_to_open_it: [
       "此词表在回收站中，恢复后可以打开。",

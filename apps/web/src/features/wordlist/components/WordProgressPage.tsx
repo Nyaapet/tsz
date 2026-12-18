@@ -5,7 +5,12 @@ import { useQuery } from "@tanstack/react-query";
 import type { MeResponse } from "@tsz/types";
 import { HttpError } from "@tsz/api-client";
 import { Button } from "@tsz/ui/components";
-import { PageHeader, PageNotice, PageShell } from "@/features/shell/Page";
+import {
+  PageHeader,
+  PageNotice,
+  PageShell,
+  Segmented
+} from "@/features/shell/Page";
 import { SearchField } from "@/features/shell/SearchField";
 import { ListSkeleton } from "@/features/shell/Loading";
 import { useWebText } from "@/i18n/client";
@@ -118,6 +123,7 @@ function ProgressContent({
       return next;
     });
   }
+  const [filter, setFilter] = useState<"all" | "done" | "todo">("all");
   const [query, setQuery] = useState("");
   const [q, setQ] = useState("");
   const [composing, setComposing] = useState(false);
@@ -188,7 +194,14 @@ function ProgressContent({
     return <PageNotice>{t("webWordProgress:empty_list")}</PageNotice>;
   const rows =
     items.data?.pages.flatMap((p) =>
-      p.items.filter((i) => i.entry || i.custom_word)
+      p.items.filter((i) => {
+        if (!i.entry && !i.custom_word) return false;
+        if (!eligible || filter === "all") return true;
+        const item = progress.data.items.get(i.item_id ?? i.entry_id!);
+        return (
+          item && (filter === "done" ? item.answered > 0 : item.answered === 0)
+        );
+      })
     ) ?? [];
   const searching = composing || query.trim() !== q || items.isPlaceholderData;
   return (
@@ -209,6 +222,20 @@ function ProgressContent({
           onCompositionEnd={() => setComposing(false)}
         />
       </div>
+      {!!eligible && (
+        <div className="mb-4">
+          <Segmented
+            label={t("webWordProgress:filter")}
+            value={filter}
+            options={[
+              { value: "all", label: t("webWordProgress:all_words") },
+              { value: "done", label: t("webWordProgress:done") },
+              { value: "todo", label: t("webWordProgress:todo") }
+            ]}
+            onChange={setFilter}
+          />
+        </div>
+      )}
       {searching || items.isPending ? (
         <p role="status" className="text-sm text-foreground-muted">
           {q || searching
@@ -228,7 +255,7 @@ function ProgressContent({
             !items.isError &&
             !items.hasNextPage && (
               <PageNotice>
-                {q
+                {q || filter !== "all"
                   ? ui("webWordlistDetail:no_matching_entries")
                   : ui("webWordlistDetail:all_loaded_entries_are_unavailable")}
               </PageNotice>

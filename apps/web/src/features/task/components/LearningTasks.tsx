@@ -609,11 +609,13 @@ function PersonalTaskCard({
 export function LearningTaskCreator({
   wordlistId,
   weakFrom,
+  space,
   owned = false,
   directPractice = false
 }: {
   wordlistId?: string;
   weakFrom?: string;
+  space?: "owned" | "favorites";
   owned?: boolean;
   directPractice?: boolean;
 } = {}) {
@@ -624,6 +626,7 @@ export function LearningTaskCreator({
           key={`${id}:${wordlistId ?? "manual"}:${owned}:${directPractice}`}
           userId={id}
           wordlistId={wordlistId}
+          space={space}
           weakFrom={weakFrom}
           owned={owned}
           directPractice={directPractice}
@@ -1240,14 +1243,35 @@ function AnswerDetails({ question }: { question: LearningQuestion }) {
   );
 }
 
-export function LearningPractice({ id }: { id: string }) {
+export function LearningPractice({
+  id,
+  space
+}: {
+  id: string;
+  space?: "owned" | "favorites";
+}) {
   return (
     <Student>
-      {(userId) => <Practice key={`${userId}:${id}`} userId={userId} id={id} />}
+      {(userId) => (
+        <Practice
+          key={`${userId}:${id}`}
+          space={space}
+          userId={userId}
+          id={id}
+        />
+      )}
     </Student>
   );
 }
-function Practice({ userId, id }: { userId: string; id: string }) {
+function Practice({
+  userId,
+  id,
+  space
+}: {
+  userId: string;
+  id: string;
+  space?: "owned" | "favorites";
+}) {
   const locale = useWebLocale();
   const uiText = useWebText(webTask);
   const followAlongText = useWebText(webFollowAlong);
@@ -2053,12 +2077,15 @@ function Practice({ userId, id }: { userId: string; id: string }) {
   const source = plan.data?.sources?.[0];
   const againHref =
     source &&
-    `/student/practice/new?wordlist=${source.id}&source=${source.state === "published" ? "public" : "owned"}`;
-  const taskHref = r.adaptive
-    ? source
-      ? `${source.state === "published" ? "" : "/account"}/wordlists/${source.id}`
-      : "/account/wordlists"
-    : `/student/tasks/${r.task_id}`;
+    `/student/practice/new?wordlist=${source.id}&source=${source.state === "published" ? "public" : "owned"}${space ? "&space=" + space : ""}`;
+  const taskHref =
+    (r.adaptive || r.practice_mode === "skill_v1") && space && source
+      ? `/account/wordlists?space=${space}&wordlist=${encodeURIComponent(source.id)}`
+      : r.adaptive
+        ? source
+          ? `${source.state === "published" ? "" : "/account"}/wordlists/${source.id}`
+          : "/account/wordlists"
+        : `/student/tasks/${r.task_id}`;
   const deadline = r.expires_at && (
     <>
       {uiText("webTask:deadline")}

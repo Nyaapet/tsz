@@ -6,6 +6,10 @@ export const webWordProgress = /* @__PURE__ */ defineWebMessages(
     skill_mastered: ["已掌握", "已掌握", "Mastered"],
     skill_weak: ["待巩固", "待鞏固", "Needs practice"],
     skill_learning: ["待复习", "待複習", "Review pending"],
+    filter: ["练习状态", "練習狀態", "Practice status"],
+    all_words: ["全部", "全部", "All"],
+    done: ["已练习", "已練習", "Practised"],
+    todo: ["未练习", "未練習", "Not practised"],
     data: ["学习数据", "學習資料", "Learning data"],
     more: ["加载更多单词", "載入更多單字", "Load more words"],
     restricted: [

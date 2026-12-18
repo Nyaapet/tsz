@@ -58,6 +58,7 @@ export function LearningPlanCreator({
   userId,
   wordlistId,
   weakFrom,
+  space,
   dialog,
   owned = false,
   directPractice = false
@@ -65,6 +66,7 @@ export function LearningPlanCreator({
   userId: string;
   wordlistId?: string;
   weakFrom?: string;
+  space?: "owned" | "favorites";
   dialog?: { list: Wordlist; onClose: () => void };
   owned?: boolean;
   directPractice?: boolean;
@@ -74,6 +76,7 @@ export function LearningPlanCreator({
       <PlanForm
         userId={userId}
         directPractice
+        space={space}
         initialWordlist={dialog.list}
         onClose={dialog.onClose}
       />
@@ -84,6 +87,7 @@ export function LearningPlanCreator({
       userId={userId}
       wordlistId={wordlistId}
       weakFrom={weakFrom}
+      space={space}
       owned={owned}
       directPractice={directPractice}
     />
@@ -93,19 +97,23 @@ function PreselectedPlan({
   userId,
   wordlistId,
   weakFrom,
+  space,
   owned,
   directPractice
 }: {
   userId: string;
   wordlistId: string;
   weakFrom?: string;
+  space?: "owned" | "favorites";
   owned: boolean;
   directPractice: boolean;
 }) {
   const uiText = useWebText(webTask);
   const back = directPractice
     ? {
-        href: `${owned ? "/account" : ""}/wordlists/${wordlistId}`,
+        href: space
+          ? `/account/wordlists?space=${space}&wordlist=${encodeURIComponent(wordlistId)}`
+          : `${owned ? "/account" : ""}/wordlists/${wordlistId}`,
         label: localText(webTask, "webTask:back_to_word_list")
       }
     : {
@@ -158,6 +166,7 @@ function PreselectedPlan({
       userId={userId}
       initialWordlist={source.data}
       weakFrom={weakFrom}
+      space={space}
       sourceError={source.isError}
       onRetrySource={() => void source.refetch()}
       directPractice={directPractice}
@@ -176,6 +185,7 @@ function PlanForm({
   userId,
   initialWordlist,
   weakFrom,
+  space,
   onClose,
   sourceError = false,
   onRetrySource,
@@ -188,6 +198,7 @@ function PlanForm({
   userId: string;
   initialWordlist?: Wordlist;
   weakFrom?: string;
+  space?: "owned" | "favorites";
   onClose?: () => void;
   sourceError?: boolean;
   onRetrySource?: () => void;
@@ -382,7 +393,10 @@ function PlanForm({
     setCreatedPlan(null);
   });
   const openRun = (runId: string) =>
-    openPracticeRun(`/student/practice/${runId}`, clearProtection);
+    openPracticeRun(
+      `/student/practice/${runId}${space ? "?space=" + space : ""}`,
+      clearProtection
+    );
   const controller = useRef<AbortController | null>(null);
   useEffect(() => {
     const c = new AbortController();
@@ -1432,14 +1446,14 @@ function PlanForm({
                           preview.data.previous_practice && (
                             <div className="flex basis-full flex-wrap gap-3 text-sm text-primary">
                               <Link
-                                href={`/student/practice/${preview.data.previous_practice.run_id}`}
+                                href={`/student/practice/${preview.data.previous_practice.run_id}${space ? "?space=" + space : ""}`}
                               >
                                 {uiText("webTask:previous_practice")}
                               </Link>
                               {preview.data.previous_practice.weak_count >
                                 0 && (
                                 <Link
-                                  href={`/student/practice/new?wordlist=${initialWordlist.id}&source=${initialWordlist.state === "published" ? "public" : "owned"}&weakFrom=${skillMode ? "skill." : ""}${preview.data.previous_practice.run_id}`}
+                                  href={`/student/practice/new?wordlist=${initialWordlist.id}&source=${initialWordlist.state === "published" ? "public" : "owned"}&weakFrom=${skillMode ? "skill." : ""}${preview.data.previous_practice.run_id}${space ? "&space=" + space : ""}`}
                                 >
                                   {uiText("webTask:adaptive_weak_again")} (
                                   {preview.data.previous_practice.weak_count})

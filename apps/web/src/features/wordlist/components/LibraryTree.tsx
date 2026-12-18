@@ -19,6 +19,8 @@ import {
   RefreshCw
 } from "@/icons";
 import type { LibraryItem, LibrarySpace } from "@tsz/types";
+import { useWordlistReturn } from "../hooks/useWordlistReturn";
+import { SearchField } from "@/features/shell/SearchField";
 import { api } from "@/lib/request";
 import { wordListKeys } from "../hooks/useWordLists";
 import {
@@ -36,6 +38,8 @@ type Props = {
   userId: string;
   space: LibrarySpace;
   trash: boolean;
+  editing?: boolean;
+  recentId?: string;
   selectedFolder?: string;
   selectedWordlist?: string;
   ancestorIds: string[];
@@ -50,16 +54,54 @@ type Props = {
   onRefresh: () => void;
 };
 type TreeProps = Props & {
+  pages: Record<string, number>;
+  changePage: (key: string, page: number) => void;
+  search: string;
+  clearSearch: () => void;
   expanded: Set<string>;
   toggle: (id: string, open?: boolean) => void;
   dropTarget: string | null | undefined;
   onDropTarget: (id: string | null | undefined) => void;
 };
 const iconButton =
-  "inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-foreground-muted/80 transition-colors hover:bg-foreground/8 hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-40 lg:pointer-fine:size-6 lg:rounded-md";
+  "inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-foreground-muted/80 transition-colors hover:bg-foreground/8 hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-40 lg:pointer-fine:size-6 lg:rounded-md";
 export function LibraryTree(props: Props) {
   const uiText = useWebText(webWordlist);
-  const [expansion, setExpansion] = useState(() => new Map<string, boolean>());
+  const { saved, save } = useWordlistReturn<{
+    search: string;
+    expanded: string[];
+    pages: Record<string, number>;
+  }>(`tree:${props.space}:${props.trash}`);
+  const [input, setInput] = useState(saved?.value.search ?? "");
+  const [search, setSearch] = useState(saved?.value.search ?? "");
+  const [pages, setPages] = useState<Record<string, number>>(
+    saved?.value.pages ?? {}
+  );
+  const [composing, setComposing] = useState(false);
+  useEffect(() => {
+    if (composing) return;
+    if (input.trim() === search) return;
+    const timer = setTimeout(() => {
+      setPages((prev) => ({ ...prev, search: 1 }));
+      setSearch(input.trim());
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [input, composing, search]);
+  function clearSearch() {
+    setInput("");
+    setSearch("");
+  }
+  const searchLabel = uiText(
+    props.trash
+      ? "webWordlistLibrary:search_trash"
+      : props.space === "owned"
+        ? "webWordlistLibrary:search_lists"
+        : "webWordlistLibrary:search_favorites"
+  );
+  const [expansion, setExpansion] = useState(
+    () =>
+      new Map<string, boolean>(saved?.value.expanded.map((id) => [id, true]))
+  );
   const [dropTarget, setDropTarget] = useState<string | null>();
   const rootDragOver = dropTarget === null;
   useEffect(() => {
@@ -135,11 +177,29 @@ export function LibraryTree(props: Props) {
       onDrop={dropAtRoot}
       onDropCapture={() => setDropTarget(undefined)}
     >
+      <div className="px-3 pb-3">
+        <SearchField
+          compact
+          aria-label={searchLabel}
+          placeholder={searchLabel}
+          value={input}
+          maxLength={100}
+          onValueChange={(value) => (value ? setInput(value) : clearSearch())}
+          onCompositionStart={() => setComposing(true)}
+          onCompositionEnd={(e) => {
+            setInput(e.currentTarget.value);
+            setComposing(false);
+          }}
+        />
+      </div>
       <div className="group/section flex min-h-9 shrink-0 items-center gap-0.5 border-y border-border/60 bg-muted/45 pl-2 pr-1.5 lg:pointer-fine:min-h-7">
         <button
           data-explorer-item
           disabled={props.disabled}
-          onClick={() => props.onFolder()}
+          onClick={() => {
+            clearSearch();
+            props.onFolder();
+          }}
           className="flex min-w-0 flex-1 items-center gap-1 py-1 text-left text-[11px] font-semibold tracking-[0.04em] text-foreground-muted transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
         >
           <ChevronDown className="size-3.5 shrink-0 opacity-80" aria-hidden />
@@ -182,20 +242,35 @@ export function LibraryTree(props: Props) {
           <ListCollapse className="size-3.5" aria-hidden />
         </button>
       </div>
-      <div className="shrink-0 overflow-x-auto py-1">
+      <div
+        className="shrink-0 overflow-x-auto py-1"
+        aria-busy={input.trim() !== search}
+      >
         <TreeLevel
           {...props}
+          pages={pages}
+          changePage={(key, page) =>
+            setPages((prev) => ({ ...prev, [key]: page }))
+          }
+          onWordlist={(item) => {
+            save({ search, expanded: [...expanded], pages }, item.id);
+            props.onWordlist(item);
+          }}
           expanded={expanded}
           toggle={toggle}
           dropTarget={dropTarget}
           onDropTarget={setDropTarget}
+          key={search}
+          search={search}
+          clearSearch={clearSearch}
+          disabled={props.disabled || composing || input.trim() !== search}
           depth={0}
         />
       </div>
       <div
         role="region"
         aria-label={uiText("webWordlistLibrary:root_folder_drop_area")}
-        className={`min-h-32 flex-1 px-3 py-4 text-center text-xs ${rootDragOver ? "text-primary" : ""}`}
+        className={`min-h-6 flex-1 lg:min-h-32 px-3 py-4 text-center text-xs ${rootDragOver ? "text-primary" : ""}`}
       >
         {rootDragOver &&
           uiText("webWordlistLibrary:release_to_move_to_root_folder")}
@@ -205,7 +280,9 @@ export function LibraryTree(props: Props) {
 }
 function TreeLevel(props: TreeProps & { parent?: string; depth: number }) {
   const uiText = useWebText(webWordlist);
-  const [page, setPage] = useState(1);
+  const pageKey = props.search ? "search" : (props.parent ?? "root");
+  const page = props.pages[pageKey] ?? 1;
+  const setPage = (value: number) => props.changePage(pageKey, value);
   const result = useQuery({
     queryKey: [
       ...wordListKeys.mine(props.userId),
@@ -213,12 +290,18 @@ function TreeLevel(props: TreeProps & { parent?: string; depth: number }) {
       props.space,
       props.trash,
       props.parent,
-      page
+      page,
+      ...(props.search ? [props.search] : [])
     ],
     queryFn: ({ signal }) =>
       api.wordList.library.list(
         props.space,
-        { parent_id: props.parent, trash: props.trash, page },
+        {
+          parent_id: props.parent,
+          trash: props.trash,
+          page,
+          ...(props.search ? { q: props.search } : {})
+        },
         { signal }
       )
   });
@@ -251,7 +334,17 @@ function TreeLevel(props: TreeProps & { parent?: string; depth: number }) {
         <li className="px-4 py-3 text-xs text-foreground-subtle">
           {page > 1
             ? uiText(localText(webCommon, "webCommon:empty_page"))
-            : uiText("webWordlistLibrary:empty_folder")}
+            : uiText(
+                props.search
+                  ? "webWordlistLibrary:no_results"
+                  : props.depth
+                    ? "webWordlistLibrary:empty_folder"
+                    : props.trash
+                      ? "webWordlistLibrary:empty_trash"
+                      : props.space === "favorites"
+                        ? "webWordlistLibrary:empty_saved"
+                        : "webWordlistLibrary:empty_created"
+              )}
         </li>
       )}
       {(lastPage > 1 || page > 1) && (
@@ -290,6 +383,11 @@ function TreeItem(
   const selected = folder
     ? !props.selectedWordlist && props.selectedFolder === item.id
     : props.selectedWordlist === item.wordlist_id;
+  const protectedItem =
+    props.editing &&
+    (selected ||
+      props.ancestorIds.includes(item.id) ||
+      props.selectedFolder === item.id);
   const [menuOpen, setMenuOpen] = useState(false);
   const action = (kind: LibraryTreeAction) => props.onAction(kind, item);
   return (
@@ -330,12 +428,12 @@ function TreeItem(
     >
       <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
         <div
-          className={`group relative flex min-h-10 items-center border-l-2 pr-1.5 transition-colors lg:pointer-fine:min-h-7 ${selected ? "border-primary bg-primary/10 font-medium text-foreground" : "border-transparent text-foreground/90 hover:bg-foreground/5"} ${menuOpen ? "bg-foreground/5" : ""}`}
+          className={`group relative flex min-h-12 items-center border-l-2 pr-1.5 transition-colors lg:pointer-fine:min-h-7 ${selected ? "border-primary bg-primary/10 font-medium text-foreground" : "border-transparent text-foreground/90 hover:bg-foreground/5"} ${menuOpen ? "bg-foreground/5" : ""}`}
           onContextMenu={(event) => {
             event.preventDefault();
-            if (!props.disabled) setMenuOpen(true);
+            if (!props.disabled && !protectedItem) setMenuOpen(true);
           }}
-          draggable={!props.trash && !props.disabled}
+          draggable={!props.trash && !props.disabled && !protectedItem}
           onDragStart={(event) =>
             event.dataTransfer.setData(
               LIBRARY_DRAG_TYPE,
@@ -343,12 +441,12 @@ function TreeItem(
             )
           }
         >
-          {folder ? (
+          {folder && !props.search ? (
             <button
               tabIndex={-1}
               aria-label={`${open ? uiText("webWordlistLibrary:collapse") : uiText("webWordlistLibrary:expand")} ${item.name}`}
               aria-expanded={open}
-              className="flex size-10 shrink-0 items-center justify-center rounded-md text-foreground-muted transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary lg:pointer-fine:size-6"
+              className="flex size-11 shrink-0 items-center justify-center rounded-md text-foreground-muted transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary lg:pointer-fine:size-6"
               onClick={() => props.toggle(item.id)}
             >
               {open ? (
@@ -366,11 +464,19 @@ function TreeItem(
             aria-current={selected ? "page" : undefined}
             title={item.name}
             disabled={props.disabled}
-            className="flex min-w-0 flex-1 items-center gap-1.5 self-stretch text-left text-[13px] leading-6 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+            className="flex min-w-0 flex-1 items-center gap-2 self-stretch py-2 text-left text-[15px] lg:pointer-fine:py-1 lg:text-[13px] leading-6 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
             onClick={() => {
               if (folder) {
-                props.toggle(item.id);
-                props.onFolder(item.id);
+                if (props.search) {
+                  for (const crumb of item.path) props.toggle(crumb.id, true);
+                  props.clearSearch();
+                }
+                props.toggle(item.id, props.search ? true : undefined);
+                props.onFolder(
+                  !props.search && open && selected
+                    ? (item.parent_id ?? undefined)
+                    : item.id
+                );
               } else props.onWordlist(item);
             }}
             onKeyDown={(event) => {
@@ -408,7 +514,41 @@ function TreeItem(
                 aria-hidden
               />
             )}
-            <span className="truncate">{item.name}</span>
+            <span className="min-w-0 flex-1">
+              <span className="line-clamp-2 wrap-anywhere lg:block lg:truncate">
+                {item.name}
+              </span>
+              {props.search ? (
+                <span className="block wrap-anywhere text-xs text-foreground-muted">
+                  {[
+                    ...item.path.map((c) => c.name),
+                    ...(item.wordlist && item.name !== item.wordlist.name
+                      ? [item.wordlist.name]
+                      : [])
+                  ].join(" / ") || uiText("webWordlistLibrary:root_folder")}
+                </span>
+              ) : (
+                item.wordlist && (
+                  <span
+                    aria-hidden
+                    className="block truncate text-xs text-foreground-muted lg:hidden"
+                  >
+                    {item.wordlist.item_count} ·{" "}
+                    {item.wordlist.owner_name || item.wordlist.name}
+                  </span>
+                )
+              )}
+            </span>
+            {props.recentId &&
+              props.recentId === item.wordlist_id &&
+              item.wordlist && (
+                <span
+                  aria-hidden
+                  className="shrink-0 text-xs text-primary lg:hidden"
+                >
+                  {uiText("webWordlistLibrary:last_open")}
+                </span>
+              )}
           </button>
           <DropdownMenuTrigger asChild>
             <button
@@ -417,7 +557,7 @@ function TreeItem(
               aria-label={uiText("webWordlistLibrary:actions_for_v0", {
                 v0: item.name
               })}
-              disabled={props.disabled}
+              disabled={props.disabled || protectedItem}
             >
               <MoreHorizontal className="size-3.5" aria-hidden />
             </button>
@@ -500,7 +640,7 @@ function TreeItem(
           )}
         </DropdownMenuContent>
       </DropdownMenu>
-      {folder && open && (
+      {folder && open && !props.search && (
         <TreeLevel {...props} parent={item.id} depth={props.depth + 1} />
       )}
     </li>

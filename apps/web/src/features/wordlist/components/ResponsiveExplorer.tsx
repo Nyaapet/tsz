@@ -17,14 +17,18 @@ const focusable =
 export function ResponsiveExplorer({
   children,
   mobileAction,
+  inline = false,
   overlayActive = false
 }: {
   children: (controls: { closeDrawer: () => void }) => ReactNode;
   mobileAction?: ReactNode;
+  inline?: boolean;
   overlayActive?: boolean;
 }) {
   const uiText = useWebText(webWordlist);
-  const wide = useMedia("(min-width: 1024px)");
+  const desktop = useMedia("(min-width: 1024px)");
+  const inPage = inline && !desktop;
+  const wide = desktop || inPage;
   const hover = useMedia("(hover: hover) and (pointer: fine)");
   const drawer = !wide && !hover;
   const [open, setOpen] = useState(false);
@@ -205,51 +209,59 @@ export function ResponsiveExplorer({
       returnFocus?.focus();
     };
   }, [drawer, open]);
+  if (inPage && (open || pinned)) {
+    setOpen(false);
+    setPinned(false);
+  }
   const visible = wide || open;
   return (
     <>
-      <div
-        className={`col-span-full flex items-center gap-3 border-b border-border/70 lg:hidden ${mobileAction ? "justify-between px-1" : "px-4 py-3"}`}
-      >
-        <button
-          ref={trigger}
-          type="button"
-          aria-label={uiText("webWordlistLibrary:directory_2")}
-          aria-expanded={open}
-          aria-controls="responsive-wordlist-explorer"
-          onPointerEnter={(event) => {
-            if (wide || !hover || event.pointerType === "touch") return;
-            clearTimers();
-            openTimer.current = setTimeout(() => setOpen(true), 150);
-          }}
-          onPointerLeave={() => {
-            clearTimeout(openTimer.current);
-            if (!pinned && !overlayActive)
-              closeTimer.current = setTimeout(() => setOpen(false), 250);
-          }}
-          onClick={() => {
-            clearTimers();
-            if (open && pinned) close();
-            else {
-              setOpen(true);
-              setPinned(true);
-            }
-          }}
-          className="flex min-h-11 items-center gap-2 rounded-full px-3 text-sm font-medium hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary"
+      {!inPage && (
+        <div
+          className={`col-span-full flex items-center gap-3 border-b border-border/70 lg:hidden ${mobileAction ? "justify-between px-1" : "px-4 py-3"}`}
         >
-          <FolderTree className="size-4" aria-hidden />
-          {uiText("webWordlistLibrary:directory_2")}
-        </button>
-        {mobileAction ?? (
-          <span className="text-xs text-foreground-subtle">
-            {hover
-              ? uiText("webWordlistLibrary:hover_to_expand_click_to_keep_open")
-              : uiText(
-                  "webWordlistLibrary:select_to_view_folders_and_word_lists"
-                )}
-          </span>
-        )}
-      </div>
+          <button
+            ref={trigger}
+            type="button"
+            aria-label={uiText("webWordlistLibrary:directory_2")}
+            aria-expanded={open}
+            aria-controls="responsive-wordlist-explorer"
+            onPointerEnter={(event) => {
+              if (wide || !hover || event.pointerType === "touch") return;
+              clearTimers();
+              openTimer.current = setTimeout(() => setOpen(true), 150);
+            }}
+            onPointerLeave={() => {
+              clearTimeout(openTimer.current);
+              if (!pinned && !overlayActive)
+                closeTimer.current = setTimeout(() => setOpen(false), 250);
+            }}
+            onClick={() => {
+              clearTimers();
+              if (open && pinned) close();
+              else {
+                setOpen(true);
+                setPinned(true);
+              }
+            }}
+            className="flex min-h-11 items-center gap-2 rounded-full px-3 text-sm font-medium hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary"
+          >
+            <FolderTree className="size-4" aria-hidden />
+            {uiText("webWordlistLibrary:directory_2")}
+          </button>
+          {mobileAction ?? (
+            <span className="text-xs text-foreground-subtle">
+              {hover
+                ? uiText(
+                    "webWordlistLibrary:hover_to_expand_click_to_keep_open"
+                  )
+                : uiText(
+                    "webWordlistLibrary:select_to_view_folders_and_word_lists"
+                  )}
+            </span>
+          )}
+        </div>
+      )}
       {drawer && open && (
         <div
           data-explorer-overlay
@@ -304,7 +316,7 @@ export function ResponsiveExplorer({
                 : uiText("webWordlistLibrary:directory_popover")
           }
           onPointerEnter={() => clearTimeout(closeTimer.current)}
-          className={`${visible ? "flex" : "hidden"} flex-col outline-none ${wide ? "sticky top-20 h-[var(--explorer-height,calc(var(--tsz-viewport-height)-6rem))]" : drawer ? "fixed inset-y-0 left-0 z-50 w-[min(88vw,360px)] border-r border-border bg-surface shadow-float" : "fixed left-[var(--explorer-left)] top-[var(--explorer-top)] z-50 max-h-[calc(var(--tsz-viewport-height)-var(--explorer-top)-16px)] w-[360px] max-w-[calc(100vw-2rem)] overflow-visible rounded-3xl border border-border bg-surface shadow-float"}`}
+          className={`${visible ? "flex" : "hidden"} min-w-0 flex-col outline-none ${inPage ? "row-span-2" : wide ? "sticky top-20 h-[var(--explorer-height,calc(var(--tsz-viewport-height)-6rem))]" : drawer ? "fixed inset-y-0 left-0 z-50 w-[min(88vw,360px)] border-r border-border bg-surface shadow-float" : "fixed left-[var(--explorer-left)] top-[var(--explorer-top)] z-50 max-h-[calc(var(--tsz-viewport-height)-var(--explorer-top)-16px)] w-[360px] max-w-[calc(100vw-2rem)] overflow-visible rounded-3xl border border-border bg-surface shadow-float"}`}
         >
           {!wide && (
             <div className="flex shrink-0 items-center justify-between border-b border-border/60 px-3 py-2">
