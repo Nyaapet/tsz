@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
-  "_source": "/Users/darwish/.codex/worktrees/admin-workbench/tsz-rust/docs/openapi.json",
-  "_source_sha256": "a4b0d2fb5f209945576d87938a267cdcb83be147607763b748d0100483b1ca80",
+  "_source": "/Users/darwish/.codex/worktrees/five-practice-ui/tsz-rust/docs/openapi.json",
+  "_source_sha256": "de1911ea926e06494002de4cd6a2a4260f088aba821ce847c70a8891df13e77f",
   "roots": [
     "LexiconTaxonomy",
     "LexiconTaxonomyKind",
@@ -3600,7 +3600,8 @@
           "type": "array",
           "items": { "$ref": "#/$defs/LearningMeaningOption" }
         },
-        "spelling": { "type": "string" }
+        "spelling": { "type": "string" },
+        "usage": { "$ref": "#/$defs/LearningUsage" }
       },
       "additionalProperties": false
     },
@@ -3609,7 +3610,8 @@
       "required": ["option_id", "definition"],
       "properties": {
         "definition": { "type": "string" },
-        "option_id": { "type": "string" }
+        "option_id": { "type": "string" },
+        "pos_label": { "type": "string" }
       },
       "additionalProperties": false
     },
@@ -3910,7 +3912,11 @@
         },
         "occurrence": { "type": "integer", "minimum": 1 },
         "phonetic": { "type": "string" },
-        "policy_version": { "type": "string" }
+        "policy_version": { "type": "string" },
+        "readings": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/LearningReading" }
+        }
       },
       "additionalProperties": false
     },
@@ -3923,6 +3929,21 @@
           "items": { "$ref": "#/$defs/LearningQuestion" }
         },
         "pagination": { "$ref": "#/$defs/PaginationMeta" }
+      },
+      "additionalProperties": false
+    },
+    "LearningReading": {
+      "type": "object",
+      "required": ["style", "phonetic", "audio"],
+      "properties": {
+        "audio": {
+          "oneOf": [
+            { "$ref": "#/$defs/LearningAudioSelection" },
+            { "type": "null" }
+          ]
+        },
+        "phonetic": { "type": "string" },
+        "style": { "$ref": "#/$defs/PronunciationStyle" }
       },
       "additionalProperties": false
     },
@@ -4152,6 +4173,16 @@
         "question_count": { "type": "integer" },
         "skipped_count": { "type": "integer" },
         "uncertain_count": { "type": "integer" }
+      },
+      "additionalProperties": false
+    },
+    "LearningUsage": {
+      "type": "object",
+      "required": ["text", "highlight_start", "highlight_end"],
+      "properties": {
+        "highlight_end": { "type": "integer", "minimum": 0 },
+        "highlight_start": { "type": "integer", "minimum": 0 },
+        "text": { "type": "string" }
       },
       "additionalProperties": false
     },

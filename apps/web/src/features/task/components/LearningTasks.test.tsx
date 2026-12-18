@@ -2619,10 +2619,9 @@ it("a choice task falls back to spelling for a question without options", async 
   mocks.run.mockResolvedValue({ ...run, question_type: "choice_zh_to_en" });
   renderWithProviders(<LearningPractice id="run" />);
   const input = await screen.findByLabelText("英文拼写");
-  expect(screen.getByText("你的答案", { selector: "label" })).toHaveAttribute(
-    "for",
-    input.id
-  );
+  expect(
+    screen.getByText("写出正确单词或短语", { selector: "label" })
+  ).toHaveAttribute("for", input.id);
   expect(screen.getByRole("heading", { name: /苹果/ })).toBeInTheDocument();
   expect(screen.getByText(/已自动改为拼写练习/)).toBeInTheDocument();
   expect(screen.queryByRole("radio")).not.toBeInTheDocument();
@@ -2856,6 +2855,9 @@ it("renders meaning choices and submits the selected option ID", async () => {
     screen.queryByText(/已自动改为拼写练习|正确答案：/)
   ).not.toBeInTheDocument();
   fireEvent.click(option);
+  expect(mocks.answer).not.toHaveBeenCalled();
+  expect(option).toHaveAttribute("aria-pressed", "true");
+  fireEvent.click(screen.getByRole("button", { name: "提交" }));
   expect(mocks.answer).toHaveBeenCalledOnce();
   expect(mocks.answer.mock.calls[0]![1]).toMatchObject({
     question_id: "q1",
@@ -2979,6 +2981,7 @@ it("does not let a second click on Next answer the following question", async ()
   });
   renderWithProviders(<LearningPractice id="run" />);
   fireEvent.click(await screen.findByRole("button", { name: "手" }));
+  fireEvent.click(screen.getByRole("button", { name: "提交" }));
   const point = { detail: 1, clientX: 260, clientY: 510 };
   fireEvent.click(await screen.findByRole("button", { name: "下一题" }), point);
   const unsure = screen.getByRole("button", { name: "不确定" });
@@ -3030,6 +3033,7 @@ async function answerWithExplanation() {
   });
   renderWithProviders(<LearningPractice id="run" />);
   fireEvent.click(await screen.findByRole("button", { name: "手" }));
+  fireEvent.click(screen.getByRole("button", { name: "提交" }));
   await waitFor(() =>
     expect(screen.getByRole("button", { name: "下一题" })).toHaveFocus()
   );
@@ -4103,7 +4107,7 @@ it.each([
         within(canvas.closest("form")!).getByRole("heading", { name: /苹果/ })
       ).toBeInTheDocument();
       expect(
-        within(canvas.closest("form")!).getByText("你的答案")
+        within(canvas.closest("form")!).getByText("写出正确单词或短语")
       ).toBeInTheDocument();
       vi.spyOn(canvas, "getBoundingClientRect").mockReturnValue(
         new DOMRect(0, 0, 400, 200)
@@ -4356,6 +4360,8 @@ it.each(["手", "不确定"])(
     renderWithProviders(<LearningPractice id="run" />);
     const tap = { detail: 1, clientX: 220, clientY: 450 };
     fireEvent.click(await screen.findByRole("button", { name: action }), tap);
+    if (action === "手")
+      fireEvent.click(screen.getByRole("button", { name: "提交" }), tap);
     await screen.findByText("work");
     const next = screen.getByRole("button", { name: "不确定" });
     await waitFor(() => expect(next).toBeEnabled());
@@ -4425,4 +4431,218 @@ it("自适应首轮跳过翻译不会承诺立即显示参考句", async () => {
     "当前译文不会保存"
   );
   expect(screen.queryByText(/跳过后会显示参考句/)).toBeNull();
+});
+
+it("强弱读只在主动请求提示后按发音显示，缺失音频不提供播放", async () => {
+  mocks.questions.mockResolvedValue({
+    items: [{ ...question, form_spelling: true }],
+    pagination: { total_pages: 1 }
+  });
+  mocks.audio.mockResolvedValue({
+    phonetic: "/kæn/",
+    audio: null,
+    readings: [
+      { style: "strong", phonetic: "kæn", audio: null },
+      { style: "weak", phonetic: "/kən/", audio: null }
+    ]
+  });
+  renderWithProviders(<LearningPractice id="run" />);
+  const hint = await screen.findByRole("button", { name: "显示发音提示" });
+  expect(mocks.audio).not.toHaveBeenCalled();
+  fireEvent.click(hint);
+  expect(await screen.findByText("强读")).toBeVisible();
+  expect(screen.getByText("弱读")).toBeVisible();
+  expect(screen.getAllByText("/kæn/")).toHaveLength(1);
+  expect(screen.getByText("/kən/")).toBeVisible();
+  expect(screen.queryByRole("button", { name: /弱读/ })).toBeNull();
+});
+
+it("显示发音提示后强读结束才播放弱读，复用同一次授权的音频", async () => {
+  const players: { url: string; onended?: () => void }[] = [];
+  vi.stubGlobal(
+    "Audio",
+    class {
+      onended?: () => void;
+      constructor(public url: string) {
+        players.push(this);
+      }
+      play() {
+        return Promise.resolve();
+      }
+      pause() {}
+    }
+  );
+  onTestFinished(() => {
+    vi.unstubAllGlobals();
+  });
+  mocks.questions.mockResolvedValue({
+    items: [{ ...question, form_spelling: true }],
+    pagination: { total_pages: 1 }
+  });
+  mocks.audio.mockResolvedValue({
+    audio: null,
+    readings: ["strong", "weak"].map((style) => ({
+      style,
+      phonetic: style === "strong" ? "kæn" : "kən",
+      audio: {
+        asset_id: style,
+        url: "/" + style,
+        expires_at: new Date(Date.now() + 60000).toISOString()
+      }
+    }))
+  });
+  renderWithProviders(<LearningPractice id="run" />);
+  fireEvent.click(await screen.findByRole("button", { name: "显示发音提示" }));
+  await waitFor(() => expect(players.map((p) => p.url)).toEqual(["/strong"]));
+  await act(async () => players[0]?.onended?.());
+  await waitFor(() =>
+    expect(players.map((p) => p.url)).toEqual(["/strong", "/weak"])
+  );
+  expect(mocks.audio).toHaveBeenCalledOnce();
+});
+
+function controlViewportFrames() {
+  const queue = new Map<number, FrameRequestCallback>();
+  let next = 0;
+  vi.stubGlobal("requestAnimationFrame", (frame: FrameRequestCallback) => {
+    queue.set(++next, frame);
+    return next;
+  });
+  vi.stubGlobal("cancelAnimationFrame", (id: number) => {
+    queue.delete(id);
+  });
+  onTestFinished(() => {
+    vi.unstubAllGlobals();
+  });
+  return () => {
+    const callbacks = [...queue.values()];
+    queue.clear();
+    act(() => {
+      for (const callback of callbacks) callback(performance.now());
+    });
+  };
+}
+
+it("横屏拼写按实际可见区域露出提交按钮，收键盘后恢复被遮挡的题头", async () => {
+  const viewport = Object.assign(new EventTarget(), {
+    height: 400,
+    pageTop: 180,
+    offsetTop: 180,
+    scale: 1
+  });
+  vi.stubGlobal("visualViewport", viewport);
+  vi.stubGlobal("innerHeight", 990);
+
+  const scroll = vi.fn();
+  vi.stubGlobal("scrollBy", scroll);
+  const layout = controlViewportFrames();
+  renderWithProviders(<LearningPractice id="run" />);
+  const input = await screen.findByLabelText("英文拼写");
+  vi.stubGlobal("scrollY", 180);
+  const header = document.querySelector("header")!;
+  const actions = screen.getByRole("button", {
+    name: "提交答案"
+  }).parentElement!;
+  vi.spyOn(header, "getBoundingClientRect").mockReturnValue(
+    new DOMRect(0, -60, 800, 50)
+  );
+  vi.spyOn(input, "getBoundingClientRect").mockReturnValue(
+    new DOMRect(0, 330, 380, 48)
+  );
+  vi.spyOn(actions, "getBoundingClientRect").mockReturnValue(
+    new DOMRect(0, 400, 380, 48)
+  );
+  act(() => input.focus());
+  fireEvent(window, new Event("resize"));
+  layout();
+  expect(scroll).toHaveBeenCalledWith({ top: 56, behavior: "instant" });
+  scroll.mockClear();
+  input.blur();
+  Object.assign(viewport, { height: 990, offsetTop: 0 });
+  viewport.dispatchEvent(new Event("resize"));
+  layout();
+  expect(scroll.mock.calls[0]?.[0].top).toBeLessThan(0);
+});
+
+it("点提交期间输入失焦不提前恢复大布局，取消触摸不提交，首次有效点击只写一次", async () => {
+  const viewport = Object.assign(new EventTarget(), {
+    height: 390,
+    offsetTop: 0,
+    pageTop: 0,
+    scale: 1
+  });
+  vi.stubGlobal("visualViewport", viewport);
+  vi.stubGlobal("innerHeight", 820);
+  const layout = controlViewportFrames();
+  mocks.answer.mockReturnValue(new Promise(() => {}));
+  renderWithProviders(<LearningPractice id="run" />);
+  const input = await screen.findByLabelText("英文拼写");
+  fireEvent.change(input, { target: { value: "apple" } });
+  const button = screen.getByRole("button", { name: "提交答案" });
+  act(() => input.focus());
+  fireEvent(window, new Event("resize"));
+  layout();
+  expect(input.closest("[data-compact]")).not.toBeNull();
+  fireEvent.pointerDown(button);
+  fireEvent.pointerCancel(button);
+  expect(mocks.answer).not.toHaveBeenCalled();
+  fireEvent.pointerDown(button);
+  input.blur();
+  viewport.height = 820;
+  viewport.dispatchEvent(new Event("resize"));
+  layout();
+  expect(input.closest("[data-compact]")).not.toBeNull();
+  fireEvent.pointerUp(button);
+  fireEvent.click(button);
+  fireEvent.click(button);
+  expect(mocks.answer).toHaveBeenCalledOnce();
+  expect(mocks.answer.mock.calls[0]?.[1]).toMatchObject({
+    answer: "apple",
+    question_id: "q1"
+  });
+});
+
+it("多选提交后原位连点不会跳过反馈，下一次独立操作可以继续", async () => {
+  const multi_select = {
+    text: "a seed",
+    highlight_start: 2,
+    highlight_end: 6,
+    options: [
+      { option_id: "a", definition: "种子" },
+      { option_id: "b", definition: "萌芽" }
+    ]
+  };
+  const first = { ...question, prompt: null, multi_select };
+  const next = { ...question, id: "q2", position: 1 };
+  const graded = {
+    ...first,
+    answered: true,
+    feedback: {
+      is_correct: false,
+      selected_option_ids: ["a"],
+      correct_option_ids: ["a", "b"],
+      submitted_answer: "",
+      accepted_answers: ["种子", "萌芽"]
+    }
+  };
+  const page = { items: [first, next], pagination: { total_pages: 1 } };
+  mocks.run.mockResolvedValue({
+    ...run,
+    question_type: "multi_select_en_to_zh"
+  });
+  mocks.questions.mockResolvedValue(page);
+  mocks.answer.mockImplementationOnce(async () => {
+    mocks.questions.mockResolvedValue({ ...page, items: [graded, next] });
+    return { question: graded, question_id: first.id };
+  });
+  renderWithProviders(<LearningPractice id="run" />);
+  fireEvent.click(await screen.findByRole("checkbox", { name: "种子" }));
+  const point = { detail: 1, clientX: 343, clientY: 653 };
+  fireEvent.click(screen.getByRole("button", { name: "提交答案" }), point);
+  const advance = await screen.findByRole("button", { name: "下一题" });
+  fireEvent.click(advance, { ...point, detail: 2 });
+  expect(screen.getByText(/漏选：/)).toHaveTextContent("萌芽");
+  fireEvent.click(advance, { detail: 0 });
+  expect(await screen.findByLabelText("英文拼写")).toBeVisible();
+  expect(mocks.answer).toHaveBeenCalledOnce();
 });

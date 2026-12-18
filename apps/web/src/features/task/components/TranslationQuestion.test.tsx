@@ -15,7 +15,11 @@ function renderTranslation(stage: "answer" | "rewrite") {
     <TranslationQuestion
       question={{
         stage,
-        clues: [{ text: "把画放在墙面正中央。", style: "balanced_fluency" }],
+        clues: [
+          { text: "把画放在墙面正中央。", style: "balanced_fluency" },
+          { text: "画居墙中。", style: "adapted_creation" },
+          { text: "居中画于墙上。", style: "word_for_word" }
+        ],
         ...(stage === "rewrite" && {
           first_answer: original,
           first_assessment: { meaning: "correct", target_usage: "needs_work" },
@@ -141,3 +145,113 @@ it("keeps the focused rewrite field and submit button above the soft keyboard af
   expect(input).toHaveFocus();
   expect(input).toHaveValue("Put the picture in the middle of the wall.");
 });
+
+it("即使旧数据含多条也只显示一条提示，作答前不展示原句", () => {
+  renderTranslation("answer");
+  expect(
+    screen.getAllByRole("listitem").map((item) => item.textContent)
+  ).toEqual(["中阶 语句通顺把画放在墙面正中央。"]);
+  expect(screen.queryByText(original)).toBeNull();
+});
+
+it("键盘将中文题干推到屏幕外时，保留输入焦点并把题干和操作区一起带回", async () => {
+  const viewport = Object.assign(new EventTarget(), {
+    height: 360,
+    offsetTop: 120,
+    pageTop: 120,
+    scale: 1
+  });
+  const scroll = vi.fn();
+  vi.stubGlobal("visualViewport", viewport);
+  vi.stubGlobal("innerHeight", 840);
+  vi.stubGlobal("scrollY", 0);
+  vi.stubGlobal("scrollBy", scroll);
+  const { input } = renderTranslation("answer");
+  const prompt = screen.getByRole("list");
+  const actions = screen.getByRole("button", {
+    name: "提交答案"
+  }).parentElement!;
+  vi.spyOn(prompt, "getBoundingClientRect").mockReturnValue(
+    new DOMRect(0, 55, 355, 64)
+  );
+  vi.spyOn(input, "getBoundingClientRect").mockReturnValue(
+    new DOMRect(0, 150, 355, 85)
+  );
+  vi.spyOn(actions, "getBoundingClientRect").mockReturnValue(
+    new DOMRect(0, 250, 355, 48)
+  );
+  act(() => input.focus());
+  await waitFor(() =>
+    expect(scroll).toHaveBeenCalledWith({ top: -73, behavior: "instant" })
+  );
+  expect(input).toHaveFocus();
+  scroll.mockClear();
+  viewport.scale = 1.5;
+  fireEvent.input(input, { target: { value: "Centre" } });
+  await new Promise(requestAnimationFrame);
+  expect(scroll).not.toHaveBeenCalled();
+  expect(input).toHaveValue("Centre");
+});
+
+it("输入法组字期间不交卷，结束后保留输入内容并正常提交", () => {
+  const { input, onAction } = renderTranslation("answer");
+  fireEvent.compositionStart(input);
+  fireEvent.change(input, { target: { value: "Cent" } });
+  fireEvent.submit(input.form!);
+  expect(onAction).not.toHaveBeenCalled();
+  fireEvent.compositionEnd(input);
+  fireEvent.change(input, { target: { value: "Centre the picture." } });
+  fireEvent.click(screen.getByRole("button", { name: "提交答案" }));
+  expect(onAction).toHaveBeenCalledExactlyOnceWith({
+    action: "submit",
+    answer: "Centre the picture."
+  });
+});
+
+it.each([280, 125, 72])(
+  "Safari 在键盘 resize 后再次平移 %i 像素，无需输入首字就恢复题干",
+  async (offset) => {
+    const viewport = Object.assign(new EventTarget(), {
+      height: 380,
+      offsetTop: 0,
+      pageTop: 0,
+      scale: 1
+    });
+    const scroll = vi.fn();
+    vi.stubGlobal("visualViewport", viewport);
+    vi.stubGlobal("scrollBy", scroll);
+    vi.stubGlobal("innerHeight", 940);
+    const { input } = renderTranslation("answer");
+    const actions = screen.getByRole("button", {
+      name: "提交答案"
+    }).parentElement!;
+    vi.spyOn(screen.getByRole("list"), "getBoundingClientRect").mockReturnValue(
+      new DOMRect(0, 75, 300, 62)
+    );
+    vi.spyOn(input, "getBoundingClientRect").mockReturnValue(
+      new DOMRect(330, 70, 360, 90)
+    );
+    vi.spyOn(actions, "getBoundingClientRect").mockReturnValue(
+      new DOMRect(330, 178, 360, 44)
+    );
+    act(() => input.focus());
+    viewport.dispatchEvent(new Event("resize"));
+    await new Promise(requestAnimationFrame);
+    expect(scroll).not.toHaveBeenCalled();
+    // iPadOS pans again using the caret's pre-layout position, without resizing.
+    Object.assign(viewport, { offsetTop: offset, pageTop: offset });
+    viewport.dispatchEvent(new Event("scroll"));
+    await new Promise(requestAnimationFrame);
+    expect(scroll).toHaveBeenCalledWith({
+      top: 62 - offset,
+      behavior: "instant"
+    });
+    scroll.mockClear();
+    fireEvent.touchMove(input);
+    viewport.dispatchEvent(new Event("scroll"));
+    await new Promise(requestAnimationFrame);
+    expect(scroll).not.toHaveBeenCalled();
+    expect(input).toHaveValue("");
+    expect(input).toHaveFocus();
+  }
+);

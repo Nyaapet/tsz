@@ -60,7 +60,8 @@ import { TaskSectionHeader, TaskWaterCard, taskGrid } from "./TaskWaterCard";
 import { LearningPlanCreator } from "./LearningPlanCreator";
 import { SingleChoiceQuestion } from "./SingleChoiceQuestion";
 import { SpellingFeedback } from "./SpellingFeedback";
-import { useSpellingViewport } from "./useSpellingViewport";
+import { partsOfSpeech } from "@/features/practice/parts-of-speech";
+import { usePracticeViewport } from "./usePracticeViewport";
 import { ChoiceAnswerField } from "./ChoiceAnswerField";
 import {
   HandwritingAnswerField,
@@ -85,6 +86,7 @@ import { PlanCoverage, planStatusLabels } from "./PlanCoverage";
 import { listPlans, detailPlan, historyPlans } from "./plan-api";
 import {
   LearningAnswerAudio,
+  LearningReadings,
   LearningPronunciationButton
 } from "./LearningAnswerAudio";
 import { LearningRewardSummary } from "@/features/coins/LearningRewardSummary";
@@ -1015,7 +1017,7 @@ function HighlightedUsage({
   return (
     <>
       {chars.slice(0, start).join("")}
-      <mark className="bg-transparent text-primary underline decoration-2 underline-offset-4">
+      <mark className="bg-transparent text-[#2052ff]">
         <span className="sr-only">{uiText("webTask:target_word")}</span>
         {chars.slice(start, end).join("")}
       </mark>
@@ -1337,6 +1339,9 @@ function Practice({ userId, id }: { userId: string; id: string }) {
   const current = revealed ?? (active && !checkingOther ? next : undefined);
   const focused = !!current || checkingOther;
   const spelling = isSpellingPrompt(current);
+  const spellingPos = partsOfSpeech.find(
+    (tag) => tag === current?.prompt?.part_of_speech
+  );
   const draftQuestion = advancing ? next : current;
   const hasAnswerDraft =
     !!draftQuestion &&
@@ -1429,9 +1434,10 @@ function Practice({ userId, id }: { userId: string; id: string }) {
     qs.data.items.length === qs.data.pagination.total &&
     qs.data.items.some(isSpellingPrompt) &&
     qs.data.items.filter((q) => q.answered).length !== run.data.answered_count;
-  useSpellingViewport(
+  const composing = usePracticeViewport(
     practiceArea,
-    spelling && !progressMismatch ? current?.id : undefined
+    spelling && !progressMismatch ? current?.id : undefined,
+    "spelling"
   );
   const readingProgress = run.isFetching || qs.isFetching;
   const retriedProgress = useRef(false);
@@ -1551,6 +1557,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
       return api.learning.audio(id, current.id, accent, { signal });
     }
   });
+  const readingRows = hint.data?.readings;
   const choiceOptions =
     next?.multi_select?.options ??
     next?.meaning_choice?.options ??
@@ -1571,8 +1578,10 @@ function Practice({ userId, id }: { userId: string; id: string }) {
       };
     });
   }
-  function submitChoice(optionId: string) {
-    if (!busy && !uncertain) void submit(false, undefined, optionId);
+  function chooseOption(optionId: string) {
+    if (busy || uncertain || !next) return;
+    if (next.meaning_choice) setDraft({ questionId: next.id, value: optionId });
+    else void submit(false, undefined, optionId);
   }
   const chooseByNumber = useEffectEvent((event: KeyboardEvent) => {
     if (
@@ -1607,7 +1616,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
     if (!picked) return;
     event.preventDefault();
     if (next?.multi_select) toggleChoice(picked.option_id);
-    else submitChoice(picked.option_id);
+    else chooseOption(picked.option_id);
   });
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => chooseByNumber(event);
@@ -2085,7 +2094,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
       disabled={busy || advancing || readFailed}
       aria-busy={advancing}
       onClick={async (event) => {
-        if (singleChoice || spelling) advanceClick.remember(event);
+        advanceClick.remember(event);
         const touch = window.matchMedia?.("(pointer: coarse)").matches;
         const focusInput = () =>
           practiceArea.current
@@ -2247,7 +2256,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
     </header>
   );
   return (
-    <PageShell size={focused ? "lg" : "md"}>
+    <PageShell size={focused ? "lg" : "md"} embedded={focused}>
       {!focused && (
         <PageHeader
           back={{
@@ -2294,13 +2303,14 @@ function Practice({ userId, id }: { userId: string; id: string }) {
         onClickCapture={(event) =>
           advanceClick.guard(event, r.adaptive ? current?.id : undefined)
         }
-        className={
+        className={cn(
+          focused && "mx-auto w-full max-w-7xl px-6 pt-4 pb-10",
           spelling
-            ? "group/spell -mx-3 space-y-4 sm:mx-0 sm:pt-[clamp(0px,5dvh-32px,48px)] any-pointer-coarse:[&_button]:min-h-11 any-pointer-coarse:[&_button]:min-w-11"
+            ? "group/spell px-3 space-y-4 sm:px-6 any-pointer-coarse:[&_button]:min-h-11 any-pointer-coarse:[&_button]:min-w-11"
             : focused && !current?.follow_along
               ? "flex min-h-[calc(var(--tsz-viewport-height)-11rem)] flex-col justify-center space-y-6"
               : "space-y-6"
-        }
+        )}
       >
         {completed && !revealed && r.adaptive && (
           <section className={box}>
@@ -2470,10 +2480,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
             />
           </PracticeStage>
         ) : current && singleChoice ? (
-          <PracticeStage
-            header={practiceHeader}
-            className="@container max-w-[744px]"
-          >
+          <PracticeStage header={practiceHeader} className="@container">
             <SingleChoiceQuestion
               key={current.id}
               question={
@@ -2487,7 +2494,9 @@ function Practice({ userId, id }: { userId: string; id: string }) {
               pendingAnswer={
                 pending?.question_id === current.id ? pending.answer : undefined
               }
-              onChoose={submitChoice}
+              selected={answer}
+              onConfirm={() => void submit(false, undefined, answer)}
+              onChoose={chooseOption}
               onUnsure={
                 r.practice_mode
                   ? () => {
@@ -2525,9 +2534,10 @@ function Practice({ userId, id }: { userId: string; id: string }) {
             }
           >
             <form
+              className={multi ? "usage-practice" : "word-practice"}
               onSubmit={(e) => {
                 e.preventDefault();
-                void submit();
+                if (!composing.current) void submit();
               }}
             >
               <PracticeStagePrompt
@@ -2537,8 +2547,16 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                     : "flex min-h-[140px] flex-col justify-center gap-3.5 sm:min-h-[188px] sm:gap-4"
                 }
               >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-1.5">
+                <div className="question-kind flex flex-wrap items-center gap-3">
+                  <div
+                    className={
+                      multi?.list_scoped ||
+                      current.form_spelling ||
+                      current.practice_kind
+                        ? "basis-full text-sm"
+                        : "sr-only"
+                    }
+                  >
                     <span className="rounded-full bg-primary-muted px-2.5 py-0.5 text-xs font-semibold text-foreground">
                       {uiText(
                         multi
@@ -2560,14 +2578,18 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                       </span>
                     )}
                   </div>
+                  {!multi && <span>{uiText("webTask:write_prompt")}</span>}
                   {!multi && current.prompt?.part_of_speech && (
-                    <span className="rounded-full border border-border/80 bg-muted/60 px-2.5 py-0.5 text-xs font-medium text-foreground-muted">
-                      {current.prompt.part_of_speech}
+                    <span className="word-part">
+                      {spellingPos
+                        ? followAlongText(`webFollowAlong:${spellingPos}`)
+                        : current.prompt.part_of_speech}
                     </span>
                   )}
                 </div>
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                <div className="question-content flex flex-wrap items-center gap-x-3 gap-y-2">
                   <h1
+                    data-practice-clue=""
                     key={current.id}
                     className={cn(
                       "min-w-0 font-bold leading-tight tracking-tight text-foreground",
@@ -2607,9 +2629,22 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                   )}
                 </div>
                 {spelling && (
-                  <div className="flex min-h-11 flex-wrap items-center gap-2 text-sm text-foreground-muted group-data-compact/spell:empty:hidden [&>div]:mt-0">
+                  <div className="word-audio flex min-h-11 flex-wrap items-center gap-2 text-sm text-foreground-muted group-data-compact/spell:empty:hidden [&>div]:mt-0">
                     {current.form_spelling &&
                       !preparingInput &&
+                      !!readingRows?.length && (
+                        <LearningReadings
+                          key={current.id}
+                          runId={id}
+                          questionId={current.id}
+                          accent={accent}
+                          rows={readingRows}
+                          playable={!displayResult && !revealed}
+                        />
+                      )}
+                    {current.form_spelling &&
+                      !preparingInput &&
+                      !readingRows?.length &&
                       hint.data?.phonetic && (
                         <span className="tsz-phonetics">
                           {hint.data.phonetic}
@@ -2640,7 +2675,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                               : "webTask:reveal_spelling_hint"
                           )}
                         </Button>
-                      ) : hint.data.audio ? (
+                      ) : readingRows?.length ? null : hint.data.audio ? (
                         <LearningPronunciationButton
                           runId={id}
                           questionId={current.id}
@@ -2675,27 +2710,30 @@ function Practice({ userId, id }: { userId: string; id: string }) {
               >
                 {multi && displayResult?.feedback ? (
                   <>
-                    <div
-                      role="status"
-                      className="space-y-2 rounded-2xl border border-border bg-surface p-4"
-                    >
-                      <p
-                        className={cn(
-                          "font-semibold",
-                          displayResult.feedback.is_correct
-                            ? "text-success"
-                            : "text-danger"
-                        )}
-                      >
-                        {uiText(
-                          displayResult.feedback.is_correct
-                            ? "webTask:correct_2"
-                            : "webTask:incorrect"
-                        )}
-                      </p>
-                      <AnswerDetails question={displayResult} />
-                    </div>
-                    <div data-spelling-actions="" className="flex justify-end">
+                    <ChoiceAnswerField
+                      question={displayResult}
+                      value={displayResult.feedback.selected_option_ids ?? []}
+                      disabled
+                      onChange={toggleChoice}
+                    />
+                    <div data-spelling-actions="" className="multi-result">
+                      <div role="status" className="min-w-0 space-y-2">
+                        <p
+                          className={cn(
+                            "font-semibold",
+                            displayResult.feedback.is_correct
+                              ? "text-success"
+                              : "text-danger"
+                          )}
+                        >
+                          {uiText(
+                            displayResult.feedback.is_correct
+                              ? "webTask:correct_2"
+                              : "webTask:incorrect"
+                          )}
+                        </p>
+                        <AnswerDetails question={displayResult} />
+                      </div>
                       {continueAction}
                     </div>
                   </>
@@ -2766,7 +2804,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                         )}
                         <Button
                           className={spelling ? spellingButton : "min-w-28"}
-                          onClick={spelling ? advanceClick.remember : undefined}
+                          onClick={advanceClick.remember}
                           disabled={
                             locked ||
                             recognizingAnswer ||

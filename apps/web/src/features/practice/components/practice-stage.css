@@ -1,0 +1,714 @@
+/* Keep the exercise background full bleed inside the learning shell. */
+.practice-stage {
+  container: practice / inline-size;
+  --paper: #e7e7e7;
+  --ink: #111;
+  --blue: #2052ff;
+  --line: #b8b8b8;
+  --wrong: #f9007a;
+  color: var(--ink);
+  background: var(--paper);
+  box-shadow: 0 0 0 100vmax var(--paper);
+  clip-path: inset(-100vmax);
+}
+.dark .practice-stage {
+  --paper: #191c24;
+  --ink: #fafafa;
+  --line: #555b68;
+}
+.practice-stage > header {
+  margin-bottom: clamp(16px, 4dvh, 50px);
+}
+.practice-stage > section {
+  min-width: 0;
+}
+.practice-stage button.bg-primary,
+.read-practice footer button:last-child {
+  color: white;
+  min-width: 7rem;
+  min-height: 2.75rem;
+  background-color: #2c59a3;
+  font-size: 1rem;
+}
+.practice-stage button.bg-primary:enabled:hover {
+  background-color: #18468b;
+}
+.practice-stage [data-playing] {
+  min-width: 44px;
+  min-height: 44px;
+  background: transparent;
+  color: var(--blue);
+  border: 0;
+  box-shadow: none;
+}
+.practice-stage [data-playing] svg {
+  width: 2.15rem;
+  height: 2.15rem;
+  fill: currentColor;
+}
+.practice-stage [data-playing="true"] {
+  background: #cfdcff;
+}
+.read-practice {
+  max-width: 56rem;
+}
+.read-practice .practice-prompt {
+  max-width: 42rem;
+  margin: auto;
+}
+.read-heading,
+.question-kind {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.4em;
+  font-size: clamp(1.45rem, 3.2vw, 2.65rem);
+  font-weight: 500;
+}
+.read-heading {
+  justify-content: center;
+  align-items: center;
+}
+.read-heading [lang] {
+  font-size: 1.55em;
+  color: var(--blue);
+}
+.practice-stage .word-part {
+  background: #161616;
+  color: white;
+  border-radius: 0.22em;
+  font-size: 0.6em;
+  font-weight: 600;
+  line-height: 1.4;
+  padding: 0.2em 0.65em;
+}
+.read-practice .tsz-phonetics,
+.word-practice .tsz-phonetics {
+  font-size: clamp(1.3rem, 2.5vw, 2rem);
+  color: var(--ink);
+}
+.read-meanings {
+  width: fit-content;
+  max-width: 100%;
+  margin: 1rem auto;
+}
+.read-meanings li {
+  margin-bottom: 0.55rem;
+}
+.read-meanings li span.shrink-0 {
+  background: var(--blue);
+  color: white;
+  font-size: 1rem;
+  border-radius: 4px;
+  padding: 0.1rem 0.6rem;
+}
+.read-practice .practice-action {
+  margin-block: clamp(1rem, 6dvh, 5rem);
+}
+.word-practice .question-kind {
+  align-items: center;
+  font-size: clamp(1.8rem, 4vw, 3.65rem);
+  font-weight: 300;
+}
+.word-practice .question-kind::after {
+  content: "";
+  width: min(34vw, 27rem);
+  min-width: 3rem;
+  flex-shrink: 1;
+  border-bottom: 0.08em solid;
+  align-self: flex-end;
+  margin-bottom: 0.3em;
+}
+.word-practice .practice-prompt {
+  min-height: clamp(10rem, 25dvh, 20rem);
+  padding-block: clamp(0.5rem, 1.25dvh, 1rem);
+}
+.word-practice .question-content {
+  order: 1;
+  margin-left: 18%;
+  margin-top: 0.5rem;
+}
+.word-practice .question-content h1 {
+  font-size: clamp(1.1rem, 1.8vw, 1.55rem);
+  font-weight: 450;
+  line-height: 1.7;
+}
+.word-practice .word-audio {
+  margin-left: 18%;
+}
+.word-practice canvas {
+  height: clamp(12rem, 31dvh, 22rem);
+}
+.word-practice [data-spelling-actions],
+.usage-practice [data-spelling-actions] {
+  border: 0;
+  padding-top: 0;
+}
+.word-practice button[type="submit"],
+.usage-practice button[type="submit"] {
+  background: var(--blue);
+}
+.word-practice input[data-spelling-input]:placeholder-shown {
+  text-align: center;
+}
+.word-practice input[data-spelling-input]:not(:read-only) {
+  background: white;
+  color: #111;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.single-practice,
+.sentence-practice {
+  max-width: min(100%, 68vw);
+  margin: auto;
+}
+.single-heading,
+.usage-practice .question-content {
+  justify-content: center;
+  text-align: center;
+}
+.single-heading {
+  flex-direction: row-reverse;
+  min-height: clamp(9rem, 31dvh, 26rem);
+  align-content: flex-start;
+  padding-top: 4dvh;
+}
+.single-heading h1 {
+  color: var(--blue);
+  font-size: clamp(2rem, 3.4vw, 3.4rem);
+}
+.single-practice [role="group"] {
+  margin-top: 1.25rem;
+}
+.single-practice [role="group"] button,
+.meaning-options label {
+  background: white;
+  color: #111;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  min-height: 4.25rem;
+}
+.single-practice [role="group"] button:not(:disabled):hover,
+.meaning-options:not(:disabled) label:hover {
+  border-color: var(--blue);
+}
+.single-practice [role="group"] button > span:first-child {
+  background: #eee;
+  color: #111;
+  width: 1.35rem;
+  height: 1.35rem;
+}
+.single-practice .practice-submit {
+  margin-left: auto;
+}
+.usage-practice .question-content {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 1rem;
+}
+.usage-practice .question-content > div {
+  align-self: flex-end;
+}
+.usage-practice .question-content [data-playing] svg {
+  width: 3rem;
+  height: 3rem;
+}
+.usage-practice .question-content h1 {
+  font-size: clamp(2rem, 4.6vw, 4.55rem);
+  color: var(--ink);
+}
+.usage-practice .practice-prompt {
+  min-height: clamp(10rem, 32dvh, 27rem);
+}
+.meaning-options legend {
+  font-size: clamp(1.1rem, 1.75vw, 1.65rem);
+  color: var(--ink);
+  margin-bottom: 1.3rem;
+}
+.meaning-options > div {
+  gap: clamp(0.75rem, 1.4vw, 1.4rem);
+}
+.meaning-options label {
+  padding: 1rem 1.4rem;
+  font-size: clamp(1rem, 1.6vw, 1.6rem);
+  min-height: clamp(4.25rem, 6.2vw, 5.75rem);
+  border-radius: 1.2rem;
+  cursor: pointer;
+}
+.meaning-options:disabled label {
+  cursor: default;
+}
+.meaning-options label > span:first-of-type {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.65em;
+  height: 1.65em;
+  background: #aaa;
+  color: white;
+  border-radius: 50%;
+  font-weight: 800;
+}
+.practice-stage .single-practice button[data-result="right"],
+.practice-stage [data-result="right"],
+.single-practice [role="group"] [aria-pressed="true"] {
+  background: var(--blue);
+  color: white;
+}
+.practice-stage .single-practice button[data-result="wrong"],
+.practice-stage [data-result="wrong"] {
+  background: var(--wrong);
+  color: white;
+}
+.practice-stage [data-result="missed"] {
+  border: 2px dashed var(--blue);
+  color: var(--blue);
+}
+.meaning-options [data-result="right"] > span:first-of-type {
+  background: white;
+  color: var(--blue);
+}
+.meaning-options [data-result="wrong"] > span:first-of-type {
+  background: white;
+  color: var(--wrong);
+}
+.sentence-practice .practice-prompt,
+.sentence-practice .practice-action {
+  padding: 0;
+  border: 0;
+}
+.sentence-practice .practice-prompt {
+  font-size: clamp(1.4rem, 2.55vw, 2.7rem);
+  line-height: 1.4;
+  margin-bottom: clamp(1.5rem, 8dvh, 8rem);
+}
+.sentence-practice ul {
+  margin-block: clamp(1rem, 4dvh, 3.5rem);
+  display: grid;
+  gap: 0.65rem;
+}
+.sentence-practice li {
+  display: flex;
+  gap: 1em;
+  align-items: baseline;
+  font-size: 0.88em;
+  overflow-wrap: anywhere;
+}
+.sentence-practice li span[data-style] {
+  flex: none;
+  background: #999;
+  color: white;
+  font-size: 0.7em;
+  font-weight: 600;
+  border-radius: 0.22em;
+  padding: 0.02em 0.3em;
+}
+.sentence-practice li span[data-style="balanced_fluency"] {
+  background: #666;
+}
+.sentence-practice li span[data-style="adapted_creation"] {
+  background: #191919;
+}
+.sentence-practice .sentence-instruction {
+  margin-top: 7dvh;
+}
+.sentence-practice textarea,
+.sentence-result > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: clamp(8rem, 17dvh, 14rem);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.65rem;
+  background: #f5f5f5;
+  color: #111;
+  font-size: 1.2rem;
+  overflow-wrap: anywhere;
+}
+.sentence-result > p {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  margin-block: 0.5em;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+.sentence-result b {
+  font-size: clamp(1.1rem, 1.5vw, 1.6rem);
+}
+.sentence-result svg {
+  flex: none;
+  align-self: center;
+  color: white;
+  background: #08bd66;
+  border-radius: 50%;
+  padding: 0.2em;
+  stroke-width: 3;
+}
+.sentence-result svg.lucide-x {
+  width: 2rem;
+  height: 2rem;
+  background: #dc2887;
+}
+@media (max-width: 760px), (max-height: 560px) {
+  .single-practice,
+  .sentence-practice {
+    max-width: none;
+  }
+  .single-heading,
+  .usage-practice .practice-prompt,
+  .word-practice .practice-prompt {
+    min-height: 0;
+    padding: 0;
+    margin-bottom: 1.2rem;
+  }
+  .word-practice .question-content,
+  .word-practice .word-audio {
+    margin: 0;
+  }
+  .sentence-practice li {
+    flex-wrap: wrap;
+    gap: 0.25rem 0.7rem;
+  }
+  .sentence-practice .sentence-instruction {
+    margin-top: 1.4rem;
+  }
+  .single-practice [role="group"] button,
+  .meaning-options label {
+    min-height: 3.5rem;
+    padding: 0.65rem 1rem;
+    border-radius: 12px;
+  }
+}
+@media (min-width: 761px) and (min-height: 650px) {
+  .word-practice input[data-spelling-input]:not(:read-only) {
+    min-height: clamp(8rem, 20dvh, 18rem);
+  }
+}
+
+.practice-stage .single-practice button[data-result] > span:first-child {
+  background: white;
+  color: var(--blue);
+}
+.practice-stage
+  .single-practice
+  button[data-result="wrong"]
+  > span:first-child {
+  color: var(--wrong);
+}
+.practice-stage .single-practice button[data-result] span span {
+  color: inherit;
+}
+
+.word-practice .writing-placeholder {
+  font-size: clamp(1rem, 2vw, 1.6rem);
+}
+.sentence-practice .practice-prompt > div {
+  font-size: 1rem;
+}
+@media (min-width: 761px) {
+  .single-practice .single-actions {
+    margin-top: clamp(1.25rem, 4dvh, 4rem);
+  }
+  .usage-practice .practice-action {
+    max-width: 72rem;
+    margin: auto;
+    padding-inline: 0;
+  }
+}
+.practice-stage .option-pos {
+  flex: none;
+  max-width: 54%;
+  text-wrap: balance;
+  padding: 0.22em 0.38em;
+  background: #999;
+  color: white;
+  font-size: 0.81em;
+  line-height: 1.25;
+  font-weight: 600;
+  border-radius: 4px;
+  overflow-wrap: anywhere;
+}
+.single-practice .option-pos {
+  margin-left: auto;
+  font-size: clamp(0.75rem, 1.15vw, 0.92rem);
+}
+.practice-stage :is([data-result="right"], [aria-pressed="true"]) .option-pos {
+  background: white;
+  color: var(--blue);
+}
+.practice-stage [data-result="wrong"] .option-pos {
+  background: white;
+  color: var(--wrong);
+}
+.single-usage {
+  color: var(--ink);
+}
+.single-usage mark {
+  color: var(--blue);
+  background: transparent;
+}
+.reading-rows {
+  display: grid;
+  gap: 0.2rem;
+}
+.reading-rows > div {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  overflow-wrap: anywhere;
+}
+.reading-style {
+  background: #191919;
+  color: white;
+  padding: 0.22em 0.42em;
+  border-radius: 3px;
+  flex: none;
+  font-size: clamp(0.9rem, 1.35vw, 1.15rem);
+}
+.reading-style[data-style="weak"] {
+  background: #888;
+}
+@media (max-width: 480px) {
+  .practice-stage .option-pos {
+    max-width: 46%;
+  }
+}
+
+@media (min-width: 761px) and (max-width: 1000px) {
+  .single-practice {
+    max-width: min(100%, 48rem);
+  }
+}
+
+/* Keep the controls in flow: Safari moves its toolbar separately from the
+   layout viewport. The hook measures the space left above the keyboard. */
+.practice-stage button,
+.practice-stage .meaning-options label {
+  touch-action: manipulation;
+}
+.practice-stage
+  :is([data-sentence-actions], [data-spelling-actions], .single-actions)
+  button {
+  min-height: 44px;
+}
+.practice-stage [data-sentence-actions],
+.practice-stage [data-spelling-actions],
+.single-practice .single-actions {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.read-controls > [role="status"] {
+  min-height: 1.25rem;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.read-heading [lang],
+.single-heading h1 {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.word-practice .word-audio:empty {
+  display: none;
+}
+.word-practice .reading-rows > div {
+  min-width: 0;
+}
+.word-practice .reading-style {
+  white-space: nowrap;
+}
+@media (pointer: coarse) {
+  .word-practice .word-audio:not(:empty) {
+    min-height: 5.75rem;
+  }
+  .word-practice .reading-rows {
+    gap: 0.25rem;
+  }
+  .practice-stage > header {
+    margin-bottom: clamp(0.5rem, 2dvh, 1.5rem);
+  }
+  .read-practice .practice-action {
+    margin-block: clamp(1rem, 4dvh, 3.5rem);
+  }
+}
+@media (max-height: 560px) {
+  .read-practice .practice-action {
+    margin-block: 0.5rem;
+  }
+  .read-practice .practice-prompt {
+    padding-block: 0.25rem;
+  }
+  .read-meanings {
+    margin-block: 0.4rem;
+  }
+  .single-practice .single-actions {
+    margin-top: 1rem;
+  }
+}
+
+[data-compact] .word-practice,
+.sentence-practice[data-compact] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 0.5rem;
+  max-width: none;
+  /* A short document must still allow the last button to scroll above the keyboard. */
+  padding-bottom: max(0px, 100dvh - var(--practice-room));
+  --prompt-limit: max(
+    4rem,
+    var(--practice-room) - var(--answer-height, 11rem) - 0.5rem
+  );
+}
+:is([data-compact] .word-practice, .sentence-practice[data-compact])
+  .practice-prompt {
+  margin: 0;
+  padding: 0;
+  min-height: 0;
+  min-width: 0;
+  max-height: var(--prompt-limit);
+  overflow-y: auto;
+  scroll-padding-block: 0.25rem;
+}
+:is([data-compact] .word-practice, .sentence-practice[data-compact])
+  .practice-action {
+  min-width: 0;
+  padding: 0;
+}
+:is([data-compact] .word-practice, .sentence-practice[data-compact])
+  .practice-action
+  > * {
+  margin-block: 0;
+}
+:is([data-compact] .word-practice, .sentence-practice[data-compact])
+  :is([data-spelling-actions], [data-sentence-actions]) {
+  padding-block: 0.5rem 0;
+}
+[data-compact] .word-practice .practice-prompt {
+  gap: 0.25rem;
+}
+[data-compact] .word-practice .practice-prompt > * {
+  flex-shrink: 0;
+}
+[data-compact] .word-practice .question-kind {
+  font-size: 1.3rem;
+  gap: 0.25rem 0.5rem;
+}
+[data-compact] .word-practice .question-kind::after {
+  flex: 1;
+}
+[data-compact] .word-practice .word-audio,
+[data-compact] .word-practice .question-content {
+  margin: 0;
+  min-height: 0;
+}
+[data-compact] .word-practice .question-content {
+  order: 0;
+}
+[data-compact] .word-practice .question-content h1 {
+  font-size: 1.125rem;
+  line-height: 1.4;
+}
+[data-compact] .word-practice .tsz-phonetics {
+  font-size: 1.125rem;
+}
+[data-compact] .word-practice .reading-rows {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+  max-width: 100%;
+}
+[data-compact] .word-practice .reading-rows > div {
+  gap: 0.375rem;
+}
+[data-compact] .word-practice .writing-tools {
+  min-height: 0;
+}
+[data-compact] .word-practice .writing-tools > :is(label, span) {
+  font-size: 1rem;
+}
+[data-compact] .word-practice input[data-spelling-input]:not(:read-only) {
+  min-height: 3rem;
+  height: clamp(3rem, var(--practice-room) * 0.14, 4rem);
+  font-size: 1.25rem;
+}
+.sentence-practice[data-compact] .sentence-instruction {
+  display: none;
+}
+.sentence-practice[data-compact] h1 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.sentence-practice[data-compact] .practice-prompt {
+  font-size: 1.375rem;
+}
+.sentence-practice[data-compact] ul {
+  margin: 0;
+}
+.sentence-practice[data-compact] li {
+  gap: 0.25em 0.625em;
+  flex-wrap: wrap;
+}
+.sentence-practice[data-compact] li > span:last-child {
+  min-width: 0;
+  flex: 1 1 12rem;
+}
+.sentence-practice[data-compact] textarea {
+  display: block;
+  field-sizing: content;
+  min-height: 4.5rem;
+  max-height: clamp(5rem, var(--practice-room) * 0.28, 9rem);
+  padding: 0.5rem;
+  resize: none;
+  font-size: 1.0625rem;
+  line-height: 1.45;
+}
+.sentence-practice[data-compact] [data-original-answer] {
+  max-height: 4.5rem;
+  overflow-y: auto;
+}
+@container practice (min-width: 42rem) {
+  [data-compact] .word-practice,
+  .sentence-practice[data-compact] {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    gap: clamp(1rem, 3cqw, 3rem);
+    --prompt-limit: var(--practice-room);
+  }
+  [data-compact] .word-practice .question-kind {
+    font-size: 1.65rem;
+  }
+  [data-compact] .word-practice .reading-rows {
+    display: grid;
+  }
+  [data-compact] .word-practice .question-content {
+    order: 1;
+  }
+  .sentence-practice[data-compact] textarea {
+    max-height: clamp(5rem, var(--practice-room) - 10rem, 12rem);
+  }
+}
+
+/* Keep Continue next to the verdict even when the breakdown wraps. */
+.usage-practice .multi-result {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.75rem;
+}
+.usage-practice .multi-result button {
+  max-width: 9rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@container practice (max-width: 24rem) {
+  .usage-practice .multi-result button {
+    min-width: 0;
+    max-width: 7.5rem;
+    padding-inline: 0.5rem;
+    font-size: 0.95rem;
+  }
+}

@@ -9,7 +9,10 @@ import { useEffect, useRef, useState } from "react";
 import type { LearningAudioSelection, LearningQuestionAudio } from "@tsz/types";
 import { authRuntime } from "@/lib/auth";
 import { api } from "@/lib/request";
-import { AudioButton } from "@/features/audio/AudioButton";
+import {
+  AudioButton,
+  type AudioButtonHandle
+} from "@/features/audio/AudioButton";
 import { cn } from "@tsz/ui/lib/cn";
 
 type AudioProps = {
@@ -169,7 +172,12 @@ function QuestionAudio({
             runId={runId}
             questionId={questionId}
             accent={accent}
-            prompt={prompt}
+            prompt={
+              prompt === "usage" &&
+              audio.data.policy_version === "next_form_primary_v1"
+                ? "word"
+                : prompt
+            }
             prepared={audio.data.audio}
             session={session}
           />
@@ -182,6 +190,22 @@ function QuestionAudio({
 // The selection lives in React Query across filter changes. Consume it only
 // once, including when the previous player failed and was then unmounted.
 const usedSelections = new WeakSet<LearningAudioSelection>();
+
+function takePrepared(
+  prepared: LearningAudioSelection | null | undefined,
+  session?: number
+) {
+  if (
+    !prepared ||
+    usedSelections.has(prepared) ||
+    session !== authRuntime.tokens.getSessionGeneration() ||
+    !(Date.parse(prepared.expires_at) > Date.now() + 5000)
+  )
+    return;
+  // AudioButton caches subsequent plays and discards a failed URL.
+  usedSelections.add(prepared);
+  return prepared;
+}
 
 export function LearningPronunciationButton({
   runId,
@@ -210,16 +234,8 @@ export function LearningPronunciationButton({
       )}
       resourceKey={`learning:${runId}:${questionId}:${accent}`}
       sign={async (signal) => {
-        if (
-          prepared &&
-          !usedSelections.has(prepared) &&
-          session === authRuntime.tokens.getSessionGeneration() &&
-          Date.parse(prepared.expires_at) > Date.now() + 5_000
-        ) {
-          // AudioButton owns subsequent playback caching and invalidates a bad URL.
-          usedSelections.add(prepared);
-          return prepared;
-        }
+        const ready = takePrepared(prepared, session);
+        if (ready) return ready;
         const result = await api.learning.audio(runId, questionId, accent, {
           signal
         });
@@ -230,5 +246,107 @@ export function LearningPronunciationButton({
         return result.audio;
       }}
     />
+  );
+}
+
+// A revealed hint is one learner action. Do not fetch it before that action:
+// the server records assisted recall when an actual hint is returned.
+export function LearningReadings({
+  runId,
+  questionId,
+  accent,
+  rows,
+  playable
+}: {
+  runId: string;
+  questionId: string;
+  accent: "uk" | "us";
+  rows: NonNullable<LearningQuestionAudio["readings"]>;
+  playable: boolean;
+}) {
+  const text = useWebText(webTask);
+  const session = useRef(authRuntime.tokens.getSessionGeneration());
+  const strong = useRef<AudioButtonHandle>(null);
+  const weak = useRef<AudioButtonHandle>(null);
+  const sequence = useRef(false);
+  const first =
+    rows.find((r) => r.style === "strong" && r.audio) ??
+    rows.find((r) => r.style === "weak" && r.audio);
+  useEffect(() => {
+    if (!playable || !first) return;
+    const timer = window.setTimeout(() => {
+      sequence.current = first.style === "strong";
+      void (sequence.current ? strong : weak).current?.play();
+    }, 0);
+    return () => {
+      window.clearTimeout(timer);
+      sequence.current = false;
+    };
+  }, [playable, first]);
+  return (
+    <div className="reading-rows">
+      {rows.map((row) => {
+        if (row.style !== "strong" && row.style !== "weak") return null;
+        const isStrong = row.style === "strong";
+        const label = text(
+          isStrong ? "webTask:reading_strong" : "webTask:reading_weak"
+        );
+        const ipa = row.phonetic.trim();
+        return (
+          <div key={row.style}>
+            <span className="reading-style" data-style={row.style}>
+              {label}
+            </span>
+            <span className="tsz-phonetics">
+              {ipa.startsWith("/") ? ipa : "/" + ipa + "/"}
+            </span>
+            {row.audio && playable && (
+              <AudioButton
+                ref={isStrong ? strong : weak}
+                label={label + " " + text("webTask:play_word_pronunciation")}
+                resourceKey={[
+                  runId,
+                  questionId,
+                  accent,
+                  row.style,
+                  row.audio.asset_id
+                ].join(":")}
+                onPlayRequest={() => {
+                  (isStrong ? weak : strong).current?.stop();
+                  if (!isStrong) sequence.current = false;
+                }}
+                onEnded={() => {
+                  if (isStrong && sequence.current) {
+                    sequence.current = false;
+                    void weak.current?.play();
+                  }
+                }}
+                sign={async (signal) => {
+                  const ready = takePrepared(row.audio, session.current);
+                  if (ready) return ready;
+                  const result = await api.learning.audio(
+                    runId,
+                    questionId,
+                    accent,
+                    { signal }
+                  );
+                  const source = result.readings?.find(
+                    (item) => item.style === row.style
+                  )?.audio;
+                  if (!source)
+                    throw new LocalWebError(
+                      localText(
+                        webTask,
+                        "webTask:published_audio_is_unavailable"
+                      )
+                    );
+                  return source;
+                }}
+              />
+            )}
+          </div>
+        );
+      })}
+    </div>
   );
 }
