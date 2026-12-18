@@ -9,7 +9,6 @@ import {
   StudentClasses,
   useStudentClassList
 } from "@/features/class/components/StudentClasses";
-import { TaskListDetails } from "@/features/class/components/classroom-ui";
 import { randomUuid } from "@tsz/shared";
 
 import { localText, type WebNotice, webErrorText } from "@/i18n/catalog";
@@ -32,8 +31,13 @@ import { onlineManager, useQuery, useQueryClient } from "@tanstack/react-query";
 import { flushSync } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, ChevronRight, X } from "lucide-react";
-import { Button } from "@tsz/ui/components";
+import { ArrowRight, ChevronRight, CircleHelp, Plus, X } from "lucide-react";
+import {
+  Button,
+  Popover,
+  PopoverTrigger,
+  PopoverContent
+} from "@tsz/ui/components";
 import {
   ClientResponseError,
   RequestTimeoutError,
@@ -52,7 +56,7 @@ import type {
 import { api } from "@/lib/request";
 import { cn } from "@tsz/ui/lib/cn";
 import { LearningProgressBar as ProgressBar } from "./LearningProgressBar";
-import { TaskStatusBadge } from "./TaskStatusBadge";
+import { TaskSectionHeader, TaskWaterCard, taskGrid } from "./TaskWaterCard";
 import { LearningPlanCreator } from "./LearningPlanCreator";
 import { SingleChoiceQuestion } from "./SingleChoiceQuestion";
 import { SpellingFeedback } from "./SpellingFeedback";
@@ -366,28 +370,44 @@ function TaskList({ userId }: { userId: string }) {
   return (
     <PageShell size="lg">
       <PageHeader
-        title={uiText("webTask:my_learning_tasks")}
-        descriptionBelow
-        description={uiText("webTask:task_list_progress_help")}
+        title={uiText("webTask:my_tasks")}
         actions={
-          <Button asChild size="sm">
-            <Link href="/student/tasks/new">
-              {uiText("webTask:create_task")}
-            </Link>
-          </Button>
+          <>
+            <Popover>
+              <PopoverTrigger
+                aria-label={uiText("webTask:progress_rules")}
+                className="touch-target inline-flex size-9 items-center justify-center rounded-full text-foreground-muted hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary"
+              >
+                <CircleHelp aria-hidden className="size-5" />
+              </PopoverTrigger>
+              <PopoverContent
+                aria-label={uiText("webTask:progress_rules")}
+                className="p-4 text-sm leading-6"
+              >
+                {uiText("webTask:task_list_progress_help")}
+              </PopoverContent>
+            </Popover>
+            <Button asChild size="sm">
+              <Link href="/student/tasks/new">
+                <Plus className="size-4" aria-hidden />
+                {uiText("webTask:create_task")}
+              </Link>
+            </Button>
+          </>
         }
       />
-      <div className="space-y-5 sm:space-y-6">
+      <div className="space-y-7 sm:space-y-9">
         <LearningRewardSummary key={userId} userId={userId} taskList />
         <StudentClasses list={classList} onTaskOpen={remember} />
         <section
-          className="space-y-2 border-t border-border/60 pt-4 sm:space-y-3 sm:pt-5"
+          className="space-y-3 sm:space-y-4"
           aria-label={classText("webClass:personal")}
         >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-lg font-semibold tracking-tight sm:text-xl">
-              {classText("webClass:personal")}
-            </h2>
+          <TaskSectionHeader
+            title={classText("webClass:personal")}
+            tone="personal"
+            count={q.data?.pagination.total}
+          >
             <Segmented
               label={uiText("webTask:task_status")}
               value={archived}
@@ -400,7 +420,7 @@ function TaskList({ userId }: { userId: string }) {
                 setPage(1);
               }}
             />
-          </div>
+          </TaskSectionHeader>
           {q.isError ? (
             <PageNotice tone="error">
               {uiText(learningError(q.error))}
@@ -433,7 +453,7 @@ function TaskList({ userId }: { userId: string }) {
                   )}
                 </ListEmpty>
               )}
-              <ul className="space-y-3">
+              <ul className={taskGrid}>
                 {q.data.items.map((plan) => (
                   <PersonalTaskCard
                     key={plan.task.id}
@@ -507,63 +527,66 @@ function PersonalTaskCard({
               v0: task.daily_question_count
             })
           : null;
+  const state = plan.mode === "legacy_v1" ? round?.state : plan.status;
   return (
-    <li className={cn(panelClass, "space-y-2 p-4 sm:p-5")}>
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <h3 className="min-w-0 break-words text-base font-semibold sm:text-lg">
-          {task.name}
-        </h3>
-        <TaskStatusBadge
-          state={plan.mode === "legacy_v1" ? round?.state : plan.status}
-          label={
-            plan.mode !== "legacy_v1"
-              ? uiText(planStatusLabels[plan.status])
-              : round
-                ? uiText(runLabels[round.state])
-                : uiText(
-                    daily ? "webTask:not_started_today" : "webTask:not_started"
-                  )
-          }
-        />
-      </div>
-      {(summary || progress) && (
-        <div className="space-y-1.5">
-          <p className="text-sm font-medium tabular-nums">
-            {summary}
-            {cycle &&
-              cycle.blocked_count > 0 &&
-              ` ${uiText("webTask:v0_unavailable_questions", { v0: cycle.blocked_count })}`}
-          </p>
-          {progress && <ProgressBar {...progress} />}
-        </div>
-      )}
-      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
-        <TaskListDetails>
-          <p>
-            {uiText(daily ? "webTask:daily_task" : "webTask:long_term_task")}
-            {uiText("webTask:v0_v1_word_lists", {
-              v0: uiText(
-                questionTypeLabel(task.question_type, plan.question_types)
-              ),
-              v1: task.wordlist_ids.length
-            })}
-          </p>
-          {daily && cycleSummary && <p>{cycleSummary}</p>}
-        </TaskListDetails>
-        <Button asChild variant="link" size="compact" className="px-0">
-          <Link
-            href={`/student/tasks/${task.id}`}
-            onClick={onTaskOpen}
-            aria-label={classText("webClass:view_named_task", {
-              name: task.name
-            })}
-          >
-            {classText("webClass:view_task")}
-            <ChevronRight className="size-4 shrink-0" aria-hidden />
-          </Link>
-        </Button>
-      </div>
-    </li>
+    <TaskWaterCard
+      title={task.name}
+      subtitle={uiText(daily ? "webTask:daily_task" : "webTask:long_term_task")}
+      action={{
+        href: `/student/tasks/${task.id}`,
+        label: classText("webClass:view_task"),
+        accessibleLabel: classText("webClass:view_named_task", {
+          name: task.name
+        }),
+        onClick: onTaskOpen
+      }}
+      tone={
+        state &&
+        [
+          "expired",
+          "invalidated",
+          "cancelled",
+          "schedule_ended",
+          "source_blocked"
+        ].includes(state)
+          ? "inactive"
+          : "personal"
+      }
+      completed={
+        state === "completed" ||
+        state === "cycle_completed" ||
+        state === "today_completed"
+      }
+      progress={progress}
+      status={
+        plan.mode !== "legacy_v1"
+          ? uiText(planStatusLabels[plan.status])
+          : round
+            ? uiText(runLabels[round.state])
+            : uiText(
+                daily ? "webTask:not_started_today" : "webTask:not_started"
+              )
+      }
+      summary={
+        <span>
+          {summary}
+          {cycle &&
+            cycle.blocked_count > 0 &&
+            ` ${uiText("webTask:v0_unavailable_questions", { v0: cycle.blocked_count })}`}
+        </span>
+      }
+    >
+      <p>
+        {uiText(daily ? "webTask:daily_task" : "webTask:long_term_task")}
+        {uiText("webTask:v0_v1_word_lists", {
+          v0: uiText(
+            questionTypeLabel(task.question_type, plan.question_types)
+          ),
+          v1: task.wordlist_ids.length
+        })}
+      </p>
+      {daily && cycleSummary && <p>{cycleSummary}</p>}
+    </TaskWaterCard>
   );
 }
 
