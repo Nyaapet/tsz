@@ -16,6 +16,10 @@ import { DetailInteractions } from "./WordlistInteractions";
 import { useEffect, useRef, useState, type ReactNode, Suspense } from "react";
 import Link from "next/link";
 import {
+  useWordlistReturn,
+  useRestoreWordlistFocus
+} from "../hooks/useWordlistReturn";
+import {
   ArrowLeft,
   ChartColumn,
   ChevronRight,
@@ -119,7 +123,7 @@ export function WordListDetail({
   const userId = useUserStore((s) => s.user?.id);
   return (
     <Detail
-      key={`${userId ?? "guest"}:${id}:${mine}`}
+      key={JSON.stringify([userId, id, mine, embedded, folder])}
       id={id}
       mine={mine}
       userId={userId}
@@ -169,17 +173,24 @@ function Detail({
   const loadMoreRef = useRef<HTMLDivElement>(null);
   const lastAvailabilityRefresh = useRef(0);
   const [unavailableOpen, setUnavailableOpen] = useState<boolean>();
-  const [q, setQ] = useState("");
-  const [query, setQuery] = useState("");
+  const { saved, save } = useWordlistReturn<{
+    query: string;
+    view: WordlistView | "simple";
+    sort: WordlistSort;
+  }>(JSON.stringify([id, mine, embedded, folder]));
+  const [q, setQ] = useState(saved?.value.query.trim() ?? "");
+  const [query, setQuery] = useState(saved?.value.query ?? "");
   const [composing, setComposing] = useState(false);
   useEffect(() => {
     if (composing) return;
     const timer = setTimeout(() => setQ(query.trim()), 250);
     return () => clearTimeout(timer);
   }, [query, composing]);
-  const [view, setView] = useState<WordlistView | "simple">("standard");
+  const [view, setView] = useState<WordlistView | "simple">(
+    saved?.value.view ?? "standard"
+  );
   const requestView = view === "full" ? "full" : "standard";
-  const [sort, setSort] = useState<WordlistSort>("author");
+  const [sort, setSort] = useState<WordlistSort>(saved?.value.sort ?? "author");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<WebNotice>("");
   const [submit, setSubmit] = useState<SubmitWordlist | null>(null);
@@ -213,6 +224,35 @@ function Detail({
     return () => observer.disconnect();
   }, [meta.isSuccess]);
   const firstPage = items.data?.pages[0];
+  useRestoreWordlistFocus(saved, !!firstPage && meta.isSuccess);
+  useEffect(() => {
+    if (
+      embedded &&
+      userId &&
+      meta.isSuccess &&
+      meta.isFetchedAfterMount &&
+      !meta.data.practice_expires_at &&
+      firstPage?.revision === meta.data.revision &&
+      !items.isPlaceholderData &&
+      firstPage.items.some((item) => item.entry || item.custom_word)
+    ) {
+      client.setQueryData(
+        [...wordListKeys.mine(userId), "recent", mine ? "owned" : "favorites"],
+        id
+      );
+    }
+  }, [
+    embedded,
+    userId,
+    mine,
+    id,
+    client,
+    meta.isSuccess,
+    meta.isFetchedAfterMount,
+    meta.data,
+    firstPage,
+    items.isPlaceholderData
+  ]);
   const availabilityVersionChanged =
     !!availability.data && availability.data.revision !== meta.data?.revision;
   const readingVersionChanged =
@@ -521,9 +561,19 @@ function Detail({
       : "min-h-11"
   } as const;
   const inlinePractice = canOpenPractice && canSeeProgress;
+  const space = embedded ? (mine ? "owned" : "favorites") : undefined;
   const practiceActions = (
     <>
-      <Button {...practiceButton} asChild>
+      {compact && canAdd && (
+        <Button {...practiceButton} onClick={() => setAdding(true)}>
+          {libraryText("webWordlistLibrary:add_to_classes")}
+        </Button>
+      )}
+      <Button
+        {...practiceButton}
+        variant={compact && canAdd ? "outline" : "default"}
+        asChild
+      >
         <Link
           onClick={(event) => {
             if (
@@ -535,15 +585,19 @@ function Detail({
             )
               return;
             playback.pause();
+            save({ query, view, sort }, "practice");
             if (inlinePractice) {
               event.preventDefault();
               setPracticeOpen(true);
             }
           }}
-          href={`/student/practice/new?${new URLSearchParams({ wordlist: id, source: mine ? "owned" : "public" })}`}
+          data-wordlist-return="practice"
+          href={`/student/practice/new?${new URLSearchParams({ wordlist: id, source: mine ? "owned" : "public", ...(space ? { space } : {}) })}`}
         >
           <PencilLine className="size-[18px]" aria-hidden />
-          {uiText("webWordlistDetail:start_practice")}
+          {identity.identity === "teacher"
+            ? libraryText("webWordlistLibrary:switch_and_practice")
+            : uiText("webWordlistDetail:start_practice")}
         </Link>
       </Button>
       <Button
@@ -563,7 +617,11 @@ function Detail({
   );
   const canWithdraw = list.state === "pending" || list.state === "published";
   const editLink = canManage && (
-    <Link href={editHref ?? `/account/wordlists/${id}/edit`}>
+    <Link
+      href={editHref ?? `/account/wordlists/${id}/edit`}
+      onClick={() => save({ query, view, sort }, "edit")}
+      data-wordlist-return="edit"
+    >
       {uiText(
         canWithdraw
           ? "webWordlistDetail:view_and_edit"
@@ -628,6 +686,7 @@ function Detail({
           <PracticeDialog
             userId={userId}
             directPractice
+            space={space}
             dialog={{ list, onClose: () => setPracticeOpen(false) }}
           />
         </Suspense>
@@ -675,11 +734,6 @@ function Detail({
                       {editLink && (
                         <DropdownMenuItem asChild>{editLink}</DropdownMenuItem>
                       )}
-                      {canAdd && (
-                        <DropdownMenuItem onSelect={() => setAdding(true)}>
-                          {libraryText("webWordlistLibrary:add_to_classes")}
-                        </DropdownMenuItem>
-                      )}
                       {pageLink && (
                         <DropdownMenuItem asChild>{pageLink}</DropdownMenuItem>
                       )}
@@ -710,7 +764,7 @@ function Detail({
                 {description}
               </p>
             </div>
-            <div className="mt-3 flex flex-wrap gap-2 sm:mt-0 sm:items-center">
+            <div className="mt-3 flex flex-wrap gap-2 sm:mt-0 sm:items-center max-sm:[&>*]:basis-28">
               {practiceActions}
               {workspaceActions}
             </div>
@@ -925,7 +979,12 @@ function Detail({
             size="compact"
             className="ml-auto min-h-11 gap-1 px-1 text-sm sm:gap-2 sm:px-3"
           >
-            <Link href={progressHref} prefetch={false}>
+            <Link
+              href={progressHref}
+              prefetch={false}
+              data-wordlist-return="progress"
+              onClick={() => save({ query, view, sort }, "progress")}
+            >
               <ChartColumn
                 className="size-[18px] max-[360px]:hidden"
                 aria-hidden

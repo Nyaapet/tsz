@@ -6,6 +6,9 @@ import { WordListBrowser } from "./WordListBrowser";
 import { DetailInteractions } from "./WordlistInteractions";
 vi.mock("@/lib/request", () => ({
   api: {
+    coins: {
+      wallet: vi.fn().mockResolvedValue({ balance: "9", status: "open" })
+    },
     wordList: {
       list: vi.fn(),
       mine: vi.fn(),
@@ -82,6 +85,13 @@ it("batches card statistics, separates navigation, and confirms before charging"
     expect.anything()
   );
   expect(like.closest("a")).toBeNull();
+  expect(like).toHaveTextContent(/点赞\s*2/);
+  expect(screen.getByRole("button", { name: "收藏" })).toHaveTextContent(
+    /收藏\s*3/
+  );
+  expect(screen.getByRole("button", { name: "投币 17" })).toHaveTextContent(
+    /投币\s*17/
+  );
   expect(screen.getByRole("link", { name: /互动词表/ })).toHaveAttribute(
     "href",
     "/wordlists/list"

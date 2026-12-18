@@ -151,3 +151,37 @@ it("推荐为空时可直接返回全部公开词表，搜索无结果时保留�
   expect(await screen.findByText(/没有找到包含「apple」的词表/)).toBeVisible();
   expect(screen.queryByRole("button", { name: "查看全部公开词表" })).toBeNull();
 });
+
+it("返回公开列表时恢复系统推荐与搜索词", async () => {
+  const { api } = await import("@/lib/request");
+  const data = {
+    items: [
+      {
+        id: "sample",
+        name: "海岸",
+        owner_name: "作者",
+        owner_user_id: "a",
+        item_count: 2,
+        state: "published" as const,
+        revision: 2,
+        created_at: "",
+        updated_at: ""
+      }
+    ],
+    pagination: { page: 1, page_size: 50, total: 1, total_pages: 1 }
+  };
+  vi.mocked(api.wordList.list).mockResolvedValue(data);
+  vi.mocked(api.wordList.recommended).mockResolvedValue(data);
+  const view = renderWithProviders(<WordListBrowser />);
+  fireEvent.click(screen.getByText("系统推荐"));
+  fireEvent.change(screen.getByRole("searchbox"), {
+    target: { value: "海岸" }
+  });
+  const item = await screen.findByRole("link", { name: /海岸/ });
+  item.addEventListener("click", (e) => e.preventDefault());
+  fireEvent.click(item);
+  view.rerender(<div />);
+  view.rerender(<WordListBrowser />);
+  expect(screen.getByRole("searchbox")).toHaveValue("海岸");
+  expect(screen.getByText("系统推荐")).toHaveAttribute("aria-pressed", "true");
+});

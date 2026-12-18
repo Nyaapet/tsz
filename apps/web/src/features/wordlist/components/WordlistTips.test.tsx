@@ -7,7 +7,10 @@ import { HttpError } from "@tsz/api-client";
 import type { CreateWordlistTip } from "@tsz/types";
 import { TipPanel } from "./WordlistTips";
 vi.mock("@/lib/request", () => ({
-  api: { wordList: { tip: vi.fn(), tipReceipt: vi.fn() } }
+  api: {
+    coins: { wallet: vi.fn() },
+    wordList: { tip: vi.fn(), tipReceipt: vi.fn() }
+  }
 }));
 import { api } from "@/lib/request";
 const list = {
@@ -54,6 +57,12 @@ beforeEach(() => {
   HTMLDialogElement.prototype.close = function () {
     this.removeAttribute("open");
   };
+  vi.mocked(api.coins.wallet).mockResolvedValue({
+    owner_type: "user",
+    owner_id: "payer",
+    balance: "10",
+    status: "open"
+  });
   sessionStorage.clear();
   useUserStore.setState({
     user: {
@@ -305,3 +314,18 @@ it.each(["switch", "unmount"])(
     ).toEqual(intent);
   }
 );
+
+it("余额不足时禁止新投币，选回可负担额度后恢复", async () => {
+  vi.mocked(api.coins.wallet).mockResolvedValue({
+    owner_type: "user",
+    owner_id: "payer",
+    balance: "1",
+    status: "open"
+  });
+  renderWithProviders(panel());
+  await screen.findByText(/余额：1/);
+  expect(screen.getByRole("button", { name: "确认投出" })).toBeDisabled();
+  fireEvent.click(screen.getByRole("radio", { name: "1 枚天生币" }));
+  expect(screen.getByRole("button", { name: "确认投出" })).toBeEnabled();
+  expect(api.wordList.tip).not.toHaveBeenCalled();
+});

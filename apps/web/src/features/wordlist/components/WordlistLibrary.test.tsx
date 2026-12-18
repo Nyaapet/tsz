@@ -182,6 +182,18 @@ it.each(["read", "edit", "new"])(
     if (mode !== "read")
       fireEvent.change(editor, { target: { value: "尚未保存的草稿" } });
     const tree = screen.getByRole("navigation", { name: "工程目录" });
+    if (mode === "edit") {
+      const current = await within(tree).findByRole("button", {
+        name: file.name
+      });
+      expect(current.closest("[draggable]")).not.toHaveAttribute(
+        "draggable",
+        "true"
+      );
+      expect(
+        within(tree).getByRole("button", { name: file.name + "的操作" })
+      ).toBeDisabled();
+    }
     const folderButton = await within(tree).findByRole("button", {
       name: "英语"
     });
@@ -550,43 +562,47 @@ it("手机打开不可用的收藏时，目录收起后仍能辨认收藏备注�
   expect(screen.getByText(file.name, { ignore: "[hidden] *" })).toBeVisible();
 });
 
-it("手机进入回收站后收起目录，返回时保留词表分类", async () => {
-  vi.stubGlobal(
-    "matchMedia",
-    vi.fn((query: string) => ({
-      matches: false,
-      media: query,
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn()
-    }))
+it("手机直接浏览目录，点文件夹名展开子项，不必重开抽屉", async () => {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: query.includes("max-width"),
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn()
+  }));
+  vi.mocked(api.wordList.library.list).mockImplementation(async (_, query) =>
+    page(query?.parent_id ? [{ ...file, parent_id: folder.id }] : [folder])
   );
+  renderWithProviders(<WordlistLibrary />);
+  fireEvent.click(await screen.findByRole("button", { name: "英语" }));
+  fireEvent.click(await screen.findByRole("button", { name: "我的备注" }));
+  expect(navigation.push).toHaveBeenLastCalledWith(
+    "/account/wordlists?space=owned&folder=folder&wordlist=wordlist"
+  );
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+it("收藏内跨文件夹搜索显示路径，进入回收站保留分类", async () => {
   navigation.params = "space=favorites";
+  vi.mocked(api.wordList.library.list).mockImplementation(async (_, query) =>
+    page(
+      query?.q ? [{ ...file, parent_id: folder.id, path: [folder] }] : [folder]
+    )
+  );
   const view = renderWithProviders(<WordlistLibrary />);
-  fireEvent.click(screen.getByRole("button", { name: "目录" }));
-  const drawer = screen.getByRole("dialog", { name: "目录抽屉" });
-  fireEvent.click(within(drawer).getByRole("button", { name: "回收站" }));
+  fireEvent.change(screen.getByRole("searchbox"), {
+    target: { value: "备注" }
+  });
+  const result = await screen.findByRole("button", { name: /^我的备注.*英语/ });
+  expect(result).toHaveTextContent("英语");
+  fireEvent.click(screen.getByRole("button", { name: "回收站" }));
   expect(navigation.push).toHaveBeenLastCalledWith(
     "/account/wordlists?space=favorites&trash=true"
   );
-  expect(
-    screen.queryByRole("dialog", { name: "目录抽屉" })
-  ).not.toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "目录" })).toHaveFocus();
   navigation.params = "space=favorites&trash=true";
   view.rerender(<WordlistLibrary />);
-  fireEvent.click(screen.getByRole("button", { name: "目录" }));
-  fireEvent.click(
-    within(screen.getByRole("dialog", { name: "目录抽屉" })).getByRole(
-      "button",
-      { name: "返回词表" }
-    )
-  );
+  fireEvent.click(screen.getByRole("button", { name: "返回词表" }));
   expect(navigation.push).toHaveBeenLastCalledWith(
     "/account/wordlists?space=favorites"
   );
-  expect(
-    screen.queryByRole("dialog", { name: "目录抽屉" })
-  ).not.toBeInTheDocument();
 });
 
 it("separates systems and restores unavailable favorites at their original location", async () => {
@@ -980,4 +996,54 @@ it("刷新后剔除只读班级，但保留其他页勾选", async () => {
   fireEvent.change(dialog.getByRole("searchbox"), { target: { value: "乙" } });
   await dialog.findByText(/超过 100 份/);
   expect(dialog.getByRole("button", { name: "下一步" })).toBeDisabled();
+});
+
+it("目录跨页面返回后仍保留搜索条件，清除后回到原树", async () => {
+  vi.mocked(api.wordList.library.list).mockImplementation(async (_, q) =>
+    page(q?.q ? [file] : [folder])
+  );
+  const view = renderWithProviders(<WordlistLibrary />);
+  fireEvent.change(screen.getByRole("searchbox"), {
+    target: { value: "备注" }
+  });
+  const hit = await screen.findByRole("button", { name: /^我的备注.*根目录/ });
+  fireEvent.click(hit);
+  view.rerender(<div />);
+  view.rerender(<WordlistLibrary />);
+  expect(screen.getByRole("searchbox")).toHaveValue("备注");
+  fireEvent.keyDown(screen.getByRole("searchbox"), { key: "Escape" });
+  expect(await screen.findByRole("button", { name: "英语" })).toBeVisible();
+});
+
+it("搜索跨页文件夹后直接列出子项并可回到搜索结果", async () => {
+  const target = { ...folder, id: "later", name: "跨页目录" };
+  vi.mocked(api.wordList.library.list).mockImplementation(async (_, query) => {
+    if (query?.q || query?.page === 2) return page([target]);
+    if (query?.parent_id === target.id)
+      return page([{ ...file, parent_id: target.id }]);
+    return {
+      ...page([folder]),
+      pagination: { page: 1, page_size: 1, total: 2, total_pages: 2 }
+    };
+  });
+  renderWithProviders(<WordlistLibrary />);
+  fireEvent.change(screen.getByRole("searchbox"), {
+    target: { value: "跨页" }
+  });
+  fireEvent.click(
+    await screen.findByRole("button", { name: /^跨页目录.*根目录/ })
+  );
+  expect(await screen.findByRole("button", { name: "我的备注" })).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "返回搜索结果" }));
+  expect(
+    await screen.findByRole("button", { name: /^跨页目录.*根目录/ })
+  ).toBeVisible();
+});
+
+it("新建草稿时目录菜单不能绕过保存位置检查再次新建", async () => {
+  navigation.params = "space=owned&mode=new";
+  renderWithProviders(<WordlistLibrary />);
+  fireEvent.contextMenu(await screen.findByRole("button", { name: "英语" }));
+  const menu = await screen.findByRole("menu");
+  expect(within(menu).queryByRole("menuitem", { name: "新建词表" })).toBeNull();
 });

@@ -16,6 +16,7 @@ vi.mock("@/lib/request", () => ({
   api: {
     dictionary: { get: vi.fn() },
     wordList: {
+      library: { list: vi.fn() },
       suggestions: vi.fn(),
       matchImport: vi.fn(),
       create: vi.fn(),
@@ -1531,4 +1532,32 @@ it("建表按需读取并保存两个独立的练习义项", async () => {
       })
     )
   );
+});
+
+it("新建切换保存位置不覆盖目标待确认记录，原草稿仍可编辑", async () => {
+  HTMLDialogElement.prototype.showModal = function () {
+    this.setAttribute("open", "");
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.removeAttribute("open");
+  };
+  const key = "tsz:wordlist-save:one:new:root";
+  sessionStorage.setItem(key, "pending");
+  vi.mocked(api.wordList.library.list).mockResolvedValue({
+    items: [],
+    ancestors: [],
+    version: "v",
+    pagination: { page: 1, page_size: 50, total: 0, total_pages: 0 }
+  });
+  renderWithProviders(<WordListCreator embedded folderId="folder" />);
+  fireEvent.change(screen.getByLabelText("词表名称"), {
+    target: { value: "草稿" }
+  });
+  fireEvent.click(screen.getByRole("button", { name: "更改位置" }));
+  const pick = await screen.findByRole("button", { name: "选择当前文件夹" });
+  await waitFor(() => expect(pick).toBeEnabled());
+  fireEvent.click(pick);
+  expect(await screen.findByText(/目标文件夹有待确认/)).toBeVisible();
+  expect(sessionStorage.getItem(key)).toBe("pending");
+  expect(screen.getByLabelText("词表名称")).toHaveValue("草稿");
 });

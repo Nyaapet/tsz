@@ -2,6 +2,13 @@ import { defineWebMessages } from "../../catalog";
 export const webWordlistInteractions = /* @__PURE__ */ defineWebMessages(
   "webWordlistInteractions",
   {
+    balance: [
+      "余额：{{amount}} 天生币",
+      "餘額：{{amount}} 天生币",
+      "Balance: {{amount}} 天生币"
+    ],
+    refresh_balance: ["刷新余额", "重新整理餘額", "Refresh balance"],
+    unknown_balance: ["余额暂不可用", "餘額暫不可用", "Balance unavailable"],
     audio_queued: ["语音等待生成", "語音等待產生", "Audio queued"],
     generating_audio: ["语音生成中", "語音產生中", "Generating audio"],
     audio_generated: ["语音已生成", "語音已生成", "Audio generated"],

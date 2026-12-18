@@ -35,6 +35,7 @@ import { useUserStore } from "@/stores/user";
 import { PageHeader, PageNotice, Segmented } from "@/features/shell/Page";
 import { wordListKeys } from "../hooks/useWordLists";
 import { LibraryTree, type LibraryTreeAction } from "./LibraryTree";
+import { RecentWordlist } from "./RecentWordlist";
 import { WordListDetail } from "./WordListDetail";
 import { WordListCreator } from "./WordListCreator";
 import { compactWordlistQuery, useMedia } from "../hooks/useMedia";
@@ -261,6 +262,51 @@ function Library({ userId }: { userId: string }) {
     ? items.find((item) => item.wordlist_id === locateId)
     : undefined;
   const compact = useMedia(compactWordlistQuery);
+  const browsing = !locateId && mode !== "new";
+  const recentId =
+    !trash && browsing
+      ? client.getQueryData<string>([
+          ...wordListKeys.mine(userId),
+          "recent",
+          space
+        ])
+      : undefined;
+  const localRecent = items.find((item) => item.wordlist_id === recentId);
+  // A folder may contain more than one page. The locator verifies the current
+  // parent without enumerating the other pages or loading every list.
+  const located = useQuery({
+    queryKey: [
+      ...wordListKeys.mine(userId),
+      "recent-location",
+      space,
+      recentId,
+      result.data?.version
+    ],
+    enabled:
+      !!recentId &&
+      !compact &&
+      !localRecent &&
+      !!result.data &&
+      result.data.pagination.total_pages > 1,
+    queryFn: ({ signal }) =>
+      api.wordList.library.list(space, { wordlist_id: recentId }, { signal }),
+    retry: false
+  });
+  const candidate =
+    localRecent ??
+    (located.isSuccess && located.data.version === result.data?.version
+      ? located.data.items.find((item) => item.wordlist_id === recentId)
+      : undefined);
+  const recent =
+    recentId &&
+    result.isSuccess &&
+    result.isFetchedAfterMount &&
+    !result.isFetching &&
+    candidate?.parent_id === (parent ?? null) &&
+    candidate.wordlist &&
+    !candidate.trashed_at
+      ? candidate
+      : undefined;
   const compactDetail = compact && mode === "read" && !!locateId && !trash;
   const showReadingHeader =
     mode === "read" && !!activeItem?.wordlist && !trash && !result.isPending;
@@ -324,22 +370,45 @@ function Library({ userId }: { userId: string }) {
     >
       {!locateId && mode !== "new" && (
         <PageHeader
-          eyebrow={uiText("webWordlistLibrary:my_learning")}
-          title={uiText("webWordlistLibrary:my_word_lists")}
+          title={uiText(
+            trash
+              ? "webWordlistLibrary:recycle_bin"
+              : "webWordlistLibrary:my_word_lists"
+          )}
           actions={
-            <Button asChild variant="ghost" size="compact">
-              <Link href="/wordlists">
-                {uiText("webWordlistLibrary:browse_public_word_lists")}
-              </Link>
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              {!trash && space === "owned" && (
+                <Button asChild size="compact" className="min-h-11">
+                  <Link href={workspaceHref(undefined, "new")}>
+                    <Plus className="size-4" aria-hidden />
+                    {uiText("webWordlistLibrary:new_word_list")}
+                  </Link>
+                </Button>
+              )}
+              <Button
+                asChild
+                variant="ghost"
+                size="compact"
+                className={
+                  space === "owned"
+                    ? "hidden min-h-11 lg:inline-flex"
+                    : "min-h-11"
+                }
+              >
+                <Link href="/wordlists">
+                  {uiText("webWordlistLibrary:browse_public_word_lists")}
+                </Link>
+              </Button>
+            </div>
           }
         />
       )}
       <div
         style={{ "--explorer-width": `${sidebarWidth}px` } as CSSProperties}
-        className={`grid min-h-[calc(var(--tsz-viewport-height)*0.7)] grid-rows-[auto_1fr] overflow-clip bg-surface/80 lg:grid-cols-[var(--explorer-width)_minmax(0,1fr)] lg:grid-rows-1 ${compactDetail ? "" : "rounded-3xl border border-border/70 shadow-glass"}`}
+        className={`grid lg:min-h-[calc(var(--tsz-viewport-height)*0.7)] grid-rows-[auto_1fr] overflow-clip bg-surface/80 lg:grid-cols-[var(--explorer-width)_minmax(0,1fr)] lg:grid-rows-1 ${compactDetail ? "" : "rounded-3xl border border-border/70 shadow-glass"}`}
       >
         <ResponsiveExplorer
+          inline={browsing}
           overlayActive={!!modal || !!addition}
           mobileAction={
             compactDetail ? (
@@ -362,18 +431,18 @@ function Library({ userId }: { userId: string }) {
                   {uiText("webWordlistLibrary:word_list_directory")}
                 </h2>
               </div>
-              <div data-leaves-page className="px-2.5 pb-2.5 pt-2.5 lg:pt-0">
+              <div data-leaves-page className="px-3 py-3 lg:pt-1">
                 <Segmented
                   label={uiText("webWordlistLibrary:my_word_list_categories")}
                   value={space}
                   options={[
                     {
                       value: "owned",
-                      label: uiText("webWordlistLibrary:create")
+                      label: uiText("webWordlistLibrary:my_created")
                     },
                     {
                       value: "favorites",
-                      label: uiText("webWordlistLibrary:favourites")
+                      label: uiText("webWordlistLibrary:my_saved")
                     }
                   ]}
                   disabled={busy}
@@ -382,13 +451,19 @@ function Library({ userId }: { userId: string }) {
               </div>
               <div
                 data-explorer-scroll
-                className="min-h-0 flex-1 overflow-auto"
+                className={
+                  browsing
+                    ? "min-h-0 flex-1 lg:overflow-auto"
+                    : "min-h-0 flex-1 overflow-auto"
+                }
               >
                 <LibraryTree
                   key={`${userId}:${space}:${trash}`}
                   userId={userId}
                   space={space}
                   trash={trash}
+                  recentId={recentId}
+                  editing={mode === "new" || mode === "edit"}
                   selectedFolder={currentFolder ?? undefined}
                   selectedWordlist={locateId}
                   ancestorIds={(
@@ -398,8 +473,7 @@ function Library({ userId }: { userId: string }) {
                   ).map((p) => p.id)}
                   disabled={busy}
                   onFolder={(id) => {
-                    if (!locateId && mode !== "new") go(id);
-                    closeDrawer();
+                    if (browsing) go(id);
                   }}
                   onWordlist={(item) => {
                     openWordlist(item);
@@ -436,6 +510,17 @@ function Library({ userId }: { userId: string }) {
                 />
               </div>
               <div className="shrink-0 border-t border-border/60 px-2 py-1.5">
+                {browsing && space === "owned" && (
+                  <Button
+                    asChild
+                    variant="ghost"
+                    className="min-h-11 lg:hidden"
+                  >
+                    <Link href="/wordlists">
+                      {uiText("webWordlistLibrary:browse_public_word_lists")}
+                    </Link>
+                  </Button>
+                )}
                 <button
                   type="button"
                   data-leaves-page
@@ -538,10 +623,20 @@ function Library({ userId }: { userId: string }) {
           className={
             compactDetail
               ? "min-w-0 px-4 pt-2 sm:px-6 sm:pt-3"
-              : "min-w-0 p-4 sm:p-6 lg:p-8"
+              : browsing
+                ? "min-w-0 empty:hidden lg:block lg:p-7"
+                : "min-w-0 p-4 sm:p-6 lg:p-8"
           }
           aria-busy={busy || result.isFetching}
         >
+          {result.isError && (
+            <PageNotice tone="error">
+              {uiText("webWordlistLibrary:could_not_load_the_directory")}{" "}
+              <Button variant="link" onClick={() => void result.refetch()}>
+                {uiText("webWordlistLibrary:retry")}
+              </Button>
+            </PageNotice>
+          )}
           {error && !modal && (
             <PageNotice tone="error">{uiText(error)}</PageNotice>
           )}
@@ -567,34 +662,35 @@ function Library({ userId }: { userId: string }) {
             </div>
           )}
 
-          {locateId || mode === "new" ? (
+          {result.isError && !result.data && mode !== "new" ? null : locateId ||
+            mode === "new" ? (
             <>
-              {!compactDetail && !showReadingHeader && (
-                <div className="mb-6 flex items-center justify-between gap-3 border-b border-border pb-3">
-                  <span className="flex min-w-0 items-center gap-2 text-sm font-medium">
-                    <BookOpen
-                      className="size-4 shrink-0 text-primary"
-                      aria-hidden
-                    />
-                    <span className="truncate">
-                      {mode === "new"
-                        ? uiText("webWordlistLibrary:new_word_list")
-                        : (activeItem?.name ??
-                          uiText("webWordlistLibrary:word_list"))}
-                    </span>
-                    {mode === "edit" && (
-                      <span className="shrink-0 whitespace-nowrap text-xs text-foreground-muted">
-                        {uiText("webWordlistLibrary:edit")}
+              {mode !== "new" &&
+                mode !== "edit" &&
+                !compactDetail &&
+                !showReadingHeader && (
+                  <div className="mb-6 flex items-center justify-between gap-3 border-b border-border pb-3">
+                    <span className="flex min-w-0 items-center gap-2 text-sm font-medium">
+                      <BookOpen
+                        className="size-4 shrink-0 text-primary"
+                        aria-hidden
+                      />
+                      <span className="truncate">
+                        {activeItem?.name ??
+                          uiText("webWordlistLibrary:word_list")}
                       </span>
-                    )}
-                  </span>
-                  {closeButton}
-                </div>
-              )}
+                    </span>
+                    {closeButton}
+                  </div>
+                )}
               {mode === "new" && space === "owned" && !trash ? (
                 <WordListCreator
                   embedded
                   folderId={parent}
+                  folderPath={
+                    result.data?.ancestors.map((a) => a.name).join(" / ") ||
+                    undefined
+                  }
                   onSaved={(id) => router.push(workspaceHref(id))}
                   onCancel={() => go(currentFolder ?? undefined)}
                 />
@@ -637,6 +733,9 @@ function Library({ userId }: { userId: string }) {
                   key={locateId}
                   embedded
                   id={locateId}
+                  folderPath={
+                    activeItem.path.map((a) => a.name).join(" / ") || undefined
+                  }
                   onSaved={(id) => router.push(workspaceHref(id))}
                   onCancel={() => router.push(workspaceHref(locateId))}
                 />
@@ -664,38 +763,72 @@ function Library({ userId }: { userId: string }) {
               )}
             </>
           ) : (
-            <div className="flex min-h-80 flex-col items-center justify-center px-6 py-12 text-center">
-              <BookOpen
-                className="mb-4 size-8 text-foreground-muted"
-                aria-hidden
-              />
-              <h2 className="text-lg font-semibold">
-                {uiText(
-                  "webWordlistLibrary:select_a_word_list_from_the_directory"
+            !compact && (
+              <div className="hidden lg:block">
+                {result.data && (
+                  <div className="mb-4 flex items-center justify-between gap-4 text-sm text-foreground-muted">
+                    <span className="truncate">
+                      {[
+                        uiText(
+                          space === "owned"
+                            ? "webWordlistLibrary:my_created"
+                            : "webWordlistLibrary:my_saved"
+                        ),
+                        ...result.data.ancestors.map((a) => a.name)
+                      ].join(" / ")}
+                    </span>
+                    <span>{result.data.pagination.total}</span>
+                  </div>
                 )}
-              </h2>
-              <p className="mt-2 text-sm leading-6 text-foreground-muted">
-                {trash
-                  ? uiText(
-                      "webWordlistLibrary:restore_the_word_list_to_view_its_content"
-                    )
-                  : space === "favorites"
-                    ? uiText(
-                        "webWordlistLibrary:open_a_word_list_to_view_entries_here"
-                      )
-                    : uiText(
-                        "webWordlistLibrary:open_a_word_list_to_view_and_edit_entries_here"
+                {recent && recent.wordlist_id ? (
+                  <RecentWordlist
+                    key={recent.wordlist_id}
+                    item={recent}
+                    space={space}
+                    userId={userId}
+                    href={workspaceHref(recent.wordlist_id)}
+                  />
+                ) : (
+                  <div className="flex min-h-80 flex-col items-center justify-center px-6 py-12 text-center">
+                    <div
+                      aria-hidden
+                      className="mb-4 h-36 w-60 bg-contain bg-center bg-no-repeat"
+                      style={{
+                        backgroundImage: "url(/images/wordlist-books.svg)"
+                      }}
+                    />
+                    <h2 className="text-lg font-semibold">
+                      {uiText(
+                        result.data?.pagination.total === 0
+                          ? trash
+                            ? "webWordlistLibrary:empty_trash"
+                            : parent
+                              ? "webWordlistLibrary:empty_folder"
+                              : space === "favorites"
+                                ? "webWordlistLibrary:empty_saved"
+                                : "webWordlistLibrary:empty_created"
+                          : "webWordlistLibrary:select_a_word_list_from_the_directory"
                       )}
-              </p>
-              {!trash && space === "owned" && (
-                <Button asChild className="mt-6" size="sm">
-                  <Link href={workspaceHref(undefined, "new")}>
-                    <Plus className="size-4" aria-hidden />
-                    {uiText("webWordlistLibrary:create_word_list")}
-                  </Link>
-                </Button>
-              )}
-            </div>
+                    </h2>
+                    {result.data?.pagination.total !== 0 && (
+                      <p className="mt-2 text-sm leading-6 text-foreground-muted">
+                        {trash
+                          ? uiText(
+                              "webWordlistLibrary:restore_the_word_list_to_view_its_content"
+                            )
+                          : space === "favorites"
+                            ? uiText(
+                                "webWordlistLibrary:open_a_word_list_to_view_entries_here"
+                              )
+                            : uiText(
+                                "webWordlistLibrary:open_a_word_list_to_view_and_edit_entries_here"
+                              )}
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+            )
           )}
         </section>
       </div>

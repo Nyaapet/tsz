@@ -7,9 +7,14 @@ import { useWebText } from "@/i18n/client";
 import { webWordlistBrowser as webWordlist } from "@/i18n/messages/wordlist/browser";
 
 import Link from "next/link";
+import {
+  useWordlistReturn,
+  useRestoreWordlistFocus
+} from "../hooks/useWordlistReturn";
+import { useUserStore } from "@/stores/user";
 import { useState } from "react";
 import { Button } from "@tsz/ui/components";
-import { BookOpen, SearchX, Plus } from "@/icons";
+import { BookOpen, SearchX, Plus, ChevronRight } from "@/icons";
 import { SearchField } from "@/features/shell/SearchField";
 import { useWordlistInteractions } from "../hooks/useWordlistInteractions";
 import { WordlistInteractions } from "./WordlistInteractions";
@@ -34,41 +39,39 @@ const stateMessages = {
   withdrawn: localText(webWordlist, "webWordlistBrowser:withdrawn")
 };
 export function WordListBrowser({ mine = false }: { mine?: boolean }) {
+  const id = useUserStore((s) => s.user?.id);
+  return <Browser key={JSON.stringify([id, mine])} mine={mine} />;
+}
+function Browser({ mine }: { mine: boolean }) {
   const uiText = useWebText(webWordlist);
-  const [page, setPage] = useState(1);
-  const [q, setQ] = useState("");
-  const [recommended, setRecommended] = useState(false);
+  const { saved, save } = useWordlistReturn<{
+    page: number;
+    q: string;
+    recommended: boolean;
+  }>(mine ? "personal" : "public");
+  const [page, setPage] = useState(saved?.value.page ?? 1);
+  const [q, setQ] = useState(saved?.value.q ?? "");
+  const [recommended, setRecommended] = useState(
+    saved?.value.recommended ?? false
+  );
   const [favorites, setFavorites] = useState(false);
   const result = useWordLists(mine, page, q, recommended, !favorites);
+  useRestoreWordlistFocus(saved, !!result.data && !result.isPlaceholderData);
   const interactions = useWordlistInteractions(
     !mine ? (result.data?.items.map((w) => w.id) ?? []) : []
   );
   return (
     <PageShell size="lg">
       <PageHeader
-        eyebrow={
-          mine
-            ? uiText("webWordlistBrowser:my_learning")
-            : uiText("webWordlistBrowser:word_list_library")
-        }
         title={
           mine
             ? uiText("webWordlistBrowser:my_word_lists")
             : uiText("webWordlistBrowser:public_word_lists")
         }
-        description={
-          mine
-            ? uiText(
-                "webWordlistBrowser:manage_your_own_and_favourited_lists_favourites_refer_to_the_original_li"
-              )
-            : uiText(
-                "webWordlistBrowser:browse_recommended_and_public_word_lists_and_choose_one_to_start_learnin"
-              )
-        }
         actions={
           <>
             <Link
-              className={buttonClass}
+              className={cn(buttonClass, "min-h-11")}
               href={mine ? "/wordlists" : "/account/wordlists"}
             >
               {mine
@@ -76,7 +79,7 @@ export function WordListBrowser({ mine = false }: { mine?: boolean }) {
                 : uiText("webWordlistBrowser:my_word_lists")}
             </Link>
             <Link
-              className={cn(primaryButtonClass, "min-h-10 px-5")}
+              className={cn(primaryButtonClass, "min-h-11 px-5")}
               href="/wordlists/new"
             >
               <Plus className="size-4" strokeWidth={2} aria-hidden />
@@ -193,36 +196,54 @@ export function WordListBrowser({ mine = false }: { mine?: boolean }) {
             <ul className="grid gap-4 sm:grid-cols-2">
               {result.data.items.map((list) => (
                 <li key={list.id}>
-                  <div className={cn(listCardClass, "group h-full")}>
+                  <div
+                    className={cn(
+                      listCardClass,
+                      "wordlist-card group h-full max-sm:p-4"
+                    )}
+                  >
                     <Link
+                      data-wordlist-return={list.id}
+                      onClick={() => save({ page, q, recommended }, list.id)}
                       href={`${mine ? "/account" : ""}/wordlists/${list.id}`}
-                      className="block rounded-xl focus-visible:outline-2 focus-visible:outline-primary"
+                      className="flex min-w-0 items-center gap-3 rounded-xl focus-visible:outline-2 focus-visible:outline-primary"
                     >
-                      <div className="flex items-start justify-between gap-4">
-                        <h2 className="text-lg font-bold tracking-tight text-foreground transition-colors group-hover:text-primary">
-                          {list.name}
-                        </h2>
-                        <span className="shrink-0 rounded-full bg-muted px-2.5 py-1 text-xs text-foreground-muted">
-                          {uiText(stateMessages[list.state])}
-                        </span>
+                      <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary-muted text-primary">
+                        <BookOpen className="size-5" aria-hidden />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-start justify-between gap-2">
+                          <h2 className="min-w-0 wrap-anywhere text-base font-semibold tracking-tight sm:text-lg text-foreground transition-colors group-hover:text-primary">
+                            {list.name}
+                          </h2>
+                          <span className="shrink-0 rounded-full bg-muted px-2.5 py-1 text-xs text-foreground-muted">
+                            {uiText(stateMessages[list.state])}
+                          </span>
+                        </div>
+                        <div className="mt-1 flex flex-wrap items-baseline gap-x-2 text-sm text-foreground-muted">
+                          <p className="flex shrink-0 gap-1">
+                            <span className="tabular-nums">
+                              {list.item_count}
+                            </span>
+                            <span className="text-sm text-foreground-muted">
+                              {uiText("webWordlistBrowser:entries_2", {
+                                count: list.item_count
+                              })}
+                            </span>
+                          </p>
+                          <p className="min-w-0 truncate">
+                            {list.owner_user_id === null
+                              ? uiText("webWordlistBrowser:platform_v0", {
+                                  v0: list.owner_name
+                                })
+                              : list.owner_name}
+                          </p>
+                        </div>
                       </div>
-                      <p className="mt-6 flex items-baseline gap-1.5">
-                        <span className="text-3xl font-bold tabular-nums tracking-tight text-foreground">
-                          {list.item_count}
-                        </span>
-                        <span className="text-sm text-foreground-muted">
-                          {uiText("webWordlistBrowser:entries_2", {
-                            count: list.item_count
-                          })}
-                        </span>
-                      </p>
-                      <p className="mt-2 truncate text-sm text-foreground-muted">
-                        {list.owner_user_id === null
-                          ? uiText("webWordlistBrowser:platform_v0", {
-                              v0: list.owner_name
-                            })
-                          : list.owner_name}
-                      </p>
+                      <ChevronRight
+                        className="size-4 shrink-0 text-foreground-muted"
+                        aria-hidden
+                      />
                     </Link>
                     {!mine && (
                       <WordlistInteractions

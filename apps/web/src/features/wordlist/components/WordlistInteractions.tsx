@@ -28,7 +28,7 @@ import {
 } from "./WordlistTips";
 
 const interactionClass =
-  "relative inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-sm px-1 text-sm tabular-nums text-foreground-muted transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-40 sm:min-h-9 aria-pressed:text-primary after:pointer-events-none after:absolute after:left-1/2 after:top-full after:z-30 after:mt-1 after:-translate-x-1/2 after:whitespace-nowrap after:rounded-md after:bg-foreground after:px-2 after:py-1 after:text-xs after:font-normal after:text-background after:opacity-0 after:content-[attr(data-tooltip)] hover:after:opacity-100 focus:after:opacity-100";
+  "relative inline-flex min-h-11 min-w-11 items-center justify-center gap-1 whitespace-nowrap rounded-md px-0.5 text-xs sm:gap-1.5 sm:text-sm tabular-nums text-foreground-muted transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-40 aria-pressed:text-primary after:pointer-events-none after:absolute after:left-1/2 after:top-full after:z-30 after:mt-1 after:-translate-x-1/2 after:whitespace-nowrap after:rounded-md after:bg-foreground after:px-2 after:py-1 after:text-xs after:font-normal after:text-background after:opacity-0 after:content-[attr(data-tooltip)] hover:after:opacity-100 focus:after:opacity-100";
 
 export function WordlistInteractions(props: {
   list: InteractionList;
@@ -147,9 +147,10 @@ function InteractionControls({
     }
   ];
   return (
-    <div className="mt-5">
+    <div className="mt-3 border-t border-border/60 pt-1">
       <div
-        className="flex flex-wrap items-center gap-x-6 gap-y-1"
+        role="group"
+        className="flex flex-wrap items-center justify-between gap-x-1 gap-y-1 sm:justify-start sm:gap-x-6 group-[.wordlist-card]:justify-between"
         aria-label={uiText("webWordlistInteractions:word_list_interactions")}
         aria-busy={busy}
       >
@@ -190,10 +191,11 @@ function InteractionControls({
               }
             >
               <Icon
-                className={`size-5 ${active ? "fill-primary" : ""}`}
+                className={`size-[18px] ${active ? "fill-primary" : ""}`}
                 aria-hidden
               />
-              {count ?? "—"}
+              <span>{uiText(label)}</span>
+              <span>{count ?? "—"}</span>
             </button>
           ) : (
             <Link
@@ -212,7 +214,8 @@ function InteractionControls({
               )}
             >
               <Icon className="size-5" aria-hidden />
-              {count ?? "—"}
+              <span>{uiText(label)}</span>
+              <span>{count ?? "—"}</span>
             </Link>
           )
         )}
@@ -246,8 +249,9 @@ function InteractionControls({
             }
             onClick={() => setTipOpen(true)}
           >
-            <Coins className="size-5" aria-hidden />
-            {stats?.tip_amount ?? "—"}
+            <Coins className="size-[18px]" aria-hidden />
+            <span>{uiText("webWordlistInteractions:tip_2")}</span>
+            <span>{stats?.tip_amount ?? "—"}</span>
           </button>
         ) : (
           <Link
@@ -256,8 +260,9 @@ function InteractionControls({
             href={`/login?redirect=${encodeURIComponent(`/wordlists/${list.id}`)}`}
             aria-label={uiText("webWordlistInteractions:sign_in_to_tip")}
           >
-            <Coins className="size-5" aria-hidden />
-            {stats?.tip_amount ?? "—"}
+            <Coins className="size-[18px]" aria-hidden />
+            <span>{uiText("webWordlistInteractions:tip_2")}</span>
+            <span>{stats?.tip_amount ?? "—"}</span>
           </Link>
         )}
       </div>

@@ -590,11 +590,13 @@ function PersonalTaskCard({
 export function LearningTaskCreator({
   wordlistId,
   weakFrom,
+  space,
   owned = false,
   directPractice = false
 }: {
   wordlistId?: string;
   weakFrom?: string;
+  space?: "owned" | "favorites";
   owned?: boolean;
   directPractice?: boolean;
 } = {}) {
@@ -605,6 +607,7 @@ export function LearningTaskCreator({
           key={`${id}:${wordlistId ?? "manual"}:${owned}:${directPractice}`}
           userId={id}
           wordlistId={wordlistId}
+          space={space}
           weakFrom={weakFrom}
           owned={owned}
           directPractice={directPractice}
@@ -1213,8 +1216,12 @@ function AnswerDetails({ question }: { question: LearningQuestion }) {
   );
 }
 
-type PracticeProps = { id: string; origin?: "home" | "tasks" };
-export function LearningPractice({ id, origin }: PracticeProps) {
+type PracticeProps = {
+  id: string;
+  space?: "owned" | "favorites";
+  origin?: "home" | "tasks";
+};
+export function LearningPractice({ id, origin, space }: PracticeProps) {
   return (
     <Student>
       {(userId) => (
@@ -1222,13 +1229,19 @@ export function LearningPractice({ id, origin }: PracticeProps) {
           key={`${userId}:${id}`}
           userId={userId}
           id={id}
+          space={space}
           origin={origin}
         />
       )}
     </Student>
   );
 }
-function Practice({ userId, id, origin }: PracticeProps & { userId: string }) {
+function Practice({
+  userId,
+  id,
+  origin,
+  space
+}: PracticeProps & { userId: string }) {
   const locale = useWebLocale();
   const uiText = useWebText(webTask);
   const followAlongText = useWebText(webFollowAlong);
@@ -2034,12 +2047,15 @@ function Practice({ userId, id, origin }: PracticeProps & { userId: string }) {
   const source = plan.data?.sources?.[0];
   const againHref =
     source &&
-    `/student/practice/new?wordlist=${source.id}&source=${source.state === "published" ? "public" : "owned"}`;
-  const taskHref = r.adaptive
-    ? source
-      ? `${source.state === "published" ? "" : "/account"}/wordlists/${source.id}`
-      : "/account/wordlists"
-    : `/student/tasks/${r.task_id}`;
+    `/student/practice/new?wordlist=${source.id}&source=${source.state === "published" ? "public" : "owned"}${space ? "&space=" + space : ""}`;
+  const taskHref =
+    (r.adaptive || r.practice_mode === "skill_v1") && space && source
+      ? `/account/wordlists?space=${space}&wordlist=${encodeURIComponent(source.id)}`
+      : r.adaptive
+        ? source
+          ? `${source.state === "published" ? "" : "/account"}/wordlists/${source.id}`
+          : "/account/wordlists"
+        : `/student/tasks/${r.task_id}`;
   const exitHref =
     r.adaptive || !origin
       ? taskHref

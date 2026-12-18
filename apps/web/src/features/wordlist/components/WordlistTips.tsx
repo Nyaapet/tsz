@@ -116,6 +116,12 @@ function TipForm({
 }) {
   const uiText = useWebText(webWordlist);
   const client = useQueryClient();
+  const wallet = useQuery({
+    queryKey: ["coins", "user", userId, "wallet"],
+    queryFn: ({ signal }) => api.coins.wallet({ signal }),
+    refetchOnMount: "always",
+    retry: false
+  });
   const storageKey = `wordlist-tip:${userId}:${list.id}`;
   const [recovery] = useState(() => {
     try {
@@ -150,8 +156,15 @@ function TipForm({
       activeRequest.current?.abort();
     };
   }, []);
+  const insufficient =
+    !pending &&
+    !success &&
+    wallet.isSuccess &&
+    !wallet.isFetching &&
+    BigInt(wallet.data.balance) < BigInt(amount);
   async function send() {
     if (
+      insufficient ||
       activeRequest.current ||
       !mounted.current ||
       recovery.error ||
@@ -346,6 +359,27 @@ function TipForm({
           "webWordlistInteractions:you_can_tip_at_most_2_coins_per_list_in_total_the_author_receives_the_fu"
         )}
       </p>
+      {!success && wallet.isSuccess && !wallet.isFetching && (
+        <p className="mt-2 text-center text-sm tabular-nums">
+          {uiText("webWordlistInteractions:balance", {
+            amount: formatCoins(wallet.data.balance)
+          })}
+        </p>
+      )}
+      {!success && (insufficient || wallet.isError) && (
+        <div className="mt-2 flex flex-wrap items-center justify-center gap-2 text-sm">
+          <span>
+            {uiText(
+              insufficient
+                ? "webWordlistInteractions:insufficient_balance_check_your_wallet"
+                : "webWordlistInteractions:unknown_balance"
+            )}
+          </span>
+          <Button variant="link" onClick={() => void wallet.refetch()}>
+            {uiText("webWordlistInteractions:refresh_balance")}
+          </Button>
+        </div>
+      )}
       {!success && (
         <>
           <fieldset
@@ -473,7 +507,7 @@ function TipForm({
             recovery.error ||
             (!success &&
               !pending &&
-              (failed || remaining === null || remaining === 0))
+              (insufficient || failed || remaining === null || remaining === 0))
           }
           onClick={success ? onClose : () => void send()}
         >
