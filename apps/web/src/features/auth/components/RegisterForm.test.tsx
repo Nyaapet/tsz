@@ -336,7 +336,7 @@ describe("RegisterForm — 手机号验证码注册", () => {
     expect(screen.getByRole("button", { name: "获取验证码" })).toBeEnabled();
   });
 
-  it("发码和注册请求进行中锁定手机号", async () => {
+  it("发码期间验证码只读，发码和注册请求进行中锁定手机号", async () => {
     const send = deferred<void>();
     mockSendCode.mockReturnValueOnce(send.promise);
     renderWithProviders(<RegisterForm />);
@@ -345,10 +345,13 @@ describe("RegisterForm — 手机号验证码注册", () => {
     await user.type(phoneInput, PHONE);
     await user.click(screen.getByRole("button", { name: "获取验证码" }));
     expect(phoneInput).toBeDisabled();
+    const codeInput = screen.getByLabelText("验证码");
+    expect(codeInput).toHaveAttribute("readonly");
     send.resolve();
     await screen.findByRole("button", { name: "60s 后重发" });
 
-    await user.type(screen.getByLabelText("验证码"), CODE);
+    expect(codeInput).not.toHaveAttribute("readonly");
+    await user.type(codeInput, CODE);
     await user.type(screen.getByPlaceholderText("请输入登录密码"), PASSWORD);
     const registration = deferred<AuthResponse>();
     mockRegister.mockReturnValueOnce(registration.promise);

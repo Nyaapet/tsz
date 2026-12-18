@@ -360,6 +360,7 @@ export function RegisterForm({
               value={code}
               countdown={countdown}
               sending={sending}
+              readOnly={sending}
               disabled={!canInteract || loading || registered}
               canSend={canInteract && canSendCode}
               onSend={handleSendCode}
