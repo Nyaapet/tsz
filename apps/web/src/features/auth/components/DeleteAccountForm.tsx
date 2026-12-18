@@ -27,6 +27,8 @@ import {
   useState,
   type FormEvent
 } from "react";
+import { useSearchParams } from "next/navigation";
+import { phoneBindingPath } from "@tsz/shared/auth";
 import { currentAccount } from "../learning-settings";
 import { maskContact } from "@/lib/user";
 import { modalInDocument, showModal } from "@/lib/show-modal";
@@ -239,10 +241,16 @@ function AccountDeletionForm() {
   const uiText = useWebText(webAuth);
   const user = useUserStore((state) => state.user);
   const current = currentAccount(user?.id ?? "");
-  const back = {
-    href: "/account/security",
-    label: uiText("webAuthSecurity:back_to_account_security")
-  };
+  const params = useSearchParams();
+  const back = !user?.phone
+    ? {
+        href: phoneBindingPath(params.get("redirect")),
+        label: uiText("webAuthSecurity:back_to_binding")
+      }
+    : {
+        href: "/account/security",
+        label: uiText("webAuthSecurity:back_to_account_security")
+      };
   const dialogRef = useRef<HTMLDivElement>(null);
   const dialogWasOpen = useRef(false);
 

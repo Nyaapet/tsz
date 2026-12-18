@@ -10,9 +10,9 @@ import type {
 } from "@tsz/types";
 import { useUserStore } from "@/stores/user";
 import { DeleteAccountForm } from "./DeleteAccountForm";
-const mockBack = vi.fn();
+const search = vi.hoisted(() => vi.fn(() => new URLSearchParams()));
 const mockReplace = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ back: mockBack }) }));
+vi.mock("next/navigation", () => ({ useSearchParams: search }));
 vi.mock("@/lib/request", () => ({
   clearSession: vi.fn(),
   api: {
@@ -448,4 +448,22 @@ it("切号前发出的注销验证码请求迟到失效，不能清除新账号�
   expect(clearSession).not.toHaveBeenCalled();
   expect(mockReplace).not.toHaveBeenCalled();
   expect(await screen.findByText(/139\*\*\*\*5678/)).toBeVisible();
+});
+
+it.each([
+  [
+    "/student/practice?tab=all",
+    "/bind-phone?redirect=%2Fstudent%2Fpractice%3Ftab%3Dall"
+  ],
+  ["//outside.example", "/bind-phone"],
+  ["/bind-phone", "/bind-phone"]
+])("未绑手机时从注销页安全返回补绑流程 %s", async (redirect, href) => {
+  seedUser({ email: "alice@example.com" });
+  search.mockReturnValue(new URLSearchParams({ redirect }));
+  render(<DeleteAccountForm />);
+  await screen.findByRole("button", { name: "获取验证码" });
+  expect(screen.getByRole("link", { name: "返回绑定手机号" })).toHaveAttribute(
+    "href",
+    href
+  );
 });

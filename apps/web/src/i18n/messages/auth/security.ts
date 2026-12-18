@@ -89,6 +89,11 @@ export const webAuthSecurity = /* @__PURE__ */ defineWebMessages(
       "Request a new code."
     ],
     loading_2: ["加载中…", "載入中…", "Loading…"],
+    back_to_binding: [
+      "返回绑定手机号",
+      "返回綁定手機號碼",
+      "Back to phone setup"
+    ],
     back_to_account: ["返回个人中心", "返回個人中心", "Back to account"],
     account: ["个人中心", "個人中心", "Account"],
     cancel: ["取消", "取消", "Cancel"],

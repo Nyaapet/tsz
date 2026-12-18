@@ -63,7 +63,7 @@ it("补绑要求邮箱与手机号双码，无取消入口，成功清会话并�
   expect(screen.getByRole("button", { name: "退出登录" })).toBeEnabled();
   expect(screen.getByRole("link", { name: "注销账号" })).toHaveAttribute(
     "href",
-    "/account/delete"
+    "/account/delete?redirect=%2Fstudent%2Fpractice"
   );
   fireEvent.change(screen.getByLabelText("新手机号"), {
     target: { value: "13800138000" }

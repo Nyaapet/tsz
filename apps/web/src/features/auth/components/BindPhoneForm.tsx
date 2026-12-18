@@ -55,7 +55,11 @@ export function BindPhoneForm() {
       <div className="mt-6 flex items-center justify-between text-sm">
         <LogoutButton />
         <Link
-          href="/account/delete"
+          href={
+            redirect === "/"
+              ? "/account/delete"
+              : "/account/delete?redirect=" + encodeURIComponent(redirect)
+          }
           className="text-foreground-muted hover:text-foreground"
         >
           {uiText("webAuthAccess:delete_account")}
