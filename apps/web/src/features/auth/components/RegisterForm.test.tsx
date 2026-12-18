@@ -32,7 +32,7 @@ const mockMe = vi.mocked(api.auth.me);
 
 const PHONE = "13800138000";
 const PASSWORD = " Mixed!密码🙂 river cloud ";
-const CODE = "00000";
+const CODE = "000000";
 
 function deferred<T>() {
   let resolve!: (value: T | PromiseLike<T>) => void;
