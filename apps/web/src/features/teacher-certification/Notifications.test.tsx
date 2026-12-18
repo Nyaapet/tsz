@@ -1,5 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor
+} from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { api } from "@/lib/request";
 import { Notifications } from "./Notifications";
@@ -353,7 +359,7 @@ it("keeps the expanded reason readable after the last unread item disappears", a
   expect(apiClient.readNotification).toHaveBeenCalledTimes(1);
 });
 
-it("returns to a valid unread page when the last item of page two is read", async () => {
+it("returns to page one and can reopen page two when a new unread notification arrives", async () => {
   window.history.replaceState(
     null,
     "",
@@ -381,13 +387,33 @@ it("returns to a valid unread page when the last item of page two is read", asyn
     ...notification,
     read_at: notification.created_at
   });
-  show();
+  const client = new QueryClient();
+  render(
+    <QueryClientProvider client={client}>
+      <Notifications />
+    </QueryClientProvider>
+  );
   fireEvent.click(await screen.findByRole("button", { name: "标为已读" }));
   expect(
     await screen.findByText("请提供有效的教师资格证件")
   ).toBeInTheDocument();
   expect(apiClient.notifications).toHaveBeenLastCalledWith(1, 20, true);
   expect(window.location.search).toBe("?status=unread");
+
+  vi.mocked(apiClient.notifications)
+    .mockResolvedValueOnce(page)
+    .mockResolvedValueOnce({
+      ...page,
+      items: [{ ...notification, id: "reopened", reason: "重新出现的第二页" }]
+    });
+  await act(async () => {
+    await client.invalidateQueries({
+      queryKey: ["notifications", "student-1"]
+    });
+  });
+  fireEvent.click(await screen.findByRole("button", { name: "下一页" }));
+  expect(await screen.findByText("重新出现的第二页")).toBeInTheDocument();
+  expect(apiClient.notifications).toHaveBeenLastCalledWith(2, 20, true);
 });
 
 it("keeps the selected filter focused and hides stale rows while loading unread", async () => {

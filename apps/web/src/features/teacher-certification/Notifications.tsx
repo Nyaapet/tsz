@@ -94,7 +94,11 @@ function Inbox({
   const data = query.data;
   const pages = data ? Math.max(1, Math.ceil(data.total / 20)) : 1;
   const fallback =
-    data && !query.isPlaceholderData && !expanded && page > pages
+    query.isSuccess &&
+    query.fetchStatus === "idle" &&
+    !query.isPlaceholderData &&
+    !expanded &&
+    page > pages
       ? pages
       : null;
   useEffect(() => {
