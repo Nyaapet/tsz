@@ -144,10 +144,7 @@ function ClassWorkCard({
 }) {
   const t = useWebText(webClass);
   const names = Array.from(new Set(w.class_names));
-  const daily =
-    w.kind === "daily" && w.status !== "completed" && w.status !== "expired";
-  const value = daily ? w.today_answered : w.progress.covered;
-  const total = daily ? w.today_total : w.progress.total;
+  const { daily, value, total } = workProgress(w);
   const statusLabel = useTaskStatusLabel(w.status, true);
   const label = t(daily ? "webClass:today" : "webClass:coverage");
   return (
@@ -224,71 +221,104 @@ function ClassWorkCard({
   );
 }
 
-function WorkInfo({ work: w }: { work: ClassWork }) {
+function workProgress(w: ClassWork) {
+  const daily =
+    w.kind === "daily" && w.status !== "completed" && w.status !== "expired";
+  return {
+    daily,
+    value: daily ? w.today_answered : w.progress.covered,
+    total: daily ? w.today_total : w.progress.total
+  };
+}
+
+function WorkInfo({
+  work: w,
+  back
+}: {
+  work: ClassWork;
+  back: { href: string; label: string };
+}) {
   const t = useWebText(webClass);
   const names = Array.from(new Set(w.class_names));
   const status = useTaskStatusLabel(w.status, true);
-  const label = t("webClass:total_progress");
+  const { daily, value, total } = workProgress(w);
+  const label = t(daily ? "webClass:today" : "webClass:total_progress");
+  const kind = t(
+    w.kind === "fixed"
+      ? "webClass:fixed"
+      : w.kind === "daily"
+        ? "webClass:daily"
+        : "webClass:longterm"
+  );
+  const classes =
+    names.join(" · ") +
+    (names.length < w.class_names.length
+      ? t("webClass:class_count", { n: w.class_names.length })
+      : "");
   return (
     <>
-      <TaskWaterCard
-        as="article"
-        compact
-        title={w.kind === "fixed" ? t("webClass:fixed") : w.name}
-        subtitle={
-          <>
-            {names.join(" · ")}
-            {names.length < w.class_names.length &&
-              t("webClass:class_count", { n: w.class_names.length })}
-            {w.kind !== "fixed" && (
-              <>
-                {names.length > 0 && " · "}
-                <TaskKind kind={w.kind} />
-              </>
-            )}
-            {w.blocked && <p>{t("webClass:blocked")}</p>}
-            {w.status === "expired" && <p>{t("webClass:expired_hint")}</p>}
-          </>
-        }
-        tone={w.status === "expired" ? "inactive" : "classroom"}
-        status={status}
-        completed={w.status === "completed" || w.status === "today_completed"}
-        progress={{ value: w.progress.covered, max: w.progress.total, label }}
-        summary={
-          w.progress.total > 0 && (
-            <span>
-              {label} {w.progress.covered} / {w.progress.total}
-            </span>
-          )
-        }
-      />
-      {w.wordlists.length > 0 && (
-        <details className="break-words text-sm text-foreground-muted">
-          <summary className="cursor-pointer">
-            {t("webClass:sources")} · {w.wordlists.length}
-          </summary>
-          <p className="mt-2">{w.wordlists.join(" · ")}</p>
-        </details>
-      )}
-      {w.revision > 1 && (w.added > 0 || w.removed > 0) && (
-        <p className={hint}>
-          {t("webClass:updated", { added: w.added, removed: w.removed })}
-        </p>
-      )}
-      {w.kind === "daily" && (
-        <p className={hint}>
-          {t("webClass:today")} {w.today_answered} / {w.today_total}
-          {w.end_date && (
-            <>
-              {" "}
-              · {t("webClass:ends")} {w.end_date}
-            </>
-          )}
-        </p>
-      )}
-      {w.status === "ready" && !w.progress.total && (
-        <p className={hint}>{t("webClass:no_goals")}</p>
-      )}
+      <div className="col-span-full -mb-4 min-w-0 [overflow-wrap:anywhere]">
+        <PageHeader
+          back={back}
+          eyebrow={[classes, w.kind === "fixed" ? null : kind]
+            .filter(Boolean)
+            .join(" · ")}
+          title={w.kind === "fixed" ? kind : w.name}
+        />
+      </div>
+      <div className="min-w-0 space-y-3">
+        <TaskWaterCard
+          as="article"
+          heading="h2"
+          compact
+          detail={daily ? "count" : "percent"}
+          title={label}
+          subtitle={null}
+          tone={w.status === "expired" ? "inactive" : "classroom"}
+          status={status}
+          completed={w.status === "completed" || w.status === "today_completed"}
+          progress={{ value, max: total, label }}
+          summary={
+            w.progress.total > 0 && (
+              <span>
+                {t("webClass:total_progress")} {w.progress.covered} /{" "}
+                {w.progress.total}
+              </span>
+            )
+          }
+        />
+        {w.kind === "daily" && !daily && (
+          <p className={hint}>
+            {t("webClass:today")} {w.today_answered} / {w.today_total}
+          </p>
+        )}
+        {w.end_date && (
+          <p className={hint}>
+            {t("webClass:ends")} {w.end_date}
+          </p>
+        )}
+        {w.wordlists.length > 0 && (
+          <details className="break-words text-sm text-foreground-muted">
+            <summary className="cursor-pointer py-1 font-medium">
+              {t("webClass:task_information")} · {t("webClass:sources")}{" "}
+              {w.wordlists.length}
+            </summary>
+            <p className="mt-2">{w.wordlists.join(" · ")}</p>
+          </details>
+        )}
+        {w.blocked && (
+          <p className="text-sm text-danger">{t("webClass:blocked")}</p>
+        )}
+
+        {w.revision > 1 && (w.added > 0 || w.removed > 0) && (
+          <p className={hint}>
+            {t("webClass:updated", { added: w.added, removed: w.removed })}
+          </p>
+        )}
+        {w.status === "ready" && !w.progress.total && (
+          <p className={hint}>{t("webClass:no_goals")}</p>
+        )}
+      </div>
     </>
   );
 }
@@ -340,14 +370,20 @@ function Exercise({
   const data = q.isError ? undefined : q.data;
   const advanceQuestion = () => advance((n) => n + 1);
   const exercise = data?.question;
+  const fallback = <PageHeader back={back} title={t("webClass:class_tasks")} />;
+  const spoken = exercise?.follow_along && data?.work.status === "ready";
   return (
-    <PageShell size="sm">
-      <PageHeader back={back} title={t("webClass:class_tasks")} />
+    <PageShell size={spoken ? "sm" : "lg"}>
+      {(!data || spoken) && fallback}
       {!data ? (
         <Load query={q} />
       ) : (
         <section
-          className={cn(panelClass, "space-y-5")}
+          className={
+            spoken
+              ? cn(panelClass, "space-y-5")
+              : "grid items-start gap-5 lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] lg:gap-6"
+          }
           onClickCapture={advanceClick.guard}
         >
           {exercise && data.work.status === "ready" ? (
@@ -368,7 +404,8 @@ function Exercise({
                 userId={userId}
                 questionId={exercise.id}
                 question={exercise.translation}
-                renderProgress={(work) => <WorkInfo work={work} />}
+                fallback={<div className="col-span-full">{fallback}</div>}
+                renderProgress={(work) => <WorkInfo back={back} work={work} />}
                 next={advanceQuestion}
               />
             ) : (
@@ -384,13 +421,29 @@ function Exercise({
             )
           ) : (
             <>
-              <WorkInfo work={data.work} />
-              {data.work.status === "ready" && data.work.progress.total > 0 && (
-                <p className={hint}>{t("webClass:no_goals")}</p>
-              )}
-              <Button variant="outline" asChild>
-                <Link href={back.href}>{back.label}</Link>
-              </Button>
+              <WorkInfo back={back} work={data.work} />
+              <div className="glass min-w-0 space-y-5 rounded-3xl p-6 text-center">
+                {(data.work.status === "completed" ||
+                  data.work.status === "today_completed") && (
+                  <h2 className="text-xl font-bold">
+                    {t(
+                      data.work.status === "completed"
+                        ? "webClass:completed"
+                        : "webClass:done_today"
+                    )}
+                  </h2>
+                )}
+                {data.work.status === "expired" && (
+                  <p className={hint}>{t("webClass:expired_hint")}</p>
+                )}
+                {data.work.status === "ready" &&
+                  data.work.progress.total > 0 && (
+                    <p className={hint}>{t("webClass:no_goals")}</p>
+                  )}
+                <Button variant="outline" asChild>
+                  <Link href={back.href}>{back.label}</Link>
+                </Button>
+              </div>
             </>
           )}
         </section>
@@ -482,6 +535,9 @@ function Answer({
   if ([403, 404, 409, 422].includes(httpStatus(result.error)))
     return (
       <>
+        <div className="col-span-full">
+          <PageHeader back={back} title={t("webClass:class_tasks")} />
+        </div>
         {httpStatus(result.error) === 422 ? (
           <p role="alert" className="text-sm text-danger">
             {t("webClass:answer_invalid")}
@@ -496,15 +552,18 @@ function Answer({
     );
   return (
     <>
-      <WorkInfo work={feedback} />
+      <WorkInfo back={back} work={feedback} />
       <form
-        className="space-y-5 border-t border-border/60 pt-5"
+        className="glass min-w-0 space-y-5 rounded-3xl p-5 sm:p-6"
         onSubmit={(e) => {
           e.preventDefault();
           if (canSubmit) result.mutate();
         }}
       >
-        <fieldset disabled={!result.isIdle && !invalid} className="space-y-4">
+        <fieldset
+          disabled={!result.isIdle && !invalid}
+          className="min-w-0 space-y-4"
+        >
           <legend className="mb-4 break-words text-2xl font-semibold">
             {multi ? (
               <>
@@ -531,10 +590,17 @@ function Answer({
             </p>
           )}
           {choices.length ? (
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div
+              className={cn(
+                "grid gap-3",
+                choices.every((option) => option.definition.length <= 12)
+                  ? "grid-cols-2"
+                  : "sm:grid-cols-2"
+              )}
+            >
               {choices.map((option) => (
                 <label
-                  className="flex cursor-pointer items-center gap-3 rounded-2xl border border-border p-4 has-checked:border-primary has-checked:bg-primary-muted"
+                  className="flex min-w-0 cursor-pointer items-center gap-2 rounded-2xl border border-border p-3 sm:p-4 has-checked:border-primary has-checked:bg-primary-muted"
                   key={option.option_id}
                 >
                   <input
@@ -561,7 +627,7 @@ function Answer({
                   />
                   <span
                     className={cn(
-                      "break-words",
+                      "min-w-0 break-words",
                       !meaning && !multi && "tsz-words"
                     )}
                   >
@@ -627,17 +693,21 @@ function Answer({
             </div>
             {feedback.status === "completed" ||
             feedback.status === "today_completed" ? (
-              <Button asChild>
+              <Button className="min-h-12 w-full" asChild>
                 <Link href={back.href}>{back.label}</Link>
               </Button>
             ) : (
-              <Button type="button" onClick={next}>
+              <Button className="min-h-12 w-full" type="button" onClick={next}>
                 {t("webClass:next")}
               </Button>
             )}
           </>
         ) : (
-          <Button type="submit" disabled={!canSubmit}>
+          <Button
+            className="min-h-12 w-full"
+            type="submit"
+            disabled={!canSubmit}
+          >
             {t(result.isPending ? "webClass:posting" : "webClass:submit")}
           </Button>
         )}

@@ -114,9 +114,11 @@ export function ClassTranslationAnswer({
   questionId,
   question,
   renderProgress,
+  fallback,
   next
 }: Context & {
   question: LearningTranslationQuestion;
+  fallback: ReactNode;
   renderProgress: (work: ClassWork) => ReactNode;
 }) {
   const t = useWebText(webClass);
@@ -153,6 +155,7 @@ export function ClassTranslationAnswer({
   if ([403, 404, 409, 422].includes(httpStatus(error))) {
     return (
       <>
+        {fallback}
         <Problem error={error} />
         <Button type="button" onClick={next}>
           {t("webClass:refresh")}
@@ -165,42 +168,44 @@ export function ClassTranslationAnswer({
   return (
     <>
       {renderProgress(receipt.data.work)}
-      {receipt.isError && (
-        <>
-          <Problem error={receipt.error} />
-          <Button
-            type="button"
-            disabled={receipt.isFetching || write.isPending}
-            onClick={() => void receipt.refetch()}
-          >
-            {t("webClass:retry")}
-          </Button>
-        </>
-      )}
-      <TranslationQuestion
-        key={state.stage}
-        question={state}
-        busy={write.isPending || receipt.isFetching}
-        retrySubmission={write.isError && !invalid}
-        error={
-          write.isError
-            ? t(invalid ? "webClass:answer_invalid" : "webClass:error")
-            : ""
-        }
-        continueLabel={t("webClass:next")}
-        continueRef={continueRef}
-        onAction={(action) => {
-          if (action)
-            write.mutate({ ...action, idempotency_key: randomUuid() });
-          else if (write.variables) write.mutate(write.variables);
-        }}
-        onContinue={() => {
-          void client.invalidateQueries({
-            queryKey: ["class-student", userId]
-          });
-          next();
-        }}
-      />
+      <div className="glass min-w-0 space-y-5 rounded-3xl p-5 sm:p-6">
+        {receipt.isError && (
+          <>
+            <Problem error={receipt.error} />
+            <Button
+              type="button"
+              disabled={receipt.isFetching || write.isPending}
+              onClick={() => void receipt.refetch()}
+            >
+              {t("webClass:retry")}
+            </Button>
+          </>
+        )}
+        <TranslationQuestion
+          key={state.stage}
+          question={state}
+          busy={write.isPending || receipt.isFetching}
+          retrySubmission={write.isError && !invalid}
+          error={
+            write.isError
+              ? t(invalid ? "webClass:answer_invalid" : "webClass:error")
+              : ""
+          }
+          continueLabel={t("webClass:next")}
+          continueRef={continueRef}
+          onAction={(action) => {
+            if (action)
+              write.mutate({ ...action, idempotency_key: randomUuid() });
+            else if (write.variables) write.mutate(write.variables);
+          }}
+          onContinue={() => {
+            void client.invalidateQueries({
+              queryKey: ["class-student", userId]
+            });
+            next();
+          }}
+        />
+      </div>{" "}
     </>
   );
 }

@@ -170,7 +170,9 @@ it.each([false, true])(
     const description = await screen.findByText(
       translation ? /翻译题可在反馈后改写/ : /按单词掌握情况安排/
     );
-    expect(description).toHaveTextContent(/每日 5 题.*04:00/);
+    expect(screen.getByText(/每日 5 题.*04:00/)).toBeVisible();
+    fireEvent.click(screen.getByText("学习安排与规则"));
+    expect(description).toBeVisible();
     expect(
       screen.getByRole("progressbar", { name: "跨天确认进度" })
     ).toHaveTextContent("25%");
@@ -4649,3 +4651,30 @@ it("多选提交后原位连点不会跳过反馈，下一次独立操作可以�
   expect(await screen.findByLabelText("英文拼写")).toBeVisible();
   expect(mocks.answer).toHaveBeenCalledOnce();
 });
+
+it.each([true, false])(
+  "每日详情区分当天练习与整体确认进度（当日=%s）",
+  async (today) => {
+    const plan = sourceRepairPlan();
+    plan.task.task_type = "daily";
+    plan.task.daily_question_count = 10;
+    plan.status = "ready";
+    plan.can_start = true;
+    plan.today_available_count = 3;
+    plan.current_run = {
+      ...run,
+      state: "active",
+      business_day: today ? plan.business_day : "2026-10-29",
+      answered_count: 2,
+      target_count: 5
+    } as LearningPlan["current_run"];
+    mocks.plansDetail.mockResolvedValue(plan);
+    renderWithProviders(<LearningTaskPage id="task" />);
+    const bar = await screen.findByRole("progressbar", { name: "今日进度" });
+    expect(bar).toHaveAttribute("aria-valuenow", today ? "2" : "0");
+    expect(bar).toHaveAttribute("aria-valuemax", today ? "5" : "3");
+    expect(
+      screen.getByRole("progressbar", { name: "跨天确认进度" })
+    ).toHaveAttribute("aria-valuenow", "1");
+  }
+);

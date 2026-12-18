@@ -2,6 +2,10 @@ import { defineWebMessages } from "../catalog";
 export const webTask = /* @__PURE__ */ defineWebMessages(
   "webTask",
   {
+    detail_new: ["未学习", "未學習", "New"],
+    detail_learning: ["待巩固", "待鞏固", "Learning"],
+    detail_confirmed: ["已确认", "已確認", "Confirmed"],
+    detail_schedule: ["学习安排与规则", "學習安排與規則", "Schedule and rules"],
     previous_practice: [
       "上次练习结果",
       "上次練習結果",

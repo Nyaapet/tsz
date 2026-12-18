@@ -72,6 +72,7 @@ export function personalTaskTone(state?: string) {
 export function TaskWaterCard({
   as: Container = "li",
   compact = false,
+  detail,
   tone,
   title,
   subtitle,
@@ -86,6 +87,7 @@ export function TaskWaterCard({
 }: {
   as?: "li" | "article";
   compact?: boolean;
+  detail?: "count" | "percent";
   tone: "personal" | "classroom" | "inactive" | "unassigned";
   title: string;
   subtitle: ReactNode;
@@ -112,6 +114,7 @@ export function TaskWaterCard({
         className={styles.card}
         data-tone={tone}
         data-compact={compact || undefined}
+        data-detail={detail}
       >
         <div
           aria-hidden
@@ -177,8 +180,17 @@ export function TaskWaterCard({
                 "aria-valuenow": progress.value
               })}
           >
-            {percent}
-            <span>%</span>
+            {detail === "count" && progress ? (
+              <>
+                {progress.value}
+                <span> / {progress.max}</span>
+              </>
+            ) : (
+              <>
+                {percent}
+                <span>%</span>
+              </>
+            )}
           </div>
         )}
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold tabular-nums">

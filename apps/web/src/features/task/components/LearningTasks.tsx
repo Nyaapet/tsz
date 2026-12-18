@@ -35,6 +35,8 @@ import { useRouter } from "next/navigation";
 import {
   ArrowRight,
   CalendarCheck,
+  Clock3,
+  CheckCircle2,
   ChevronRight,
   CircleHelp,
   Plus,
@@ -635,6 +637,7 @@ export function LearningTaskPage({ id }: { id: string }) {
   );
 }
 function TaskDetail({ userId, id }: { userId: string; id: string }) {
+  const classText = useWebText(webClass);
   const locale = useWebLocale();
   const uiText = useWebText(webTask);
   const router = useRouter();
@@ -749,91 +752,163 @@ function TaskDetail({ userId, id }: { userId: string; id: string }) {
           v0: task.daily_question_count
         })
       : null;
+  const daily = task.task_type === "daily";
+  const legacy = q.data.mode === "legacy_v1";
+  const today = r?.business_day === q.data.business_day ? r : null;
+  const todayTarget =
+    today?.target_count ??
+    (q.data.can_start ? q.data.today_available_count : 0);
+  const actions = (
+    <>
+      {!daily && !legacy && r?.state === "active" && (
+        <p className="text-sm font-medium tabular-nums">
+          {uiText("webTask:progress_this_practice")} · {r.answered_count} /{" "}
+          {r.target_count}
+        </p>
+      )}
+      <div className="grid gap-3 empty:hidden">
+        {r && (
+          <Link
+            className={
+              (r.state === "active" && q.data.can_start) ||
+              (daily && q.data.status === "today_completed")
+                ? primaryButtonClass
+                : buttonClass
+            }
+            href={`/student/practice/${r.id}`}
+          >
+            {r.state === "active" && q.data.can_start
+              ? uiText("webTask:continue_practice")
+              : uiText("webTask:view_records")}
+            {r.state === "active" && q.data.can_start && (
+              <ArrowRight aria-hidden className="size-4" />
+            )}
+          </Link>
+        )}
+        {task.state === "active" &&
+          (q.data.mode !== "legacy_v1"
+            ? q.data.can_start &&
+              (!r || (q.data.mode === "mastery_v1" && r.state !== "active"))
+            : !r ||
+              (["completed", "expired", "invalidated", "cancelled"].includes(
+                r.state
+              ) &&
+                !(task.task_type === "daily" && r.state === "completed"))) && (
+            <button
+              className={primaryButtonClass}
+              disabled={busy}
+              onClick={() => void start(r?.id ?? null)}
+            >
+              {r
+                ? q.data.mode === "mastery_v1"
+                  ? uiText("webTask:start_next_practice")
+                  : uiText("webTask:restart_a_round")
+                : uiText("webTask:start_practice")}
+            </button>
+          )}
+      </div>
+      {error && (
+        <p role="alert" className={alertText}>
+          {uiText(error)}
+        </p>
+      )}
+    </>
+  );
   return (
-    <PageShell>
+    <PageShell size="lg">
       <PageHeader
         back={{ href: "/student/practice", label: uiText("webTask:my_tasks") }}
         eyebrow={`${task.task_type === "daily" ? uiText("webTask:daily_task") : uiText("webTask:long_term_task")} · ${uiText(questionTypeLabel(task.question_type, q.data.question_types))}`}
         title={task.name}
-        description={
-          <>
-            {dailySchedule && (
-              <span className="block font-medium text-foreground tabular-nums">
-                {dailySchedule}
-              </span>
-            )}
-            {task.task_type === "daily" &&
-              q.data.mastery &&
-              q.data.schedule && (
-                <span className="block tabular-nums">
-                  {uiText("webTask:learning_dates", {
-                    v0: q.data.schedule.start_date.replaceAll("-", "/"),
-                    v1: q.data.schedule.end_date.replaceAll("-", "/")
-                  })}
-                </span>
-              )}
-            {task.ends_at && (
-              <span className="block">
-                {uiText("webTask:ends")}
-                {new Date(task.ends_at).toLocaleString(locale, {
-                  timeZone: "Asia/Shanghai",
-                  year: "numeric",
-                  month: "2-digit",
-                  day: "2-digit",
-                  hour: "2-digit",
-                  minute: "2-digit",
-                  hourCycle: "h23"
-                })}
-                {uiText("webTask:beijing_time")}
-              </span>
-            )}
-            {q.data.mastery
-              ? q.data.question_types?.includes("translation_zh_to_en")
-                ? uiText("webTask:translation_review_schedule")
-                : uiText("webTask:mastery_schedule_summary")
-              : task.task_type === "longterm" &&
-                uiText(
-                  "webTask:long_term_task_each_cycle_covers_all_eligible_content"
-                )}
-          </>
-        }
       />
-      <div className="space-y-6">
-        <div className={box}>
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)] lg:gap-6">
+        <div className="glass min-w-0 space-y-5 rounded-3xl p-4 sm:p-6">
+          {daily && (
+            <TaskWaterCard
+              as="article"
+              heading="h2"
+              detail="count"
+              title={classText("webClass:today")}
+              subtitle={null}
+              tone={personalTaskTone(legacy ? today?.state : q.data.status)}
+              status={
+                legacy
+                  ? today
+                    ? uiText(runLabels[today.state])
+                    : uiText("webTask:not_started")
+                  : uiText(planStatusLabels[q.data.status])
+              }
+              completed={today?.state === "completed"}
+              progress={{
+                value: today?.answered_count ?? 0,
+                max: todayTarget,
+                label: classText("webClass:today")
+              }}
+              summary={
+                <span>
+                  {today
+                    ? uiText("webTask:answered_today_v0_v1", {
+                        v0: today.answered_count,
+                        v1: today.target_count
+                      })
+                    : todayTarget > 0
+                      ? uiText(
+                          "webTask:not_started_today_v0_questions_available",
+                          { v0: todayTarget }
+                        )
+                      : q.data.can_start
+                        ? uiText("webTask:not_started_today")
+                        : uiText("webTask:cannot_start_today_yet")}
+                </span>
+              }
+            />
+          )}
+          {daily && actions}
+          {dailySchedule && (
+            <p className="text-center text-sm font-medium text-foreground-muted tabular-nums">
+              {dailySchedule}
+            </p>
+          )}
           <PlanCoverage
+            actions={!daily && !legacy ? actions : null}
             plan={q.data}
             userId={userId}
             refresh={() => q.refetch()}
           />
           {q.data.mode === "legacy_v1" && (
             <>
-              <TaskWaterCard
-                as="article"
-                heading="h2"
-                title={uiText("webTask:progress_this_round")}
-                subtitle={null}
-                tone={personalTaskTone(r?.state)}
-                status={
-                  r ? uiText(runLabels[r.state]) : uiText("webTask:not_started")
-                }
-                completed={r?.state === "completed"}
-                progress={
-                  r && {
-                    value: r.answered_count,
-                    max: r.target_count,
-                    label: r.practice_mode
-                      ? uiText("webTask:progress_this_practice")
-                      : uiText("webTask:progress_this_round")
+              {!daily && (
+                <TaskWaterCard
+                  detail="percent"
+                  as="article"
+                  heading="h2"
+                  title={uiText("webTask:progress_this_round")}
+                  subtitle={null}
+                  tone={personalTaskTone(r?.state)}
+                  status={
+                    r
+                      ? uiText(runLabels[r.state])
+                      : uiText("webTask:not_started")
                   }
-                }
-                summary={
-                  r && (
-                    <span>
-                      {r.answered_count} / {r.target_count}
-                    </span>
-                  )
-                }
-              />
+                  completed={r?.state === "completed"}
+                  progress={
+                    r && {
+                      value: r.answered_count,
+                      max: r.target_count,
+                      label: r.practice_mode
+                        ? uiText("webTask:progress_this_practice")
+                        : uiText("webTask:progress_this_round")
+                    }
+                  }
+                  summary={
+                    r && (
+                      <span>
+                        {r.answered_count} / {r.target_count}
+                      </span>
+                    )
+                  }
+                />
+              )}
               {r ? (
                 <>
                   <dl className="grid grid-cols-3 gap-3">
@@ -867,156 +942,189 @@ function TaskDetail({ userId, id }: { userId: string; id: string }) {
               )}
             </>
           )}
-          <div className="flex flex-wrap gap-3">
-            {r && (
-              <Link
-                className={
-                  r.state === "active" && q.data.can_start
-                    ? primaryButtonClass
-                    : buttonClass
-                }
-                href={`/student/practice/${r.id}`}
-              >
-                {r.state === "active" && q.data.can_start
-                  ? uiText("webTask:continue_practice")
-                  : uiText("webTask:view_records")}
-              </Link>
-            )}
-            {task.state === "active" &&
-              (q.data.mode !== "legacy_v1"
-                ? q.data.can_start &&
-                  (!r || (q.data.mode === "mastery_v1" && r.state !== "active"))
-                : !r ||
-                  ([
-                    "completed",
-                    "expired",
-                    "invalidated",
-                    "cancelled"
-                  ].includes(r.state) &&
-                    !(
-                      task.task_type === "daily" && r.state === "completed"
-                    ))) && (
-                <button
-                  className={r ? buttonClass : primaryButtonClass}
-                  disabled={busy}
-                  onClick={() => void start(r?.id ?? null)}
-                >
-                  {r
-                    ? q.data.mode === "mastery_v1"
-                      ? uiText("webTask:start_next_practice")
-                      : uiText("webTask:restart_a_round")
-                    : uiText("webTask:start_practice")}
-                </button>
-              )}
-          </div>
-          {error && (
-            <p role="alert" className={alertText}>
-              {uiText(error)}
-            </p>
-          )}
-          {task.state === "active" && (
-            <details className="group border-t border-border/60 pt-5">
-              <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-medium text-foreground-muted transition-colors hover:text-foreground [&::-webkit-details-marker]:hidden">
-                {uiText("webTask:manage_task")}
-                <ChevronRight
-                  className="size-4 shrink-0 transition-transform group-open:rotate-90"
-                  aria-hidden
-                />
-              </summary>
-              <div className="mt-5 space-y-5">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-                  <input
-                    className={cn(field, "mt-0 flex-1")}
-                    maxLength={q.data.mode !== "legacy_v1" ? undefined : 100}
-                    aria-label={uiText("webTask:new_task_name")}
-                    placeholder={uiText("webTask:new_task_name")}
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                  />
-                  <button
-                    disabled={busy || !name.trim()}
-                    className={buttonClass}
-                    onClick={() => void update()}
-                  >
-                    {uiText("webTask:rename")}
-                  </button>
-                </div>
-                <div className="flex flex-col gap-3 rounded-2xl bg-muted/70 p-4 sm:flex-row sm:items-center sm:justify-between">
-                  <p className={hintText}>
-                    {uiText(
-                      "webTask:archiving_cancels_unfinished_rounds_and_preserves_completed_history"
-                    )}
-                  </p>
-                  <button
-                    disabled={busy}
-                    className={cn(buttonClass, "text-danger")}
-                    onClick={() => void update(true)}
-                  >
-                    {uiText("webTask:archive_task")}
-                  </button>
-                </div>
-              </div>
-            </details>
-          )}
+          {!daily && legacy && actions}
         </div>
-        <div className={box}>
-          <h2 className={sectionTitle}>{uiText("webTask:learning_history")}</h2>
-          <UpdatingList busy={history.isPlaceholderData}>
-            {history.isPending ? (
-              <ListSkeleton>{uiText("webTask:loading_tasks")}</ListSkeleton>
-            ) : history.isError ? (
-              <p role="alert" className={alertText}>
-                {uiText("webTask:could_not_load_history")}
-              </p>
-            ) : history.data?.items.length === 0 ? (
-              <ListEmpty
-                variant="compact"
-                description={uiText("webTask:no_learning_records_yet")}
-              />
-            ) : (
-              <ul className="divide-y divide-border/60">
-                {history.data?.items.map(({ run: h, cycle_id }) => (
-                  <li key={h.id}>
-                    <Link
-                      className="-mx-3 flex items-center justify-between gap-4 rounded-2xl px-3 py-3.5 transition-colors hover:bg-muted/70 focus-visible:outline-2 focus-visible:outline-primary"
-                      href={`/student/practice/${h.id}`}
-                    >
-                      <span className="min-w-0">
-                        <span className="block text-sm font-medium tabular-nums text-foreground">
-                          {h.business_day ??
-                            new Date(h.started_at).toLocaleDateString(locale, {
-                              timeZone:
-                                Intl.DateTimeFormat().resolvedOptions().timeZone
-                            })}
+        <div className="min-w-0 space-y-5">
+          <div className="glass space-y-3 rounded-3xl p-5 sm:p-6">
+            <h2 className={sectionTitle}>
+              {uiText("webTask:learning_history")}
+            </h2>
+            <UpdatingList busy={history.isPlaceholderData}>
+              {history.isPending ? (
+                <ListSkeleton>{uiText("webTask:loading_tasks")}</ListSkeleton>
+              ) : history.isError ? (
+                <p role="alert" className={alertText}>
+                  {uiText("webTask:could_not_load_history")}
+                </p>
+              ) : history.data?.items.length === 0 ? (
+                <ListEmpty
+                  variant="compact"
+                  description={uiText("webTask:no_learning_records_yet")}
+                />
+              ) : (
+                <ul className="divide-y divide-border/60">
+                  {history.data?.items.map(({ run: h, cycle_id }) => (
+                    <li key={h.id}>
+                      <Link
+                        className="-mx-3 flex items-center justify-between gap-2 rounded-2xl px-3 py-3.5 transition-colors hover:bg-muted/70 focus-visible:outline-2 focus-visible:outline-primary"
+                        href={`/student/practice/${h.id}`}
+                      >
+                        {h.state === "completed" ? (
+                          <CheckCircle2
+                            aria-hidden
+                            className="size-8 shrink-0 rounded-full bg-success/10 p-1.5 text-success"
+                          />
+                        ) : (
+                          <Clock3
+                            aria-hidden
+                            className="size-8 shrink-0 rounded-full bg-muted p-1.5 text-foreground-muted"
+                          />
+                        )}
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-sm font-medium tabular-nums text-foreground">
+                            {h.business_day ??
+                              new Date(h.started_at).toLocaleDateString(
+                                locale,
+                                {
+                                  timeZone:
+                                    Intl.DateTimeFormat().resolvedOptions()
+                                      .timeZone
+                                }
+                              )}
+                          </span>
+                          <span className="text-xs text-foreground-muted">
+                            {uiText(runLabels[h.state])}
+                            {cycle_id &&
+                              (h.practice_mode
+                                ? uiText("webTask:mastery_practice")
+                                : uiText("webTask:coverage_plan_batch"))}
+                          </span>
                         </span>
-                        <span className="text-xs text-foreground-muted">
-                          {uiText(runLabels[h.state])}
-                          {cycle_id &&
-                            (h.practice_mode
-                              ? uiText("webTask:mastery_practice")
-                              : uiText("webTask:coverage_plan_batch"))}
+                        <span className="max-w-[48%] text-right text-sm tabular-nums text-foreground-muted">
+                          {uiText("webTask:v0_v1_answered_v2_correct", {
+                            v0: h.answered_count,
+                            v1: h.target_count,
+                            v2: h.correct_count
+                          })}
                         </span>
-                      </span>
-                      <span className="shrink-0 text-sm tabular-nums text-foreground-muted">
-                        {uiText("webTask:v0_v1_answered_v2_correct", {
-                          v0: h.answered_count,
-                          v1: h.target_count,
-                          v2: h.correct_count
+                        <ChevronRight
+                          className="size-4 shrink-0 text-foreground-muted"
+                          aria-hidden
+                        />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {history.data && (
+                <Pager
+                  page={page}
+                  total={history.data.pagination.total_pages}
+                  onChange={setPage}
+                />
+              )}
+            </UpdatingList>
+          </div>
+          <div className="glass space-y-4 rounded-3xl p-5 empty:hidden sm:px-6">
+            {(task.ends_at || q.data.mastery || !daily) && (
+              <details className="group">
+                <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-medium">
+                  {uiText("webTask:detail_schedule")}
+                  <ChevronRight
+                    aria-hidden
+                    className="size-4 transition-transform group-open:rotate-90"
+                  />
+                </summary>
+                <p className="mt-3 text-sm leading-6 text-foreground-muted">
+                  {task.task_type === "daily" &&
+                    q.data.mastery &&
+                    q.data.schedule && (
+                      <span className="block tabular-nums">
+                        {uiText("webTask:learning_dates", {
+                          v0: q.data.schedule.start_date.replaceAll("-", "/"),
+                          v1: q.data.schedule.end_date.replaceAll("-", "/")
                         })}
                       </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
+                    )}
+                  {task.ends_at && (
+                    <span className="block">
+                      {uiText("webTask:ends")}
+                      {new Date(task.ends_at).toLocaleString(locale, {
+                        timeZone: "Asia/Shanghai",
+                        year: "numeric",
+                        month: "2-digit",
+                        day: "2-digit",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                        hourCycle: "h23"
+                      })}
+                      {uiText("webTask:beijing_time")}
+                    </span>
+                  )}
+                  {q.data.mastery
+                    ? q.data.question_types?.includes("translation_zh_to_en")
+                      ? uiText("webTask:translation_review_schedule")
+                      : uiText("webTask:mastery_schedule_summary")
+                    : task.task_type === "longterm" &&
+                      uiText(
+                        "webTask:long_term_task_each_cycle_covers_all_eligible_content"
+                      )}
+                </p>
+                {q.data.mastery &&
+                  !q.data.question_types?.includes("translation_zh_to_en") && (
+                    <p className="text-sm text-foreground-muted">
+                      {uiText(
+                        "webTask:up_to_20_new_words_per_practice_and_30_questions_including_retries_corre"
+                      )}
+                    </p>
+                  )}
+              </details>
             )}
-            {history.data && (
-              <Pager
-                page={page}
-                total={history.data.pagination.total_pages}
-                onChange={setPage}
-              />
+            {task.state === "active" && (
+              <details className="group border-t border-border/60 pt-5 first:border-0 first:pt-0">
+                <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-medium text-foreground-muted transition-colors hover:text-foreground [&::-webkit-details-marker]:hidden">
+                  {uiText("webTask:manage_task")}
+                  <ChevronRight
+                    className="size-4 shrink-0 transition-transform group-open:rotate-90"
+                    aria-hidden
+                  />
+                </summary>
+                <div className="mt-5 space-y-5">
+                  <div className="flex flex-col gap-3 xl:flex-row xl:items-end">
+                    <input
+                      className={cn(field, "mt-0 flex-1")}
+                      maxLength={q.data.mode !== "legacy_v1" ? undefined : 100}
+                      aria-label={uiText("webTask:new_task_name")}
+                      placeholder={uiText("webTask:new_task_name")}
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                    />
+                    <button
+                      disabled={busy || !name.trim()}
+                      className={buttonClass}
+                      onClick={() => void update()}
+                    >
+                      {uiText("webTask:rename")}
+                    </button>
+                  </div>
+                  <div className="flex flex-col gap-3 rounded-2xl bg-muted/70 p-4 xl:flex-row xl:items-center xl:justify-between">
+                    <p className={hintText}>
+                      {uiText(
+                        "webTask:archiving_cancels_unfinished_rounds_and_preserves_completed_history"
+                      )}
+                    </p>
+                    <button
+                      disabled={busy}
+                      className={cn(buttonClass, "text-danger")}
+                      onClick={() => void update(true)}
+                    >
+                      {uiText("webTask:archive_task")}
+                    </button>
+                  </div>
+                </div>
+              </details>
             )}
-          </UpdatingList>
+          </div>
         </div>
       </div>
     </PageShell>
