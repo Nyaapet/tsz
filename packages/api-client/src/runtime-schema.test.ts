@@ -35,6 +35,10 @@ const runtimeSchemaBundle =
   runtimeSchemaBundleJson as unknown as RuntimeSchemaBundle;
 
 const ROOTS = [
+  "DictationBatch",
+  "CreateDictationBatch",
+  "ApproveDictationBatch",
+  "ReviewDictationBatch",
   "LexiconTaxonomy",
   "LexiconTaxonomyKind",
   "PaginatedResponse_LexiconTaxonomy",
