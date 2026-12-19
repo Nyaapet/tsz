@@ -46,7 +46,7 @@
 
 [workflow.py L25–49](https://github.com/LonelyFellas/tsz-agent/blob/dbe5936585708d0e7d8095d2a947edd8722f0a7d/src/tsz_agent/capabilities/vocabulary_mcq/workflow.py#L25)：先查 examples，逐个通过 tsz.check_sources 校验，来源变化跳过，最多选择 4 条。L137–148 在生成前刷新有效反馈，放入 `reviewed_examples`；不是无界聊天历史。
 
-[storage.py L817–930](https://github.com/LonelyFellas/tsz-agent/blob/dbe5936585708d0e7d8095d2a947edd8722f0a7d/src/tsz_agent/storage.py#L817)：event_id 和 review revision 去重，校验对应成功 Run/题目；拒绝反馈可从真实题目构造负例；L861 直接导入命题 valid_pool；L893–902 旧 revision 不覆盖新决定，revoked 令 active=false；L905 起按固定命题 capability、词性/题级/英美筛选，同义项优先，先最多取12条。结论：有可撤销经验机制，但仍是命题专用。
+[storage.py L817–930](https://github.com/LonelyFellas/tsz-agent/blob/dbe5936585708d0e7d8095d2a947edd8722f0a7d/src/tsz_agent/storage.py#L817)：event_id 和 review revision 去重，校验对应成功 Run/题目；拒绝反馈可从真实题目构造负例；L861 直接导入命题 valid_pool；L893–902 旧 revision 不覆盖新决定，revoked 令 active=false；L905 起按固定命题 capability、词性/题级/英美筛选，同一词义优先，先最多取12条。结论：有可撤销经验机制，但仍是命题专用。
 
 [test_feedback.py L40](https://github.com/LonelyFellas/tsz-agent/blob/dbe5936585708d0e7d8095d2a947edd8722f0a7d/tests/test_feedback.py#L40) 断言撤销后迟到事件不会复活例子；L58 的负例来自实际题目；L88 检查过期来源不检索。不是仅凭文档“支持反馈”得出结论。
 
@@ -106,7 +106,7 @@
 | 来源           | L2599–2605 generationV11Source 将模型返回资料标 verified=false；L2658 说明引用/原创                    | 核验来自真实工具回执，不能因模型 access_status=verified 就确认来源 |
 | 组合生成       | L2639 重写 openGeneration 默认 sense_bundle；L2654 起重写 prepareGeneration；L2723/L2733 校验组合条数  | 版本化能力、有限步骤、coverage；“无限条数”不进生产预算             |
 | 语法 tokens    | L2615–2616 generationV11Tokens，L2661 后置生成规则                                                     | 类型限制、拼接等于原文、至少一个 target_lexeme                     |
-| 六级例句       | L2626 generationV11Plan，L2666 六级/数量/长句译文要求                                                  | 区分覆盖目标、数量建议和质量约束，不为数量扭曲义项                 |
+| 六级例句       | L2626 generationV11Plan，L2666 六级/数量/长句译文要求                                                  | 区分覆盖目标、数量建议和质量约束，不为数量扭曲词义                 |
 | 追加修订       | L2743 generationV11AppendDefinition                                                                    | 创建新记录并记录修订来源，保留已确认原文                           |
 | 语义区间词元   | L2619 links 校验；L2798 resolveAll，L2803 变体显示，L2810 最终 renderSemantic                          | 待关联保留原文；新业务服务解析真实已发布新库目标                   |
 | 例句等级与排序 | L2833–2840 计算可读档/回退/稳定排序；L2841 重写 ddExamples；L2848 重写 ddExampleRows                   | 六级单页签，过滤→选级→排序，补稳定业务 ID tie-break                |
@@ -154,7 +154,7 @@
 全部命令在上述隔离 checkout 执行，未沿用更大工作树的通过结果：
 
 - `SQLX_OFFLINE=true cargo run --locked --all-features --bin export_openapi`；前端显式 `OPENAPI_SOURCE` 指向该文件并清除 `SYNC_OPENAPI_RUNTIME_ONLY`，运行 `pnpm --filter @tsz/api-client sync:openapi`。spec/runtime SHA-256 为 `d11a875c3ce45b6eb97f3fa0c3c5431300020d743777d3d5fe5edc9c3a4b57c6`，快照 264 路径、runtime 426 schemas。未手改生成 JSON 或扩大 PENDING。
-- `cargo test --locked --all-features --test lexicon_next`：5 项通过，真实独立 PostgreSQL＋鉴权 router。证明四组合存储/重开、显式通用回退与缺口、并发 409 原子性、稳定 ID 防跨词条/义项重用、当前权限/所有权与撤权、拒绝原地改语种/未开放语言、迁移 down/up 保留旧库记录。
+- `cargo test --locked --all-features --test lexicon_next`：5 项通过，真实独立 PostgreSQL＋鉴权 router。证明四组合存储/重开、显式通用回退与缺口、并发 409 原子性、稳定 ID 防跨词条/词义重用、当前权限/所有权与撤权、拒绝原地改语种/未开放语言、迁移 down/up 保留旧库记录。
 - `cargo test --locked --all-features --lib lexicon_next`：2 项通过；`--lib admin::authorization`：2 项通过；后端及 seed build 通过。CI 原生 `ops/ci_test_modules.py list` 将新增 target 唯一归入 lexicon，沿用 `lexicon_*` 分区，不添加重复清单。
 - `pnpm --filter @tsz/api-client test`：39 文件、698 项通过。首次运行仅旧 OpenAPI 哈希 canary 失败，核对原生生成输入后更新为上述哈希，完整重跑通过。
 - Admin 定向测试 `LexiconNext.test.tsx`、`model.test.ts`、`BusinessPermissionGuard.test.tsx`、`ConsoleSidebar.test.tsx`、`adminAuthorization.test.ts`、`resources.test.ts`：6 文件、72 项通过。覆盖未保存四 locale、403/409 保留、离开保护、pending 锁定和能力不可用。jsdom 伪元素 getComputedStyle 提示不影响断言，实际布局另验。
@@ -228,7 +228,7 @@ Admin Vite `http://127.0.0.1:59844` 代理到 `http://127.0.0.1:59843/api/v1`，
 
 工作区：前端 `lexicon-list-parity/tsz`（基线 `2875a8b5`），后端 `lexicon-list-parity-api/tsz-rust`（基线 `3d538c5`），均使用 `codex/lexicon-list-parity`。用户随后将目标更新为“推动上测试服”，授权继续完成两仓提交、PR、CI、合并及配套部署。
 
-剩余关键路径：新版列表管理契约 → 共用 V1 筛选和表格结构 → 权限/并发/存储验证 → 真实浏览器对照。复用已有分页、列设置、筛选 URL 与表单；新增新版统计、创建人、条件查询、标注和垃圾桶生命周期。新管理接口使用 `/lexicon-next/workspace/*`，避免向严格校验的既有草稿响应直接添加字段。现有语言草稿不含义项等级，难度列保持空值，等级筛选不虚构匹配记录；无发布数据时“已发布”结果为空。
+剩余关键路径：新版列表管理契约 → 共用 V1 筛选和表格结构 → 权限/并发/存储验证 → 真实浏览器对照。复用已有分页、列设置、筛选 URL 与表单；新增新版统计、创建人、条件查询、标注和垃圾桶生命周期。新管理接口使用 `/lexicon-next/workspace/*`，避免向严格校验的既有草稿响应直接添加字段。现有语言草稿不含词义等级，难度列保持空值，等级筛选不虚构匹配记录；无发布数据时“已发布”结果为空。
 
 验收：真实条件组合与分页一致；列表反映独立存储结果；同名标注、权限、版本冲突不覆盖数据；归档/恢复原子执行，永久删除仅超管；相同命令重试不重复变更，未知结果保持请求标识；归档不能继续保存；V1 共用筛选回归；桌面与窄屏页面对照。完成后在此补实际验证及清理结果。
 

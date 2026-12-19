@@ -24,7 +24,7 @@ WL-01/02 与 COIN-11 已合并部署；下文初始评估和实施记录是历�
 - `WordlistItemsQuery` 独立承载 `view=standard|full` 与 `sort=author|label_asc|label_desc`；默认请求不变。仅 `view=full` 输出 `pos.forms` 及配置展示名称，默认与审核接口省略这些键，保护旧严格 runtime schema。
 - 安全词形 DTO 只含 ID、form_type、catalog 标签、sense_ids、地区拼写、字典音标与安全富文本。复用 `allowed_form_senses`；不输出合成参数、音频、来源或 actual_pron。多 base/多音标保留发布顺序。
 - 查询和排序在服务端 LIMIT/OFFSET 前完成；只使用 active/current V3 label。沿用条目锁、所有权、发布/归档检查，不增加历史内容旁路。
-- 标准/完整共享 ReadingEntry、definition 选择与 RichText reader。UI 完整按词性/义项显示对应词形；短语不显示词形行；模式/排序进入查询键，读者上下文在渲染时派生。切换模式不更改学习设置、词表 revision 或审核状态。
+- 标准/完整共享 ReadingEntry、definition 选择与 RichText reader。UI 完整按词性/词义显示对应词形；短语不显示词形行；模式/排序进入查询键，读者上下文在渲染时派生。切换模式不更改学习设置、词表 revision 或审核状态。
 - 发布顺序：候选后端 → Web；旧 Web/Admin 默认请求仍可读。新 Web+旧 API 的标准默认仍可读，完整/新排序明确失败；不支持前端先开放。Admin 无功能变更。无迁移，回退 Web 不改数据；不得回退到上一批 coins/注销门禁以前版本。
 - 定向验证：后端 wordlists_handler/review/tips/schema；前端 wordlist 组件、阅读纯函数、api-client 契约；旧 runtime 校验候选默认响应。结束统一 fmt/clippy、前端 typecheck/lint/test 与生产构建。真实浏览器补手机、公开/个人、角色/方言、发布更新/归档；复用上一批资金和注销证据。
 
@@ -44,7 +44,7 @@ WL-01/02 与 COIN-11 已合并部署；下文初始评估和实施记录是历�
 | ---------------------- | -------------------------------------------------------------------------------------------- | --------------------------------------------------- |
 | 已在 main、直接复用    | users 身份与师生角色、AdminAuth、实时权限、audit.admin_actions                               | 无新登录体系，教师认证不当作学生创作权限门槛        |
 | 已在 main、可复用      | `lexicon.entries.id/current_publication_id`、不可变 entry_publications、词条 archive/restore | 引用 entry ID，读当前发布稿；不把词条实体当词表     |
-| 可复用但需收窄         | lexicon `related_search` / `component_target_entry_matches` 的已发布检索及中文义项提取       | 新 C 端只读投影，固定不读草稿，不直接开放 Admin DTO |
+| 可复用但需收窄         | lexicon `related_search` / `component_target_entry_matches` 的已发布检索及中文词义提取       | 新 C 端只读投影，固定不读草稿，不直接开放 Admin DTO |
 | 本任务已完成、直接复用 | coins 原子转账、业务幂等、账户锁；B1b 到期门禁和签署 worker                                  | 本前置复用生命周期边界；实际记账仍属 COIN-11        |
 | 小改动                 | 页面路由、ProfileHub、导航、postAuthPath、请求工厂、类型与生成链                             | 真正区分公共列表和个人管理；不强制学习引导          |
 | 全新工作               | wordlists/items/review requests、作者约束、审核/下架路由与权限、C 端发布词搜索               | 本批主要工作，不计入原投币 2–3 天估算               |
@@ -100,7 +100,7 @@ WL-01 真实私密词表：安全词库投影 → 模型/事务 → 创建/个�
 - 标准、完整、简洁是同一词表的显示模式，不生成多份内容或多次计数。WL-01/02 先交付标准模式，WL-03 展开完整模式；简洁模式尚缺具体字段规则，单独补齐后再开放。不能把未开放模式做成无效切换按钮。
 - 选词检索可复用 current_publication 的 surface_sources 查询思路；related_search 的完整 token 语义不能冒充普通前缀搜索。首批明确整词优先、其次包含匹配、稳定排序、分页，禁止 include_drafts。
 - 详情元数据与条目分页分开。个人编辑初始化另用单个一致快照返回 `{revision,name,state,entry_ids}`（最多 10,000 个轻量 UUID，无词义），通过同条 SQL 或一致性事务取得完整有序 ID；不得从当前显示页拼出整表替换请求。批量读取一页关联的 current publications 并解码，不能每条开一次 SQL；条目最多 100 个，列表不展开全部词义。作者总数和公开统计不包含未授权对象。
-- 词条归档时不因词表引用无限阻止运营下架：items 保留 UUID/顺序，C 端返回 unavailable 占位且不带旧词面/义项。历史 publication ID 不能单独作为 C 端授权凭证。restore 后自动恢复当前发布内容。
+- 词条归档时不因词表引用无限阻止运营下架：items 保留 UUID/顺序，C 端返回 unavailable 占位且不带旧词面/词义。历史 publication ID 不能单独作为 C 端授权凭证。restore 后自动恢复当前发布内容。
 
 ## 5. 事务、鉴权及生命周期
 
@@ -180,7 +180,7 @@ SQLX_OFFLINE=true cargo test --locked --all-features
 pnpm test --maxWorkers=4
 ```
 
-迁移真库断言：空 up/down；有内容/审核证据 down 拒绝；entry 归属/重复/排序约束；用户注销级联仅清内容且 coins/签署保留。handler 断言：游客/非作者 404、草稿/归档不可选、遗留 schema 不触发整页解析失败、同键同请求并发唯一、旧 revision 409、审核撤权/撤回/下架互斥、故障原子回滚、作者写/approve 等待锁跨注销截止拒绝、停用或到期作者的 reject/平台 withdraw 仍可完成。词库更新后动态变化及归档内容不泄露需独立验证；标准详情须覆盖逐义项精确/向下等级回退、同级英文优先于低级中文、同级中文优先、全部高于等级的空匹配、teacher/student/guest/settings-null 切换、definition 级语法关联及多方言变体；完整模式另覆盖多 base/多发音、general/dedicated 组词义映射与真实词形标签；私密备注须覆盖越权不可见、版本冲突、published/pending 仅改备注不触发重审。
+迁移真库断言：空 up/down；有内容/审核证据 down 拒绝；entry 归属/重复/排序约束；用户注销级联仅清内容且 coins/签署保留。handler 断言：游客/非作者 404、草稿/归档不可选、遗留 schema 不触发整页解析失败、同键同请求并发唯一、旧 revision 409、审核撤权/撤回/下架互斥、故障原子回滚、作者写/approve 等待锁跨注销截止拒绝、停用或到期作者的 reject/平台 withdraw 仍可完成。词库更新后动态变化及归档内容不泄露需独立验证；标准详情须覆盖逐词义精确/向下等级回退、同级英文优先于低级中文、同级中文优先、全部高于等级的空匹配、teacher/student/guest/settings-null 切换、definition 级语法关联及多方言变体；完整模式另覆盖多 base/多发音、general/dedicated 组词义映射与真实词形标签；私密备注须覆盖越权不可见、版本冲突、published/pending 仅改备注不触发重审。
 
 浏览器人工/脚本判据：Web 用 build + next start、Admin 用生产 dist 并证明实际代理；新建隔离学生 A、学生 B 与获权审核员，不注册 API mock。A 私密创建→B/游客读不到→A 提审→审核员通过→B/游客可读→词库新发布映射更新→词条归档该项不可读→管理员下架整个词表→游客 404→作者失效/到期同样不可公开。记录真实请求及持久状态，最后确认没有 coins 收支，停止本任务服务并保留证据。
 

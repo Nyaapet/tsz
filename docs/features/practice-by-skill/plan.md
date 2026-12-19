@@ -17,11 +17,11 @@
 两仓从 Web `c221fd81`、Rust `9c102cf8` 建立独立工作区，分支均为 `codex/practice-skill-phase6`。本阶段交付到配套草稿 PR，未合并或部署。两仓提交、审查与 CI 状态见配套 PR。仅涉及 Web 个人任务及直练，班级、听写、跟读与后台发布不在本阶段范围内。
 
 - **协商与存量**　沿用 `LEARNING_SKILLS_ENABLED` 和 `skill-practice-v1`。扩展客户端再发送 `skill-text-v1`，收到 `practice_features` 中的 `skill_text_v1` 后可选单选、多选、拼写和翻译。旧端不列出扩展任务，直链返回冲突。创建时保存题型配置，恢复读原批次。新增 `POST /me/learning-runs/{id}/remedies/{remedy_id}/translation` 复用翻译步骤，独立保存补练请求与评审进度。
-- **实现与计划的差异**　复用候选和词表成员结构，`skills/custom.rs` 保存独立选项快照，`skills/spelling.rs` 按允许词形和完整边界生成题面。变形与结构的读音只在答后按冻结词形查找。多义判分由 `skills/recognition.rs` 写入周期内的逐义证据。选义范围改变的多选不继承旧覆盖。翻译按句冻结题位，按义项共享运用进度。混练同词上限为 2，仅纯翻译且只剩一个可练词条时允许 3 句。
+- **实现与计划的差异**　复用候选和词表成员结构，`skills/custom.rs` 保存独立选项快照，`skills/spelling.rs` 按允许词形和完整边界生成题面。变形与结构的读音只在答后按冻结词形查找。多义判分由 `skills/recognition.rs` 写入周期内的逐义证据。选义范围改变的多选不继承旧覆盖。翻译按句冻结题位，按词义共享运用进度。混练同词上限为 2，仅纯翻译且只剩一个可练词条时允许 3 句。
 - **迁移与回退**　`20261219130000_skill_text` 增加扩展配置、辨义进度、漏选及混淆记录、翻译分项和补练评审状态。隔离 PostgreSQL 16 实测 up → down → up。已有扩展任务或辨义记录时 down 会拒绝丢弃历史。关闭新建入口后须保留能读取已发题目的 API 与 Web。未演练在已有新数据下回退二进制。
-- **真实链路**　Next 生产构建经本机代理访问 Rust API，独占 PostgreSQL 16 和 Redis 7，内置浏览器以 A1、BrE 学生登录。共 8 个批次、14 项主答。例句突出 bank，正确项“银行”和同词错项“河岸”并存，答后可查看原句及译文。中性多选只选“板球”，刷新仍显示漏选“蟋蟀”，库内仅该义项记失败。指定多选全对，两项证据均带词表身份。自定义单选首题提交后重新加载，从第二题续答，最终 4/4。短语只填 look 判错，反馈 look after。原形 centre、结构 to ____ something 和过去式 centred 分两批练完，答后显示原结构，覆盖 3/3。自然冷却 10 分钟后重新作答多选和短语，补练各通过 1/1，刷新后主练仍各错 1 题。
+- **真实链路**　Next 生产构建经本机代理访问 Rust API，独占 PostgreSQL 16 和 Redis 7，内置浏览器以 A1、BrE 学生登录。共 8 个批次、14 项主答。例句突出 bank，正确项“银行”和同词错项“河岸”并存，答后可查看原句及译文。中性多选只选“板球”，刷新仍显示漏选“蟋蟀”，库内仅该词义记失败。指定多选全对，两项证据均带词表身份。自定义单选首题提交后重新加载，从第二题续答，最终 4/4。短语只填 look 判错，反馈 look after。原形 centre、结构 to ____ something 和过去式 centred 分两批练完，答后显示原结构，覆盖 3/3。自然冷却 10 分钟后重新作答多选和短语，补练各通过 1/1，刷新后主练仍各错 1 题。
 - **翻译**　四句候选选三句。首次精确命中、未提交草稿刷新、非精确答案待判定、重开后重试、结束查看三种中文译文和英文参考句均已实测。重新打开汇总为首答达意 2、独立用词 1、提示后用词 0、暂未判定 1。补练换用主练未出现的第四句，重开后提交精确答案，补练 1/1，三项主答及各分项不变。数据库回读 14 条主答、3 条已成功的补练及 8 条完成记录。未配置真实 AI，改写成功、超时及迟到的评审分支由自动化测试验证。未生成 OSS 对象或试听录音。
-- **审查**　前后端独立审查后修复了待确认奖励与薄弱重练、同义项多句重复掌握、同形标注、来源重选的多义覆盖、跨表错项轮换、答后音频、缺题提示和分组计数等问题。原审查项已增量复核。提交审查另发现多选暂停后无法恢复、词表未逐义回读多选状态、主动查看翻译答案没有计入词表三项问题。修复后，扩展客户端逐义展示多选结果，汇总扣除共享题次，旧客户端仍按原格式读取。复查发现词条重发并移除第一义后，剩余义项仍可能被当作重复题次。改为按当前可见的义项分配题次后，重发回读和相关 Rust 接口回归共 34 项通过。
+- **审查**　前后端独立审查后修复了待确认奖励与薄弱重练、同一词义多句重复掌握、同形标注、来源重选的多义覆盖、跨表错项轮换、答后音频、缺题提示和分组计数等问题。原审查项已增量复核。提交审查另发现多选暂停后无法恢复、词表未逐义回读多选状态、主动查看翻译答案没有计入词表三项问题。修复后，扩展客户端逐义展示多选结果，汇总扣除共享题次，旧客户端仍按原格式读取。复查发现词条重发并移除第一义后，剩余词义仍可能被当作重复题次。改为按当前可见的词义分配题次后，重发回读和相关 Rust 接口回归共 34 项通过。
 - **契约与兼容**　阶段 6 的 CI 预检固定到 [Rust 配套提交](https://github.com/Nyaapet/tsz-rust/commit/7e326e265432fb91969c09cb70717cfea05c275f)。原目标缺少翻译补练接口。后续发布前须核实兼容的 API 与迁移已生效，再发布 Web。Rust OpenAPI 的 SHA-256 为 `7c18862168632f8974c98a4b910f0b91521c118266694db0278c56cadbb007f0`，已同步端点、运行时及 Web 消费契约。通过同一 Web 代理分别发送前一版与当前版能力头。前者仍可预览拼写，但请求扩展翻译预览返回 400、打开已发扩展题目返回 409。当前版可创建并恢复。未用旧版二进制做发布演练。
 - **自动化验证**　提交审查修复后前端 `pnpm test` 通过 192 个文件共 3,141 项，含 API 客户端 991 项。类型检查、改动文件 ESLint 和生产构建通过。Rust 学习记忆、奖励、练习、任务、题库五个集成目标扩大回归通过 289 项，按仓库配置跳过 6 项手动性能或外部语料验证。最终调整翻译上限并增加待确认奖励回归后，技能单测 12 项、练习接口 18 项、题库接口 12 项全部通过。真实请求复验混练只剩翻译时最多 2 句，薄弱重练不纳入待确认句。Rust 格式检查和全部目标、全部特性的 Clippy 通过。临时账号已退出，专用 PostgreSQL 与 Redis 容器及匿名卷均已删除并复查。
 
@@ -87,7 +87,7 @@
 ### 实施对照与边界
 
 - 阶段 0 使用现有发布辅助工具、单选词典样本、自定义词和班级来源，补充同一题面不能重复证明辨义、A1 学生的超纲及语境排除、旧端隔离等案例。形变、带录音的结构题和翻译仍由阶段 6～7 各自验收。未对线上全库进行缺失率统计。
-- 阶段 1～2 的身份和分组集中在 `skills/{eligibility,inventory,frequency,schedule}.rs`。同一义项用原有稳定身份分辨，单项能力附加类型。复用原发布文档中的具体词形、义项和结构关系，按学生档位检查已启用形式。未启用题型的材料不占本次题量。预览与开练都重新检查授权，不复用旧版预览缓存。日后接入可比词频时需把经过版本核验的计数传给资格计算。
+- 阶段 1～2 的身份和分组集中在 `skills/{eligibility,inventory,frequency,schedule}.rs`。同一词义用原有稳定身份分辨，单项能力附加类型。复用原发布文档中的具体词形、词义和结构关系，按学生档位检查已启用形式。未启用题型的材料不占本次题量。预览与开练都重新检查授权，不复用旧版预览缓存。日后接入可比词频时需把经过版本核验的计数传给资格计算。
 - 阶段 3～4 的存储职责集中在 `skills/store.rs`，请求及回执使用既有计划、开练与作答事务。补练的两个新端点在 `skills/remedies.rs`。采用原有按用户、周期、题位的索引及新增主键、唯一约束。对当前 API 关闭新建后，原记录仍可访问。没有部署或按线上用户放量。
 - 阶段 5 只扩大新练习的能力记录。主答与补练分离，补练按原授权材料出题，单选重新打乱选项与 ID。到期单选另行尝试更换干扰项，缺少不同题面时不增加独立成功次数，并暂缓再次验证，重新确认来源后可再试。相同单词在本批第二次出现时保守记为已见，可能低估独立答对数。
 - 本轮沿用既有来源失效策略。不可继续时保留已答记录，支持明确重新确认来源，重新开练只用当前获准的目标补足未答份额，无法等量补足时保留部分记录，不自动结算。没有在作答途中静默覆盖已发题目。若用户必须更换口音或等级，重新按新设置建单，旧任务保留原快照。
@@ -150,7 +150,7 @@ Rust `docs/openapi.json` 的 SHA-256 为 `6c509bb38496cc1fce97b1656024d882f0a71d
 
 ### 五个必须覆盖的风险
 
-1. 同一义项多种题型、多选关联多个义项或补练多次，完成、金币和打卡仍只按原规则结算。见 3.1、5.3。
+1. 同一词义多种题型、多选关联多个词义或补练多次，完成、金币和打卡仍只按原规则结算。见 3.1、5.3。
 2. 旧版 Web 已声明全部旧能力，可能绕过 `Q/learning.rs` 的快速放行分支。列表、首页、直接访问、旧客户端继续旧题均须验证。见 3.2。
 3. 其他真实含义被等级或教师范围过滤后，可能被误当成错项。见 1.2、6.1。
 4. 第 10 题答错、跨日重试和两端同时提交不能改变主练分母，也不能重复推进能力。见 4.2、5.1、5.2。
@@ -185,7 +185,7 @@ Rust `docs/openapi.json` 的 SHA-256 为 `6c509bb38496cc1fce97b1656024d882f0a71d
 
 - **按前述调整实施** 在 `T/learning_plans/skills.rs` 和 `T/question_bank_handler/skills.rs` 引用 `T/wordlists_support/next.rs`、`T/wordlists_support/classroom.rs`。样本含多义 bank、center 的两个同形变化、look after、自定义 riverbank、三种干扰项不足情形、被撤回词条、不同口音音频和 A2/B1/B2 等级组合。所有 ID 由独占 fixture 分配。
 - [x] 保留旧行为用例 `skill_legacy_modes_unchanged`，断言 `assert_eq!(legacy_modes, ["mastery_v1", "adaptive_v1"])`，覆盖完整旧客户端请求头。保存旧预览、练习、答题和班级响应的最小脱敏样本到 `A/learning-plans.contract.test.ts`、`A/teacher-classes.test.ts`。先跑 I、Q、K。
-- [x] 记录同一批样本在两种个人模式及班级模式下的词数、可用义项、题型缺口、查询数、预览和首题耗时。分别测小词表、200 词、当前允许的大词表、冷缓存与热缓存，保留相同数据生成参数。
+- [x] 记录同一批样本在两种个人模式及班级模式下的词数、可用词义、题型缺口、查询数、预览和首题耗时。分别测小词表、200 词、当前允许的大词表、冷缓存与热缓存，保留相同数据生成参数。
 
 #### 0.2 定词频和音频的可用边界
 
@@ -202,12 +202,12 @@ Rust `docs/openapi.json` 的 SHA-256 为 `6c509bb38496cc1fce97b1656024d882f0a71d
 - **按前述调整实施** R 用例 `same_spelling_does_not_erase_distinct_forms`，断言 `assert_eq!((form_goals, identical_audio_prompts), (2, 1))`。`unselected_sense_remains_a_conflict` 断言 `assert!(!wrong_options.contains(&other_true_sense))`。
 - **按前述调整实施** 新增 `S/{mod,model,inventory}.rs`。定义 `GoalKey` 的词形、词义、指定结构、自定义四类身份。平台键含词条、词性和对应稳定 ID，显式指定的搭配关联词义和结构。自定义键含词表、条目、内容版本。定义 `Skill` 为发音、辨义、听写、主动拼写、运用。`SkillKind` 包含六种题型，单选与多选共享辨义能力。
 - **按前述调整实施** 实现 `inventory(sources: &[LearningSource], custom: &[Candidate], ctx: &LearningContext, scope: &Scope) -> Result<Inventory, AppError>`。`Scope` 记录允许题型、教师所选释义和版本。`Inventory` 分开存可练目标、完整的真实含义集合、排除原因。引用准确的发布 ID 和材料 ID。已有 `Candidate` 用作可复用题面材料，不能先调用 `P/adaptive_pool.rs` 每词选一义而提前丢失考点。
-- **按前述调整实施** 实现 `frequency(input: &FrequencyInput) -> FrequencyBand`，在 `S/frequency.rs` 按可比来源分层，排序方向归一，缺数据保留中性档。单词频率乘已确认的义项占比时，构造输入 A（1000、20%）和 B（100、90%），对应 200 与 90，测试 `assert!(frequency(&a) > frequency(&b))`。未知单位不得参加乘法。
+- **按前述调整实施** 实现 `frequency(input: &FrequencyInput) -> FrequencyBand`，在 `S/frequency.rs` 按可比来源分层，排序方向归一，缺数据保留中性档。单词频率乘已确认的词义占比时，构造输入 A（1000、20%）和 B（100、90%），对应 200 与 90，测试 `assert!(frequency(&a) > frequency(&b))`。未知单位不得参加乘法。
 
 #### 1.2 所有入口共用同一道资格检查
 
-- **按前述调整实施** R、Q 用例 `skill_level_gate_applies_to_all_kinds`，B1 学生遇到 B2 义项配 A2 释义时，`assert_eq!(eligible_kinds.len(), 0)`。`skill_scope_empty_is_not_all` 覆盖未指定、显式空选和指定单义。自定义免平台 CEFR，但拒绝反向语言、泄露和越权。
-- **按前述调整实施** 新增 `S/eligibility.rs`，实现 `eligible(goal: &Goal, kind: SkillKind, ctx: &LearningContext) -> Result<(), Exclusion>`。先校验发布、成员、词形开关与档位，再逐层限制等级与语境。依赖语境的义项仅允许合格例句辨义、翻译及有明确目标的结构跟读。词形独立资格必须有允许的关联义项。
+- **按前述调整实施** R、Q 用例 `skill_level_gate_applies_to_all_kinds`，B1 学生遇到 B2 词义配 A2 释义时，`assert_eq!(eligible_kinds.len(), 0)`。`skill_scope_empty_is_not_all` 覆盖未指定、显式空选和指定单义。自定义免平台 CEFR，但拒绝反向语言、泄露和越权。
+- **按前述调整实施** 新增 `S/eligibility.rs`，实现 `eligible(goal: &Goal, kind: SkillKind, ctx: &LearningContext) -> Result<(), Exclusion>`。先校验发布、成员、词形开关与档位，再逐层限制等级与语境。依赖语境的词义仅允许合格例句辨义、翻译及有明确目标的结构跟读。词形独立资格必须有允许的关联词义。
 - **按前述调整实施** 读取 `Q/list_choices.rs` 的指定释义并让所有新题型遵守范围。预览提供 `missing_level`、`missing_audio`、`ambiguous_answer`、`insufficient_distractors`、`missing_example`、`missing_target_span` 等原因。不可见来源只返回可公开的汇总，不能泄露被撤回内容。
 
 **退出条件**　同一输入多次得到相同考点和原因，词形不因拼写相同被吞掉，换材料不增加考点。旧模式同一测试输入结果保持不变。
@@ -244,7 +244,7 @@ Rust `docs/openapi.json` 的 SHA-256 为 `6c509bb38496cc1fce97b1656024d882f0a71d
 | `learning_skill_evidence` 与 `learning_skill_states`  | 证据按作答、目标和能力去重。状态按用户、范围、稳定考点、能力和语言档位唯一                        | 记录是否可判、是否独立、连续成功、上次成功日、到期日和版本。换发布后校验内容签名 |
 | `learning_skill_remedies`                             | 归属主练题、序号 1～2、题面、回执、状态、请求键、可用时间                                         | 补练另存，不在已完成的主练追加问题。班级在阶段 8 增加受约束的独立父关系          |
 
-- **按前述调整实施** 为个人模式新增单一的 `SkillKind` 题型枚举，并转换到已有 `PracticeQuestionType` 可以支持的五类，听写以独立分支处理。避免给旧模式所有穷举匹配增加隐式拼写回退。新策略的 `unit_key` 只承担周期内单元身份，按考点和能力区分，每题绑定一个现有 `cycle_unit_id`。同一单元重复作答遵守 `is_repeat` 和 `practice_kind` 约束。额外关联义项的覆盖由目标表维护。奖励和词表展示均使用保存的原始业务身份，不能直接把扩展键送入旧奖励 SQL。
+- **按前述调整实施** 为个人模式新增单一的 `SkillKind` 题型枚举，并转换到已有 `PracticeQuestionType` 可以支持的五类，听写以独立分支处理。避免给旧模式所有穷举匹配增加隐式拼写回退。新策略的 `unit_key` 只承担周期内单元身份，按考点和能力区分，每题绑定一个现有 `cycle_unit_id`。同一单元重复作答遵守 `is_repeat` 和 `practice_kind` 约束。额外关联词义的覆盖由目标表维护。奖励和词表展示均使用保存的原始业务身份，不能直接把扩展键送入旧奖励 SQL。
 - **按前述调整实施** 给待复习查询建立用户、范围、到期日索引，批次位置、重复提交、补练序号和证据使用唯一约束。检查删除账号、任务归档、私有批次清理及外键级联。迁移新增结构保持可空或独立，旧行无需回填。`cargo test --test learning_tasks_schema` 后核查 SQLx 离线元数据。
 
 #### 3.2 先兼容，再开放新能力
@@ -296,7 +296,7 @@ Rust `docs/openapi.json` 的 SHA-256 为 `6c509bb38496cc1fce97b1656024d882f0a71d
 #### 5.3 接入每日、长期、打卡与奖励
 
 - [x] I 增加 `skill_task_all_wrong_does_not_grow` 与 `skill_partial_and_waiting_are_not_completed`。20 题中独立正确 16、错误 3、提示正确 1，补练 4 次后断言 `assert_eq!((main, graded, right, independent, remedies), (20, 20, 17, 16, 4))`。16 道短批实际做完按 16 完成，零题不建批，开练后失效无法补齐不得补发完成。
-- [x] `L/rewards.rs` 当前统计 `DISTINCT q.unit_key`，新模式改用保存的原奖励键。按模式显式分支，旧记录仍按原键去重，新槽位缺奖励身份时不能回退到扩展键。按原词条、词性、词义或自定义身份去重，同一义项多个题位不多奖，多义题只取主要目标的一份资格。不能确证归属的题位不合并出虚假身份。补练、翻译改写和私有测试不创设奖励资格。在 `P/check_in.rs` 与新的 `migrations/<新时间戳>_skill_check_ins.{up,down}.sql` 中覆盖 `20261218100000_student_check_ins` 里 `check_in_personal` 对 `mastery_v1` 和完整批次的特判。新模式从冻结主练题位计算当日进度，验证插入、过期、归档、撤回及既有邀请结算。
+- [x] `L/rewards.rs` 当前统计 `DISTINCT q.unit_key`，新模式改用保存的原奖励键。按模式显式分支，旧记录仍按原键去重，新槽位缺奖励身份时不能回退到扩展键。按原词条、词性、词义或自定义身份去重，同一词义多个题位不多奖，多义题只取主要目标的一份资格。不能确证归属的题位不合并出虚假身份。补练、翻译改写和私有测试不创设奖励资格。在 `P/check_in.rs` 与新的 `migrations/<新时间戳>_skill_check_ins.{up,down}.sql` 中覆盖 `20261218100000_student_check_ins` 里 `check_in_personal` 对 `mastery_v1` 和完整批次的特判。新模式从冻结主练题位计算当日进度，验证插入、过期、归档、撤回及既有邀请结算。
 - [x] `L/service/answers.rs` 与 `src/learning_memory/{mod,scheduler,review}.rs` 保留旧数据和适用范围。仅现有允许的无提示原形拼写有效首答可更新个人拼写记忆，同一答案最多一次。补练、变形、结构填空、技术失败和直练不应意外写入。个人记忆的 10 分钟冷却与最长 90 天原规则保持独立，合并重复推荐。
 - [x] 接入 `W/LearningPlanCreator.tsx`、`W/LearningTasks.tsx`、`apps/web/src/features/student-home/StudentHome.tsx`、`apps/web/src/features/check-ins/CheckIns.tsx`。每日按配置且最多 20，长期按批，下一批继续未覆盖目标，薄弱重练限定原词表有效身份。提示借助、无法判定和未提交均独立可见。
 
@@ -307,9 +307,9 @@ Rust `docs/openapi.json` 的 SHA-256 为 `6c509bb38496cc1fce97b1656024d882f0a71d
 #### 6.1 语境单选和两种多选
 
 - [x] Q 用例 `skill_bank_sentence_has_one_answer`、`skill_four_true_senses_do_not_truncate`、`skill_list_does_not_turn_other_senses_into_wrong`，分别断言 `assert_eq!(correct_count, 1)`、`assert!(all_meanings_question.is_none())`、`assert!(wrong_ids.is_disjoint(&true_ids))`。覆盖例句缺失、同词合法干扰项、超纲真义、3 个错项不足和近义重复。
-- [x] 新增 `S/choices.rs`，实现 `resolve_prompt(frame: &FrameEvidence, scope: &Scope) -> Result<ChoiceRoute, Exclusion>`。从 `L/question/structured.rs` 的回放逻辑提取可复用判定，沿 `L/question/structured/selection.rs`、`L/translation/source.rs` 绑定真实例句、词形、义项和高亮范围。正式预览、开练、冻结、恢复、答后讲解均接入，禁止把回放入口当学生接口。
+- [x] 新增 `S/choices.rs`，实现 `resolve_prompt(frame: &FrameEvidence, scope: &Scope) -> Result<ChoiceRoute, Exclusion>`。从 `L/question/structured.rs` 的回放逻辑提取可复用判定，沿 `L/question/structured/selection.rs`、`L/translation/source.rs` 绑定真实例句、词形、词义和高亮范围。正式预览、开练、冻结、恢复、答后讲解均接入，禁止把回放入口当学生接口。
 - [x] 中性结构只有 2～3 个互相独立的正解且全部合格时出多选，配 2 个安全错项。不要求各释义标签相同。真义更多、部分超纲或未选时，不能用 `visible_correct_options` 截断制造错误答案，改用唯一语境或排除。指定释义题显式区分 `list_scoped`，只更新该词表的辨义记录。
-- [x] 正常单选 1 正 3 错。`Q/{algorithm,list_choices,semantics}.rs` 保留既有冲突和加权抽样，只在例句能排除其他本词义项时局部放行。依次找同词明确不成立的含义、同表同细分词性、同表同基本词性、授权公共补充。安全性先于数量。`W/SingleChoiceQuestion.tsx` 与多选题面区分结构、例句和指定范围。
+- [x] 正常单选 1 正 3 错。`Q/{algorithm,list_choices,semantics}.rs` 保留既有冲突和加权抽样，只在例句能排除本词的其他词义时局部放行。依次找同词明确不成立的含义、同表同细分词性、同表同基本词性、授权公共补充。安全性先于数量。`W/SingleChoiceQuestion.tsx` 与多选题面区分结构、例句和指定范围。
 - [x] R 用例 `multiselect_tracks_missing_sense_only`。正解 A、B，选 A 时 `assert_eq!((a_delta, b_delta), (Keep, Reset))`。多选了 C 时，A、B 保持原状，C 所属词不降级，记录混淆关系。全对时每个正解各记一次，任务与补练仍各最多一个题位。
 
 #### 6.2 自定义词和词形、结构拼写
@@ -355,7 +355,7 @@ Rust `docs/openapi.json` 的 SHA-256 为 `6c509bb38496cc1fce97b1656024d882f0a71d
 
 **本地验证结果**　Web 全仓 193 个文件、3,197 项通过，8 个类型检查任务和生产构建通过。Rust 执行 `--locked --all-features`，分批合计 1,133 项通过，6 项既有性能或离线回放用例忽略。范围为库测试 701、学习迁移 5、教师接口 67、学习轮次 99、学习任务 45、题库 143、词表 73。Clippy 全目标、Rust 格式、受影响 Web 代码 ESLint、Prettier 与两仓差异检查通过。核对 30 条师生班级和任务路径，Web 严格运行时源哈希与 Rust OpenAPI 一致。
 
-**提交前回归**　再次检查旧预览跨 04:00、学习设置在发布期间变化、同一词多个义项的跟读名额、被替换的干扰词和迟到评审。退班学生的历史贡献保留，个人明细按当前关系裁剪。Web 确认页按本次预览列出实际词表，教师身份重查后可重试原键，班级听写重播每次重新取授权。该轮补充用例通过组件、契约和处理器验证，浏览器记录来自此前的本地联调。
+**提交前回归**　再次检查旧预览跨 04:00、学习设置在发布期间变化、同一词多个词义的跟读名额、被替换的干扰词和迟到评审。退班学生的历史贡献保留，个人明细按当前关系裁剪。Web 确认页按本次预览列出实际词表，教师身份重查后可重试原键，班级听写重播每次重新取授权。该轮补充用例通过组件、契约和处理器验证，浏览器记录来自此前的本地联调。
 
 **验收环境与清理**　本机 Web 58434 同源代理指向 Rust 58433。独立 PostgreSQL 58431 与 Redis 58432，批次 `tsz8-261219-f8a3`。最后一次后端构建复查教师预览、三个学生的接收范围和历史数据，未分配学生读取定向详情返回 404。已退出测试浏览器会话，向三个测试来源发送存储与缓存清理响应。5 个测试账号、2 个班、2 份词表、3 项任务、5 份学生执行、5 条首答、1 条补练随独立实例销毁，专属目录和四个监听端口已复查。没有向 OSS 写对象。
 

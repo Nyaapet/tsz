@@ -223,7 +223,7 @@ def main():
             f"{sql_literal(owner)},{frozen});"])
     sql.append("COMMIT;")
     subprocess.run(command, env=env, input="\n".join(sql), text=True, check=True)
-    print(f"已写入 {len(grouped)} 条候选词条，{len(content)} 个候选义项。")
+    print(f"已写入 {len(grouped)} 条候选词条，{len(content)} 个候选词义。")
     print("仅供隔离联调。需经服务启动回填投影并实际验证后才能判断可否入表练习。")
 
 
