@@ -27,6 +27,7 @@ interface AudioButtonProps {
   showPlaybackStatus?: boolean;
   children?: ReactNode;
   ref?: Ref<AudioButtonHandle>;
+  onStarted?: () => void;
   onEnded?: () => void;
   onPlayRequest?: (handle: AudioButtonHandle) => void;
 }
@@ -42,6 +43,7 @@ function AudioPlayback({
   showPlaybackStatus,
   children,
   ref,
+  onStarted,
   onPlayRequest,
   onEnded
 }: AudioButtonProps) {
@@ -154,6 +156,8 @@ function AudioPlayback({
         };
       }
       await element.play();
+      if (player.current === element && !controller.signal.aborted)
+        onStarted?.();
       if (showPlaybackStatus && !controller.signal.aborted && !element.ended)
         setPlaying(true);
     } catch {

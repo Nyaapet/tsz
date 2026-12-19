@@ -5327,3 +5327,123 @@ it("恢复未评测的技能翻译可重试，仍无结论时结束并保留参�
   expect(screen.getByRole("button", { name: "回答有误 (0)" })).toBeVisible();
   expect(screen.queryByText(/独立答对 0\/0/)).toBeNull();
 });
+
+it("听写播放失败可重试，成功后才允许作答，重播保留输入", async () => {
+  const play = vi
+    .fn()
+    .mockRejectedValueOnce(new Error("blocked"))
+    .mockResolvedValue(undefined);
+  vi.stubGlobal(
+    "Audio",
+    class {
+      play = play;
+      pause() {}
+    }
+  );
+  onTestFinished(() => {
+    vi.unstubAllGlobals();
+  });
+  const item = {
+    ...question,
+    skill_kind: "dictation",
+    prompt: { definition: "I ____ every day.", part_of_speech: "verb" }
+  };
+  mocks.run.mockResolvedValue({ ...run, practice_mode: "skill_v1" });
+  mocks.questions.mockResolvedValue({
+    items: [item],
+    pagination: { total_pages: 1 }
+  });
+  mocks.audio.mockResolvedValue({
+    policy_version: "dictation_v1",
+    audio: {
+      accent_group: "uk",
+      url: "/audio",
+      expires_at: new Date(Date.now() + 60000).toISOString()
+    }
+  });
+  renderWithProviders(<LearningPractice id="run" />);
+  const input = await screen.findByLabelText("英文拼写");
+  fireEvent.change(input, { target: { value: "read" } });
+  await waitFor(() => expect(play).toHaveBeenCalledOnce());
+  const button = screen.getByRole("button", { name: "提交答案" });
+  expect(button).toBeDisabled();
+  expect(screen.queryByRole("button", { name: /显示发音提示/ })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "播放听写录音" }));
+  await waitFor(() => expect(button).toBeEnabled());
+  fireEvent.keyDown(input, { key: "Enter", ctrlKey: true });
+  await waitFor(() => expect(play).toHaveBeenCalledTimes(3));
+  expect(input).toHaveValue("read");
+  expect(mocks.answer).not.toHaveBeenCalled();
+  expect(mocks.audio).toHaveBeenCalledWith(
+    "run",
+    item.id,
+    "uk",
+    expect.anything()
+  );
+});
+
+it("长期听写计划显示听写规则，不显示辨义和拼写的规则", () => {
+  renderWithProviders(
+    <PlanCoverage
+      plan={{
+        ...sourceRepairPlan(),
+        mode: "skill_v1",
+        question_types: ["dictation"]
+      }}
+      userId="learner-a"
+      refresh={vi.fn()}
+    />
+  );
+  expect(screen.getByText(/听写进度单独记录/)).toBeVisible();
+  expect(screen.queryByText(/辨义和拼写分别记录/)).toBeNull();
+});
+it("听写历史由学生主动播放已答原题录音", async () => {
+  const play = vi.fn().mockResolvedValue(undefined);
+  vi.stubGlobal(
+    "Audio",
+    class {
+      play = play;
+      pause() {}
+    }
+  );
+  onTestFinished(() => {
+    vi.unstubAllGlobals();
+  });
+  mocks.run.mockResolvedValue({
+    ...run,
+    practice_mode: "skill_v1",
+    target_count: 1,
+    answered_count: 1,
+    state: "completed",
+    correct_count: 1
+  });
+  mocks.questions.mockResolvedValue({
+    items: [
+      {
+        ...recoveredQuestion,
+        skill_kind: "dictation",
+        prompt: { definition: "an ____", part_of_speech: "noun" }
+      }
+    ],
+    pagination: { total_pages: 1 }
+  });
+  mocks.audio.mockResolvedValue({
+    policy_version: "dictation_v1",
+    audio: {
+      accent_group: "uk",
+      url: "/audio",
+      expires_at: new Date(Date.now() + 60000).toISOString()
+    }
+  });
+  renderWithProviders(<LearningPractice id="run" />);
+  const button = await screen.findByRole("button", { name: "播放听写录音" });
+  expect(mocks.audio).not.toHaveBeenCalled();
+  fireEvent.click(button);
+  await screen.findByRole("button", { name: "重播听写录音" });
+  expect(mocks.audio).toHaveBeenCalledWith(
+    "run",
+    recoveredQuestion.id,
+    "uk",
+    expect.anything()
+  );
+});

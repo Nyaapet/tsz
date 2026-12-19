@@ -1,6 +1,6 @@
 import type { LearningQuestion } from "./learning-tasks";
 export type SkillKind =
-  "single_choice" | "multi_select" | "spelling" | "translation";
+  "single_choice" | "multi_select" | "spelling" | "translation" | "dictation";
 export interface SkillConfig {
   entry: "plan" | "wordlist";
   question_types: SkillKind[];

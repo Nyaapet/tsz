@@ -3,6 +3,7 @@ import { defineWebMessages } from "../../catalog";
 export const webWordProgress = /* @__PURE__ */ defineWebMessages(
   "webWordProgress",
   {
+    dictation: ["听写", "聽寫", "Dictation"],
     skill_mastered: ["已掌握", "已掌握", "Mastered"],
     skill_weak: ["待巩固", "待鞏固", "Needs practice"],
     skill_learning: ["待复习", "待複習", "Review pending"],

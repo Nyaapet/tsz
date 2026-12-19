@@ -32,6 +32,14 @@ export const planStatusLabels: Record<LearningPlan["status"], WebNotice> = {
   ready: localText(webTask, "webTask:ready_to_learn"),
   review_waiting: localText(webTask, "webTask:waiting_for_the_next_review")
 };
+export function skillScope(plan: LearningPlan) {
+  if (plan.question_types?.includes("dictation"))
+    return "webTask:dictation_scope";
+  return plan.question_types?.includes("translation_zh_to_en")
+    ? "webTask:skill_translation_scope"
+    : "webTask:skill_scope";
+}
+
 export function PlanCoverage({
   plan,
   userId,
@@ -401,11 +409,7 @@ export function PlanCoverage({
         ))}
         {plan.mode === "skill_v1" && (
           <p className="text-sm text-foreground-muted">
-            {uiText(
-              plan.question_types?.includes("translation_zh_to_en")
-                ? "webTask:skill_translation_scope"
-                : "webTask:skill_scope"
-            )}
+            {uiText(skillScope(plan))}
           </p>
         )}
         <dl className="grid grid-cols-3 divide-x divide-border/60 text-center">

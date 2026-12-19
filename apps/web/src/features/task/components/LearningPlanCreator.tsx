@@ -242,6 +242,7 @@ function PlanForm({
             new Set(saved).size === saved.length &&
             saved.every(
               (type) =>
+                (type === "dictation" && saved.length === 1) ||
                 type === "spelling_zh_to_en" ||
                 type === "choice_zh_to_en" ||
                 type === "multi_select_en_to_zh" ||
@@ -278,6 +279,7 @@ function PlanForm({
       // A storage restriction must not prevent starting the server-backed practice.
     }
   }
+  const dictation = questionTypes.includes("dictation");
   const choice = questionTypes.includes("choice_zh_to_en");
   const multi = questionTypes.includes("multi_select_en_to_zh");
   const spelling = questionTypes.includes("spelling_zh_to_en");
@@ -313,6 +315,9 @@ function PlanForm({
     skillsSupported &&
     advertisedCapabilities.practice_features?.includes("skill_text_v1") ===
       true;
+  const dictationSupported =
+    skillsSupported &&
+    advertisedCapabilities.practice_features?.includes("dictation_v1") === true;
   const skillMode =
     skillsSupported && !followAlong && ((!multi && !translation) || skillText);
   const dailyLimit = skillMode || masterySupported ? 20 : 200;
@@ -362,6 +367,7 @@ function PlanForm({
     advertisedCapabilities?.question_types.includes("translation_zh_to_en") ===
       true;
   const unsupportedSelection =
+    (dictation && !dictationSupported) ||
     (!!weakFrom && (weakSkillRun ? !skillMode : !adaptive)) ||
     (followAlong && !followAlongSupported) ||
     (translation && !translationSupported) ||
@@ -463,6 +469,7 @@ function PlanForm({
             question_types: [
               ...(choice ? ["single_choice" as const] : []),
               ...(multi ? ["multi_select" as const] : []),
+              ...(dictation ? ["dictation" as const] : []),
               ...(spelling ? ["spelling" as const] : []),
               ...(translation ? ["translation" as const] : [])
             ]
@@ -858,23 +865,25 @@ function PlanForm({
                 ? uiText(
                     "webTask:this_service_does_not_support_resuming_word_list_practice_yet_continue_e"
                   )
-                : translation && !translationSupported
-                  ? uiText(
-                      skillText && followAlong
-                        ? "webTask:skill_translation_mixed_unavailable"
-                        : "webTask:translation_unavailable"
-                    )
-                  : followAlong && !followAlongSupported
-                    ? uiText("webTask:follow_along_unavailable")
-                    : multi && !multiSupported
-                      ? uiText("webTask:multi_select_unsupported")
-                      : choice && !choiceSupported
-                        ? uiText(
-                            "webTask:this_service_does_not_support_multiple_choice_yet_choose_spelling_first"
-                          )
-                        : uiText(
-                            "webTask:this_service_does_not_support_combined_question_types_yet_choose_one_typ"
-                          )}
+                : dictation && !dictationSupported
+                  ? uiText("webTask:dictation_unavailable")
+                  : translation && !translationSupported
+                    ? uiText(
+                        skillText && followAlong
+                          ? "webTask:skill_translation_mixed_unavailable"
+                          : "webTask:translation_unavailable"
+                      )
+                    : followAlong && !followAlongSupported
+                      ? uiText("webTask:follow_along_unavailable")
+                      : multi && !multiSupported
+                        ? uiText("webTask:multi_select_unsupported")
+                        : choice && !choiceSupported
+                          ? uiText(
+                              "webTask:this_service_does_not_support_multiple_choice_yet_choose_spelling_first"
+                            )
+                          : uiText(
+                              "webTask:this_service_does_not_support_combined_question_types_yet_choose_one_typ"
+                            )}
               {directPractice && !directSupported && (
                 <Button asChild variant="link">
                   <Link href="/student/practice">
@@ -1078,6 +1087,15 @@ function PlanForm({
                           : "webTask:read_chinese_write_english"
                       )
                     ],
+                    ...(dictationSupported || dictation
+                      ? ([
+                          [
+                            "dictation",
+                            localText(webTask, "webTask:dictation"),
+                            localText(webTask, "webTask:dictation_option")
+                          ]
+                        ] as const)
+                      : []),
                     [
                       "follow_along",
                       localText(webTask, "webTask:follow_along"),
@@ -1124,7 +1142,9 @@ function PlanForm({
                           const checked = e.target.checked;
                           updateQuestionTypes(
                             checked
-                              ? [...questionTypes, value]
+                              ? value === "dictation" || dictation
+                                ? [value]
+                                : [...questionTypes, value]
                               : questionTypes.filter((type) => type !== value)
                           );
                         }}

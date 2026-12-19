@@ -3,6 +3,7 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Button, Input } from "@tsz/ui/components";
 import { HttpError } from "@tsz/api-client";
 
+import { DictationAudio, DictationPrompt } from "./DictationPrompt";
 import { SpellingPart } from "./SpellingPart";
 import { randomUuid } from "@tsz/shared";
 import type { LearningTranslationAction, SkillRemedy } from "@tsz/types";
@@ -38,6 +39,7 @@ function sendRemedy(runId: string, { key, remedyId, value }: RemedyIntent) {
 }
 
 export function RemedyPractice({
+  accent = "uk",
   onPractising,
   runId,
   refresh,
@@ -45,6 +47,7 @@ export function RemedyPractice({
   remaining,
   total
 }: {
+  accent?: "uk" | "us";
   onPractising?: (open: boolean) => void;
   runId: string;
   refresh: () => void;
@@ -114,7 +117,12 @@ export function RemedyPractice({
   const usage = multi ?? choice?.usage;
 
   const submitted = view?.status === "answered" ? view.question : undefined;
-  const canSubmit = multi ? selected.length > 0 : !!answer.trim();
+  const [heard, setHeard] = useState<string>();
+  const dictation = q?.skill_kind === "dictation";
+  const waitingForAudio = dictation && heard !== view?.remedy_id;
+  const canSubmit = multi
+    ? selected.length > 0
+    : !waitingForAudio && !!answer.trim();
   useEffect(() => {
     if (finished && view?.status === "ready") onPractising?.(false);
   }, [finished, onPractising, view?.status]);
@@ -192,21 +200,35 @@ export function RemedyPractice({
         >
           <p className="text-sm text-foreground-muted">
             {t(
-              choice || multi
-                ? choiceInstruction(q)
-                : q.form_spelling
-                  ? "webTask:spell_base_form"
-                  : "webTask:skill_spell"
+              dictation
+                ? "webTask:dictation_instruction"
+                : choice || multi
+                  ? choiceInstruction(q)
+                  : q.form_spelling
+                    ? "webTask:spell_base_form"
+                    : "webTask:skill_spell"
             )}{" "}
-            <SpellingPart code={q.prompt?.part_of_speech} />
+            {!dictation && <SpellingPart code={q.prompt?.part_of_speech} />}
           </p>
           <div className="text-xl font-semibold wrap-anywhere">
-            {usage ? (
+            {dictation ? (
+              <DictationPrompt text={q.prompt?.definition ?? ""} />
+            ) : usage ? (
               <HighlightedUsage question={usage} />
             ) : (
               (choice?.spelling ?? q.prompt?.definition)
             )}
           </div>
+          {dictation && q.content_available && (
+            <DictationAudio
+              key={view?.remedy_id}
+              runId={runId}
+              questionId={q.id}
+              accent={accent}
+              onHeard={() => setHeard(view?.remedy_id ?? undefined)}
+              autoplay
+            />
+          )}
           {multi ? (
             <ChoiceAnswerField
               embedded
@@ -250,7 +272,7 @@ export function RemedyPractice({
             <Button
               type="button"
               variant="link"
-              disabled={busy}
+              disabled={busy || waitingForAudio}
               onClick={() => void submit("不确定")}
             >
               {t("webTask:not_sure")}

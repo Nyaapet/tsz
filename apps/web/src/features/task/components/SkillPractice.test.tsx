@@ -1,8 +1,9 @@
-import { fireEvent, screen } from "@testing-library/react";
-import { expect, it, vi } from "vitest";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { expect, it, vi, onTestFinished } from "vitest";
 import { renderWithProviders } from "@/test/render";
 import { SkillPractice } from "./SkillPractice";
 const mocks = vi.hoisted(() => ({
+  audio: vi.fn(),
   nextRemedy: vi.fn(),
   answerRemedy: vi.fn(),
   translateRemedy: vi.fn()
@@ -250,4 +251,86 @@ it("翻译补练恢复改写，断网时按同一键重试，未判定不显示�
   expect(refresh).toHaveBeenCalledOnce();
   expect(screen.queryByText("回答有误")).toBeNull();
   expect(screen.getAllByText(/暂未判定/).length).toBeGreaterThan(0);
+});
+
+it("听写补练用原题取音、补练编号提交，错误口音不能作答", async () => {
+  const play = vi.fn().mockResolvedValue(undefined);
+  vi.stubGlobal(
+    "Audio",
+    class {
+      play = play;
+      pause() {}
+    }
+  );
+  onTestFinished(() => {
+    vi.unstubAllGlobals();
+  });
+  const question = {
+    id: "source",
+    content_available: true,
+    skill_kind: "dictation",
+    prompt: { definition: "____ the dog.", part_of_speech: "verb" }
+  };
+  mocks.nextRemedy.mockResolvedValueOnce({
+    status: "ready",
+    remedy_id: "fix",
+    question
+  });
+  const audio = {
+    url: "/audio",
+    expires_at: new Date(Date.now() + 60000).toISOString()
+  };
+  mocks.audio
+    .mockResolvedValueOnce({
+      policy_version: "dictation_v1",
+      audio: { ...audio, accent_group: "uk" }
+    })
+    .mockResolvedValueOnce({
+      policy_version: "dictation_v1",
+      audio: { ...audio, accent_group: "us" }
+    });
+  mocks.answerRemedy.mockResolvedValueOnce({
+    status: "answered",
+    is_correct: true,
+    question: {
+      ...question,
+      feedback: {
+        accepted_answers: ["walk"],
+        submitted_answer: "walk",
+        full_structure: "Walk the dog."
+      }
+    }
+  });
+  renderWithProviders(
+    <RemedyPractice
+      accent="us"
+      runId="run"
+      refresh={vi.fn()}
+      corrected={0}
+      remaining={1}
+      total={1}
+    />
+  );
+  fireEvent.click(screen.getByRole("button", { name: /开始补练/ }));
+  const input = await screen.findByRole("textbox");
+  fireEvent.change(input, { target: { value: "walk" } });
+  await screen.findByText("播放失败，请重试");
+  expect(play).not.toHaveBeenCalled();
+  expect(mocks.audio).toHaveBeenCalledWith(
+    "run",
+    "source",
+    "us",
+    expect.anything()
+  );
+  const button = screen.getByRole("button", { name: "提交答案" });
+  expect(button).toBeDisabled();
+  fireEvent.click(screen.getByRole("button", { name: "播放听写录音" }));
+  await waitFor(() => expect(button).toBeEnabled());
+  fireEvent.click(button);
+  expect(await screen.findByText("Walk the dog.")).toBeVisible();
+  expect(mocks.answerRemedy).toHaveBeenCalledWith(
+    "run",
+    "fix",
+    expect.objectContaining({ answer: "walk" })
+  );
 });

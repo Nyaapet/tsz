@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
   "_source": "../../../tsz-rust/docs/openapi.json",
-  "_source_sha256": "7c18862168632f8974c98a4b910f0b91521c118266694db0278c56cadbb007f0",
+  "_source_sha256": "f83d9ff98b2166987191b4323b7b552b99f87cca540c8facc10a1928b34df74b",
   "roots": [
     "LexiconTaxonomy",
     "LexiconTaxonomyKind",
@@ -8620,7 +8620,13 @@
     },
     "SkillKind": {
       "type": "string",
-      "enum": ["single_choice", "multi_select", "translation", "spelling"]
+      "enum": [
+        "single_choice",
+        "multi_select",
+        "translation",
+        "spelling",
+        "dictation"
+      ]
     },
     "SkillPreview": {
       "type": "object",
@@ -10292,7 +10298,7 @@
         "answered": { "type": "integer", "minimum": 1 },
         "correct": { "type": "integer", "minimum": 0 },
         "graded": { "type": "integer", "minimum": 0 },
-        "question_type": { "$ref": "#/$defs/PracticeQuestionType" },
+        "question_type": { "$ref": "#/$defs/WordlistProgressKind" },
         "shared_attempts": { "type": "integer", "minimum": 1 },
         "shared_correct": { "type": "integer", "minimum": 0 },
         "skill_status": { "type": "string" }
@@ -10311,6 +10317,17 @@
         }
       },
       "additionalProperties": false
+    },
+    "WordlistProgressKind": {
+      "type": "string",
+      "enum": [
+        "spelling",
+        "single_choice",
+        "multi_select",
+        "follow_along",
+        "translation",
+        "dictation"
+      ]
     },
     "WordlistProgressUnit": {
       "type": "object",
