@@ -195,14 +195,13 @@ const listClass =
   "rounded-3xl divide-y divide-border border border-border bg-surface px-3 sm:px-6";
 function BoardContent({
   userId,
-  overview,
+  data,
   home
 }: {
   userId: string;
-  overview: ReturnType<typeof useOverview>;
+  data: StudyOverview | undefined;
   home: boolean;
 }) {
-  const data = overview.data;
   const t = useWebText(webTask),
     shell = useWebText(webShell),
     dashboard = useWebText(webStudentHomeDashboard);
@@ -274,8 +273,6 @@ function BoardContent({
     pos.focus,
     pos.collection
   ]);
-  if (overview.isError)
-    return <Retry error={overview.error} retry={overview.refetch} />;
   if (!data)
     return <ListSkeleton rows={2}>{t("webTask:loading_tasks")}</ListSkeleton>;
   const common = { home, day: data.business_day, userId, remember };
@@ -477,8 +474,22 @@ export function StudyBoard({
   fallback: ReactNode;
 }) {
   const q = useOverview(userId);
+  const client = useQueryClient();
+  useEffect(() => {
+    // Without an overview there is no reliable day boundary for a list
+    // that finished first. Discard it before a later retry or focus refresh.
+    if (!home && q.isError)
+      client.removeQueries({
+        queryKey: ["study", userId, "list"],
+        type: "inactive"
+      });
+  }, [client, home, q.isError, userId]);
   if (q.data === null) return fallback;
-  const body = <BoardContent userId={userId} overview={q} home={home} />;
+  const body = q.isError ? (
+    <Retry error={q.error} retry={q.refetch} />
+  ) : (
+    <BoardContent userId={userId} data={q.data} home={home} />
+  );
   return home ? <main>{body}</main> : body;
 }
 export function NextStudyTask({

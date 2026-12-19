@@ -5474,3 +5474,33 @@ it("首次打开任务页时概览和列表并行读取，概览返回后不重�
   expect(await screen.findByText(/2\s*\/\s*5/)).toBeVisible();
   expect(mocks.studyTasks).toHaveBeenCalledTimes(1);
 });
+
+it("概览失败后次日重试时重新读取列表，不展示前一天的任务", async () => {
+  mocks.overview
+    .mockRejectedValueOnce(new HttpError(500, "failed"))
+    .mockResolvedValueOnce({
+      business_day: "2026-12-19",
+      server_time: "2026-12-19T00:00:00Z",
+      next_day_at: "2026-12-19T20:00:00Z",
+      today: { total: 0, completed: 0 },
+      featured: null,
+      upcoming: [],
+      upcoming_total: 0
+    });
+  const empty = {
+    items: [],
+    pagination: { page: 1, page_size: 12, total: 0, total_pages: 0 }
+  };
+  mocks.studyTasks
+    .mockResolvedValueOnce({
+      ...empty,
+      pagination: { ...empty.pagination, total: 9 }
+    })
+    .mockResolvedValueOnce(empty);
+  renderWithProviders(<LearningTaskList />);
+  fireEvent.click(await screen.findByRole("button", { name: "重试" }));
+  await waitFor(() => expect(mocks.studyTasks).toHaveBeenCalledTimes(2));
+  expect(
+    await screen.findByRole("heading", { name: /全部任务\s*0/ })
+  ).toBeVisible();
+});
