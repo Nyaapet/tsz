@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED from backend docs/openapi.json via `pnpm --filter @tsz/api-client sync:openapi`. 勿手改。",
   "_source": "../../../tsz-rust/docs/openapi.json",
-  "_generatedAt": "2026-12-19T05:50:11.337Z",
+  "_generatedAt": "2026-12-19T09:35:25.413Z",
   "paths": {
     "/admin/admins": ["get", "post"],
     "/admin/admins/create-code": ["post"],
@@ -35,6 +35,14 @@
     "/admin/coins/manual-credits/{operation_id}/reversal": ["post"],
     "/admin/coins/operations": ["get"],
     "/admin/dashboard/overview": ["get"],
+    "/admin/dictation-batches": ["get", "post"],
+    "/admin/dictation-batches/{id}": ["get"],
+    "/admin/dictation-batches/{id}/approve": ["post"],
+    "/admin/dictation-batches/{id}/pause": ["post"],
+    "/admin/dictation-batches/{id}/preflight": ["post"],
+    "/admin/dictation-batches/{id}/resume": ["post"],
+    "/admin/dictation-batches/{id}/review": ["post"],
+    "/admin/dictation-batches/{id}/revoke": ["post"],
     "/admin/lexicon-next/capabilities": ["get"],
     "/admin/lexicon-next/detections": ["post"],
     "/admin/lexicon-next/draft-schema": ["get"],
@@ -13351,7 +13359,13 @@
     "SkillEntry": { "type": "string", "enum": ["plan", "wordlist"] },
     "SkillKind": {
       "type": "string",
-      "enum": ["single_choice", "multi_select", "translation", "spelling"]
+      "enum": [
+        "single_choice",
+        "multi_select",
+        "translation",
+        "spelling",
+        "dictation"
+      ]
     },
     "SourceDialect": {
       "type": "string",
