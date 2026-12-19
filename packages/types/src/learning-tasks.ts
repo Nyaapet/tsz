@@ -3,6 +3,7 @@ import type { FollowAlongQuestion } from "./follow-along";
 type PaginationMeta = CoinEntryPage["pagination"];
 export type LearningTaskType = "daily" | "longterm";
 export type LearningQuestionType =
+  | "dictation"
   | "spelling_zh_to_en"
   | "choice_zh_to_en"
   | "choice_en_to_zh"

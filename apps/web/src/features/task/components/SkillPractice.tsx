@@ -6,11 +6,13 @@ import { webTask } from "@/i18n/messages/task";
 import { RemedyPractice } from "./RemedyPractice";
 
 export function SkillPractice({
+  accent = "uk",
   onPractising,
   runId,
   progress,
   refresh
 }: {
+  accent?: "uk" | "us";
   onPractising?: (open: boolean) => void;
   runId: string;
   progress: SkillProgress;
@@ -67,6 +69,7 @@ export function SkillPractice({
         )}
       {progress.remedy_count > 0 && (
         <RemedyPractice
+          accent={accent}
           onPractising={onPractising}
           runId={runId}
           refresh={refresh}

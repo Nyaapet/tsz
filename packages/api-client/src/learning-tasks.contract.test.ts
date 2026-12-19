@@ -59,7 +59,7 @@ describe("learning wire contract", () => {
         signal: controller.signal,
         headers: {
           "X-TSZ-Learning-Capabilities":
-            "choice-v1,mastery-v1,wordlist-spelling-v1,strict-choice-v1,practice-config-v1,handwriting-v1,choice-en-to-zh-v1,unified-spelling-v1,mixed-follow-along-v1,multi-select-v1,translation-v1,wordlist-meanings-v1,adaptive-wordlist-v1,practice-display-v1,skill-practice-v1,skill-text-v1"
+            "choice-v1,mastery-v1,wordlist-spelling-v1,strict-choice-v1,practice-config-v1,handwriting-v1,choice-en-to-zh-v1,unified-spelling-v1,mixed-follow-along-v1,multi-select-v1,translation-v1,wordlist-meanings-v1,adaptive-wordlist-v1,practice-display-v1,skill-practice-v1,skill-text-v1,dictation-v1"
         }
       }
     );
@@ -250,6 +250,32 @@ it("decodes skill text prompts and completed structures while rejecting private 
     validateRuntimeSchema("SkillRemedy", {
       ...remedy,
       question: { ...remedy.question, answer_snapshot: {} }
+    }).valid
+  ).toBe(false);
+});
+
+it("accepts a masked dictation question without returning answer data", () => {
+  const page = {
+    pagination: { page: 1, page_size: 20, total: 1, total_pages: 1 },
+    items: [
+      {
+        id,
+        position: 0,
+        answered: false,
+        content_available: true,
+        skill_kind: "dictation",
+        prompt: { definition: "an ____", part_of_speech: "noun" },
+        feedback: null
+      }
+    ]
+  };
+  expect(validateRuntimeSchema("LearningQuestionPage", page)).toEqual({
+    valid: true
+  });
+  expect(
+    validateRuntimeSchema("LearningQuestionPage", {
+      ...page,
+      items: [{ ...page.items[0], answer_snapshot: { answers: ["apple"] } }]
     }).valid
   ).toBe(false);
 });

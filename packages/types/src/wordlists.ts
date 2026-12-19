@@ -156,11 +156,14 @@ export interface MyWordlistItem extends WordlistItem {
   private_note: string;
   note_revision: number;
 }
+export type WordlistProgressKind =
+  | import("./learning-plans").PracticeTypeReadiness["question_type"]
+  | "dictation";
 export interface WordlistPracticeResult {
   skill_status?: string;
   shared_attempts?: number;
   shared_correct?: number;
-  question_type: import("./learning-plans").PracticeTypeReadiness["question_type"];
+  question_type: WordlistProgressKind;
   answered: number;
   graded: number;
   correct: number;

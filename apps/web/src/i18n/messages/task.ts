@@ -137,6 +137,38 @@ export const webTask = /* @__PURE__ */ defineWebMessages(
     phrase_verb: ["动词短语", "動詞短語", "Verb phrase"],
     phrase_noun: ["名词短语", "名詞短語", "Noun phrase"],
     phrase: ["短语", "短語", "Phrase"],
+    dictation: ["听写", "聽寫", "Dictation"],
+    dictation_option: [
+      "听录音填空，单独练习",
+      "聽錄音填空，單獨練習",
+      "Fill the gap by ear. Practise separately."
+    ],
+    readiness_missing_dictation_audio: [
+      "缺少符合当前等级和口音的听写录音，请换词表或题型。",
+      "缺少符合目前等級和口音的聽寫錄音，請換詞表或題型。",
+      "No dictation audio matches your level and accent. Choose another word list or question type."
+    ],
+    dictation_scope: [
+      "听完整录音，只写空缺部分。重播不计提示，听写进度单独记录。",
+      "聽完整錄音，只寫空缺部分。重播不計提示，聽寫進度單獨記錄。",
+      "Listen to the recording and write only the missing words. Replays do not count as hints. Dictation is tracked separately."
+    ],
+    dictation_instruction: [
+      "听录音，写出空缺部分",
+      "聽錄音，寫出空缺部分",
+      "Listen and fill in the gap"
+    ],
+    dictation_play: ["播放听写录音", "播放聽寫錄音", "Play dictation audio"],
+    dictation_replay: [
+      "重播听写录音",
+      "重播聽寫錄音",
+      "Replay dictation audio"
+    ],
+    dictation_unavailable: [
+      "当前无法练习听写，请选择其他题型。",
+      "目前無法練習聽寫，請選擇其他題型。",
+      "Dictation is unavailable. Choose another type."
+    ],
     skill_spell: [
       "按提示写出英文",
       "按提示寫出英文",

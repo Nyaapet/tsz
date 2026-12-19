@@ -5,6 +5,7 @@ import { webTask } from "@/i18n/messages/task";
 export const questionLabels = {
   single_choice: "webTask:readiness_single_choice",
   multi_select: "webTask:multi_select",
+  dictation: "webTask:dictation",
   spelling: "webTask:spelling",
   follow_along: "webTask:follow_along",
   translation: "webTask:translation"
@@ -59,6 +60,7 @@ export function SkillExclusion({
     case "insufficient_distractors":
     case "insufficient_correct_options":
     case "overlapping_correct_options":
+    case "missing_dictation_audio":
     case "missing_structure":
     case "missing_translation_example":
     case "missing_spelling_clue":

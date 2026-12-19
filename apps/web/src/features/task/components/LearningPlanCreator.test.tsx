@@ -2693,3 +2693,26 @@ it("无旧版翻译服务时仍可单练技能翻译，混入跟读后禁止发�
   expect(screen.getByRole("button", { name: "开始练习" })).toBeDisabled();
   expect(screen.getByText(/取消勾选.*跟读|取消勾选.*翻译/)).toBeVisible();
 });
+
+it("听写仅在能力协商后显示，并与其他题型互斥", async () => {
+  mocks.capabilities.mockResolvedValue({
+    question_types: ["spelling_zh_to_en"],
+    practice_modes: ["skill_v1"],
+    practice_features: ["resume_wordlist_v1", "skill_text_v1", "dictation_v1"]
+  });
+  renderWithProviders(
+    <LearningTaskCreator wordlistId="list" owned directPractice />
+  );
+  const dictation = await screen.findByRole("checkbox", { name: /^听写 / });
+  fireEvent.click(dictation);
+  const spelling = screen.getByRole("checkbox", { name: /^拼写 / });
+  expect(spelling).not.toBeChecked();
+  await waitFor(() =>
+    expect(mocks.preview.mock.lastCall?.[0]).toMatchObject({
+      practice_mode: "skill_v1",
+      skill_config: { entry: "wordlist", question_types: ["dictation"] }
+    })
+  );
+  fireEvent.click(spelling);
+  expect(dictation).not.toBeChecked();
+});
