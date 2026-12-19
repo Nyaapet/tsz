@@ -2,7 +2,7 @@ import type { PracticeTypeReadiness } from "@tsz/types";
 import { useWebText } from "@/i18n/client";
 import { webTask } from "@/i18n/messages/task";
 
-const questionLabels = {
+export const questionLabels = {
   single_choice: "webTask:readiness_single_choice",
   multi_select: "webTask:multi_select",
   spelling: "webTask:spelling",
@@ -45,4 +45,45 @@ export function PracticeReadinessPreview({
       ))}
     </ul>
   );
+}
+
+export function SkillExclusion({
+  reason,
+  count
+}: {
+  reason: string;
+  count: number;
+}) {
+  const uiText = useWebText(webTask);
+  switch (reason) {
+    case "insufficient_distractors":
+    case "insufficient_correct_options":
+    case "overlapping_correct_options":
+    case "missing_structure":
+    case "missing_translation_example":
+    case "missing_spelling_clue":
+    case "target_unaligned":
+    case "evidence_incomplete":
+    case "preparing_distractors":
+      return (
+        <span>
+          {uiText(`webTask:readiness_${reason}`)} · {count}
+        </span>
+      );
+    default:
+      return (
+        <span>
+          {uiText(
+            reason === "level"
+              ? "webTask:skill_level"
+              : reason === "needs_context"
+                ? "webTask:skill_context"
+                : reason === "unselected_meaning"
+                  ? "webTask:skill_unselected"
+                  : "webTask:skill_shortage",
+            { v0: count }
+          )}
+        </span>
+      );
+  }
 }

@@ -4,14 +4,15 @@ import { renderWithProviders } from "@/test/render";
 import { SkillPractice } from "./SkillPractice";
 const mocks = vi.hoisted(() => ({
   nextRemedy: vi.fn(),
-  answerRemedy: vi.fn()
+  answerRemedy: vi.fn(),
+  translateRemedy: vi.fn()
 }));
 vi.mock("@/lib/request", () => ({ api: { learning: mocks } }));
 it("keeps first answers separate when a correction finishes", async () => {
   mocks.nextRemedy.mockResolvedValue({
     status: "ready",
     remedy_id: "fix",
-    question: { prompt: { definition: "河岸" } }
+    question: { prompt: { part_of_speech: "phrase_noun", definition: "河岸" } }
   });
   mocks.answerRemedy.mockResolvedValue({
     status: "answered",
@@ -45,6 +46,7 @@ it("keeps first answers separate when a correction finishes", async () => {
   fireEvent.change(await screen.findByRole("textbox"), {
     target: { value: "bank" }
   });
+  expect(screen.getByText("名词短语")).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "提交答案" }));
   await screen.findByText(/已纠正/);
   expect(mocks.answerRemedy).toHaveBeenCalledWith(
@@ -104,4 +106,148 @@ it("明确冲突后重新领取，网络中断时保留原作答重试，额度�
   view.rerender(show(0));
   expect(screen.queryByRole("textbox")).toBeNull();
   expect(screen.queryByRole("button")).toBeNull();
+});
+
+it.each([true, false])(
+  "多选补练呈现范围，按补练身份提交选项，并在额度耗尽后保留漏选与误选（指定=%s）",
+  async (listScoped) => {
+    const item = {
+      id: "fix",
+      prompt: null,
+      multi_select: {
+        text: "🌱 a seed",
+        highlight_start: 4,
+        highlight_end: 8,
+        list_scoped: listScoped,
+        options: [
+          { option_id: "a", definition: "种子" },
+          { option_id: "b", definition: "萌芽" },
+          { option_id: "c", definition: "枝条" },
+          { option_id: "d", definition: "树皮" }
+        ]
+      }
+    };
+    mocks.nextRemedy.mockResolvedValueOnce({
+      status: "ready",
+      remedy_id: "fix",
+      question: item
+    });
+    mocks.answerRemedy.mockResolvedValueOnce({
+      status: "answered",
+      remedy_id: "fix",
+      is_correct: false,
+      question: {
+        ...item,
+        answered: true,
+        feedback: {
+          selected_option_ids: ["a", "c"],
+          correct_option_ids: ["a", "b"],
+          submitted_answer: "",
+          is_correct: false,
+          accepted_answers: ["种子", "萌芽"]
+        }
+      }
+    });
+    const refresh = vi.fn();
+    const show = (remaining: number) => (
+      <RemedyPractice
+        runId="run"
+        refresh={refresh}
+        remaining={remaining}
+        corrected={0}
+        total={1}
+      />
+    );
+    const view = renderWithProviders(show(1));
+    fireEvent.click(screen.getByRole("button", { name: /开始补练/ }));
+    const wrong = await screen.findByRole("checkbox", { name: "枝条" });
+    expect(
+      screen.getByText(listScoped ? /选出本词表/ : /选出符合这个用法/)
+    ).toBeVisible();
+    expect(document.querySelector("mark")).toHaveTextContent("seed");
+    fireEvent.click(wrong);
+    fireEvent.click(screen.getByRole("checkbox", { name: "种子" }));
+    fireEvent.click(screen.getByRole("button", { name: "提交答案" }));
+    await screen.findByText(/误选：/);
+    expect(mocks.answerRemedy).toHaveBeenLastCalledWith(
+      "run",
+      "fix",
+      expect.objectContaining({ answer: '["a","c"]' })
+    );
+    view.rerender(show(0));
+    expect(screen.getByText(/漏选：/)).toHaveTextContent("萌芽");
+    expect(screen.getByText(/误选：/)).toHaveTextContent("枝条");
+    expect(screen.queryByRole("button", { name: "提交答案" })).toBeNull();
+  }
+);
+
+it("翻译补练恢复改写，断网时按同一键重试，未判定不显示答错", async () => {
+  const translation = {
+    stage: "rewrite",
+    can_retry: false,
+    clues: [{ text: "打开门。", style: "word_for_word" }],
+    first_answer: "Unlock the door.",
+    first_assessment: { meaning: "correct", target_usage: "needs_work" },
+    target_word: "open"
+  };
+  const item = { id: "fix", prompt: null, translation };
+  mocks.nextRemedy.mockResolvedValueOnce({
+    status: "ready",
+    remedy_id: "fix",
+    question: item
+  });
+  mocks.translateRemedy
+    .mockRejectedValueOnce(new TypeError("offline"))
+    .mockResolvedValueOnce({
+      status: "answered",
+      remedy_id: "fix",
+      is_correct: null,
+      question: {
+        ...item,
+        answered: true,
+        translation: {
+          ...translation,
+          stage: "complete",
+          reference: "Open the door.",
+          rewrite_answer: "Open this door.",
+          rewrite_assessment: {
+            meaning: "uncertain",
+            target_usage: "uncertain"
+          }
+        }
+      }
+    });
+  const refresh = vi.fn();
+  renderWithProviders(
+    <RemedyPractice
+      runId="run"
+      refresh={refresh}
+      remaining={1}
+      corrected={0}
+      total={1}
+    />
+  );
+  fireEvent.click(screen.getByRole("button", { name: /开始补练/ }));
+  const input = await screen.findByRole("textbox");
+  expect(input).toHaveValue("Unlock the door.");
+  fireEvent.change(input, { target: { value: "Open this door." } });
+  fireEvent.click(screen.getByRole("button", { name: "提交改写" }));
+  fireEvent.click(await screen.findByRole("button", { name: /重试原/ }));
+  expect(await screen.findByText("Open the door.")).toBeVisible();
+  expect(mocks.translateRemedy).toHaveBeenCalledTimes(2);
+  expect(mocks.translateRemedy.mock.calls[0]).toEqual(
+    mocks.translateRemedy.mock.calls[1]
+  );
+  expect(mocks.translateRemedy.mock.calls[0]).toEqual([
+    "run",
+    "fix",
+    {
+      action: "rewrite",
+      answer: "Open this door.",
+      idempotency_key: expect.any(String)
+    }
+  ]);
+  expect(refresh).toHaveBeenCalledOnce();
+  expect(screen.queryByText("回答有误")).toBeNull();
+  expect(screen.getAllByText(/暂未判定/).length).toBeGreaterThan(0);
 });

@@ -154,6 +154,11 @@ export function SpellingFeedback({
       {diff && (
         <p className="text-foreground-muted">{explanationForEdit(diff)}</p>
       )}
+      {feedback.full_structure && (
+        <p lang="en" className="mt-1 text-base font-medium">
+          {feedback.full_structure}
+        </p>
+      )}
       {explanation && (
         <p className="mt-1 whitespace-pre-line text-foreground-muted">
           {explanation}

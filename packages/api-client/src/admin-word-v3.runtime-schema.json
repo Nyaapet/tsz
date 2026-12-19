@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
-  "_source": "/tmp/tsz-review-19d68/combined/docs/openapi.json",
-  "_source_sha256": "6a7ae66e9a52b6c6c690a7c5cb965e2639b31b9fc6eb025d1e5d526fdda15b81",
+  "_source": "../../../tsz-rust/docs/openapi.json",
+  "_source_sha256": "0203805fe907386543c48a1cee425552421c969862b3808a6e1450cfa105b02d",
   "roots": [
     "LexiconTaxonomy",
     "LexiconTaxonomyKind",
@@ -3453,6 +3453,7 @@
         "follow_along_outcome": {
           "$ref": "#/$defs/LearningFollowAlongOutcome"
         },
+        "full_structure": { "type": "string" },
         "is_correct": { "type": "boolean" },
         "selected_option_ids": {
           "type": "array",
@@ -3685,6 +3686,7 @@
       "type": "object",
       "required": ["spelling", "options"],
       "properties": {
+        "custom": { "type": "boolean" },
         "options": {
           "type": "array",
           "items": { "$ref": "#/$defs/LearningMeaningOption" }
@@ -4282,6 +4284,7 @@
       "properties": {
         "highlight_end": { "type": "integer", "minimum": 0 },
         "highlight_start": { "type": "integer", "minimum": 0 },
+        "is_sentence": { "type": "boolean" },
         "text": { "type": "string" }
       },
       "additionalProperties": false
@@ -8615,7 +8618,10 @@
       },
       "additionalProperties": false
     },
-    "SkillKind": { "type": "string", "enum": ["single_choice", "spelling"] },
+    "SkillKind": {
+      "type": "string",
+      "enum": ["single_choice", "multi_select", "translation", "spelling"]
+    },
     "SkillPreview": {
       "type": "object",
       "required": [
@@ -8660,15 +8666,18 @@
         "mastered_skills"
       ],
       "properties": {
+        "assisted_use": { "type": "integer" },
         "corrected_count": { "type": "integer" },
         "covered_goals": { "type": "integer" },
         "first_correct": { "type": "integer" },
         "goal_count": { "type": "integer" },
         "graded_count": { "type": "integer" },
         "independent_correct": { "type": "integer" },
+        "independent_use": { "type": "integer" },
         "main_answered": { "type": "integer" },
         "main_total": { "type": "integer" },
         "mastered_skills": { "type": "integer" },
+        "meaning_correct": { "type": "integer" },
         "remedy_count": { "type": "integer" },
         "remedy_remaining": { "type": "integer" },
         "ungraded_count": { "type": "integer" }

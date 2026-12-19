@@ -93,6 +93,55 @@ export const webTask = /* @__PURE__ */ defineWebMessages(
       "同一考點的辨義和拼寫分別記錄進度。",
       "Recognition and spelling are tracked separately for each goal."
     ],
+    skill_translation_mixed_unavailable: [
+      "暂时不能同时练习跟读和翻译，请取消勾选跟读或翻译。",
+      "暫時不能同時練習跟讀和翻譯，請取消勾選跟讀或翻譯。",
+      "Reading aloud and translation cannot be combined right now. Deselect one to continue."
+    ],
+    skill_usage_missing: [
+      "首答未展示目标用法",
+      "首答未展示目標用法",
+      "Your first answer didn’t demonstrate the target usage."
+    ],
+    skill_usage_uncertain: [
+      "目标用法暂未判定",
+      "目標用法暫未判定",
+      "Target usage not assessed"
+    ],
+    skill_translation_scope: [
+      "翻译首答按译意计分，目标用法单独记录。提示后可以改写一次。",
+      "翻譯首答按譯意計分，目標用法單獨記錄。提示後可以改寫一次。",
+      "Your first translation is scored for meaning. Target usage is tracked separately, with one rewrite after a hint."
+    ],
+    skill_no_grades: ["暂无可判结果", "暫無可判結果", "No graded answers yet"],
+    skill_translation: [
+      "翻译 · 首答达意 {{v0}} · 独立用词 {{v1}} · 提示后用词 {{v2}}",
+      "翻譯 · 首答達意 {{v0}} · 獨立用詞 {{v1}} · 提示後用詞 {{v2}}",
+      "Translation · Meaning correct {{v0}} · Independent use {{v1}} · With a hint {{v2}}"
+    ],
+    skill_ungraded: [
+      "暂未判定 {{v0}} 题",
+      "暫未判定 {{v0}} 題",
+      "Unassessed {{v0}}"
+    ],
+    skill_choice_sentence: [
+      "根据例句选择正确释义",
+      "根據例句選擇正確釋義",
+      "Choose the meaning that fits the sentence"
+    ],
+    skill_choice_structure: [
+      "根据结构选择正确释义",
+      "根據結構選擇正確釋義",
+      "Choose the meaning that fits the structure"
+    ],
+    phrase_verb: ["动词短语", "動詞短語", "Verb phrase"],
+    phrase_noun: ["名词短语", "名詞短語", "Noun phrase"],
+    phrase: ["短语", "短語", "Phrase"],
+    skill_spell: [
+      "按提示写出英文",
+      "按提示寫出英文",
+      "Write the requested English word or phrase"
+    ],
     skill_fixed_count: [
       "补练通过 {{v0}}/{{v1}}",
       "補練通過 {{v0}}/{{v1}}",
@@ -1425,6 +1474,22 @@ export const webTask = /* @__PURE__ */ defineWebMessages(
     translation_original: ["查看原答案", "查看原答案", "Show original"],
     translation_hide_original: ["收起原答案", "收起原答案", "Hide original"],
     translation_unchanged: ["修改后可提交", "修改後可提交", "Edit to submit"],
+    skill_translation_unsure: [
+      "不会，看参考句",
+      "不會，看參考句",
+      "I don’t know. See reference"
+    ],
+    skill_translation_unsure_title: [
+      "标记为不会？",
+      "標記為不會？",
+      "Mark this as incorrect?"
+    ],
+    skill_translation_discard: [
+      "本题将计为未会并显示参考句，当前译文不会保存。",
+      "本題將計為未會並顯示參考句，目前譯文不會儲存。",
+      "This counts as an incorrect answer. You’ll see the reference sentence and lose your draft."
+    ],
+    skill_translation_missed: ["未会", "未會", "Not yet learned"],
     translation_skip: [
       "跳过并看参考句",
       "跳過並看參考句",
@@ -1479,7 +1544,7 @@ export const webTask = /* @__PURE__ */ defineWebMessages(
     translation_independent: [
       "目标词用对了",
       "目標詞用對了",
-      "Used target word independently"
+      "Used the target word correctly"
     ],
     translation_assisted: [
       "改写后用词正确",

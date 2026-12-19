@@ -4886,3 +4886,444 @@ it("新任务概览按能力统计长期考点，不能把跨天进度当成剩�
   expect(await screen.findByText(/2 \/ 8 项能力/)).toBeVisible();
   expect(screen.queryByText(/剩余 6/)).toBeNull();
 });
+
+it.each([true, false])(
+  "技能单选标明辨义依据并按字符突出完整短语（例句=%s）",
+  async (isSentence) => {
+    mocks.run.mockResolvedValue({ ...run, practice_mode: "skill_v1" });
+    mocks.questions.mockResolvedValue({
+      items: [
+        {
+          ...question,
+          prompt: null,
+          skill_kind: "single_choice",
+          meaning_choice: {
+            spelling: "look up",
+            usage: {
+              text: "📚 look up a word",
+              highlight_start: 2,
+              highlight_end: 9,
+              is_sentence: isSentence
+            },
+            options: [{ option_id: "a", definition: "查阅" }]
+          }
+        }
+      ],
+      pagination: { total_pages: 1 }
+    });
+    renderWithProviders(<LearningPractice id="run" />);
+    const heading = await screen.findByRole("heading", { name: /look up/ });
+    expect(heading.querySelector("mark")).toHaveTextContent("look up");
+    expect(
+      screen.getByText(isSentence ? /根据例句/ : /根据结构/)
+    ).toBeVisible();
+  }
+);
+
+it("技能自定义单选在作答、反馈及历史中均不访问平台音频或讲解", async () => {
+  const item = {
+    ...question,
+    prompt: null,
+    skill_kind: "single_choice",
+    meaning_choice: {
+      spelling: "workshop",
+      custom: true,
+      options: [{ option_id: "a", definition: "工作坊" }]
+    }
+  };
+  const graded = {
+    ...item,
+    answered: true,
+    feedback: {
+      ...recoveredQuestion.feedback,
+      correct_option_id: "a",
+      submitted_answer: "a",
+      accepted_answers: ["工作坊"]
+    }
+  };
+  mocks.run.mockResolvedValue({
+    ...run,
+    target_count: 1,
+    practice_mode: "skill_v1"
+  });
+  mocks.capabilities.mockResolvedValue({
+    practice_features: ["choice_explanation_v1"]
+  });
+  mocks.questions.mockResolvedValue({
+    items: [item],
+    pagination: { total_pages: 1 }
+  });
+  mocks.answer.mockImplementationOnce(async () => {
+    mocks.run.mockResolvedValue({
+      ...run,
+      target_count: 1,
+      answered_count: 1,
+      correct_count: 1,
+      state: "completed",
+      practice_mode: "skill_v1"
+    });
+    mocks.questions.mockResolvedValue({
+      items: [graded],
+      pagination: { total_pages: 1 }
+    });
+    return { question: graded };
+  });
+  renderWithProviders(<LearningPractice id="run" />);
+  fireEvent.click(await screen.findByRole("button", { name: /工作坊/ }));
+  fireEvent.click(screen.getByRole("button", { name: "提交" }));
+  const next = await screen.findByRole("button", { name: /查看本轮总结/ });
+  expect(
+    screen.queryByRole("button", { name: /展开解析|查看解析/ })
+  ).toBeNull();
+  fireEvent.click(next);
+  await screen.findByRole("group", { name: "筛选本页记录" });
+  expect(mocks.audio).not.toHaveBeenCalled();
+  expect(mocks.choiceExplanation).not.toHaveBeenCalled();
+});
+
+it("技能结构拼写仅答后展示完整结构并请求当前目标的读音", async () => {
+  const item = {
+    ...question,
+    skill_kind: "spelling",
+    prompt: { part_of_speech: "phrase_verb", definition: "查阅 · ___ a word" }
+  };
+  const graded = {
+    ...item,
+    answered: true,
+    form_spelling: true,
+    feedback: {
+      ...recoveredQuestion.feedback,
+      submitted_answer: "look up",
+      accepted_answers: ["look up"],
+      full_structure: "look up a word"
+    }
+  };
+  mocks.run.mockResolvedValue({ ...run, practice_mode: "skill_v1" });
+  mocks.questions.mockResolvedValue({
+    items: [item],
+    pagination: { total_pages: 1 }
+  });
+  mocks.answer.mockImplementationOnce(async () => {
+    mocks.questions.mockResolvedValue({
+      items: [graded, { ...question, id: "q2", position: 1 }],
+      pagination: { total_pages: 1 }
+    });
+    return { question: graded };
+  });
+  renderWithProviders(<LearningPractice id="run" />);
+  const input = await screen.findByLabelText("英文拼写");
+  expect(screen.queryByText("look up a word")).toBeNull();
+  expect(screen.getByText("动词短语")).toBeVisible();
+  expect(screen.queryByRole("button", { name: /显示发音提示/ })).toBeNull();
+  expect(mocks.audio).not.toHaveBeenCalled();
+  fireEvent.change(input, { target: { value: "look up" } });
+  fireEvent.click(screen.getByRole("button", { name: "提交答案" }));
+  expect(await screen.findByText("look up a word")).toBeVisible();
+  expect(screen.queryByText("根据释义写出原形")).toBeNull();
+  expect(screen.getByText("按提示写出英文")).toBeVisible();
+  await waitFor(() =>
+    expect(mocks.audio).toHaveBeenCalledWith(
+      "run",
+      item.id,
+      "uk",
+      expect.anything()
+    )
+  );
+});
+
+it("技能混练按可判首答统计，恢复后区分翻译改写的译意与提示用词", async () => {
+  const translation = {
+    ...question,
+    prompt: null,
+    answered: true,
+    skill_kind: "translation",
+    translation: {
+      stage: "complete",
+      can_retry: false,
+      clues: [{ text: "打开门。", style: "balanced_fluency" }],
+      first_answer: "Unlock the door.",
+      first_assessment: { meaning: "correct", target_usage: "needs_work" },
+      rewrite_answer: "Open the door.",
+      rewrite_assessment: { meaning: "correct", target_usage: "correct" },
+      reference: "Open the door."
+    },
+    feedback: { ...recoveredQuestion.feedback, is_correct: true }
+  };
+  const ungraded = {
+    ...translation,
+    id: "q2",
+    position: 1,
+    translation: {
+      stage: "complete",
+      can_retry: false,
+      clues: [{ text: "关上门。", style: "balanced_fluency" }],
+      first_answer: "Shut the door.",
+      first_assessment: { meaning: "uncertain", target_usage: "uncertain" },
+      reference: "Close the door."
+    },
+    feedback: { ...recoveredQuestion.feedback, is_correct: false }
+  };
+  const spelling = { ...recoveredQuestion, id: "q3", position: 2 };
+  mocks.run.mockResolvedValue({
+    ...run,
+    target_count: 3,
+    answered_count: 3,
+    correct_count: 2,
+    state: "completed",
+    practice_mode: "skill_v1",
+    skill_progress: {
+      main_total: 3,
+      main_answered: 3,
+      graded_count: 2,
+      ungraded_count: 1,
+      first_correct: 2,
+      independent_correct: 1,
+      remedy_count: 0,
+      remedy_remaining: 0,
+      corrected_count: 0,
+      goal_count: 3,
+      covered_goals: 3,
+      mastered_skills: 0,
+      meaning_correct: 1,
+      independent_use: 0,
+      assisted_use: 1
+    },
+    translation_summary: {
+      question_count: 2,
+      meaning_correct_count: 1,
+      meaning_needs_work_count: 0,
+      skipped_count: 0,
+      uncertain_count: 1,
+      independent_count: 0,
+      assisted_count: 1
+    }
+  });
+  mocks.questions.mockResolvedValue({
+    items: [translation, ungraded, spelling],
+    pagination: { total_pages: 1 }
+  });
+  renderWithProviders(<LearningPractice id="run" />);
+  await screen.findByRole("group", { name: "筛选本页记录" });
+  expect(screen.getByText("正确率 100%")).toBeVisible();
+  expect(screen.getByText(/独立答对 1\/2/)).toBeVisible();
+  expect(
+    screen.getByText(/首答达意 1.*独立用词 0.*提示后用词 1/)
+  ).toBeVisible();
+  expect(screen.getByText(/暂未判定 1/)).toBeVisible();
+  expect(screen.getByRole("button", { name: "回答有误 (0)" })).toBeVisible();
+});
+
+it("技能翻译明确不会计入可判首答，刷新后可从错误筛选查看记录", async () => {
+  const item = {
+    ...question,
+    prompt: null,
+    skill_kind: "translation",
+    translation: {
+      stage: "answer",
+      can_retry: false,
+      clues: [{ text: "把画挂起来。", style: "word_for_word" }]
+    }
+  };
+  const active = { ...run, target_count: 1, practice_mode: "skill_v1" };
+  const graded = {
+    ...item,
+    answered: true,
+    translation: {
+      ...item.translation,
+      stage: "complete",
+      reference: "Hang the picture."
+    },
+    feedback: {
+      ...recoveredQuestion.feedback,
+      is_correct: false,
+      submitted_answer: "",
+      accepted_answers: ["Hang the picture."]
+    }
+  };
+  mocks.run.mockResolvedValue(active);
+  mocks.questions.mockResolvedValue({
+    items: [item],
+    pagination: { total_pages: 1 }
+  });
+  mocks.translation.mockResolvedValueOnce({
+    run: {
+      ...active,
+      state: "completed",
+      answered_count: 1,
+      skill_progress: {
+        main_total: 1,
+        main_answered: 1,
+        first_correct: 0,
+        independent_correct: 0,
+        graded_count: 1,
+        ungraded_count: 0,
+        meaning_correct: 0,
+        independent_use: 0,
+        assisted_use: 0,
+        goal_count: 1,
+        covered_goals: 1,
+        remedy_count: 0,
+        corrected_count: 0,
+        remedy_remaining: 0,
+        mastered_skills: 0
+      }
+    },
+    question: graded
+  });
+  renderWithProviders(<LearningPractice id="run" />);
+  fireEvent.click(await screen.findByRole("button", { name: /不会.*参考句/ }));
+  expect(mocks.translation.mock.calls[0]?.[2]).toMatchObject({
+    action: "reveal"
+  });
+  fireEvent.click(await screen.findByRole("button", { name: "查看本轮总结" }));
+  fireEvent.click(await screen.findByRole("button", { name: "回答有误 (1)" }));
+  expect(screen.getByText("Hang the picture.")).toBeVisible();
+  expect(screen.queryByText("已跳过")).toBeNull();
+});
+
+it("完成技能混练后可按题目身份重新打开早先单选的授权例句", async () => {
+  const usage = {
+    text: "👋 My hand.",
+    highlight_start: 5,
+    highlight_end: 9,
+    is_sentence: true
+  };
+  const choice = {
+    ...question,
+    prompt: null,
+    answered: true,
+    skill_kind: "single_choice",
+    meaning_choice: {
+      spelling: "hand",
+      usage,
+      options: pairs.map(({ option_id, definition }) => ({
+        option_id,
+        definition
+      }))
+    },
+    feedback: {
+      ...recoveredQuestion.feedback,
+      submitted_answer: "a",
+      accepted_answers: ["手"],
+      correct_option_id: "a"
+    }
+  };
+  mocks.capabilities.mockResolvedValue({
+    practice_features: ["choice_explanation_v1"]
+  });
+  mocks.questions.mockResolvedValue({
+    items: [choice, { ...recoveredQuestion, id: "q2", position: 1 }],
+    pagination: { total_pages: 1 }
+  });
+  mocks.run.mockResolvedValue({
+    ...run,
+    state: "completed",
+    answered_count: 2,
+    correct_count: 2,
+    practice_mode: "skill_v1"
+  });
+  mocks.choiceExplanation.mockResolvedValueOnce({
+    question_id: choice.id,
+    options: [...pairs].reverse(),
+    example: { ...usage, translation: "我的手。" }
+  });
+  renderWithProviders(<LearningPractice id="run" />);
+  const open = await screen.findByRole("button", { name: "查看解析" });
+  expect(mocks.choiceExplanation).not.toHaveBeenCalled();
+  fireEvent.click(open);
+  expect(await screen.findByText("我的手。")).toBeVisible();
+  expect(screen.getByText("hand", { selector: "mark" })).toBeVisible();
+  expect(mocks.choiceExplanation).toHaveBeenCalledWith(
+    "run",
+    "q1",
+    expect.anything()
+  );
+  fireEvent.click(screen.getByRole("button", { name: "收起解析" }));
+  expect(screen.queryByText("我的手。")).toBeNull();
+});
+
+it("恢复未评测的技能翻译可重试，仍无结论时结束并保留参考句，正确率不显示零分", async () => {
+  const review = {
+    ...question,
+    prompt: null,
+    skill_kind: "translation",
+    translation: {
+      stage: "review",
+      can_retry: true,
+      first_answer: "I had a seat.",
+      clues: [{ text: "我坐下了。", style: "balanced_fluency" }],
+      first_assessment: { meaning: "uncertain", target_usage: "uncertain" }
+    }
+  };
+  const active = { ...run, target_count: 1, practice_mode: "skill_v1" };
+  const final = {
+    ...review,
+    answered: true,
+    translation: {
+      ...review.translation,
+      stage: "complete",
+      can_retry: false,
+      reference: "I sat down."
+    },
+    feedback: {
+      ...recoveredQuestion.feedback,
+      is_correct: false,
+      submitted_answer: "I had a seat.",
+      accepted_answers: ["I sat down."]
+    }
+  };
+  mocks.run.mockResolvedValue(active);
+  mocks.questions.mockResolvedValue({
+    items: [review],
+    pagination: { total_pages: 1 }
+  });
+  mocks.translation
+    .mockResolvedValueOnce({
+      run: active,
+      question: {
+        ...review,
+        translation: { ...review.translation, can_retry: false }
+      }
+    })
+    .mockResolvedValueOnce({
+      run: {
+        ...active,
+        state: "completed",
+        answered_count: 1,
+        skill_progress: {
+          main_total: 1,
+          main_answered: 1,
+          first_correct: 0,
+          independent_correct: 0,
+          graded_count: 0,
+          ungraded_count: 1,
+          meaning_correct: 0,
+          independent_use: 0,
+          assisted_use: 0,
+          goal_count: 1,
+          covered_goals: 1,
+          remedy_count: 0,
+          corrected_count: 0,
+          remedy_remaining: 0,
+          mastered_skills: 0
+        }
+      },
+      question: final
+    });
+  renderWithProviders(<LearningPractice id="run" />);
+  const retry = await screen.findByRole("button", { name: "重试判定" });
+  fireEvent.click(retry);
+  fireEvent.click(retry);
+  await waitFor(() => expect(retry).not.toBeInTheDocument());
+  expect(screen.queryByText("I sat down.")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "结束本题并看参考句" }));
+  expect(await screen.findByText("I sat down.")).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "查看本轮总结" }));
+  expect(mocks.translation.mock.calls.map((args) => args[2].action)).toEqual([
+    "retry",
+    "reveal"
+  ]);
+  expect(screen.getByText("暂无可判结果")).toBeVisible();
+  expect(screen.getByRole("button", { name: "回答有误 (0)" })).toBeVisible();
+  expect(screen.queryByText(/独立答对 0\/0/)).toBeNull();
+});

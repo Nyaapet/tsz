@@ -10,11 +10,24 @@
 
 **已确认范围**　[三张原型汇总后的产品方案](design.md)。这是实施主记录。技术名称、表结构、工期及上线阈值为本计划建议，实施前用阶段 0 的最新主线结果复核。
 
-**状态**　阶段 0～5 已完成本轮本地开发和主要链路验收。实施调整、数据及验证边界见下方记录。其他阶段尚未启动。
+**状态**　阶段 0～5 已通过 tsz-rust #628、tsz #1214 合入并在测试服启用。阶段 6 已完成本地验收，进入配套 PR 审查。阶段 7～9 尚未启动。
 
-## 本地实施与验收记录
+## 阶段 6 本地记录 · 2026-12-19
 
-本轮范围是第 0～5 阶段。两个本地 checkout 均使用 `codex/practice-by-skill`，基线见第二节。执行中前端主线合入 PR #1212，最终 Web 基线已快进至 `988db298961e7aebc69520c1ec2bf116e518f8bb`。保留新版每日和长期详情、班级任务布局，考点模式在原布局中显示分能力进度。后台只核对发布字段和消费者，未变更、发包或升级。此前本地实施没有提交、PR、合并或部署，后续交付见下节。阶段 6～9 仍在计划中。
+两仓从 Web `c221fd81`、Rust `9c102cf8` 建立独立工作区，分支均为 `codex/practice-skill-phase6`。本阶段交付到配套草稿 PR，未合并或部署。两仓提交、审查与 CI 状态见配套 PR。仅涉及 Web 个人任务及直练，班级、听写、跟读与后台发布不在本阶段范围内。
+
+- **协商与存量**　沿用 `LEARNING_SKILLS_ENABLED` 和 `skill-practice-v1`。扩展客户端再发送 `skill-text-v1`，收到 `practice_features` 中的 `skill_text_v1` 后可选单选、多选、拼写和翻译。旧端不列出扩展任务，直链返回冲突。创建时保存题型配置，恢复读原批次。新增 `POST /me/learning-runs/{id}/remedies/{remedy_id}/translation` 复用翻译步骤，独立保存补练请求与评审进度。
+- **实现与计划的差异**　复用候选和词表成员结构，`skills/custom.rs` 保存独立选项快照，`skills/spelling.rs` 按允许词形和完整边界生成题面。变形与结构的读音只在答后按冻结词形查找。多义判分由 `skills/recognition.rs` 写入周期内的逐义证据。选义范围改变的多选不继承旧覆盖。翻译按句冻结题位，按义项共享运用进度。混练同词上限为 2，仅纯翻译且只剩一个可练词条时允许 3 句。
+- **迁移与回退**　`20261219130000_skill_text` 增加扩展配置、辨义进度、漏选及混淆记录、翻译分项和补练评审状态。隔离 PostgreSQL 16 实测 up → down → up。已有扩展任务或辨义记录时 down 会拒绝丢弃历史。关闭新建入口后须保留能读取已发题目的 API 与 Web。未演练在已有新数据下回退二进制。
+- **真实链路**　Next 生产构建经本机代理访问 Rust API，独占 PostgreSQL 16 和 Redis 7，内置浏览器以 A1、BrE 学生登录。共 8 个批次、14 项主答。例句突出 bank，正确项“银行”和同词错项“河岸”并存，答后可查看原句及译文。中性多选只选“板球”，刷新仍显示漏选“蟋蟀”，库内仅该义项记失败。指定多选全对，两项证据均带词表身份。自定义单选首题提交后重新加载，从第二题续答，最终 4/4。短语只填 look 判错，反馈 look after。原形 centre、结构 to ____ something 和过去式 centred 分两批练完，答后显示原结构，覆盖 3/3。自然冷却 10 分钟后重新作答多选和短语，补练各通过 1/1，刷新后主练仍各错 1 题。
+- **翻译**　四句候选选三句。首次精确命中、未提交草稿刷新、非精确答案待判定、重开后重试、结束查看三种中文译文和英文参考句均已实测。重新打开汇总为首答达意 2、独立用词 1、提示后用词 0、暂未判定 1。补练换用主练未出现的第四句，重开后提交精确答案，补练 1/1，三项主答及各分项不变。数据库回读 14 条主答、3 条已成功的补练及 8 条完成记录。未配置真实 AI，改写成功、超时及迟到的评审分支由自动化测试验证。未生成 OSS 对象或试听录音。
+- **审查**　前后端独立审查后修复了待确认奖励与薄弱重练、同义项多句重复掌握、同形标注、来源重选的多义覆盖、跨表错项轮换、答后音频、缺题提示和分组计数等问题。原审查项已增量复核。
+- **契约与兼容**　阶段 6 的 CI 预检固定到 [Rust 配套提交](https://github.com/Nyaapet/tsz-rust/commit/f207fa8e6d0b3c25a236395aa781d7a5383c55ca)。原目标缺少翻译补练接口。后续发布前须核实兼容的 API 与迁移已生效，再发布 Web。Rust OpenAPI 的 SHA-256 为 `0203805fe907386543c48a1cee425552421c969862b3808a6e1450cfa105b02d`，已同步端点、运行时及 Web 消费契约。通过同一 Web 代理分别发送前一版与当前版能力头。前者仍可预览拼写，但请求扩展翻译预览返回 400、打开已发扩展题目返回 409。当前版可创建并恢复。未用旧版二进制做发布演练。
+- **自动化验证**　前端 `pnpm test` 通过 191 个文件共 3,140 项，含 API 客户端 991 项。类型检查、改动文件 ESLint 和生产构建通过。Rust 学习记忆、奖励、练习、任务、题库五个集成目标扩大回归通过 289 项，按仓库配置跳过 6 项手动性能或外部语料验证。最终调整翻译上限并增加待确认奖励回归后，技能单测 12 项、练习接口 18 项、题库接口 12 项全部通过。真实请求复验混练只剩翻译时最多 2 句，薄弱重练不纳入待确认句。Rust 格式检查和全部目标、全部特性的 Clippy 通过。临时账号已退出，专用 PostgreSQL 与 Redis 容器及匿名卷均已删除并复查。
+
+## 阶段 0～5 本地实施与验收记录
+
+本轮范围是第 0～5 阶段。两个本地 checkout 均使用 `codex/practice-by-skill`，基线见第二节。执行中前端主线合入 PR #1212，最终 Web 基线已快进至 `988db298961e7aebc69520c1ec2bf116e518f8bb`。保留新版每日和长期详情、班级任务布局，考点模式在原布局中显示分能力进度。后台只核对发布字段和消费者，未变更、发包或升级。此前本地实施没有提交、PR、合并或部署，后续交付见下节。当时阶段 6～9 仍在计划中。
 
 ### 测试服配套交付
 
@@ -164,7 +177,7 @@ Rust `docs/openapi.json` 的 SHA-256 为 `6c509bb38496cc1fce97b1656024d882f0a71d
 
 ## 四、阶段任务
 
-以下保留规划时的接口名和样例。勾选表示已按原项核对。标注「按本轮范围实施」的条目存在文件拆分、样例、技术路径或题型范围调整，以前文实施记录和实际代码为准。阶段 6～9 留待后续。
+以下保留规划时的接口名和样例。勾选表示已按原项核对。标注「按本轮范围实施」的条目存在文件拆分、样例、技术路径或题型范围调整，以前文实施记录和实际代码为准。阶段 7～9 留待后续。
 
 ### 阶段 0 · 冻结现状和验证数据前提
 
@@ -293,23 +306,23 @@ Rust `docs/openapi.json` 的 SHA-256 为 `6c509bb38496cc1fce97b1656024d882f0a71d
 
 #### 6.1 语境单选和两种多选
 
-- [ ] Q 用例 `skill_bank_sentence_has_one_answer`、`skill_four_true_senses_do_not_truncate`、`skill_list_does_not_turn_other_senses_into_wrong`，分别断言 `assert_eq!(correct_count, 1)`、`assert!(all_meanings_question.is_none())`、`assert!(wrong_ids.is_disjoint(&true_ids))`。覆盖例句缺失、同词合法干扰项、超纲真义、3 个错项不足和近义重复。
-- [ ] 新增 `S/choices.rs`，实现 `resolve_prompt(frame: &FrameEvidence, scope: &Scope) -> Result<ChoiceRoute, Exclusion>`。从 `L/question/structured.rs` 的回放逻辑提取可复用判定，沿 `L/question/structured/selection.rs`、`L/translation/source.rs` 绑定真实例句、词形、义项和高亮范围。正式预览、开练、冻结、恢复、答后讲解均接入，禁止把回放入口当学生接口。
-- [ ] 中性结构只有 2～3 个互相独立的正解且全部合格时出多选，配 2 个安全错项。不要求各释义标签相同。真义更多、部分超纲或未选时，不能用 `visible_correct_options` 截断制造错误答案，改用唯一语境或排除。指定释义题显式区分 `list_scoped`，只更新该词表的辨义记录。
-- [ ] 正常单选 1 正 3 错。`Q/{algorithm,list_choices,semantics}.rs` 保留既有冲突和加权抽样，只在例句能排除其他本词义项时局部放行。依次找同词明确不成立的含义、同表同细分词性、同表同基本词性、授权公共补充。安全性先于数量。`W/SingleChoiceQuestion.tsx` 与多选题面区分结构、例句和指定范围。
-- [ ] R 用例 `multiselect_tracks_missing_sense_only`。正解 A、B，选 A 时 `assert_eq!((a_delta, b_delta), (Keep, Reset))`。多选了 C 时，A、B 保持原状，C 所属词不降级，记录混淆关系。全对时每个正解各记一次，任务与补练仍各最多一个题位。
+- [x] Q 用例 `skill_bank_sentence_has_one_answer`、`skill_four_true_senses_do_not_truncate`、`skill_list_does_not_turn_other_senses_into_wrong`，分别断言 `assert_eq!(correct_count, 1)`、`assert!(all_meanings_question.is_none())`、`assert!(wrong_ids.is_disjoint(&true_ids))`。覆盖例句缺失、同词合法干扰项、超纲真义、3 个错项不足和近义重复。
+- [x] 新增 `S/choices.rs`，实现 `resolve_prompt(frame: &FrameEvidence, scope: &Scope) -> Result<ChoiceRoute, Exclusion>`。从 `L/question/structured.rs` 的回放逻辑提取可复用判定，沿 `L/question/structured/selection.rs`、`L/translation/source.rs` 绑定真实例句、词形、义项和高亮范围。正式预览、开练、冻结、恢复、答后讲解均接入，禁止把回放入口当学生接口。
+- [x] 中性结构只有 2～3 个互相独立的正解且全部合格时出多选，配 2 个安全错项。不要求各释义标签相同。真义更多、部分超纲或未选时，不能用 `visible_correct_options` 截断制造错误答案，改用唯一语境或排除。指定释义题显式区分 `list_scoped`，只更新该词表的辨义记录。
+- [x] 正常单选 1 正 3 错。`Q/{algorithm,list_choices,semantics}.rs` 保留既有冲突和加权抽样，只在例句能排除其他本词义项时局部放行。依次找同词明确不成立的含义、同表同细分词性、同表同基本词性、授权公共补充。安全性先于数量。`W/SingleChoiceQuestion.tsx` 与多选题面区分结构、例句和指定范围。
+- [x] R 用例 `multiselect_tracks_missing_sense_only`。正解 A、B，选 A 时 `assert_eq!((a_delta, b_delta), (Keep, Reset))`。多选了 C 时，A、B 保持原状，C 所属词不降级，记录混淆关系。全对时每个正解各记一次，任务与补练仍各最多一个题位。
 
 #### 6.2 自定义词和词形、结构拼写
 
-- [ ] Q、I 覆盖只有 2 个安全错项、同词不同表、条目被编辑或删除、用户中文泄露英文答案、英美变体、同形不同用法。`assert_eq!(custom_sources, [current_list])`。`center` 的过去式应接受 `centered`，不接受原形或未允许的拼写。
-- [ ] 新增 `S/{custom,spelling}.rs`，实现 `custom_choice(target: &CustomItem, peers: &[CustomItem], seed: Uuid) -> Result<CustomChoice, Exclusion>`、`spelling_prompt(goal: &Goal, ctx: &LearningContext) -> Result<MaskedPrompt, Exclusion>`。自定义选项使用词表条目、成员和内容版本独立校验，禁止伪造平台词条、发布 ID 或公开导出。其他条目变化时也要验证干扰项。仅选单选时不足就少出，混练允许拼写补位。
-- [ ] 复用 `L/question.rs` 的规范化，分别保存原形、指定变形和结构目标的允许答案。短语判完整边界。答前不返回含正确词形的结构、替代文本或解析。`W/LearningAnswerAudio.tsx` 与现有输入组件区分主动取提示和题干必需音频。题后展示原结构，模拟答案已暴露时不能算独立答对。
+- [x] Q、I 覆盖只有 2 个安全错项、同词不同表、条目被编辑或删除、用户中文泄露英文答案、英美变体、同形不同用法。`assert_eq!(custom_sources, [current_list])`。`center` 的过去式应接受 `centered`，不接受原形或未允许的拼写。
+- [x] 新增 `S/{custom,spelling}.rs`，实现 `custom_choice(target: &CustomItem, peers: &[CustomItem], seed: Uuid) -> Result<CustomChoice, Exclusion>`、`spelling_prompt(goal: &Goal, ctx: &LearningContext) -> Result<MaskedPrompt, Exclusion>`。自定义选项使用词表条目、成员和内容版本独立校验，禁止伪造平台词条、发布 ID 或公开导出。其他条目变化时也要验证干扰项。仅选单选时不足就少出，混练允许拼写补位。
+- [x] 复用 `L/question.rs` 的规范化，分别保存原形、指定变形和结构目标的允许答案。短语判完整边界。答前不返回含正确词形的结构、替代文本或解析。`W/LearningAnswerAudio.tsx` 与现有输入组件区分主动取提示和题干必需音频。题后展示原结构，模拟答案已暴露时不能算独立答对。
 
 #### 6.3 翻译分维度结算
 
-- [ ] 扩充 `T/learning_runs_handler/translation.rs` 与 `W/TranslationQuestion.test.tsx`。`assert_eq!((meaning_correct, independent_use, assisted_use), (1, 0, 1))` 验证译意正确、改写后使用目标词。覆盖评审超时、迟到、重复提交及 4 句只能进 3 句。
-- [ ] 在 `L/translation/{source,mod,steps,review}.rs` 中为新模式区分候选轮换和主练句数。按词条每批最多 3 个不同句子，同时服从普通同词上限。A1/A2 优先直译，B1/B2 通顺，C1/C2 自然意译。仅发一道中文题干，结束后展示可靠英文与全部授权中文译文。`W/TranslationQuestion.tsx` 复用草稿、改写和键盘适配。
-- [ ] 可靠精确匹配优先，AI 只走已有评审配置、限额及超时。译意与目标用法分列，最多一次提示改写，技术无结论不按错答计。迟到事件必须校验评审身份、当前步骤和是否已结算。
+- [x] 扩充 `T/learning_runs_handler/translation.rs` 与 `W/TranslationQuestion.test.tsx`。`assert_eq!((meaning_correct, independent_use, assisted_use), (1, 0, 1))` 验证译意正确、改写后使用目标词。覆盖评审超时、迟到、重复提交及 4 句只能进 3 句。
+- [x] 在 `L/translation/{source,mod,steps,review}.rs` 中为新模式区分候选轮换和主练句数。按词条每批最多 3 个不同句子，同时服从普通同词上限。A1/A2 优先直译，B1/B2 通顺，C1/C2 自然意译。仅发一道中文题干，结束后展示可靠英文与全部授权中文译文。`W/TranslationQuestion.tsx` 复用草稿、改写和键盘适配。
+- [x] 可靠精确匹配优先，AI 只走已有评审配置、限额及超时。译意与目标用法分列，最多一次提示改写，技术无结论不按错答计。迟到事件必须校验评审身份、当前步骤和是否已结算。
 
 **退出条件**　R、I、Q、W、K 与 `pnpm --filter @tsz/web test TranslationQuestion` 通过。真实页面验证三类词汇、两种多选、例句高亮和翻译恢复。没有可用 AI 时，只能确认精确命中及无结论分支，真实评审列为未验证。
 

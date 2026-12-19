@@ -1,5 +1,6 @@
 import type { LearningQuestion } from "./learning-tasks";
-export type SkillKind = "single_choice" | "spelling";
+export type SkillKind =
+  "single_choice" | "multi_select" | "spelling" | "translation";
 export interface SkillConfig {
   entry: "plan" | "wordlist";
   question_types: SkillKind[];
@@ -19,6 +20,9 @@ export interface SkillProgress {
   graded_count: number;
   first_correct: number;
   independent_correct: number;
+  meaning_correct?: number;
+  independent_use?: number;
+  assisted_use?: number;
   ungraded_count: number;
   remedy_count: number;
   remedy_remaining: number;

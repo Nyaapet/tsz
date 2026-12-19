@@ -22,8 +22,12 @@ import { useWebText } from "@/i18n/client";
 import { webTask } from "@/i18n/messages/task";
 import { webFollowAlong } from "@/i18n/messages/wordlist/follow-along";
 
-export function translationMeaning(question: LearningTranslationQuestion) {
-  if (!question.first_answer && question.stage === "complete") return "skipped";
+export function translationMeaning(
+  question: LearningTranslationQuestion,
+  skillPractice = false
+) {
+  if (!question.first_answer && question.stage === "complete")
+    return skillPractice ? "missed" : "skipped";
   return question.first_assessment?.meaning ?? "uncertain";
 }
 
@@ -31,6 +35,7 @@ export const translationVerdicts = {
   correct: "webTask:translation_correct",
   needs_work: "webTask:translation_needs_work",
   uncertain: "webTask:translation_uncertain",
+  missed: "webTask:skill_translation_missed",
   skipped: "webTask:translation_skipped"
 } as const;
 
@@ -46,15 +51,17 @@ function usedTarget(assessment?: TranslationAssessment) {
 
 export function TranslationDetails({
   question,
+  skillPractice = false,
   compact = false,
   showVerdict = true
 }: {
   question: LearningTranslationQuestion;
+  skillPractice?: boolean;
   compact?: boolean;
   showVerdict?: boolean;
 }) {
   const uiText = useWebText(webTask);
-  const meaning = translationMeaning(question);
+  const meaning = translationMeaning(question, skillPractice);
   const first = question.first_assessment;
   const rewrite = question.rewrite_assessment;
   const shownAnswer = question.rewrite_answer ?? question.first_answer;
@@ -69,7 +76,7 @@ export function TranslationDetails({
           className={cn(
             "font-semibold",
             meaning === "correct" && "text-success",
-            meaning === "needs_work" && "text-danger"
+            (meaning === "needs_work" || meaning === "missed") && "text-danger"
           )}
         >
           {uiText(translationVerdicts[meaning])}
@@ -91,6 +98,17 @@ export function TranslationDetails({
           {uiText("webTask:translation_independent")}
         </p>
       )}
+      {skillPractice &&
+        first?.meaning === "correct" &&
+        first.target_usage !== "correct" && (
+          <p>
+            {uiText(
+              first.target_usage === "needs_work"
+                ? "webTask:skill_usage_missing"
+                : "webTask:skill_usage_uncertain"
+            )}
+          </p>
+        )}
       {question.rewrite_answer && (
         <div>
           {!compact && !referenceMatches(question.rewrite_answer) && (
@@ -135,6 +153,18 @@ export function TranslationDetails({
             </p>
           </div>
         )}
+      {question.stage === "complete" && question.clues.length > 1 && (
+        <div className="space-y-1 border-t border-border/60 pt-3" lang="zh">
+          {question.clues.slice(1).map((clue) => (
+            <p key={`${clue.style}:${clue.text}`}>
+              <span className="mr-2 text-xs text-foreground-muted">
+                {uiText(`webTask:${clue.style}`)}
+              </span>
+              <span>{clue.text}</span>
+            </p>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -143,6 +173,7 @@ export function TranslationQuestion({
   question,
   busy,
   retrySubmission,
+  skillPractice = false,
   deferFeedback = false,
   error,
   continueLabel,
@@ -153,6 +184,7 @@ export function TranslationQuestion({
   question: LearningTranslationQuestion;
   busy: boolean;
   retrySubmission: boolean;
+  skillPractice?: boolean;
   deferFeedback?: boolean;
   error: string;
   continueLabel: string;
@@ -295,7 +327,11 @@ export function TranslationQuestion({
                     )}
                 </div>
               )}
-              <TranslationDetails question={question} compact={!!submitted} />
+              <TranslationDetails
+                question={question}
+                compact={!!submitted}
+                skillPractice={skillPractice}
+              />
             </div>
           )
         )}
@@ -428,7 +464,9 @@ export function TranslationQuestion({
                     : rewrite
                       ? "webTask:translation_end_rewrite"
                       : stage === "answer"
-                        ? "webTask:translation_skip"
+                        ? skillPractice
+                          ? "webTask:skill_translation_unsure"
+                          : "webTask:translation_skip"
                         : "webTask:translation_show_reference"
                 )}
               </Button>
@@ -470,7 +508,9 @@ export function TranslationQuestion({
           title={uiText(
             rewrite
               ? "webTask:translation_end_title"
-              : "webTask:translation_skip_title"
+              : skillPractice
+                ? "webTask:skill_translation_unsure_title"
+                : "webTask:translation_skip_title"
           )}
           className="max-w-sm"
           initialFocusRef={cancelRef}
@@ -483,7 +523,9 @@ export function TranslationQuestion({
                 ? "webTask:adaptive_translation_discard"
                 : rewrite
                   ? "webTask:translation_discard_rewrite"
-                  : "webTask:translation_discard"
+                  : skillPractice
+                    ? "webTask:skill_translation_discard"
+                    : "webTask:translation_discard"
             )}
           </p>
           <div className="mt-5 flex flex-wrap justify-end gap-2">
@@ -503,7 +545,9 @@ export function TranslationQuestion({
               {uiText(
                 rewrite
                   ? "webTask:translation_end_action"
-                  : "webTask:translation_skip_action"
+                  : skillPractice
+                    ? "webTask:skill_translation_unsure"
+                    : "webTask:translation_skip_action"
               )}
             </Button>
           </div>

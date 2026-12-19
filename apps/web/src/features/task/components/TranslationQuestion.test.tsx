@@ -255,3 +255,64 @@ it.each([280, 125, 72])(
     expect(input).toHaveFocus();
   }
 );
+
+it("恢复结算后同时显示首答达意、改写用词、参考句和其余授权译文", () => {
+  renderWithProviders(
+    <TranslationQuestion
+      question={{
+        stage: "complete",
+        first_answer: original,
+        first_assessment: { meaning: "correct", target_usage: "needs_work" },
+        rewrite_answer: "Center this picture on the wall.",
+        rewrite_assessment: { meaning: "correct", target_usage: "correct" },
+        clues: [
+          { text: "把画放在墙面正中央。", style: "balanced_fluency" },
+          { text: "画居墙中。", style: "adapted_creation" },
+          { text: "居中画于墙上。", style: "word_for_word" }
+        ],
+        reference: "Center the picture on the wall.",
+        can_retry: false
+      }}
+      busy={false}
+      retrySubmission={false}
+      error=""
+      continueLabel="下一题"
+      continueRef={null}
+      onAction={vi.fn()}
+      onContinue={vi.fn()}
+    />
+  );
+  expect(screen.getByText("译意正确")).toBeVisible();
+  expect(screen.getByText("改写后用词正确")).toBeVisible();
+  expect(screen.getByText("Center the picture on the wall.")).toBeVisible();
+  expect(screen.getByText("画居墙中。")).toBeVisible();
+  expect(screen.getByText("居中画于墙上。")).toBeVisible();
+  expect(screen.queryByRole("textbox")).toBeNull();
+});
+
+it("首答达意后直接结束改写，仍说明未展示目标用法", () => {
+  renderWithProviders(
+    <TranslationQuestion
+      skillPractice
+      question={{
+        stage: "complete",
+        can_retry: false,
+        first_answer: original,
+        first_assessment: { meaning: "correct", target_usage: "needs_work" },
+        clues: [{ text: "把画放在墙面正中央。", style: "balanced_fluency" }],
+        reference: "Center the picture on the wall.",
+        target_word: "center"
+      }}
+      busy={false}
+      retrySubmission={false}
+      error=""
+      continueLabel="下一题"
+      continueRef={null}
+      onAction={vi.fn()}
+      onContinue={vi.fn()}
+    />
+  );
+  expect(screen.getByText("译意正确")).toBeVisible();
+  expect(screen.getByText(/未展示.*目标用法/)).toBeVisible();
+  expect(screen.queryByText("改写后用词正确")).toBeNull();
+});

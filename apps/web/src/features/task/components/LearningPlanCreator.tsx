@@ -46,7 +46,11 @@ import {
 } from "@/features/shell/Page";
 import { PlanSourcePicker, type SelectedSource } from "./PlanSourcePicker";
 import { ChoiceUnavailableItems } from "./ChoiceScopePreview";
-import { PracticeReadinessPreview } from "./PracticeReadinessPreview";
+import {
+  PracticeReadinessPreview,
+  questionLabels,
+  SkillExclusion
+} from "./PracticeReadinessPreview";
 import {
   currentLearningDay,
   firstEndDate,
@@ -300,33 +304,41 @@ function PlanForm({
   const weakSkillRun = weakFrom?.startsWith("skill.")
     ? weakFrom.slice(6)
     : undefined;
-  const skillMode =
+  const skillsSupported =
     advertisedCapabilities?.practice_modes?.includes("skill_v1") === true &&
-    !multi &&
-    !translation &&
-    !followAlong &&
-    (spelling || choice) &&
     (!weakFrom || !!weakSkillRun);
+  // The older translation mode needs a reviewer. Skill translations can still
+  // check exact matches and report unassessed answers without one.
+  const skillText =
+    skillsSupported &&
+    advertisedCapabilities.practice_features?.includes("skill_text_v1") ===
+      true;
+  const skillMode =
+    skillsSupported && !followAlong && ((!multi && !translation) || skillText);
+  const dailyLimit = skillMode || masterySupported ? 20 : 200;
   const adaptive =
     directPractice &&
     !skillMode &&
     advertisedCapabilities?.practice_modes?.includes("adaptive_v1") === true;
   const meaningChoiceSupported =
+    (skillText && !followAlong) ||
     advertisedCapabilities?.question_types.includes("choice_en_to_zh") === true;
   // The persisted checkbox is a choice preference; the service decides the direction.
   const choiceType = meaningChoiceSupported
     ? "choice_en_to_zh"
     : "choice_zh_to_en";
   const choiceSupported =
-    advertisedCapabilities?.question_types.includes(choiceType) === true &&
-    advertisedCapabilities.choice_policies?.includes("strict_tiered_v1") ===
-      true;
+    (skillMode && meaningChoiceSupported) ||
+    (advertisedCapabilities?.question_types.includes(choiceType) === true &&
+      advertisedCapabilities.choice_policies?.includes("strict_tiered_v1") ===
+        true);
   const mixedSupported =
     advertisedCapabilities?.choice_policies?.includes("mixed_tiered_v1") ===
     true;
   const multiSupported =
+    (skillText && !followAlong) ||
     advertisedCapabilities?.question_types.includes("multi_select_en_to_zh") ===
-    true;
+      true;
   const formSpellingSupported =
     advertisedCapabilities?.question_types.includes(
       "form_spelling_zh_to_en"
@@ -346,17 +358,19 @@ function PlanForm({
   const followAlongSupported =
     advertisedCapabilities?.question_types.includes("follow_along") === true;
   const translationSupported =
+    (skillText && !followAlong) ||
     advertisedCapabilities?.question_types.includes("translation_zh_to_en") ===
-    true;
+      true;
   const unsupportedSelection =
     (!!weakFrom && (weakSkillRun ? !skillMode : !adaptive)) ||
     (followAlong && !followAlongSupported) ||
     (translation && !translationSupported) ||
     (choice && !choiceSupported) ||
-    (mixedPractice && !mixedSupported && !multi) ||
+    (!skillMode && mixedPractice && !mixedSupported && !multi) ||
     (multi &&
       (!multiSupported ||
-        !advertisedCapabilities?.choice_policies?.includes(choicePolicy))) ||
+        (!skillMode &&
+          !advertisedCapabilities?.choice_policies?.includes(choicePolicy)))) ||
     (directPractice && !directSupported);
   const [selected, setSelected] = useState<SelectedSource[]>(
     initialWordlist ? [{ wordlist: initialWordlist }] : []
@@ -409,10 +423,7 @@ function PlanForm({
   const n = Number(count);
   const validCount =
     kind === "longterm" ||
-    (Number.isInteger(n) &&
-      n >= 1 &&
-      n <= (masterySupported ? 20 : 200) &&
-      count.trim() !== "");
+    (Number.isInteger(n) && n >= 1 && n <= dailyLimit && count.trim() !== "");
   const errors: Record<string, string | undefined> = {
     "question-types": !validQuestionTypes
       ? uiText("webTask:select_at_least_one_question_type")
@@ -427,13 +438,13 @@ function PlanForm({
         : undefined,
     count: !validCount
       ? uiText("webTask:daily_question_count_must_be_an_integer_from_1_to_v0", {
-          v0: masterySupported ? 20 : 200
+          v0: dailyLimit
         })
       : undefined
   };
   const input: PreviewLearningPlan = {
     ...(weakFrom ? { weak_from_run_id: weakSkillRun ?? weakFrom } : {}),
-    ...(translation
+    ...(translation && !skillMode
       ? {
           translation_mode: questionTypes.length === 1 ? "only_v1" : "mixed_v1"
         }
@@ -451,7 +462,9 @@ function PlanForm({
             entry: directPractice ? ("wordlist" as const) : ("plan" as const),
             question_types: [
               ...(choice ? ["single_choice" as const] : []),
-              ...(spelling ? ["spelling" as const] : [])
+              ...(multi ? ["multi_select" as const] : []),
+              ...(spelling ? ["spelling" as const] : []),
+              ...(translation ? ["translation" as const] : [])
             ]
           }
         }
@@ -632,7 +645,7 @@ function PlanForm({
       intent.current = {
         ...input,
         ...(directPractice && !skillMode ? { reuse_active: true } : {}),
-        ...(partialChoice ? { accept_partial_choice: true } : {}),
+        ...(!skillMode && partialChoice ? { accept_partial_choice: true } : {}),
         name: name.trim(),
         idempotency_key: randomUuid(),
         preview_fingerprint: preview.data.preview_fingerprint
@@ -846,7 +859,11 @@ function PlanForm({
                     "webTask:this_service_does_not_support_resuming_word_list_practice_yet_continue_e"
                   )
                 : translation && !translationSupported
-                  ? uiText("webTask:translation_unavailable")
+                  ? uiText(
+                      skillText && followAlong
+                        ? "webTask:skill_translation_mixed_unavailable"
+                        : "webTask:translation_unavailable"
+                    )
                   : followAlong && !followAlongSupported
                     ? uiText("webTask:follow_along_unavailable")
                     : multi && !multiSupported
@@ -1054,7 +1071,12 @@ function PlanForm({
                     [
                       "spelling_zh_to_en",
                       localText(webTask, "webTask:spelling"),
-                      localText(webTask, "webTask:read_chinese_write_english")
+                      localText(
+                        webTask,
+                        skillText && !followAlong
+                          ? "webTask:skill_spell"
+                          : "webTask:read_chinese_write_english"
+                      )
                     ],
                     [
                       "follow_along",
@@ -1163,7 +1185,7 @@ function PlanForm({
                               Math.max(
                                 1,
                                 Math.min(
-                                  masterySupported ? 20 : 200,
+                                  dailyLimit,
                                   (Number.isFinite(n) ? Math.ceil(n) : 2) - 1
                                 )
                               )
@@ -1178,7 +1200,7 @@ function PlanForm({
                         type="number"
                         inputMode="numeric"
                         min={1}
-                        max={masterySupported ? 20 : 200}
+                        max={dailyLimit}
                         step={1}
                         disabled={locked}
                         value={count}
@@ -1191,17 +1213,14 @@ function PlanForm({
                         size="icon"
                         className="h-auto rounded-none focus-visible:-outline-offset-2"
                         aria-label={uiText("webTask:increase_daily_questions")}
-                        disabled={
-                          locked ||
-                          (validCount && n >= (masterySupported ? 20 : 200))
-                        }
+                        disabled={locked || (validCount && n >= dailyLimit)}
                         onClick={() =>
                           setCount(
                             String(
                               Math.max(
                                 1,
                                 Math.min(
-                                  masterySupported ? 20 : 200,
+                                  dailyLimit,
                                   (Number.isFinite(n) ? Math.floor(n) : 0) + 1
                                 )
                               )
@@ -1221,7 +1240,7 @@ function PlanForm({
                     className={`mt-2 text-xs ${errors.count ? "text-danger" : "text-foreground-muted"}`}
                   >
                     {errors.count ??
-                      (masterySupported
+                      (skillMode || masterySupported
                         ? uiText(
                             "webTask:retries_of_incorrect_answers_are_additional"
                           )
@@ -1573,29 +1592,24 @@ function PlanForm({
                                 className="rounded-lg bg-muted px-2 py-1"
                                 key={index}
                               >
-                                {uiText(
-                                  group.kind === "single_choice"
-                                    ? "webTask:readiness_single_choice"
-                                    : "webTask:spelling"
-                                )}{" "}
+                                {Object.hasOwn(questionLabels, group.kind)
+                                  ? uiText(
+                                      questionLabels[
+                                        group.kind as keyof typeof questionLabels
+                                      ]
+                                    )
+                                  : group.kind}{" "}
                                 × {group.size}
                               </span>
                             )
                           )}
                           {preview.data.skill_preview.exclusions.map(
                             ({ reason, count: total }) => (
-                              <span key={reason}>
-                                {uiText(
-                                  reason === "level"
-                                    ? "webTask:skill_level"
-                                    : reason === "needs_context"
-                                      ? "webTask:skill_context"
-                                      : reason === "unselected_meaning"
-                                        ? "webTask:skill_unselected"
-                                        : "webTask:skill_shortage",
-                                  { v0: total }
-                                )}
-                              </span>
+                              <SkillExclusion
+                                key={reason}
+                                reason={reason}
+                                count={total}
+                              />
                             )
                           )}
                         </div>
@@ -1639,6 +1653,7 @@ function PlanForm({
                           rows={preview.data.practice_readiness}
                         />
                       ) : (
+                        !preview.data.skill_preview &&
                         preview.data.translation_count !== undefined && (
                           <p className="mt-2 text-sm text-foreground-muted">
                             {uiText(

@@ -160,7 +160,13 @@ export interface LearningQuestion {
   follow_along?: FollowAlongQuestion;
   meaning_choice?: {
     spelling: string;
-    usage?: { text: string; highlight_start: number; highlight_end: number };
+    custom?: boolean;
+    usage?: {
+      text: string;
+      highlight_start: number;
+      highlight_end: number;
+      is_sentence?: boolean;
+    };
     options: { option_id: string; definition: string; pos_label?: string }[];
   };
   form_spelling?: boolean;
@@ -182,6 +188,7 @@ export interface LearningQuestion {
     follow_along_outcome?: "confirmed" | "uncertain" | "skipped";
     correct_option_id?: string;
     explanation?: string;
+    full_structure?: string;
   } | null;
 }
 export interface LearningQuestionPage {

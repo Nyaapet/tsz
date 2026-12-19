@@ -1,4 +1,4 @@
-import type { SkillRemedy } from "@tsz/types";
+import type { SkillRemedy, SubmitLearningTranslation } from "@tsz/types";
 import type { HttpClient } from "./http";
 import { learningOptions } from "./learning-capabilities";
 import { validateRuntimeSchema } from "./runtime-schema";
@@ -15,6 +15,19 @@ export function createSkillEndpoints(http: HttpClient) {
         .post<unknown>(
           `/me/learning-runs/${id}/remedies/next`,
           { idempotency_key: key },
+          learningOptions(options)
+        )
+        .then(decode),
+    translateRemedy: (
+      id: string,
+      remedyId: string,
+      body: SubmitLearningTranslation,
+      options?: { signal?: AbortSignal }
+    ) =>
+      http
+        .post<unknown>(
+          `/me/learning-runs/${id}/remedies/${remedyId}/translation`,
+          body,
           learningOptions(options)
         )
         .then(decode),
