@@ -761,6 +761,13 @@ it("loads personal wordlist progress and rejects extra answer fields", async () 
     },
     signal
   });
+  Object.assign(result, {
+    question_type: "multi_select",
+    shared_attempts: 1,
+    shared_correct: 0,
+    skill_status: "weak"
+  });
+  expect(await api.learningProgress(id)).toEqual(data);
   Object.assign(result, { submitted_answer: "private" });
   await expect(api.learningProgress(id)).rejects.toThrow();
 });

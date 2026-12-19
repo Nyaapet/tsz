@@ -14,9 +14,19 @@ function summarize(item: WordlistProgressItem) {
   return {
     item,
     studied: item.units.filter((unit) => unit.results.length > 0).length,
-    answered: results.reduce((sum, r) => sum + r.answered, 0),
-    graded: results.reduce((sum, r) => sum + r.graded, 0),
-    correct: results.reduce((sum, r) => sum + r.correct, 0)
+    // Each graded multi-select is visible under every tested meaning, but counts once per word.
+    answered: results.reduce(
+      (sum, r) => sum + r.answered - (r.shared_attempts ?? 0),
+      0
+    ),
+    graded: results.reduce(
+      (sum, r) => sum + r.graded - (r.shared_attempts ?? 0),
+      0
+    ),
+    correct: results.reduce(
+      (sum, r) => sum + r.correct - (r.shared_correct ?? 0),
+      0
+    )
   };
 }
 

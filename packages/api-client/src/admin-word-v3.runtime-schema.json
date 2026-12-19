@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
   "_source": "../../../tsz-rust/docs/openapi.json",
-  "_source_sha256": "0203805fe907386543c48a1cee425552421c969862b3808a6e1450cfa105b02d",
+  "_source_sha256": "7c18862168632f8974c98a4b910f0b91521c118266694db0278c56cadbb007f0",
   "roots": [
     "LexiconTaxonomy",
     "LexiconTaxonomyKind",
@@ -10293,6 +10293,8 @@
         "correct": { "type": "integer", "minimum": 0 },
         "graded": { "type": "integer", "minimum": 0 },
         "question_type": { "$ref": "#/$defs/PracticeQuestionType" },
+        "shared_attempts": { "type": "integer", "minimum": 1 },
+        "shared_correct": { "type": "integer", "minimum": 0 },
         "skill_status": { "type": "string" }
       },
       "additionalProperties": false

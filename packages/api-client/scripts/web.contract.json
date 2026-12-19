@@ -613,7 +613,7 @@
     "#/components/schemas/WordlistNoteUpdate": "546b50e461e985b734a8d4dfefa54ed3004457c4fac916e39f6bae2a94d12744",
     "#/components/schemas/WordlistPage": "ed0b329e22145a0eac7b71f740c776086a2984d1377d5e627c8e6217ef0c653e",
     "#/components/schemas/WordlistPos": "cfcf7acf7f07565d15a5f2116c72a7637054b0d8feeacce25189ad696a68f4b3",
-    "#/components/schemas/WordlistPracticeResult": "53a74acf8c207525c125117b20875f954f31544433f9a36777e4fba67d9c8f53",
+    "#/components/schemas/WordlistPracticeResult": "caf01a66178b2d6593ed914f935051091755abe0bbc462d0cda87f98eb2e88f1",
     "#/components/schemas/WordlistProgressItem": "c2f2b784934c97b0e49723c4690aa7364ee357656191d118e297b8f252c5ad4f",
     "#/components/schemas/WordlistProgressUnit": "4b6c9f952da7c0531fb351b14af16a9460bae650a38a95e9dd01b837a3055778",
     "#/components/schemas/WordlistPronunciation": "00a41bd9cd242a1fde4a26245ebb7eec5ba9a14d4b8a1866729aab85034d6a92",
