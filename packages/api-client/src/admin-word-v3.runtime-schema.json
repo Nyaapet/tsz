@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
-  "_source": "../../../tsz-rust/docs/openapi.json",
-  "_source_sha256": "589d4499d8305dce661c5694376f9a94647668281187a0fcd221229cb1405ebf",
+  "_source": "../../../../backend/teacher-assignment/docs/openapi.json",
+  "_source_sha256": "e39c78c9744d729a8abf823ec15ce43c42e0aaab87fcf4c1cc4b96b16420db22",
   "roots": [
     "DictationBatch",
     "CreateDictationBatch",
@@ -170,6 +170,10 @@
     "ClassTaskDetail",
     "ClassTaskQuestionTypes",
     "TaskPreview",
+    "ClassTaskQuestionTypesV2",
+    "TaskPreviewV2",
+    "TaskPreviewMembers",
+    "ClassRemedy",
     "ClassTask",
     "ClassTurn",
     "ClassAnswer",
@@ -957,6 +961,133 @@
       },
       "additionalProperties": false
     },
+    "AssignmentClass": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "member_count",
+        "selected_count",
+        "participating",
+        "excluded"
+      ],
+      "properties": {
+        "excluded": { "type": "integer" },
+        "id": { "type": "string", "format": "uuid" },
+        "member_count": { "type": "integer" },
+        "name": { "type": "string" },
+        "participating": { "type": "integer" },
+        "selected_count": { "type": "integer" }
+      }
+    },
+    "AssignmentExclusion": {
+      "type": "object",
+      "required": ["reason", "count"],
+      "properties": {
+        "count": { "type": "integer" },
+        "reason": { "type": "string" }
+      }
+    },
+    "AssignmentGap": {
+      "type": "object",
+      "required": ["question_type", "required", "actual", "reason"],
+      "properties": {
+        "actual": { "type": "integer" },
+        "question_type": { "$ref": "#/$defs/ClassQuestionType" },
+        "reason": { "type": "string" },
+        "required": { "type": "integer" }
+      }
+    },
+    "AssignmentGroup": {
+      "type": "object",
+      "required": [
+        "cefr_level",
+        "english_variant",
+        "student_count",
+        "total_questions",
+        "assigned_counts",
+        "gaps"
+      ],
+      "properties": {
+        "assigned_counts": {
+          "type": "object",
+          "additionalProperties": { "type": "integer" }
+        },
+        "cefr_level": { "type": "string" },
+        "english_variant": { "type": "string" },
+        "gaps": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/AssignmentGap" }
+        },
+        "student_count": { "type": "integer" },
+        "total_questions": { "type": "integer" }
+      }
+    },
+    "AssignmentMember": {
+      "type": "object",
+      "required": [
+        "student_name",
+        "member_ids",
+        "class_ids",
+        "reason",
+        "cefr_level",
+        "english_variant"
+      ],
+      "properties": {
+        "cefr_level": { "type": ["string", "null"] },
+        "class_ids": {
+          "type": "array",
+          "items": { "type": "string", "format": "uuid" }
+        },
+        "english_variant": { "type": ["string", "null"] },
+        "member_ids": {
+          "type": "array",
+          "items": { "type": "string", "format": "uuid" }
+        },
+        "reason": { "type": ["string", "null"] },
+        "student_name": { "type": "string" }
+      }
+    },
+    "AssignmentReport": {
+      "type": "object",
+      "required": [
+        "revision",
+        "published",
+        "active",
+        "unstarted",
+        "partial",
+        "blocked_count",
+        "shortfall",
+        "exclusions",
+        "by_type",
+        "can_end",
+        "end_affected",
+        "end_unfinished",
+        "ended_at"
+      ],
+      "properties": {
+        "active": { "type": "integer" },
+        "blocked_count": { "type": "integer" },
+        "by_type": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/ClassTypeReport" }
+        },
+        "can_end": { "type": "boolean" },
+        "end_affected": { "type": "integer" },
+        "end_unfinished": { "type": "integer" },
+        "ended_at": { "type": ["string", "null"], "format": "date-time" },
+        "exclusions": {
+          "type": "object",
+          "additionalProperties": { "type": "integer" }
+        },
+        "partial": { "type": "integer" },
+        "published": { "type": "integer" },
+        "revision": { "type": "integer" },
+        "shortfall": { "type": "integer" },
+        "unstarted": { "type": "integer" }
+      },
+      "additionalProperties": false
+    },
     "AssistantCandidateForm": {
       "type": "object",
       "required": ["form_type", "is_regular", "uk", "us"],
@@ -1382,7 +1513,8 @@
       "properties": {
         "answer": { "type": "string" },
         "correct": { "type": "boolean" },
-        "graded": { "type": "boolean" }
+        "graded": { "type": "boolean" },
+        "skipped": { "type": "boolean" }
       },
       "additionalProperties": false
     },
@@ -1390,6 +1522,7 @@
       "type": "object",
       "required": ["id", "definition", "part_of_speech", "options"],
       "properties": {
+        "can_skip": { "type": "boolean" },
         "definition": { "type": "string" },
         "follow_along": { "$ref": "#/$defs/LearningFollowAlongQuestion" },
         "id": { "type": "string", "format": "uuid" },
@@ -1397,7 +1530,7 @@
         "multi_select": { "$ref": "#/$defs/LearningMultiSelect" },
         "options": { "type": "array", "items": { "type": "string" } },
         "part_of_speech": { "type": "string" },
-        "question_type": { "$ref": "#/$defs/PracticeQuestionType" },
+        "question_type": { "$ref": "#/$defs/ClassQuestionType" },
         "translation": { "$ref": "#/$defs/LearningTranslationQuestion" }
       },
       "additionalProperties": false
@@ -1422,6 +1555,7 @@
         "id": { "type": "string", "format": "uuid" },
         "joined_at": { "type": "string", "format": "date-time" },
         "progress": { "$ref": "#/$defs/ClassProgress" },
+        "report": { "$ref": "#/$defs/MemberAssignmentReport" },
         "student_name": { "type": "string" }
       },
       "additionalProperties": false
@@ -1457,6 +1591,29 @@
         "covered": { "type": "integer" },
         "graded": { "type": "integer" },
         "total": { "type": "integer" }
+      },
+      "additionalProperties": false
+    },
+    "ClassQuestionType": {
+      "type": "string",
+      "enum": [
+        "single_choice",
+        "multi_select",
+        "spelling",
+        "follow_along",
+        "translation",
+        "dictation"
+      ]
+    },
+    "ClassRemedy": {
+      "type": "object",
+      "required": ["status", "remedy_id", "question"],
+      "properties": {
+        "question": {
+          "oneOf": [{ "$ref": "#/$defs/ClassExercise" }, { "type": "null" }]
+        },
+        "remedy_id": { "type": ["string", "null"], "format": "uuid" },
+        "status": { "type": "string" }
       },
       "additionalProperties": false
     },
@@ -1588,6 +1745,7 @@
       ],
       "properties": {
         "accuracy": { "type": ["number", "null"] },
+        "assignment_version": { "type": "integer" },
         "average": { "type": ["number", "null"] },
         "blocked": { "type": "boolean" },
         "classes": {
@@ -1602,16 +1760,22 @@
         "item_count": { "type": "integer" },
         "kind": { "type": "string" },
         "median": { "type": ["number", "null"] },
+        "minimum_counts": {
+          "type": "object",
+          "additionalProperties": { "type": "integer" }
+        },
         "name": { "type": "string" },
         "participating": { "type": "integer" },
         "question_type": { "type": "string" },
         "question_types": {
           "type": "array",
-          "items": { "$ref": "#/$defs/PracticeQuestionType" }
+          "items": { "$ref": "#/$defs/ClassQuestionType" }
         },
+        "report": { "$ref": "#/$defs/AssignmentReport" },
         "start_date": { "type": ["string", "null"], "format": "date" },
         "started": { "type": "integer" },
         "status": { "type": "string" },
+        "target_type": { "type": "string" },
         "today": { "type": ["number", "null"] },
         "wordlist_count": { "type": "integer" }
       },
@@ -1644,6 +1808,28 @@
       },
       "additionalProperties": false
     },
+    "ClassTaskQuestionTypesV2": {
+      "type": "object",
+      "required": [
+        "assignment_version",
+        "question_types",
+        "business_day",
+        "max_daily_count",
+        "max_classes",
+        "max_wordlists"
+      ],
+      "properties": {
+        "assignment_version": { "type": "integer" },
+        "business_day": { "type": "string", "format": "date" },
+        "max_classes": { "type": "integer" },
+        "max_daily_count": { "type": "integer" },
+        "max_wordlists": { "type": "integer" },
+        "question_types": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/ClassQuestionType" }
+        }
+      }
+    },
     "ClassTasks": {
       "type": "object",
       "required": ["items", "total"],
@@ -1669,6 +1855,28 @@
           "oneOf": [{ "$ref": "#/$defs/ClassExercise" }, { "type": "null" }]
         },
         "work": { "$ref": "#/$defs/ClassWork" }
+      },
+      "additionalProperties": false
+    },
+    "ClassTypeReport": {
+      "type": "object",
+      "required": [
+        "question_type",
+        "total",
+        "answered",
+        "correct",
+        "graded",
+        "ungraded",
+        "skipped"
+      ],
+      "properties": {
+        "answered": { "type": "integer" },
+        "correct": { "type": "integer" },
+        "graded": { "type": "integer" },
+        "question_type": { "type": "string" },
+        "skipped": { "type": "integer" },
+        "total": { "type": "integer" },
+        "ungraded": { "type": "integer" }
       },
       "additionalProperties": false
     },
@@ -1711,15 +1919,22 @@
       ],
       "properties": {
         "added": { "type": "integer" },
+        "assignment_version": { "type": "integer" },
+        "batch_answered": { "type": "integer" },
+        "batch_total": { "type": "integer" },
         "blocked": { "type": "boolean" },
+        "can_remedy": { "type": "boolean" },
         "class_names": { "type": "array", "items": { "type": "string" } },
         "end_date": { "type": ["string", "null"], "format": "date" },
         "id": { "type": "string", "format": "uuid" },
+        "invalid_count": { "type": "integer" },
         "kind": { "type": "string" },
         "name": { "type": "string" },
         "progress": { "$ref": "#/$defs/ClassProgress" },
+        "remedy_days_left": { "type": "integer" },
         "removed": { "type": "integer" },
         "revision": { "type": "integer" },
+        "shortfall": { "type": "integer" },
         "status": { "type": "string" },
         "today_answered": { "type": "integer" },
         "today_total": { "type": "integer" },
@@ -5018,6 +5233,29 @@
         },
         "presentation": { "$ref": "#/$defs/EntryPresentationV3" },
         "updated_at": { "type": "string", "format": "date-time" }
+      },
+      "additionalProperties": false
+    },
+    "MemberAssignmentReport": {
+      "type": "object",
+      "required": [
+        "status",
+        "today_answered",
+        "today_total",
+        "invalid_count",
+        "shortfall",
+        "by_type"
+      ],
+      "properties": {
+        "by_type": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/ClassTypeReport" }
+        },
+        "invalid_count": { "type": "integer" },
+        "shortfall": { "type": "integer" },
+        "status": { "type": "string" },
+        "today_answered": { "type": "integer" },
+        "today_total": { "type": "integer" }
       },
       "additionalProperties": false
     },
@@ -9186,16 +9424,19 @@
       ],
       "properties": {
         "action": { "$ref": "#/$defs/StudyAction" },
+        "assignment_version": { "type": "integer" },
         "blocked": { "type": "boolean" },
         "class_names": { "type": "array", "items": { "type": "string" } },
         "end_date": { "type": ["string", "null"], "format": "date" },
         "id": { "type": "string", "format": "uuid" },
+        "invalid_count": { "type": "integer" },
         "kind": { "type": "string" },
         "legacy": { "type": "boolean" },
         "name": { "type": "string" },
         "next_review_day": { "type": ["string", "null"], "format": "date" },
         "revision": { "type": "integer" },
         "run_id": { "type": ["string", "null"], "format": "uuid" },
+        "shortfall": { "type": "integer" },
         "source": { "$ref": "#/$defs/StudySource" },
         "status": { "type": "string" },
         "total": { "type": "integer" },
@@ -9526,6 +9767,81 @@
         "private_count": { "type": "integer" }
       },
       "additionalProperties": false
+    },
+    "TaskPreviewMembers": {
+      "type": "object",
+      "required": ["total", "items"],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/AssignmentMember" }
+        },
+        "total": { "type": "integer" }
+      }
+    },
+    "TaskPreviewV2": {
+      "type": "object",
+      "required": [
+        "fingerprint",
+        "preview_revision",
+        "business_day",
+        "selected_count",
+        "participating",
+        "excluded",
+        "missing_settings",
+        "min_questions",
+        "max_questions",
+        "private_count",
+        "insufficient_days",
+        "can_publish",
+        "min_learning_days",
+        "max_learning_days",
+        "required_private_class_ids",
+        "missing_question_types",
+        "classes",
+        "groups",
+        "exclusions",
+        "blocking_reasons",
+        "warnings"
+      ],
+      "properties": {
+        "blocking_reasons": { "type": "array", "items": { "type": "string" } },
+        "business_day": { "type": "string", "format": "date" },
+        "can_publish": { "type": "boolean" },
+        "classes": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/AssignmentClass" }
+        },
+        "excluded": { "type": "integer" },
+        "exclusions": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/AssignmentExclusion" }
+        },
+        "fingerprint": { "type": ["string", "null"] },
+        "groups": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/AssignmentGroup" }
+        },
+        "insufficient_days": { "type": "boolean" },
+        "max_learning_days": { "type": ["integer", "null"] },
+        "max_questions": { "type": "integer" },
+        "min_learning_days": { "type": ["integer", "null"] },
+        "min_questions": { "type": "integer" },
+        "missing_question_types": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/ClassQuestionType" }
+        },
+        "missing_settings": { "type": "integer" },
+        "participating": { "type": "integer" },
+        "preview_revision": { "type": "string" },
+        "private_count": { "type": "integer" },
+        "required_private_class_ids": {
+          "type": "array",
+          "items": { "type": "string", "format": "uuid" }
+        },
+        "selected_count": { "type": "integer" },
+        "warnings": { "type": "array", "items": { "type": "string" } }
+      }
     },
     "TeacherClass": {
       "type": "object",

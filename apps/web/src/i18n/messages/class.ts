@@ -1,5 +1,274 @@
 import { defineWebMessages } from "../catalog";
 export const webClass = /* @__PURE__ */ defineWebMessages("webClass", {
+  audience: ["布置对象", "佈置對象", "Recipients"],
+  whole: ["整班", "整班", "Whole classes"],
+  individual: ["指定学生", "指定學生", "Selected students"],
+  pick_class: ["选择班级", "選擇班級", "Select classes"],
+  pick_students: ["选择学生", "選擇學生", "Select students"],
+  pick_confirm: ["确认选择", "確認選擇", "Confirm selection"],
+  pick_other: ["切换班级", "切換班級", "Change class"],
+  pick_required: [
+    "请选择班级或学生。",
+    "請選擇班級或學生。",
+    "Choose classes or students."
+  ],
+  list_required: ["请选择词表。", "請選擇詞表。", "Choose a word list."],
+  not_set: ["学习设置未完成", "學習設定未完成", "Study settings incomplete"],
+  none_available: [
+    "没有可练习的题目",
+    "沒有可練習的題目",
+    "No eligible questions"
+  ],
+  expand_items: [
+    "查看全部 {{n}} 项",
+    "檢視全部 {{n}} 項",
+    "Show all {{n}} selections"
+  ],
+  undo: ["撤销", "復原", "Undo"],
+  omitted: ["已移出本次任务", "已移出本次任務", "Removed from this task"],
+  dictation_hint: ["听录音填空", "聽錄音填空", "Fill the gap by ear"],
+  one_round: [
+    "不限时，做完一轮结束。完成后可再补练 7 个完整学习日。",
+    "不限時，做完一輪結束。完成後可再補練 7 個完整學習日。",
+    "One round with no deadline. Extra practice stays open for seven full study days after completion."
+  ],
+  all_formats: ["全选可用题型", "全選可用題型", "Select all available formats"],
+  formats_hint: [
+    "勾选的题型可组合使用。跟读需要麦克风。",
+    "勾選的題型可組合使用。跟讀需要麥克風。",
+    "Selected formats may be combined. Reading aloud requires a microphone."
+  ],
+  minima: [
+    "设置每人最低题数",
+    "設定每人最低題數",
+    "Minimum questions per student"
+  ],
+  minimum_label: [
+    "{{type}}最低题数",
+    "{{type}}最低題數",
+    "Minimum for {{type}}"
+  ],
+  minimum_hint: [
+    "按整份任务计算，留空表示不设最低数。跟读最低数需要有效录音。",
+    "按整份任務計算，留空表示不設最低數。跟讀最低數需要有效錄音。",
+    "Minimums apply to the whole task. Leave blank for none. Reading aloud requires that many valid recordings."
+  ],
+  bad_minimum: [
+    "最低题数须为非负整数。",
+    "最低題數須為非負整數。",
+    "Enter a non-negative whole number."
+  ],
+  minimum_value: ["至少 {{n}} 题", "至少 {{n}} 題", "Minimum {{n}}"],
+  daily_schedule: ["每日安排", "每日安排", "Daily schedule"],
+  dates_required: [
+    "请选择起止日期。",
+    "請選擇起止日期。",
+    "Select both dates."
+  ],
+  past_date: [
+    "开始日期已过，请重新选择。",
+    "開始日期已過，請重新選擇。",
+    "The start date has passed. Choose new dates."
+  ],
+  bad_name: [
+    "请填写 1–50 字的任务名称，不可含控制字符。",
+    "請填寫 1–50 字的任務名稱，不可含控制字元。",
+    "Use 1–50 characters without control characters."
+  ],
+  no_buffer: [
+    "没有缓冲日，漏做可能无法按时完成。",
+    "沒有緩衝日，漏做可能無法按時完成。",
+    "There are no spare days. Missing a day may prevent completion."
+  ],
+  gap_count: [
+    "按当前进度还差 {{n}} 题",
+    "按目前進度還差 {{n}} 題",
+    "Short by {{n}} questions at this pace"
+  ],
+  extend_day: ["延至 {{date}}", "延至 {{date}}", "Extend to {{date}}"],
+  raise_count: [
+    "改为每天 {{n}} 题",
+    "改為每天 {{n}} 題",
+    "Set {{n}} questions per day"
+  ],
+  due_time: [
+    "北京时间 {{date}} 04:00 截止",
+    "北京時間 {{date}} 04:00 截止",
+    "Due {{date}} at 04:00 Beijing time"
+  ],
+  daily_summary: [
+    "每天最多 {{count}} 题，按计划需 {{days}} 个学习日",
+    "每天最多 {{count}} 題，按計畫需 {{days}} 個學習日",
+    "Up to {{count}} questions per day over {{days}} study days"
+  ],
+  today_remaining: [
+    "发布后即可开始，首日还剩约 {{n}} 分钟。",
+    "發佈後即可開始，首日還剩約 {{n}} 分鐘。",
+    "Available on publication, with about {{n}} minutes left on the first day."
+  ],
+  future_start: [
+    "开始日北京时间 04:00 开放作答。",
+    "開始日北京時間 04:00 開放作答。",
+    "Available from 04:00 Beijing time on the start date."
+  ],
+  days_span: ["共 {{n}} 天", "共 {{n}} 天", "{{n}} days"],
+  estimating: ["正在计算题量…", "正在計算題量…", "Calculating questions…"],
+  not_ready: [
+    "要求未满足，请调整对象、词表或题型。",
+    "要求未滿足，請調整對象、詞表或題型。",
+    "Change recipients, word lists or formats to meet the requirements."
+  ],
+  coverage_summary: [
+    "每人 {{n}} 题",
+    "每人 {{n}} 題",
+    "{{n}} questions per student"
+  ],
+  type_coverage: [
+    "{{n}}/{{total}} 人有题",
+    "{{n}}/{{total}} 人有題",
+    "Available to {{n}}/{{total}} students"
+  ],
+  group_summary: [
+    "按等级和口音查看",
+    "按等級和口音檢視",
+    "By level and accent"
+  ],
+  group_size: ["{{n}} 人", "{{n}} 人", "{{n}} students"],
+  gap_audio: ["缺少匹配的录音", "缺少符合的錄音", "Matching audio unavailable"],
+  gap_used: [
+    "目标已用于其他题型",
+    "目標已用於其他題型",
+    "Targets used by other formats"
+  ],
+  gap_minimum: [
+    "每人还缺 {{n}} 题",
+    "每人還缺 {{n}} 題",
+    "Short by {{n}} per student"
+  ],
+  remove_format: ["移除{{name}}", "移除{{name}}", "Remove {{name}}"],
+  unique_count: ["去重 {{n}} 人", "去重 {{n}} 人", "{{n}} unique students"],
+  roster: ["查看名单", "檢視名單", "View recipients"],
+  excluded_roster: [
+    "查看 {{n}} 人原因",
+    "檢視 {{n}} 人原因",
+    "Why {{n}} students are excluded"
+  ],
+  send_count: ["预计发给 {{n}} 人", "預計發給 {{n}} 人", "For {{n}} students"],
+  partial_confirm: [
+    "仅向符合条件的 {{n}} 人发布",
+    "僅向符合條件的 {{n}} 人發佈",
+    "Assign only to the {{n}} eligible students"
+  ],
+  grant_confirm: [
+    "仅在本次任务中向{{name}}的 {{n}} 名接收学生开放私密词表",
+    "僅在本次任務中向{{name}}的 {{n}} 名接收學生開放私密詞表",
+    "Share private lists with the {{n}} recipients in {{name}} for this task only"
+  ],
+  publish_count: [
+    "确认发布给 {{n}} 人",
+    "確認發佈給 {{n}} 人",
+    "Assign to {{n}} students"
+  ],
+  not_published: ["该班不发布", "該班不發佈", "No recipients in this class"],
+  ended: ["老师已结束", "老師已結束", "Ended by teacher"],
+  partial_done: [
+    "部分完成 · 题源失效",
+    "部分完成 · 題源失效",
+    "Partially completed · content unavailable"
+  ],
+  unavailable_count: [
+    "{{n}} 题已失效",
+    "{{n}} 題已失效",
+    "{{n}} questions unavailable"
+  ],
+  end_task: ["提前结束", "提前結束", "End early"],
+  end_confirm: ["确认结束", "確認結束", "End task"],
+  end_impact: [
+    "影响 {{n}} 人，其中 {{unfinished}} 人未完成。",
+    "影響 {{n}} 人，其中 {{unfinished}} 人未完成。",
+    "Affects {{n}} students, including {{unfinished}} who have not finished."
+  ],
+  end_note: [
+    "停止整份任务的作答和补练，保留已交成绩。结束后不能恢复。",
+    "停止整份任務的作答和補練，保留已交成績。結束後不能恢復。",
+    "Stops answers and extra practice in all classes. Submitted results are kept. This cannot be undone."
+  ],
+  published_count: ["发布时接收", "發佈時接收", "Assigned at publication"],
+  active_count: ["当前有效", "目前有效", "Currently eligible"],
+  paused_count: ["受限人数", "受限人數", "Affected students"],
+  first_answers: ["首答成绩", "首答成績", "First attempts"],
+  first_total: ["总题数", "總題數", "Questions"],
+  first_submitted: ["首答", "首答", "Answered"],
+  first_correct: ["独立正确", "獨立正確", "Correct unaided"],
+  graded: ["可判", "可判", "Graded"],
+  ungraded: ["未评测", "未評測", "Ungraded"],
+  skipped: ["跳过", "跳過", "Skipped"],
+  batch: ["本批进度", "本批進度", "Batch progress"],
+  batch_done: ["本批已完成", "本批已完成", "Batch complete"],
+  next_batch: ["继续下一批", "繼續下一批", "Next batch"],
+  required_audio: [
+    "本题需要提交有效录音，请允许麦克风访问后跟读。",
+    "本題需要提交有效錄音，請允許麥克風存取後跟讀。",
+    "This question requires a valid recording. Allow microphone access and read aloud."
+  ],
+  remedy: ["开始补练", "開始補練", "Start extra practice"],
+  remedy_note: [
+    "补练不会改变首答成绩。",
+    "補練不會改變首答成績。",
+    "Extra practice does not change your first score."
+  ],
+  remedy_remaining: [
+    "还可补练 {{n}} 个学习日",
+    "還可補練 {{n}} 個學習日",
+    "{{n}} study days left for extra practice"
+  ],
+  remedy_wait: [
+    "补练需间隔 10 分钟，请稍后再试。",
+    "補練需間隔 10 分鐘，請稍後再試。",
+    "Allow 10 minutes between attempts. Try again later."
+  ],
+  remedy_done: [
+    "暂无待补练的题目。",
+    "暫無待補練的題目。",
+    "No questions left for extra practice."
+  ],
+  remedy_back: ["返回主练", "返回主練", "Back to task"],
+  day_changed: [
+    "已进入新的学习日，请重新核对日期和接收名单。",
+    "已進入新的學習日，請重新核對日期和接收名單。",
+    "A new study day has started. Check the dates and recipients again."
+  ],
+  daily_carry: [
+    "漏做的题目顺延，每天仍受上限限制。截止后停止作答和补练。",
+    "漏做的題目順延，每天仍受上限限制。截止後停止作答和補練。",
+    "Unfinished questions carry over within the daily limit. All practice ends at the deadline."
+  ],
+  not_enough: ["可用题目不足", "可用題目不足", "Not enough questions"],
+  dictation_disabled: [
+    "暂无可用听写材料",
+    "暫無可用聽寫材料",
+    "No dictation recordings available"
+  ],
+  target_count: [
+    "已选 {{n}} 个班级",
+    "已選 {{n}} 個班級",
+    "Selected classes · {{n}}"
+  ],
+  member_count: [
+    "已选 {{n}} 条成员关系",
+    "已選 {{n}} 條成員關係",
+    "Selected memberships · {{n}}"
+  ],
+  class_count_limit: [
+    "最多选择 {{n}} 个班级",
+    "最多選擇 {{n}} 個班級",
+    "Select up to {{n}} classes"
+  ],
+  source_expired: [
+    "该词表已不可用，请移除后重新选择。",
+    "該詞表已無法使用，請移除後重新選擇。",
+    "This list is unavailable. Remove it and choose another."
+  ],
   title: ["我的班级", "我的班級", "My classes"],
   review: ["去处理", "去處理", "Review"],
   joined_classes: ["已加入的班级", "已加入的班級", "Joined classes"],
@@ -228,8 +497,8 @@ export const webClass = /* @__PURE__ */ defineWebMessages("webClass", {
   confirm_drop: ["确认移除", "確認移除", "Confirm removal"],
   confirm_edit: ["确认更新", "確認更新", "Confirm update"],
   pause: [
-    "移除最后一份词表后，班级长期任务将暂停。",
-    "移除最後一份詞表後，班級長期任務將暫停。",
+    "移除最后一份词表后，班级常规学习将暂停。",
+    "移除最後一份詞表後，班級常規學習將暫停。",
     "Removing the last list pauses ongoing study."
   ],
   drop_hint: [
@@ -267,7 +536,7 @@ export const webClass = /* @__PURE__ */ defineWebMessages("webClass", {
     "本次最多選擇 {{n}} 份詞表",
     "Select up to {{n}} lists"
   ],
-  fixed: ["班级长期任务", "班級長期任務", "Ongoing class task"],
+  fixed: ["班级常规学习", "班級常規學習", "Regular class study"],
   daily: ["每日任务", "每日任務", "Daily task"],
   longterm: ["长期任务", "長期任務", "Long-term task"],
   fixed_note: ["随班级词表更新", "隨班級詞表更新", "Updates with class lists"],
@@ -377,8 +646,8 @@ export const webClass = /* @__PURE__ */ defineWebMessages("webClass", {
     "Setup pending · {{settings}}. No eligible questions · {{empty}}."
   ],
   task_lists: [
-    "选择 1–5 份词表。另选词表不改变班级长期任务。",
-    "選擇 1–5 份詞表。另選詞表不改變班級長期任務。",
+    "选择 1–5 份词表。另选词表不改变班级常规学习。",
+    "選擇 1–5 份詞表。另選詞表不改變班級常規學習。",
     "Choose 1–5 lists. This will not change ongoing study."
   ],
   choose: ["选择词表", "選擇詞表", "Choose word lists"],
@@ -418,8 +687,8 @@ export const webClass = /* @__PURE__ */ defineWebMessages("webClass", {
   me: ["我", "我", "Me"],
   locate: ["定位到我", "定位到我", "Find me"],
   no_fixed: [
-    "暂无班级长期任务",
-    "暫無班級長期任務",
+    "暂无班级常规学习",
+    "暫無班級常規學習",
     "No ongoing class task yet"
   ],
   classmates: [

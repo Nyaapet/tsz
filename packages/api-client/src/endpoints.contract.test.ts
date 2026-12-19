@@ -239,8 +239,34 @@ const studioScaleCalls = collectCalls((http) => {
 }, "/admin");
 
 // admin 端点绑定在 baseUrl=/api/v1/admin 上,相对路径须补回 /admin 前缀才能对上快照。
+// 主练和补练复用调用签名，取音、评测和翻译还需覆盖补练子资源。
+const webCalls = collectCalls((http) => {
+  const api = createEndpoints(http);
+  const c = api.teacherClasses;
+  const options = { remedy: true };
+  const id = SENTINEL;
+  return {
+    ...api,
+    remedies: {
+      dictation: () => c.dictationAudio(id, id, options),
+      follow: () => c.followAlongAudio(id, id, options),
+      assess: () => c.assessFollowAlong(id, id, id, new Blob(), options),
+      cancel: () => c.cancelFollowAlong(id, id, id, options),
+      translation: () => c.translation(id, id, options),
+      translate: () =>
+        c.submitTranslation(
+          id,
+          id,
+          { action: "submit", answer: id, idempotency_key: id },
+          options
+        )
+    }
+  };
+});
+// 版本协商使用异步工厂。等当轮的微任务执行完，再固定已发出的路径。
+await new Promise<void>((resolve) => setTimeout(resolve, 0));
 const calls = [
-  ...collectCalls((http) => createEndpoints(http)),
+  ...webCalls,
   ...collectCalls((http) => createAdminEndpoints(http), "/admin"),
   ...studioScaleCalls
 ];
@@ -947,7 +973,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
     // canary：把生成输入（后端 docs/openapi.json 的 sha256）钉成常量，后端 spec 变了就必须重新
     // sync 并显式改这里。每次契约同步后记得同步该值。
     expect(runtimeSchemaBundle._source_sha256).toBe(
-      "589d4499d8305dce661c5694376f9a94647668281187a0fcd221229cb1405ebf"
+      "e39c78c9744d729a8abf823ec15ce43c42e0aaab87fcf4c1cc4b96b16420db22"
     );
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3");
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3Envelope");
@@ -2519,10 +2545,7 @@ describe("consumer release inventories", () => {
         });
     const unique = (keys: string[]) => [...new Set(keys)].sort();
     expect(inventories.web).toEqual(
-      unique([
-        ...byFactory(collectCalls((http) => createEndpoints(http))),
-        "head /api/v1/auth/refresh"
-      ])
+      unique([...byFactory(webCalls), "head /api/v1/auth/refresh"])
     );
     expect(inventories.admin).toEqual(
       unique([

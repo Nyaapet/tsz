@@ -1,4 +1,10 @@
-import { render, screen, within, waitFor } from "@testing-library/react";
+import {
+  render,
+  screen,
+  within,
+  waitFor,
+  fireEvent
+} from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
@@ -7,14 +13,25 @@ import { renderWithProviders } from "@/test/render";
 import { Assignment } from "./Assignment";
 const c = vi.hoisted(() => ({
   list: vi.fn(),
+  library: vi.fn(),
+  myAvailability: vi.fn(),
   detail: vi.fn(),
   sources: vi.fn(),
   previewTask: vi.fn(),
+  estimateTask: vi.fn(),
+  members: vi.fn(),
+  previewMembers: vi.fn(),
+  publishAssignment: vi.fn(),
   taskQuestionTypes: vi.fn(),
   publish: vi.fn(),
   push: vi.fn()
 }));
-vi.mock("@/lib/request", () => ({ api: { teacherClasses: c } }));
+vi.mock("@/lib/request", () => ({
+  api: {
+    teacherClasses: c,
+    wordList: { library: { list: c.library }, myAvailability: c.myAvailability }
+  }
+}));
 const account = vi.hoisted(() => ({ user: { id: "u" } }));
 vi.mock("@/stores/user", () => ({
   useUserStore: Object.assign(
@@ -337,6 +354,484 @@ it("每日题量接受 1 和 999，超出范围时禁止预览", async () => {
         start_date: null,
         end_date: null
       }),
+      expect.anything()
+    )
+  );
+});
+
+function v2Setup() {
+  const room = { id: "a", name: "一班", member_count: 2, code: "ABCDEF" };
+  c.taskQuestionTypes.mockResolvedValue({
+    assignment_version: 2,
+    question_types: [
+      "spelling",
+      "single_choice",
+      "dictation",
+      "follow_along",
+      "multi_select",
+      "translation"
+    ],
+    business_day: "2027-04-18",
+    max_daily_count: 999,
+    max_classes: 100,
+    max_wordlists: 5
+  });
+  c.detail.mockResolvedValue(room);
+  c.list.mockResolvedValue({ items: [room], total: 1 });
+  c.members.mockResolvedValue({
+    items: [
+      {
+        id: "member-1",
+        class_id: "a",
+        student_name: "小林",
+        cefr_level: "A2",
+        english_variant: "BrE"
+      }
+    ],
+    total: 1
+  });
+  c.sources.mockResolvedValue({
+    items: [
+      {
+        id: "s",
+        name: "课本",
+        available: true,
+        is_private: true,
+        item_count: 234
+      }
+    ]
+  });
+  const result = {
+    classes: [{ ...room, selected_count: 2, participating: 1, excluded: 1 }],
+    business_day: "2027-04-18",
+    selected_count: 2,
+    participating: 1,
+    excluded: 1,
+    missing_settings: 1,
+    min_questions: 234,
+    max_questions: 234,
+    min_learning_days: 3,
+    max_learning_days: 3,
+    missing_question_types: [],
+    groups: [
+      {
+        cefr_level: "A2",
+        english_variant: "BrE",
+        student_count: 1,
+        total_questions: 234,
+        assigned_counts: { spelling: 234 },
+        gaps: []
+      }
+    ],
+    blocking_reasons: [],
+    warnings: ["partial"],
+    required_private_class_ids: ["a"],
+    private_count: 1,
+    preview_revision: "rev",
+    can_publish: true,
+    fingerprint: "token"
+  };
+  c.estimateTask.mockReset().mockResolvedValue(result);
+  c.previewMembers.mockResolvedValue({
+    total: 1,
+    items: [
+      {
+        student_name: "小林",
+        class_ids: ["a"],
+        member_ids: ["member-1"],
+        reason: null,
+        cefr_level: "A2",
+        english_variant: "BrE"
+      }
+    ]
+  });
+  return result;
+}
+
+it("新版试算不依赖名称，按最晚完成组启用日历，重新计算后给出不足题数与修复建议", async () => {
+  v2Setup();
+  const user = userEvent.setup();
+  renderWithProviders(<Assignment classId="a" />);
+  const dates = await screen.findByRole("button", { name: "选择起止日期" });
+  expect(dates).toBeDisabled();
+  const count = screen.getByLabelText("每日题量");
+  await user.clear(count);
+  await user.type(count, "100");
+  await user.click(await screen.findByRole("checkbox", { name: /课本/ }));
+  await waitFor(() => expect(dates).toBeEnabled());
+  expect(c.estimateTask).toHaveBeenCalledWith(
+    expect.objectContaining({
+      mode: "estimate",
+      daily_count: 100,
+      question_types: ["spelling"],
+      class_ids: ["a"],
+      member_ids: []
+    }),
+    expect.anything()
+  );
+  await user.click(screen.getByRole("button", { name: "发布前预览" }));
+  expect(screen.getByLabelText("任务名称")).toHaveFocus();
+  expect(screen.getByText(/请选择起止日期/)).toBeInTheDocument();
+  await user.click(dates);
+  const dialog = within(screen.getByRole("dialog"));
+  await user.click(dialog.getByRole("button", { current: "date" }));
+  expect(dialog.getByRole("button", { name: "2027年4月20日" })).toHaveFocus();
+  await user.click(dialog.getByRole("button", { name: "2027年4月19日" }));
+  await user.click(dialog.getByRole("button", { name: "应用日期" }));
+  expect(screen.getByText(/还差 34 题/)).toBeVisible();
+  expect(screen.getByRole("button", { name: "改为每天 117 题" })).toBeVisible();
+  await user.click(screen.getByRole("button", { name: "延至 2027-04-20" }));
+  expect(screen.getByText(/2027-04-21 04:00/)).toBeVisible();
+  await user.clear(count);
+  await user.type(count, "80");
+  expect(await screen.findByText(/没有缓冲日/)).toBeInTheDocument();
+  await user.clear(count);
+  await user.type(count, "70");
+  expect(await screen.findByText(/还差 24 题/)).toBeVisible();
+  await user.click(screen.getByRole("button", { name: "改为每天 78 题" }));
+  expect(count).toHaveValue(78);
+});
+
+it("指定关系和整班草稿隔离，确认部分参与和私密授权后原键重试", async () => {
+  v2Setup();
+  c.publishAssignment
+    .mockReset()
+    .mockRejectedValueOnce(new Error("timeout"))
+    .mockResolvedValue({ id: "task-v2", classes: [{ id: "a" }] });
+  const user = userEvent.setup();
+  renderWithProviders(<Assignment classId="a" />);
+  await user.type(await screen.findByLabelText("任务名称"), "长期听写");
+  await user.click(screen.getByLabelText("长期任务"));
+  await user.click(screen.getByLabelText("指定学生"));
+  await user.click(screen.getByRole("button", { name: "选择学生" }));
+  const picker = within(screen.getByRole("dialog"));
+  await user.click(await picker.findByRole("checkbox", { name: /小林/ }));
+  await user.click(picker.getByRole("button", { name: "确认选择" }));
+  await user.click(screen.getByLabelText("整班"));
+  await user.click(screen.getByLabelText("指定学生"));
+  await user.click(await screen.findByRole("checkbox", { name: /课本/ }));
+  await user.click(screen.getByRole("checkbox", { name: /^听写/ }));
+  await user.click(screen.getByRole("checkbox", { name: /^拼写/ }));
+  await user.click(screen.getByText("设置每人最低题数"));
+  await user.type(screen.getByLabelText("听写最低题数"), "2");
+  await waitFor(() =>
+    expect(c.estimateTask).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        target_type: "members",
+        member_ids: ["member-1"],
+        class_ids: [],
+        kind: "longterm",
+        daily_count: null,
+        question_types: ["dictation"],
+        minimum_counts: { dictation: 2 }
+      }),
+      expect.anything()
+    )
+  );
+  await user.click(screen.getByRole("button", { name: "发布前预览" }));
+  const dialog = within(await screen.findByRole("dialog"));
+  const submit = await dialog.findByRole("button", { name: "确认发布给 1 人" });
+  expect(dialog.getByText(/小林.*一班/)).toBeVisible();
+  expect(submit).toBeDisabled();
+  await user.click(dialog.getByRole("checkbox", { name: /仅向符合条件/ }));
+  expect(submit).toBeDisabled();
+  await user.click(dialog.getByRole("checkbox", { name: /一班.*1 名/ }));
+  await user.click(submit);
+  const retry = await dialog.findByRole("button", { name: "重试" });
+  expect(dialog.getByRole("button", { name: "关闭" })).toBeDisabled();
+  await user.click(retry);
+  await waitFor(() =>
+    expect(c.push).toHaveBeenCalledWith("/teacher/tasks/task-v2?class_id=a")
+  );
+  expect(c.publishAssignment.mock.calls[0]![0]).toMatchObject({
+    name: "长期听写",
+    start_date: null,
+    end_date: null,
+    confirm_partial: true,
+    confirmed_private_class_ids: ["a"],
+    fingerprint: "token",
+    idempotency_key: expect.any(String)
+  });
+  expect(c.publishAssignment.mock.calls[1]![0]).toEqual(
+    c.publishAssignment.mock.calls[0]![0]
+  );
+});
+
+it("全选六类时废弃晚到的旧试算，某组缺少录音且有最低数时阻止整份发布", async () => {
+  const base = v2Setup();
+  let release!: (data: unknown) => void;
+  c.estimateTask
+    .mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          release = resolve;
+        })
+    )
+    .mockResolvedValue({
+      ...base,
+      participating: 2,
+      excluded: 0,
+      missing_settings: 0,
+      min_questions: 10,
+      groups: [
+        {
+          ...base.groups[0],
+          total_questions: 10,
+          assigned_counts: { spelling: 10 },
+          gaps: [
+            {
+              question_type: "follow_along",
+              actual: 0,
+              required: 2,
+              reason: "missing_audio"
+            }
+          ]
+        },
+        {
+          cefr_level: "B1",
+          english_variant: "AmE",
+          student_count: 1,
+          total_questions: 234,
+          assigned_counts: { follow_along: 3, dictation: 10, spelling: 221 },
+          gaps: []
+        }
+      ],
+      blocking_reasons: ["minimum_counts"],
+      fingerprint: null,
+      can_publish: false
+    });
+  const actor = userEvent.setup();
+  renderWithProviders(<Assignment classId="a" />);
+  await actor.click(await screen.findByRole("checkbox", { name: /课本/ }));
+  await waitFor(() => expect(c.estimateTask).toHaveBeenCalledTimes(1));
+  const signal = c.estimateTask.mock.calls[0]![1].signal;
+  await actor.click(screen.getByRole("button", { name: "全选可用题型" }));
+  expect(signal.aborted).toBe(true);
+  await actor.click(screen.getByText("设置每人最低题数"));
+  await actor.type(screen.getByLabelText("跟读最低题数"), "2");
+  expect(await screen.findByText(/缺少匹配的录音.*缺 2 题/)).toBeVisible();
+  release(base);
+  expect(c.estimateTask).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      question_types: [
+        "spelling",
+        "single_choice",
+        "dictation",
+        "follow_along",
+        "multi_select",
+        "translation"
+      ],
+      minimum_counts: { follow_along: 2 }
+    }),
+    expect.anything()
+  );
+  expect(screen.getByText(/A2.*BrE/)).toBeVisible();
+  expect(screen.getByText(/B1.*AmE/)).toBeVisible();
+  expect(screen.getByText("每人 10–234 题")).toBeVisible();
+  expect(screen.queryByText(/预计发给/)).toBeNull();
+  expect(screen.getByRole("button", { name: "发布前预览" })).toBeDisabled();
+});
+
+it("同名成员按关系区分，移除后可撤销，取消切班修改不会变更已选名单", async () => {
+  v2Setup();
+  c.members.mockResolvedValue({
+    items: ["abcde1", "abcde2"].map((id) => ({
+      id,
+      class_id: "a",
+      student_name: "小林",
+      cefr_level: "A2",
+      english_variant: "BrE"
+    })),
+    total: 2
+  });
+  const actor = userEvent.setup();
+  renderWithProviders(<Assignment classId="a" />);
+  await actor.click(await screen.findByLabelText("指定学生"));
+  await actor.click(screen.getByRole("button", { name: "选择学生" }));
+  const picker = within(screen.getByRole("dialog"));
+  await actor.click(
+    await picker.findByRole("checkbox", { name: /小林.*abcde2/ })
+  );
+  await actor.click(picker.getByRole("button", { name: "确认选择" }));
+  const remove = screen.getByRole("button", { name: /取消选择.*abcde2/ });
+  await actor.click(remove);
+  expect(screen.getByRole("button", { name: "选择学生" })).toHaveFocus();
+  await actor.click(screen.getByRole("button", { name: "撤销" }));
+  await actor.click(screen.getByRole("button", { name: "选择学生" }));
+  const reopened = within(screen.getByRole("dialog"));
+  await actor.click(
+    await reopened.findByRole("checkbox", { name: /小林.*abcde1/ })
+  );
+  await actor.click(reopened.getByRole("button", { name: "取消" }));
+  await actor.click(await screen.findByRole("checkbox", { name: /课本/ }));
+  await waitFor(() =>
+    expect(c.estimateTask).toHaveBeenCalledWith(
+      expect.objectContaining({ member_ids: ["abcde2"] }),
+      expect.anything()
+    )
+  );
+});
+
+it("正式预览过 04:00 作废授权，未发放不能沿用原确认", async () => {
+  const now = vi
+    .spyOn(Date, "now")
+    .mockReturnValue(Date.parse("2027-04-18T19:59:00Z"));
+  try {
+    v2Setup();
+    const actor = userEvent.setup();
+    renderWithProviders(<Assignment classId="a" />);
+    await actor.type(await screen.findByLabelText("任务名称"), "词汇课");
+    await actor.click(screen.getByLabelText("长期任务"));
+    await actor.click(await screen.findByRole("checkbox", { name: /课本/ }));
+    await screen.findByText(/预计发给/);
+    await actor.click(screen.getByRole("button", { name: "发布前预览" }));
+    const dialog = within(screen.getByRole("dialog"));
+    await actor.click(
+      await dialog.findByRole("checkbox", { name: /仅向符合条件/ })
+    );
+    await actor.click(dialog.getByRole("checkbox", { name: /一班.*1 名/ }));
+    expect(dialog.getByRole("button", { name: /确认发布给/ })).toBeEnabled();
+    now.mockReturnValue(Date.parse("2027-04-18T20:00:01Z"));
+    fireEvent.focus(window);
+    await waitFor(() =>
+      expect(dialog.queryByRole("button", { name: /确认发布给/ })).toBeNull()
+    );
+    expect(dialog.getByRole("button", { name: "重新预览" })).toBeEnabled();
+  } finally {
+    now.mockRestore();
+  }
+});
+
+it("旧名单明细 409 后重算正式预览且清空逐班确认", async () => {
+  const base = v2Setup();
+  c.previewMembers.mockRejectedValueOnce(new HttpError(409, "stale"));
+  c.estimateTask
+    .mockResolvedValueOnce(base)
+    .mockResolvedValueOnce(base)
+    .mockResolvedValue({
+      ...base,
+      preview_revision: "new",
+      fingerprint: "renewed"
+    });
+  const actor = userEvent.setup();
+  renderWithProviders(<Assignment classId="a" />);
+  await actor.type(await screen.findByLabelText("任务名称"), "周末复习");
+  await actor.click(screen.getByLabelText("长期任务"));
+  await actor.click(await screen.findByRole("checkbox", { name: /课本/ }));
+  await screen.findByText(/预计发给/);
+  await actor.click(screen.getByRole("button", { name: "发布前预览" }));
+  const dialog = within(screen.getByRole("dialog"));
+  await actor.click(
+    await dialog.findByRole("checkbox", { name: /仅向符合条件/ })
+  );
+  await actor.click(dialog.getByRole("checkbox", { name: /一班.*1 名/ }));
+  await actor.click(dialog.getByRole("button", { name: "查看 1 人原因" }));
+  await actor.click(await screen.findByRole("button", { name: "重新预览" }));
+  expect(
+    await dialog.findByRole("button", { name: /确认发布给/ })
+  ).toBeDisabled();
+  expect(
+    dialog.getByRole("checkbox", { name: /一班.*1 名/ })
+  ).not.toBeChecked();
+  expect(c.previewMembers).toHaveBeenCalledWith(
+    expect.objectContaining({
+      preview_revision: "rev",
+      excluded_only: true,
+      draft: expect.objectContaining({ mode: "confirm", name: "周末复习" })
+    }),
+    expect.anything()
+  );
+});
+
+it("已有日期时每日题量清空或越界可切换长期，恢复每日值能聚焦并修正过短日期", async () => {
+  v2Setup();
+  const actor = userEvent.setup();
+  renderWithProviders(<Assignment classId="a" />);
+  await actor.type(await screen.findByLabelText("任务名称"), "日期测试");
+  await actor.click(await screen.findByRole("checkbox", { name: /课本/ }));
+  const trigger = screen.getByRole("button", { name: "选择起止日期" });
+  await waitFor(() => expect(trigger).toBeEnabled());
+  await actor.click(trigger);
+  await actor.click(screen.getByRole("button", { name: "未来 14 天" }));
+  await actor.click(screen.getByRole("button", { name: "应用日期" }));
+  const count = screen.getByLabelText("每日题量");
+  for (const value of ["0", "1000", ""]) {
+    await actor.clear(count);
+    if (value) await actor.type(count, value);
+    expect(trigger).toBeDisabled();
+    expect(screen.getByText(/请输入 1–999 的整数/)).toBeVisible();
+  }
+  await actor.click(screen.getByLabelText("长期任务"));
+  await screen.findByText(/预计发给/);
+  expect(c.estimateTask).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      daily_count: null,
+      start_date: null,
+      end_date: null
+    }),
+    expect.anything()
+  );
+  await actor.click(screen.getByLabelText("每日任务"));
+  await actor.type(screen.getByLabelText("每日题量"), "10");
+  await screen.findByText(/还差 94 题/);
+  await actor.click(screen.getByRole("button", { name: "发布前预览" }));
+  const restored = screen.getByRole("button", { name: /2027\/04\/18/ });
+  expect(restored).toHaveFocus();
+  await actor.click(restored);
+  expect(
+    within(screen.getByRole("dialog")).getByRole("button", { name: "应用日期" })
+  ).toBeDisabled();
+});
+
+it("自建词表补查自定义词数，已失去访问权的来源可直接移除", async () => {
+  v2Setup();
+  const lists = [
+    { id: "my", name: "我创建的课本" },
+    { id: "lost", name: "已撤销来源" }
+  ];
+  c.library.mockResolvedValue({
+    version: "v1",
+    ancestors: [],
+    items: lists.map((w) => ({
+      ...w,
+      path: [],
+      wordlist_id: w.id,
+      wordlist: {
+        ...w,
+        owner_name: "林老师",
+        owner_user_id: "u",
+        state: "draft",
+        item_count: 10
+      }
+    })),
+    pagination: { total_pages: 1 }
+  });
+  c.myAvailability.mockImplementation((id: string) =>
+    id === "my"
+      ? Promise.resolve({
+          revision: 1,
+          available_count: 10,
+          unavailable_count: 0,
+          custom_count: 7
+        })
+      : Promise.reject(new HttpError(404, "missing"))
+  );
+  const actor = userEvent.setup();
+  renderWithProviders(<Assignment classId="a" />);
+  await actor.click(await screen.findByRole("button", { name: "选择词表" }));
+  const dialog = within(screen.getByRole("dialog"));
+  await actor.click(
+    await dialog.findByRole("checkbox", { name: /我创建的课本/ })
+  );
+  await actor.click(dialog.getByRole("checkbox", { name: /已撤销来源/ }));
+  await actor.click(dialog.getByRole("button", { name: "确认选择" }));
+  expect(await screen.findByText(/林老师.*自定义词 7/)).toBeVisible();
+  expect(await screen.findByText(/该词表已不可用/)).toBeVisible();
+  expect(screen.getByRole("button", { name: "发布前预览" })).toBeDisabled();
+  await actor.click(screen.getByRole("button", { name: /取消选择已撤销来源/ }));
+  await waitFor(() =>
+    expect(c.estimateTask).toHaveBeenLastCalledWith(
+      expect.objectContaining({ wordlist_ids: ["my"] }),
       expect.anything()
     )
   );

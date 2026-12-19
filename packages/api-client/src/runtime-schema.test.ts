@@ -205,6 +205,10 @@ const ROOTS = [
   "ClassTaskDetail",
   "ClassTaskQuestionTypes",
   "TaskPreview",
+  "ClassTaskQuestionTypesV2",
+  "TaskPreviewV2",
+  "TaskPreviewMembers",
+  "ClassRemedy",
   "ClassTask",
   "ClassTurn",
   "ClassAnswer",
@@ -1150,6 +1154,10 @@ describe("evaluator supported-keyword matrix", () => {
                 maxItems: 2,
                 items: { type: "boolean" }
               },
+              counts: {
+                type: "object",
+                additionalProperties: { type: "integer" }
+              },
               ambiguous: { oneOf: [{ type: "number" }, { type: "integer" }] }
             },
             additionalProperties: false
@@ -1179,6 +1187,22 @@ describe("evaluator supported-keyword matrix", () => {
 
     expect(mocked.validateRuntimeSchema("AdminWordV3", valid)).toEqual({
       valid: true
+    });
+    expect(
+      mocked.validateRuntimeSchema("AdminWordV3", {
+        ...valid,
+        counts: { dictation: 3, spelling: 0 }
+      })
+    ).toEqual({ valid: true });
+    expect(
+      mocked.validateRuntimeSchema("AdminWordV3", {
+        ...valid,
+        counts: { dictation: 0.5 }
+      })
+    ).toMatchObject({
+      valid: false,
+      path: "$.counts.dictation",
+      reason: "wrong_type"
     });
     expect(mocked.validateRuntimeSchema("ProblemMeta", "ab")).toEqual({
       valid: true

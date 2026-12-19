@@ -34,7 +34,15 @@ import {
   httpStatus
 } from "./classroom-ui";
 
-type Selection = { id: string; name: string };
+export type Selection = {
+  id: string;
+  name: string;
+  author_name?: string;
+  is_private?: boolean;
+  item_count?: number;
+  custom_count?: number;
+  available?: boolean;
+};
 export function ChooseSources({
   userId,
   existing,
@@ -70,7 +78,15 @@ export function ChooseSources({
         }
       }}
       onConfirm={(items) =>
-        confirm(items.map(({ wordlist: { id, name } }) => ({ id, name })))
+        confirm(
+          items.map(({ wordlist: w }) => ({
+            id: w.id,
+            name: w.name,
+            author_name: w.owner_name,
+            is_private: w.state !== "published",
+            item_count: w.item_count
+          }))
+        )
       }
       onClose={close}
     />

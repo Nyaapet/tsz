@@ -27,15 +27,18 @@ export function DictationAudio({
   runId,
   questionId,
   accent,
+  classMode,
   onHeard,
   autoplay
 }: {
   runId: string;
   questionId: string;
-  accent: "uk" | "us";
   onHeard?: (id: string) => void;
   autoplay: boolean;
-}) {
+} & (
+  | { accent: "uk" | "us"; classMode?: never }
+  | { classMode: "main" | "remedy"; accent?: never }
+)) {
   const text = useWebText(webTask);
   const [played, setPlayed] = useState(false);
   const label = text(
@@ -67,25 +70,25 @@ export function DictationAudio({
     <AudioButton
       ref={player}
       label={label}
-      resourceKey={`dictation:${runId}:${questionId}:${accent}`}
+      resourceKey={`dictation:${runId}:${questionId}:${classMode ?? accent}`}
       showPlaybackStatus
       onStarted={() => {
         setPlayed(true);
         onHeard?.(questionId);
       }}
       sign={async (signal) => {
-        const { audio, policy_version } = await api.learning.audio(
-          runId,
-          questionId,
-          accent,
-          {
-            signal
-          }
-        );
+        const { audio, policy_version } = classMode
+          ? await api.teacherClasses.dictationAudio(runId, questionId, {
+              signal,
+              remedy: classMode === "remedy"
+            })
+          : await api.learning.audio(runId, questionId, accent, {
+              signal
+            });
         if (
           !audio ||
           policy_version !== "dictation_v1" ||
-          audio.accent_group !== accent
+          (!classMode && audio.accent_group !== accent)
         )
           throw new LocalWebError(
             localText(webTask, "webTask:published_audio_is_unavailable")

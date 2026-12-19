@@ -236,6 +236,10 @@ const RUNTIME_SCHEMA_ROOTS = [
   "ClassTaskDetail",
   "ClassTaskQuestionTypes",
   "TaskPreview",
+  "ClassTaskQuestionTypesV2",
+  "TaskPreviewV2",
+  "TaskPreviewMembers",
+  "ClassRemedy",
   "ClassTask",
   "ClassTurn",
   "ClassAnswer",
@@ -620,7 +624,33 @@ function sanitizeRuntimeSchema(schema, path, referencedNames) {
         );
         break;
       }
+      case "propertyNames":
+        // JSON 对象的键已经是字符串。若服务再约束键名，须单独支持相应语义。
+        if (
+          schema.type === "object" &&
+          value?.type === "string" &&
+          Object.keys(value).length === 1
+        )
+          break;
+        throw new Error(`${path}.propertyNames 含 evaluator 不支持的键名约束`);
       case "additionalProperties":
+        // 班级题量和排除原因均为字符串键、整数值，逐项校验，不接受无约束对象。
+        if (
+          [
+            "components.schemas.AssignmentGroup.properties.assigned_counts",
+            "components.schemas.ClassTask.properties.minimum_counts",
+            "components.schemas.AssignmentReport.properties.exclusions"
+          ].includes(path) &&
+          schema.type === "object" &&
+          value?.type === "integer"
+        ) {
+          sanitized.additionalProperties = sanitizeRuntimeSchema(
+            value,
+            `${path}.additionalProperties`,
+            referencedNames
+          );
+          break;
+        }
         if (
           path ===
             "components.schemas.VoiceProfileV3.properties.legacy_dubbing" &&

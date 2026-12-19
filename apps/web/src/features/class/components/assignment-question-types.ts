@@ -1,8 +1,13 @@
-import type { ClassQuestionType } from "@tsz/types";
+import type { ClassQuestionTypeV2 } from "@tsz/types";
 import { localText } from "@/i18n/catalog";
+import { webClass } from "@/i18n/messages/class";
 import { webTask } from "@/i18n/messages/task";
 
 export const assignmentQuestionTypes = {
+  dictation: [
+    localText(webTask, "webTask:dictation"),
+    localText(webClass, "webClass:dictation_hint")
+  ],
   single_choice: [
     localText(webTask, "webTask:multiple_choice"),
     localText(webTask, "webTask:read_english_choose_chinese")
@@ -23,4 +28,4 @@ export const assignmentQuestionTypes = {
     localText(webTask, "webTask:translation"),
     localText(webTask, "webTask:translate_chinese_into_english")
   ]
-} satisfies Record<ClassQuestionType, readonly [unknown, unknown]>;
+} satisfies Record<ClassQuestionTypeV2, readonly [unknown, unknown]>;

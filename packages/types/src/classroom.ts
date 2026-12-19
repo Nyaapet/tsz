@@ -30,6 +30,7 @@ export interface ClassProgress {
   graded: number;
 }
 export interface ClassMember {
+  report?: MemberAssignmentReport;
   class_id: string;
   id: string;
   student_name: string;
@@ -83,7 +84,11 @@ export interface ClassTaskQuestionTypes {
   question_types: ClassQuestionType[];
 }
 export interface ClassTask {
-  question_types?: ClassQuestionType[];
+  assignment_version?: 2;
+  target_type?: "classes" | "members";
+  minimum_counts?: ClassMinimumCounts;
+  report?: AssignmentReport;
+  question_types?: ClassQuestionTypeV2[];
   wordlist_count: number;
   id: string;
   name: string;
@@ -154,6 +159,13 @@ export interface ClassSources {
   items: ClassSource[];
 }
 export interface ClassWork {
+  assignment_version?: number;
+  batch_answered?: number;
+  batch_total?: number;
+  can_remedy?: boolean;
+  remedy_days_left?: number;
+  invalid_count?: number;
+  shortfall?: number;
   added: number;
   removed: number;
   revision: number;
@@ -174,7 +186,8 @@ export interface ClassExercise {
   definition: string;
   part_of_speech: string;
   options: string[];
-  question_type?: ClassQuestionType;
+  question_type?: ClassQuestionTypeV2;
+  can_skip?: boolean;
   meaning_choice?: NonNullable<
     import("./learning-tasks").LearningQuestion["meaning_choice"]
   >;
@@ -185,6 +198,7 @@ export interface ClassExercise {
   translation?: import("./learning-tasks").LearningTranslationQuestion;
 }
 export interface ClassAnswer {
+  skipped?: boolean;
   correct: boolean;
   answer: string;
   graded?: boolean;
@@ -198,6 +212,7 @@ export interface ClassTranslationReceipt {
   question: import("./learning-tasks").LearningTranslationQuestion;
 }
 export interface ClassResponse {
+  skip?: boolean;
   question_id: string;
   answer: string;
   idempotency_key: string;
@@ -271,4 +286,123 @@ export interface StudentClassMembers extends ClassPage<StudentClassMember> {
   my_tied: boolean;
   my_page: number;
   has_task: boolean;
+}
+
+// 另发作业单独协商版本，个人学习与旧版任务仍保留各自的题型集合。
+export type ClassQuestionTypeV2 = ClassQuestionType | "dictation";
+export interface ClassTaskQuestionTypesV2 {
+  assignment_version: 2;
+  question_types: ClassQuestionTypeV2[];
+  business_day: string;
+  max_daily_count: number;
+  max_classes: number;
+  max_wordlists: number;
+}
+export type ClassMinimumCounts = Partial<Record<ClassQuestionTypeV2, number>>;
+export interface TaskDraftV2 {
+  mode: "estimate" | "confirm";
+  name?: string;
+  kind: "daily" | "longterm";
+  target_type: "classes" | "members";
+  class_ids: string[];
+  member_ids: string[];
+  wordlist_ids: string[];
+  question_type: "configured";
+  question_types: ClassQuestionTypeV2[];
+  minimum_counts: ClassMinimumCounts;
+  daily_count: number | null;
+  start_date?: string | null;
+  end_date?: string | null;
+}
+export type AssignmentPublication = Required<Omit<TaskDraftV2, "mode">> &
+  ClassConfirmation & {
+    confirm_partial: boolean;
+    confirmed_private_class_ids: string[];
+  };
+export interface TaskPreviewV2 extends Omit<
+  TaskPreview,
+  "classes" | "fingerprint" | "missing_question_types"
+> {
+  fingerprint: string | null;
+  missing_question_types: ClassQuestionTypeV2[];
+  selected_count: number;
+  classes: (ClassTarget & {
+    selected_count: number;
+    participating: number;
+    excluded: number;
+  })[];
+  business_day: string;
+  preview_revision: string;
+  can_publish: boolean;
+  min_learning_days: number | null;
+  max_learning_days: number | null;
+  required_private_class_ids: string[];
+  blocking_reasons: string[];
+  warnings: string[];
+  groups: {
+    cefr_level: string;
+    english_variant: string;
+    student_count: number;
+    total_questions: number;
+    assigned_counts: ClassMinimumCounts;
+    gaps: {
+      question_type: ClassQuestionTypeV2;
+      required: number;
+      actual: number;
+      reason: string;
+    }[];
+  }[];
+  exclusions: { reason: string; count: number }[];
+}
+export interface TaskPreviewMembersInput {
+  draft: TaskDraftV2;
+  preview_revision: string;
+  page: number;
+  page_size: number;
+  excluded_only: boolean;
+}
+export type TaskPreviewMembers = ClassPage<{
+  student_name: string;
+  member_ids: string[];
+  class_ids: string[];
+  reason: string | null;
+  cefr_level: string | null;
+  english_variant: string | null;
+}>;
+export interface ClassTypeReport {
+  question_type: ClassQuestionTypeV2;
+  total: number;
+  answered: number;
+  correct: number;
+  graded: number;
+  ungraded: number;
+  skipped: number;
+}
+export interface AssignmentReport {
+  revision: number;
+  published: number;
+  active: number;
+  unstarted: number;
+  partial: number;
+  blocked_count: number;
+  shortfall: number;
+  exclusions: Record<string, number>;
+  by_type: ClassTypeReport[];
+  can_end: boolean;
+  end_affected: number;
+  end_unfinished: number;
+  ended_at: string | null;
+}
+export interface MemberAssignmentReport {
+  status: string;
+  today_answered: number;
+  today_total: number;
+  invalid_count: number;
+  shortfall: number;
+  by_type: ClassTypeReport[];
+}
+export interface ClassRemedy {
+  status: "ready" | "waiting" | "completed" | "answered";
+  remedy_id: string | null;
+  question: ClassExercise | null;
 }

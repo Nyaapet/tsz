@@ -737,3 +737,24 @@ it("从任务入口返回时等已加入班级加载后恢复列表位置", asyn
     vi.unstubAllGlobals();
   }
 });
+
+it("提前结束的作业按整轮显示已交进度，不再提供主练或补练", async () => {
+  c.studentTasks.mockResolvedValue({
+    items: [
+      {
+        ...task,
+        work: {
+          ...task.work,
+          assignment_version: 2,
+          status: "ended",
+          can_remedy: false
+        }
+      }
+    ],
+    total: 1
+  });
+  renderWithProviders(<StudentRoom id="c" />);
+  expect(await screen.findByText("老师已结束")).toBeVisible();
+  expect(screen.getByRole("progressbar")).toHaveTextContent("40%");
+  expect(screen.queryByRole("link", { name: /继续学习|补练/ })).toBeNull();
+});

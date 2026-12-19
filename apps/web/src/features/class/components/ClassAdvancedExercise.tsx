@@ -8,6 +8,7 @@ import type {
   FollowAlongQuestion as SpokenQuestion,
   LearningTranslationQuestion,
   SubmitLearningTranslation,
+  ClassResponse,
   ClassWork
 } from "@tsz/types";
 import { FollowAlongQuestion } from "@/features/practice/components/FollowAlongQuestion";
@@ -24,7 +25,36 @@ const transport: FollowAlongTransport = {
   cancel: (...args) => api.teacherClasses.cancelFollowAlong(...args)
 };
 
+const remedyTransport: FollowAlongTransport = {
+  audio: (id, question, opts) =>
+    api.teacherClasses.followAlongAudio(id, question, {
+      ...opts,
+      remedy: true
+    }),
+  assess: (id, question, attempt, wav, opts) =>
+    api.teacherClasses.assessFollowAlong(id, question, attempt, wav, {
+      ...opts,
+      remedy: true
+    }),
+  cancel: (id, question, attempt, opts) =>
+    api.teacherClasses.cancelFollowAlong(id, question, attempt, {
+      ...opts,
+      remedy: true
+    })
+};
+
+export function submitClassAnswer(
+  id: string,
+  input: ClassResponse,
+  remedy?: boolean
+) {
+  return remedy
+    ? api.teacherClasses.answerRemedy(id, input.question_id, input)
+    : api.teacherClasses.answer(id, input);
+}
+
 type Context = {
+  remedy?: boolean;
   work: ClassWork;
   userId: string;
   questionId: string;
@@ -36,10 +66,13 @@ export function ClassSpokenAnswer({
   userId,
   questionId,
   question,
+  canSkip,
+  remedy,
   rememberAdvance,
   next
 }: Context & {
   question: SpokenQuestion;
+  canSkip?: boolean;
   rememberAdvance: (event: MouseEvent) => void;
 }) {
   const t = useWebText(webClass);
@@ -52,14 +85,23 @@ export function ClassSpokenAnswer({
       attemptId: string | null;
       key: string;
     }) =>
-      api.teacherClasses.answer(work.id, {
-        question_id: questionId,
-        answer: "",
-        idempotency_key: key,
-        ...(attemptId ? { follow_along_attempt_id: attemptId } : {})
-      }),
+      submitClassAnswer(
+        work.id,
+        {
+          question_id: questionId,
+          answer: "",
+          idempotency_key: key,
+          ...(attemptId
+            ? { follow_along_attempt_id: attemptId }
+            : work.assignment_version === 2
+              ? { skip: true }
+              : {})
+        },
+        remedy
+      ),
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: ["class-student", userId] });
+      void client.invalidateQueries({ queryKey: ["study", userId] });
       next();
     }
   });
@@ -74,37 +116,58 @@ export function ClassSpokenAnswer({
     );
   }
   const daily = work.today_total > 0;
-  const handled = daily ? work.today_answered : work.progress.answered;
+  const handled = remedy
+    ? 0
+    : daily
+      ? work.today_answered
+      : work.progress.answered;
   return (
-    <FollowAlongQuestion
-      runId={work.id}
-      question={{ ...question, position: handled + 1 }}
-      handled={handled}
-      total={daily ? work.today_total : work.progress.total}
-      transport={transport}
-      progressState={
-        write.isPending || write.isSuccess
-          ? "saving"
-          : write.isError
-            ? "retry"
-            : "idle"
-      }
-      onRefresh={async (signal) => {
-        const latest = await api.teacherClasses.next(work.id, { signal });
-        if (
-          !signal.aborted &&
-          (latest.question?.id !== questionId ||
-            !latest.question?.follow_along?.content_available)
-        )
-          next();
-      }}
-      onAdvance={(attemptId, event) => {
-        if (write.isPending || write.isSuccess) return;
-        rememberAdvance(event);
-        write.mutate({ attemptId, key: randomUuid() });
-      }}
-      onRetry={() => write.variables && write.mutate(write.variables)}
-    />
+    <>
+      {canSkip === false && (
+        <p className="text-sm text-foreground-muted">
+          {t("webClass:required_audio")}
+        </p>
+      )}
+      <FollowAlongQuestion
+        canSkip={canSkip}
+        runId={work.id}
+        question={{ ...question, position: handled + 1 }}
+        handled={handled}
+        total={remedy ? 1 : daily ? work.today_total : work.progress.total}
+        transport={remedy ? remedyTransport : transport}
+        progressState={
+          write.isPending || write.isSuccess
+            ? "saving"
+            : write.isError
+              ? "retry"
+              : "idle"
+        }
+        onRefresh={async (signal) => {
+          if (remedy) {
+            next();
+            return;
+          }
+          const latest = await api.teacherClasses.next(work.id, { signal });
+          if (
+            !signal.aborted &&
+            (latest.question?.id !== questionId ||
+              !latest.question?.follow_along?.content_available)
+          )
+            next();
+        }}
+        onAdvance={(attemptId, event) => {
+          if (
+            write.isPending ||
+            write.isSuccess ||
+            (!attemptId && canSkip === false)
+          )
+            return;
+          rememberAdvance(event);
+          write.mutate({ attemptId, key: randomUuid() });
+        }}
+        onRetry={() => write.variables && write.mutate(write.variables)}
+      />
+    </>
   );
 }
 
@@ -114,6 +177,7 @@ export function ClassTranslationAnswer({
   questionId,
   question,
   renderProgress,
+  remedy,
   fallback,
   next
 }: Context & {
@@ -124,16 +188,19 @@ export function ClassTranslationAnswer({
   const t = useWebText(webClass);
   const client = useQueryClient();
   const continueRef = useRef<HTMLButtonElement>(null);
-  const queryKey = ["class-translation", userId, work.id, questionId];
+  const queryKey = ["class-translation", userId, work.id, questionId, !!remedy];
   const write = useMutation({
     mutationFn: (input: SubmitLearningTranslation) =>
-      api.teacherClasses.submitTranslation(work.id, questionId, input),
+      api.teacherClasses.submitTranslation(work.id, questionId, input, {
+        remedy
+      }),
     onMutate: () => client.cancelQueries({ queryKey, exact: true }),
     onSuccess: async (value) => {
       await client.cancelQueries({ queryKey, exact: true });
       client.setQueryData(queryKey, value);
       if (value.question.stage === "complete") {
         void client.invalidateQueries({ queryKey: ["class-student", userId] });
+        void client.invalidateQueries({ queryKey: ["study", userId] });
       }
     }
   });
@@ -141,7 +208,7 @@ export function ClassTranslationAnswer({
     queryKey,
     initialData: { work, question },
     queryFn: ({ signal }) =>
-      api.teacherClasses.translation(work.id, questionId, { signal }),
+      api.teacherClasses.translation(work.id, questionId, { signal, remedy }),
     enabled: !write.isPending,
     staleTime: Infinity,
     gcTime: 0,

@@ -17,9 +17,12 @@ import { useWebText } from "@/i18n/client";
 import { webClass } from "@/i18n/messages/class";
 import { api } from "@/lib/request";
 import { useUserStore } from "@/stores/user";
+import { TeacherResult } from "./AssignmentReport";
+import { firstEndDate } from "@/features/task/components/PlanDateRange";
 import { MemberRows } from "./Members";
 import { assignmentQuestionTypes } from "./assignment-question-types";
 import {
+  useRefresh,
   type Filters,
   ClassAccess,
   Search,
@@ -252,6 +255,9 @@ function TeacherTaskCard({
           {t("webClass:starts")} {a.start_date}
         </p>
       )}
+      {a.assignment_version === 2 && a.end_date && (
+        <p>{t("webClass:due_time", { date: firstEndDate(a.end_date, 2) })}</p>
+      )}
       {a.status === "expired" && <p>{t("webClass:expired_hint")}</p>}
       {fixed && first && (
         <Link
@@ -357,6 +363,7 @@ export function taskBack(classId?: string) {
 }
 function TaskDetail({ userId, id, classId }: Props & { userId: string }) {
   const t = useWebText(webClass);
+  const refresh = useRefresh(userId);
   const [selected, set] = useState(classId);
   const q = useQuery({
     queryKey: ["teacher-classes", userId, "task", id, selected],
@@ -407,6 +414,13 @@ function TaskDetail({ userId, id, classId }: Props & { userId: string }) {
       ) : (
         <div className="space-y-5">
           <TeacherTaskCard task={a} classId={selected} />
+          {a.report && (
+            <TeacherResult
+              task={a}
+              report={a.report}
+              refresh={() => void refresh()}
+            />
+          )}
           <details className="rounded-2xl bg-muted/70 px-5 py-3">
             <summary className="cursor-pointer text-sm font-medium">
               {t("webClass:sources")} · {data.sources.length}
@@ -427,7 +441,8 @@ function TaskDetail({ userId, id, classId }: Props & { userId: string }) {
               [t("webClass:ready"), a.started],
               [
                 t("webClass:scheduled"),
-                Math.max(0, a.participating - a.started - a.completed)
+                a.report?.unstarted ??
+                  Math.max(0, a.participating - a.started - a.completed)
               ],
               [t("webClass:excluded"), a.excluded]
             ]}

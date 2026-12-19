@@ -73,7 +73,7 @@ export function createAuthRuntime({
     onRefresh: tokens.refreshTokens,
     onSessionExpired: tokens.redirectToLogin
   });
-  const api = createEndpoints(http);
+  const api = createEndpoints(http, tokens.getSessionGeneration);
   const restoreSession = createSessionRestore(
     tokens,
     () => api.auth.me(),

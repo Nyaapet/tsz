@@ -1,4 +1,5 @@
 "use client";
+import { firstEndDate } from "@/features/task/components/PlanDateRange";
 import { keepNonEmptyPage } from "@/lib/list-placeholder";
 import { UpdatingList } from "@/features/shell/Loading";
 import { useQuery } from "@tanstack/react-query";
@@ -123,7 +124,9 @@ function Task({
     daily &&
     w &&
     w.today_total > 0 &&
-    !["completed", "expired", "scheduled"].includes(w.status);
+    !["completed", "expired", "scheduled", "partial", "ended"].includes(
+      w.status
+    );
   const value = w && (useToday ? w.today_answered : w.progress.covered);
   const max = w && (useToday ? w.today_total : w.progress.total);
   const label = t(useToday ? "webClass:today" : "webClass:total_progress");
@@ -140,7 +143,14 @@ function Task({
           label: t(w.progress.answered ? "webClass:resume" : "webClass:start"),
           onClick: remember
         }
-      : undefined;
+      : w?.can_remedy
+        ? {
+            href:
+              "/student/class-tasks/" + encodeURIComponent(w.id) + "/details",
+            label: t("webClass:remedy"),
+            onClick: remember
+          }
+        : undefined;
   const overall =
     w && useToday ? (
       <p>
@@ -167,6 +177,9 @@ function Task({
               · {t("webClass:ends")} {item.end_date}
             </>
           )}
+          {w?.shortfall && w.shortfall > 0 ? (
+            <p>{t("webClass:gap_count", { n: w.shortfall })}</p>
+          ) : null}
           {w?.blocked && <p>{t("webClass:blocked")}</p>}
         </>
       }
@@ -211,6 +224,16 @@ function Task({
       {card}
       <div className="min-w-0 space-y-2">
         {overall}
+        {w?.assignment_version === 2 && item.end_date && (
+          <p className={hint}>
+            {t("webClass:due_time", { date: firstEndDate(item.end_date, 2) })}
+          </p>
+        )}
+        {!!w?.invalid_count && (
+          <p className={hint}>
+            {t("webClass:unavailable_count", { n: w.invalid_count })}
+          </p>
+        )}
         {w?.status === "expired" && (
           <p className={hint}>{t("webClass:expired_hint")}</p>
         )}

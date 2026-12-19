@@ -280,6 +280,7 @@ export function FollowAlongQuestion({
   handled,
   total,
   moreRounds = false,
+  canSkip,
   progressState,
   transport = api.followAlong,
   onExitReview,
@@ -294,6 +295,7 @@ export function FollowAlongQuestion({
   handled: number;
   total: number;
   moreRounds?: boolean;
+  canSkip?: boolean;
   progressState: "idle" | "saving" | "retry";
   transport?: FollowAlongTransport;
   exitHref?: string;
@@ -411,6 +413,7 @@ export function FollowAlongQuestion({
     assessment.phase === "result" && assessment.outcome !== "no_speech"
       ? assessment.attemptId
       : null;
+  const requiresRecording = canSkip === false && !resultId;
   const confirmed =
     assessment.phase === "result" && assessment.outcome === "confirmed";
   const ResultIcon = confirmed ? CircleCheck : Info;
@@ -541,7 +544,7 @@ export function FollowAlongQuestion({
             "min-h-11 shrink-0",
             resultWav && "min-w-28 sm:min-w-36"
           )}
-          disabled={pendingSave || !canAdvance}
+          disabled={pendingSave || !canAdvance || requiresRecording}
           aria-describedby={
             resultId && !pendingSave ? advanceHintId : undefined
           }
@@ -556,7 +559,7 @@ export function FollowAlongQuestion({
           }}
         >
           {uiText(
-            !resultWav
+            !resultWav || (canSkip !== undefined && !resultId)
               ? "webFollowAlong:skip"
               : !last
                 ? "webFollowAlong:next"
@@ -812,7 +815,7 @@ export function FollowAlongQuestion({
             ) : (
               <Button
                 type="button"
-                disabled={pendingSave || !canAdvance}
+                disabled={pendingSave || !canAdvance || requiresRecording}
                 onClick={(event) => {
                   discard();
                   onAdvance(null, event);
