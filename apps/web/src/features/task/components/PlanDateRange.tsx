@@ -34,6 +34,8 @@ export function PlanDateRange({
   disabled,
   today,
   minimumDays = 1,
+  allowShortRange = false,
+  triggerId,
   invalid,
   ariaDescribedBy = "plan-dates-message",
   onChange
@@ -42,6 +44,8 @@ export function PlanDateRange({
   disabled: boolean;
   today?: string;
   minimumDays?: number;
+  allowShortRange?: boolean;
+  triggerId?: string;
   invalid?: boolean;
   ariaDescribedBy?: string;
   onChange: (value: PlanDates | null) => void;
@@ -54,8 +58,9 @@ export function PlanDateRange({
         <Button
           type="button"
           variant="outline"
-          className="rounded-xl"
+          className="max-w-full rounded-xl whitespace-normal"
           disabled={disabled}
+          id={triggerId}
           aria-invalid={invalid}
           aria-describedby={ariaDescribedBy}
           aria-haspopup="dialog"
@@ -88,6 +93,7 @@ export function PlanDateRange({
         <RangeCalendar
           today={today ?? currentLearningDay()}
           minimumDays={minimumDays}
+          allowShortRange={allowShortRange}
           value={value}
           onClose={() => setOpen(false)}
           onApply={(dates) => {
@@ -104,12 +110,14 @@ function RangeCalendar({
   value,
   today,
   minimumDays,
+  allowShortRange,
   onClose,
   onApply
 }: {
   value: PlanDates | null;
   today: string;
   minimumDays: number;
+  allowShortRange: boolean;
   onClose: () => void;
   onApply: (value: PlanDates) => void;
 }) {
@@ -129,7 +137,10 @@ function RangeCalendar({
   const earliest = start ? firstEndDate(start, minimumDays) : "";
   const choosingEnd = Boolean(start && !end);
   function unavailable(day: string) {
-    return day < today || (choosingEnd && day >= start && day < earliest);
+    return (
+      day < today ||
+      (!allowShortRange && choosingEnd && day >= start && day < earliest)
+    );
   }
   const grid = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -163,7 +174,7 @@ function RangeCalendar({
       <p role="status" className="mb-3 text-xs text-foreground-muted">
         {!start
           ? uiText("webTask:choose_the_start_date_first")
-          : !end
+          : !end || end < earliest
             ? minimumDays > 1
               ? uiText("webTask:earliest_end_date", {
                   v0: dayLabel(earliest, locale)
@@ -189,10 +200,10 @@ function RangeCalendar({
               disabled={
                 offset < 0 &&
                 month <=
-                  (choosingEnd && start === today ? earliest : today).slice(
-                    0,
-                    7
-                  )
+                  (!allowShortRange && choosingEnd && start === today
+                    ? earliest
+                    : today
+                  ).slice(0, 7)
               }
               aria-label={
                 offset < 0
@@ -296,7 +307,7 @@ function RangeCalendar({
         {[7, 14].map((days) => (
           <Button
             key={days}
-            disabled={days < minimumDays}
+            disabled={!allowShortRange && days < minimumDays}
             type="button"
             size="sm"
             variant="ghost"
@@ -321,7 +332,14 @@ function RangeCalendar({
         </Button>
         <Button
           type="button"
-          disabled={!start || start < today || !end || end < earliest}
+          disabled={
+            !start ||
+            start < today ||
+            !end ||
+            (end < earliest &&
+              (!allowShortRange ||
+                (initial?.start_date === start && initial.end_date === end)))
+          }
           onClick={() => onApply({ start_date: start, end_date: end })}
         >
           {uiText("webTask:apply_dates")}

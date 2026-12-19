@@ -7,10 +7,14 @@ export function learningOptions(
     | "practice-readiness-v1,multiselect-diagnostics-v1"
     | "multiselect-diagnostics-v1"
     | "follow-along-readiness-v1"
+    | "class-task-v2"
 ) {
   return {
     ...options,
     headers: {
+      ...(capability === "class-task-v2"
+        ? { "x-tsz-class-task-types": "v2" }
+        : {}),
       "X-TSZ-Learning-Capabilities": capability
         ? `${learningCapabilities},${capability}`
         : learningCapabilities

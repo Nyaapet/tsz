@@ -54,7 +54,10 @@ export function createLearningTaskEndpoints(http: HttpClient) {
     ...createSkillEndpoints(http),
     capabilities: (o?: Options) =>
       http
-        .get<unknown>("/me/learning-capabilities", learningOptions(o))
+        .get<unknown>(
+          "/me/learning-capabilities",
+          learningOptions(o, "class-task-v2")
+        )
         .then((v) => decode<LearningCapabilities>("LearningCapabilities", v)),
     preview: (data: PreviewLearningTask, o?: Options) =>
       http

@@ -213,6 +213,9 @@ export interface LearningPlanRunPage {
 export type LearningPlanPageQuery = LearningPageQuery;
 
 export interface StudyTask {
+  assignment_version?: 2;
+  invalid_count?: number;
+  shortfall?: number;
   id: string;
   name: string;
   source: "class" | "personal" | "practice";

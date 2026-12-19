@@ -344,18 +344,33 @@ Rust `docs/openapi.json` 的 SHA-256 为 `6c509bb38496cc1fce97b1656024d882f0a71d
 
 ### 阶段 8 · 班级作业与教师报告
 
+教师创建每日和长期任务的产品规则、对象范围、预览与分发、前后端接口和验收场景见[教师创建任务方案](../teacher-classes/assignment-design.md)。已确认八项产品规则。另发任务锁定发布时名单，后入班只自动加入班级常规学习。
+
+**2026-12-19 本地实施**　Web 基线 `9ec54bee`，Rust 基线 `4f308983`，均叠加本次工作区改动。Rust OpenAPI 与 Web 运行时快照源 SHA-256 均为 `360b287b4b3729c7c637f08f07f9a2821d4b0b5801bba56ae0eecd82ccc2beab`。v1 与 v2 分开协商，迁移 `20261220110001` 至 `20261220110004` 先于 Web 上线。已有新版分发、首答或补练后保留能读取这些记录的 API 和迁移。对应提交和检查见两仓配套 PR。发布前须核验实际后端版本。
+
+- **组卷及授权**　`C/publish/assignment.rs` 复核成员关系、私密确认、预览版本和幂等键，`C/assignment_pool.rs` 按设置组处理选义、题型最低数量和跨表去重。拼写排除歧义，跟读独立校验本级选义和示范音。未分配的定向任务在列表、总数与详情均不可见。
+- **真实联调**　生产构建通过同源代理接本地 Rust、独立 PostgreSQL 16 和 Redis，未启用请求 mock。内置浏览器实测两班 5 条关系、去重 4 人、1 人缺设置，逐班确认私密授权后 3 人接收。单选与拼写共 5 题，每天 3 题，最早结束日为次日。首日完成后刷新仍为今日 3/3、总计 3/5，老师结束后学生保留 60% 且不能继续。
+- **点名与反馈**　同一学生跨班两次勾选只收到一份长期作业。同班另一名学生在任务列表、班级数量和班级页均只见整班作业。目标学生 2 题中 1 题答错，先显示间隔提醒，实际等待超过 10 分钟后订正，教师回读仍为完成率 100%、正确率 50%。5 题设最低 6 题被阻止，改 5 题后可定向授权并发布。390 px 表单、班级弹窗和 768 px 报告无横向溢出。
+- **验证边界**　页面使用隔离自定义词，六题型同卷、听写授权、跟读最低数、翻译跨日、旧端过滤、失效与补练、迁移和打卡通过后端或契约测试验证。音频为内存测试材料，语音与翻译采用测试回执或本地评审服务，未调用真实 Azure、OSS 或外部翻译服务。未做线上发布、新旧部署二进制切换或真实跨天等待。
+
+**本地验证结果**　Web 全仓 193 个文件、3,197 项通过，8 个类型检查任务和生产构建通过。Rust 执行 `--locked --all-features`，分批合计 1,133 项通过，6 项既有性能或离线回放用例忽略。范围为库测试 701、学习迁移 5、教师接口 67、学习轮次 99、学习任务 45、题库 143、词表 73。Clippy 全目标、Rust 格式、受影响 Web 代码 ESLint、Prettier 与两仓差异检查通过。核对 30 条师生班级和任务路径，Web 严格运行时源哈希与 Rust OpenAPI 一致。
+
+**提交前回归**　再次检查旧预览跨 04:00、学习设置在发布期间变化、同一词多个义项的跟读名额、被替换的干扰词和迟到评审。退班学生的历史贡献保留，个人明细按当前关系裁剪。Web 确认页按本次预览列出实际词表，教师身份重查后可重试原键，班级听写重播每次重新取授权。该轮补充用例通过组件、契约和处理器验证，浏览器记录来自此前的本地联调。
+
+**验收环境与清理**　本机 Web 58434 同源代理指向 Rust 58433。独立 PostgreSQL 58431 与 Redis 58432，批次 `tsz8-261219-f8a3`。最后一次后端构建复查教师预览、三个学生的接收范围和历史数据，未分配学生读取定向详情返回 404。已退出测试浏览器会话，向三个测试来源发送存储与缓存清理响应。5 个测试账号、2 个班、2 份词表、3 项任务、5 份学生执行、5 条首答、1 条补练随独立实例销毁，专属目录和四个监听端口已复查。没有向 OSS 写对象。
+
 #### 8.1 发布前按每种学生设置预检
 
-- [ ] 在 `T/teacher_certification_handler/classes.rs`、`A/teacher-classes.test.ts`、`B/Assignment.test.tsx` 覆盖同班 A2/BrE 和 B1/AmE、某组无示范音、只选听写、六种全选、指定每类最低数量不足。`assert_eq!(published_works, 0)` 验证无法满足必要配额时事务整体拒绝。
-- [ ] 修改 `C/{handler,model,sources,publish}.rs` 与 `P/mixed_questions.rs` 的班级适配。`class_batch(input: &BatchInput, minima: &KindCounts) -> Result<BatchPlan, SupplyGap>` 复用资格、题型保留和分组规则。按 CEFR 与口音分别预览、核实所有必选项、发布时冻结题目和选项。后加入成员沿已有授权与 profile 分配。学生历史不能减少作业量。
-- [ ] 增加班级专用成对迁移 `migrations/<新时间戳>_class_skill_practice.{up,down}.sql`。`20261217131100_class_task_question_types` 当前限制 1～5 种，只为协商后的新配置允许 1～6 种，校验去重、合法值与最低数量之和。保留旧固定作业及原每日最高 999 的约束。检查 `class_goals` 按任务、profile 和单元唯一。为补练增加班级所有权及主答关联，禁止同时或缺少两种父记录。
-- [ ] 在 `B/{Assignment,TeacherTasks}.tsx`、`B/assignment-question-types.ts` 显示各学生组可用题型、题量与短缺原因。能明确指出哪个等级或口音缺题，不列出学生私有内容。预览之后来源变更时拒绝旧版本发布。
+- [x] 在 `T/teacher_certification_handler/classes.rs`、`A/teacher-classes.test.ts`、`B/Assignment.test.tsx` 覆盖同班 A2/BrE 和 B1/AmE、某组无示范音、只选听写、六种全选、指定每类最低数量不足。`assert_eq!(published_works, 0)` 验证无法满足必要配额时事务整体拒绝。
+- [x] 修改 `C/{handler,model,sources,publish}.rs` 与 `P/mixed_questions.rs` 的班级适配。`C/assignment_pool.rs` 复用资格、题型保留和分组规则。按 CEFR 与口音分别预览、核实所有必选项、发布时冻结题目和选项。后入班不自动补发。学生历史不能减少作业量。
+- [x] 增加班级专用成对迁移 `20261220110001` 到 `20261220110004`。`20261217131100_class_task_question_types` 当前限制 1～5 种，只为协商后的新配置允许 1～6 种，校验去重、合法值与最低数量之和。保留旧固定作业及原每日最高 999 的约束。检查 `class_goals` 按任务、profile 和单元唯一。为补练增加班级所有权及主答关联，禁止同时或缺少两种父记录。
+- [x] 在 `B/{Assignment,TeacherTasks}.tsx`、`B/assignment-question-types.ts` 显示各学生组可用题型、题量与短缺原因。能明确指出哪个等级或口音缺题，不列出学生私有内容。预览之后来源变更时拒绝旧版本发布。
 
 #### 8.2 学生作答、报告与补练分离
 
-- [ ] `skill_class_remedy_never_changes_grade` 验证补练后 `assert_eq!(before.class_score, after.class_score)`。另测 21 题分批 20+1、每日上限、已移除成员、任务过期、未评测与可见来源变化、教师跨班访问和旧版作业。
-- [ ] 修改 `C/{practice,translation,reports,student}.rs`、`B/{StudentClasses,StudentTasks,ClassAdvancedExercise,TeacherTasks}.tsx`，复用共享题面和原作业提交路径。新题型在报告中分列首答、可判、独立正确和未评测。沿用 `class_answers.graded` 与 `class_coverage`。补练、改写不得插入第二份主答。班级专属证据不能写入公开词表。权限和截止时间按每次请求重验。
-- [ ] `A/teacher-classes.ts` 现有 `x-tsz-class-task-types: v1` 是独立协商。保留 v1，并为新能力增加兼容的 v2 分支。教师和学生的列表、详情、预览、创建、作答及音频请求使用一致协商。旧 UI 不出现无法解析的六题型作业。
+- [x] `skill_class_remedy_never_changes_grade` 验证补练后 `assert_eq!(before.class_score, after.class_score)`。另测 21 题分批 20+1、每日上限、已移除成员、任务过期、未评测与可见来源变化、教师跨班访问和旧版作业。
+- [x] 修改 `C/{practice,translation,reports,student}.rs`、`B/{StudentClasses,StudentTasks,ClassAdvancedExercise,TeacherTasks}.tsx`，复用共享题面和原作业提交路径。新题型在报告中分列首答、可判、独立正确和未评测。沿用 `class_answers.graded` 与 `class_coverage`。补练、改写不得插入第二份主答。班级专属证据不能写入公开词表。权限和截止时间按每次请求重验。
+- [x] `A/teacher-classes.ts` 现有 `x-tsz-class-task-types: v1` 是独立协商。保留 v1，并为新能力增加兼容的 v2 分支。教师和学生的列表、详情、预览、创建、作答及音频请求使用一致协商。旧 UI 不出现无法解析的六题型作业。
 
 **退出条件**　`cargo test --test teacher_certification_handler --test question_bank_handler --test learning_runs_handler --test learning_tasks_handler`、`pnpm --filter @tsz/web test Assignment Classroom StudentRoom SkillPractice` 和 K 通过。内置浏览器以独立教师和学生账号完成预检失败、修正、发布、两档学生作答、补练、教师刷新报告及撤权后拒绝访问。
 

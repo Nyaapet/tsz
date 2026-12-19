@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED from backend docs/openapi.json via `pnpm --filter @tsz/api-client sync:openapi`. 勿手改。",
-  "_source": "../../../tsz-rust/docs/openapi.json",
-  "_generatedAt": "2026-12-19T09:35:25.413Z",
+  "_source": "../../../../backend/teacher-assignment/docs/openapi.json",
+  "_generatedAt": "2026-12-19T11:47:54.407Z",
   "paths": {
     "/admin/admins": ["get", "post"],
     "/admin/admins/create-code": ["post"],
@@ -279,7 +279,24 @@
     "/me/class-tasks/{run_id}/questions/{question_id}/follow-along/audio": [
       "get"
     ],
+    "/me/class-tasks/{work_id}/questions/{question_id}/dictation/audio": [
+      "get"
+    ],
     "/me/class-tasks/{work_id}/questions/{question_id}/translation": [
+      "get",
+      "post"
+    ],
+    "/me/class-tasks/{work_id}/remedies/next": ["post"],
+    "/me/class-tasks/{work_id}/remedies/{remedy_id}/answers": ["post"],
+    "/me/class-tasks/{work_id}/remedies/{remedy_id}/audio": ["get"],
+    "/me/class-tasks/{work_id}/remedies/{remedy_id}/follow-along/attempts/{attempt_id}": [
+      "delete",
+      "put"
+    ],
+    "/me/class-tasks/{work_id}/remedies/{remedy_id}/follow-along/audio": [
+      "get"
+    ],
+    "/me/class-tasks/{work_id}/remedies/{remedy_id}/translation": [
       "get",
       "post"
     ],
@@ -411,7 +428,9 @@
     "/teacher/task-question-types": ["get"],
     "/teacher/tasks": ["get", "post"],
     "/teacher/tasks/preview": ["post"],
+    "/teacher/tasks/preview/members": ["post"],
     "/teacher/tasks/{id}": ["get"],
+    "/teacher/tasks/{id}/end": ["post"],
     "/wordlists": ["get"],
     "/wordlists/catalog": ["get"],
     "/wordlists/import-matches": ["post"],

@@ -149,3 +149,28 @@ it("切换月份时可以往返跳过整月不可选的日期", () => {
   fireEvent.click(button("下个月"));
   expect(button("2027年1月31日")).toHaveFocus();
 });
+
+it("教师可保留不足天数的日期回到表单调整题量，个人任务仍限制最早结束日", () => {
+  const change = vi.fn();
+  render(
+    <PlanDateRange
+      value={null}
+      today="2027-04-18"
+      minimumDays={3}
+      allowShortRange
+      disabled={false}
+      onChange={change}
+    />
+  );
+  const button = (name: string) => screen.getByRole("button", { name });
+  fireEvent.click(button("选择起止日期"));
+  fireEvent.click(button("2027年4月18日"));
+  expect(button("2027年4月20日")).toHaveFocus();
+  fireEvent.click(button("2027年4月19日"));
+  expect(screen.getByRole("status")).toHaveTextContent(/4月20日/);
+  fireEvent.click(button("应用日期"));
+  expect(change).toHaveBeenCalledWith({
+    start_date: "2027-04-18",
+    end_date: "2027-04-19"
+  });
+});

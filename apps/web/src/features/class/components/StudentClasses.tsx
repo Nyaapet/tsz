@@ -1,4 +1,9 @@
 "use client";
+import {
+  DictationAudio,
+  DictationPrompt
+} from "@/features/task/components/DictationPrompt";
+import { firstEndDate } from "@/features/task/components/PlanDateRange";
 import { NextStudyTask } from "@/features/task/components/StudyBoard";
 import { keepNonEmptyPage } from "@/lib/list-placeholder";
 import { ListEmpty } from "@/features/shell/ListEmpty";
@@ -26,6 +31,7 @@ import { webTask } from "@/i18n/messages/task";
 import { useAdvanceClickGuard } from "@/features/practice/useAdvanceClickGuard";
 import {
   ClassSpokenAnswer,
+  submitClassAnswer,
   ClassTranslationAnswer
 } from "./ClassAdvancedExercise";
 import { useUserStore } from "@/stores/user";
@@ -160,7 +166,13 @@ function ClassWorkCard({
               ),
               onClick: onTaskOpen
             }
-          : undefined
+          : w.assignment_version === 2
+            ? {
+                href: "/student/class-tasks/" + w.id + "/details",
+                label: t("webClass:view_task"),
+                onClick: onTaskOpen
+              }
+            : undefined
       }
       title={w.kind === "fixed" ? t("webClass:fixed") : w.name}
       tone={w.status === "expired" ? "inactive" : "classroom"}
@@ -225,7 +237,8 @@ function ClassWorkCard({
 
 function workProgress(w: ClassWork) {
   const daily =
-    w.kind === "daily" && w.status !== "completed" && w.status !== "expired";
+    w.kind === "daily" &&
+    !["ended", "partial", "completed", "expired"].includes(w.status);
   return {
     daily,
     value: daily ? w.today_answered : w.progress.covered,
@@ -294,9 +307,24 @@ function WorkInfo({
             {t("webClass:today")} {w.today_answered} / {w.today_total}
           </p>
         )}
+        {!!w.batch_total && w.status === "ready" && (
+          <p className={hint}>
+            {t("webClass:batch")} {w.batch_answered} / {w.batch_total}
+          </p>
+        )}
+        {!!w.shortfall && (
+          <p className={hint}>{t("webClass:gap_count", { n: w.shortfall })}</p>
+        )}
+        {!!w.invalid_count && (
+          <p className={hint}>
+            {t("webClass:unavailable_count", { n: w.invalid_count })}
+          </p>
+        )}
         {w.end_date && (
           <p className={hint}>
-            {t("webClass:ends")} {w.end_date}
+            {w.assignment_version === 2
+              ? t("webClass:due_time", { date: firstEndDate(w.end_date, 2) })
+              : t("webClass:ends") + " " + w.end_date}
           </p>
         )}
         {w.wordlists.length > 0 && (
@@ -326,15 +354,34 @@ function WorkInfo({
 }
 export function StudentWorkDetails({ id }: { id: string }) {
   const userId = useUserStore((s) => s.user?.id);
+  return userId ? (
+    <WorkDetails key={userId + id} userId={userId} id={id} />
+  ) : null;
+}
+function WorkDetails({ id, userId }: { id: string; userId: string }) {
   const t = useWebText(webClass),
     task = useWebText(webTask);
   const q = useQuery({
     queryKey: ["class-student", userId, "detail", id],
-    enabled: !!userId,
     queryFn: ({ signal }) => api.teacherClasses.workDetail(id, { signal }),
     refetchOnMount: "always"
   });
   const w = q.data;
+  const [practicing, setPracticing] = useState(false);
+  // can_remedy 控制进入。最后一题交卷后的后台回读不能提前卸载本题反馈。
+  if (w && practicing && ![401, 403, 404].includes(httpStatus(q.error)))
+    return (
+      <RemedySession
+        key={userId + id}
+        work={w}
+        userId={userId}
+        back={{ href: "/student/practice", label: t("webClass:my_tasks") }}
+        exit={() => {
+          setPracticing(false);
+          void q.refetch();
+        }}
+      />
+    );
   return (
     <PageShell>
       <div className="grid gap-6">
@@ -356,6 +403,9 @@ export function StudentWorkDetails({ id }: { id: string }) {
                 label: t("webClass:my_tasks")
               }}
             />
+            {w.can_remedy && (
+              <RemedyLink work={w} start={() => setPracticing(true)} />
+            )}
             {w.status === "ready" && w.progress.total > 0 && (
               <Button asChild>
                 <Link prefetch={false} href={"/student/class-tasks/" + id}>
@@ -424,6 +474,8 @@ function Exercise({
       : { label: t("webClass:my_tasks"), href: "/student/practice" };
   const [round, advance] = useState(0);
   const advanceClick = useAdvanceClickGuard();
+  const [practicing, setPracticing] = useState(false);
+  const [resumed, continueBatch] = useState(0);
   const q = useQuery({
     queryKey: ["class-turn", userId, id, round],
     queryFn: ({ signal }) => api.teacherClasses.next(id, { signal }),
@@ -436,92 +488,231 @@ function Exercise({
   const advanceQuestion = () => advance((n) => n + 1);
   const exercise = data?.question;
   const fallback = <PageHeader back={back} title={t("webClass:class_tasks")} />;
-  const spoken = exercise?.follow_along && data?.work.status === "ready";
+  if (!data)
+    return (
+      <PageShell>
+        {fallback}
+        <Load query={q} />
+      </PageShell>
+    );
+  const { work } = data;
+  const ready = exercise && work.status === "ready";
+  const batchDone =
+    ready &&
+    round > resumed &&
+    work.batch_answered === 0 &&
+    (work.kind === "daily" ? work.today_answered : work.progress.answered) > 0;
+  if (practicing && work.can_remedy)
+    return (
+      <RemedySession
+        key={work.id}
+        work={work}
+        userId={userId}
+        back={back}
+        exit={() => {
+          setPracticing(false);
+          advanceQuestion();
+        }}
+      />
+    );
+  if (ready && !batchDone)
+    return (
+      <QuestionSession
+        advanceClick={advanceClick}
+        work={work}
+        userId={userId}
+        back={back}
+        exercise={exercise}
+        next={advanceQuestion}
+      />
+    );
+  const completed =
+    work.status === "completed" || work.status === "today_completed";
   return (
-    <PageShell size={spoken ? "sm" : "lg"}>
-      {(!data || spoken) && fallback}
+    <PageShell size="lg">
+      <section className={exerciseGrid}>
+        <WorkInfo work={work} back={back} />
+        <div className="glass min-w-0 space-y-5 rounded-3xl p-6 text-center">
+          {batchDone && (
+            <>
+              <h2 className="text-xl font-bold">{t("webClass:batch_done")}</h2>
+              <Button type="button" onClick={() => continueBatch(round)}>
+                {t("webClass:next_batch")}
+              </Button>
+            </>
+          )}
+          {completed && (
+            <h2 className="text-xl font-bold">
+              {t(
+                work.status === "completed"
+                  ? "webClass:completed"
+                  : "webClass:done_today"
+              )}
+            </h2>
+          )}
+          {work.can_remedy && (
+            <RemedyLink work={work} start={() => setPracticing(true)} />
+          )}
+          {completed && (
+            <NextStudyTask
+              key={id}
+              userId={userId}
+              exclude={id}
+              showBack={false}
+            />
+          )}
+          {work.status === "expired" && (
+            <p className={hint}>{t("webClass:expired_hint")}</p>
+          )}
+          {!batchDone && work.status === "ready" && work.progress.total > 0 && (
+            <p className={hint}>{t("webClass:no_goals")}</p>
+          )}
+          <Button variant="outline" asChild>
+            <Link href={back.href}>{back.label}</Link>
+          </Button>
+        </div>
+      </section>
+    </PageShell>
+  );
+}
+
+const exerciseGrid =
+  "grid items-start gap-5 lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] lg:gap-6";
+type SessionContext = {
+  work: ClassWork;
+  userId: string;
+  back: { href: string; label: string };
+};
+function RemedyLink({ work, start }: { work: ClassWork; start: () => void }) {
+  const t = useWebText(webClass);
+  return (
+    <div className="space-y-2">
+      <p className={hint}>
+        {t("webClass:remedy_note")}{" "}
+        {work.remedy_days_left != null &&
+          work.remedy_days_left > 0 &&
+          t("webClass:remedy_remaining", { n: work.remedy_days_left })}
+      </p>
+      <Button type="button" variant="outline" onClick={start}>
+        {t("webClass:remedy")}
+      </Button>
+    </div>
+  );
+}
+function RemedySession({
+  work,
+  userId,
+  back,
+  exit
+}: SessionContext & { exit: () => void }) {
+  const t = useWebText(webClass);
+  const [key, renew] = useState(randomUuid);
+  const advanceClick = useAdvanceClickGuard();
+  const q = useQuery({
+    queryKey: ["class-remedy", userId, work.id, key],
+    queryFn: ({ signal }) =>
+      api.teacherClasses.nextRemedy(
+        work.id,
+        { idempotency_key: key },
+        { signal }
+      ),
+    staleTime: Infinity,
+    gcTime: 0,
+    retry: false,
+    refetchOnReconnect: false,
+    refetchOnWindowFocus: false
+  });
+  const data = q.isSuccess ? q.data : undefined;
+  if (data?.status === "ready" && data.question && data.remedy_id)
+    return (
+      <QuestionSession
+        advanceClick={advanceClick}
+        work={work}
+        userId={userId}
+        exercise={data.question}
+        back={back}
+        next={() => renew(randomUuid())}
+        remedy
+      />
+    );
+  return (
+    <PageShell>
+      <PageHeader back={back} title={work.name} />
       {!data ? (
         <Load query={q} />
       ) : (
-        <section
-          className={
-            spoken
-              ? cn(panelClass, "space-y-5")
-              : "grid items-start gap-5 lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] lg:gap-6"
-          }
-          onClickCapture={advanceClick.guard}
-        >
-          {exercise && data.work.status === "ready" ? (
-            exercise.follow_along ? (
-              <ClassSpokenAnswer
-                key={exercise.id}
-                work={data.work}
-                userId={userId}
-                questionId={exercise.id}
-                question={exercise.follow_along}
-                rememberAdvance={advanceClick.remember}
-                next={advanceQuestion}
-              />
-            ) : exercise.translation ? (
-              <ClassTranslationAnswer
-                key={exercise.id}
-                work={data.work}
-                userId={userId}
-                questionId={exercise.id}
-                question={exercise.translation}
-                fallback={<div className="col-span-full">{fallback}</div>}
-                renderProgress={(work) => <WorkInfo back={back} work={work} />}
-                next={advanceQuestion}
-              />
-            ) : (
-              <Answer
-                key={exercise.id}
-                id={id}
-                userId={userId}
-                work={data.work}
-                question={exercise}
-                back={back}
-                next={advanceQuestion}
-              />
-            )
-          ) : (
-            <>
-              <WorkInfo back={back} work={data.work} />
-              <div className="glass min-w-0 space-y-5 rounded-3xl p-6 text-center">
-                {(data.work.status === "completed" ||
-                  data.work.status === "today_completed") && (
-                  <h2 className="text-xl font-bold">
-                    {t(
-                      data.work.status === "completed"
-                        ? "webClass:completed"
-                        : "webClass:done_today"
-                    )}
-                  </h2>
-                )}
-                {(data.work.status === "completed" ||
-                  data.work.status === "today_completed") && (
-                  <NextStudyTask
-                    key={id}
-                    userId={userId}
-                    exclude={id}
-                    showBack={false}
-                  />
-                )}
-                {data.work.status === "expired" && (
-                  <p className={hint}>{t("webClass:expired_hint")}</p>
-                )}
-                {data.work.status === "ready" &&
-                  data.work.progress.total > 0 && (
-                    <p className={hint}>{t("webClass:no_goals")}</p>
-                  )}
-                <Button variant="outline" asChild>
-                  <Link href={back.href}>{back.label}</Link>
-                </Button>
-              </div>
-            </>
+        <p className={hint}>
+          {t(
+            data.status === "waiting"
+              ? "webClass:remedy_wait"
+              : "webClass:remedy_done"
           )}
-        </section>
+        </p>
       )}
+      <Button type="button" variant="outline" onClick={exit}>
+        {t("webClass:remedy_back")}
+      </Button>
+    </PageShell>
+  );
+}
+
+function QuestionSession({
+  work,
+  userId,
+  back,
+  exercise,
+  next,
+  remedy,
+  advanceClick
+}: SessionContext & {
+  advanceClick: ReturnType<typeof useAdvanceClickGuard>;
+  exercise: ClassExercise;
+  next: () => void;
+  remedy?: boolean;
+}) {
+  const t = useWebText(webClass);
+  const fallback = <PageHeader back={back} title={t("webClass:class_tasks")} />;
+  const common = { work, userId, questionId: exercise.id, next, remedy };
+  const spoken = exercise.follow_along;
+  return (
+    <PageShell size={spoken ? "sm" : "lg"}>
+      {spoken && fallback}
+      {remedy && <p className={hint}>{t("webClass:remedy_note")}</p>}
+      <section
+        className={spoken ? cn(panelClass, "space-y-5") : exerciseGrid}
+        onClickCapture={advanceClick.guard}
+      >
+        {spoken ? (
+          <ClassSpokenAnswer
+            key={exercise.id}
+            {...common}
+            canSkip={exercise.can_skip}
+            question={spoken}
+            rememberAdvance={advanceClick.remember}
+          />
+        ) : exercise.translation ? (
+          <ClassTranslationAnswer
+            key={exercise.id}
+            {...common}
+            question={exercise.translation}
+            fallback={<div className="col-span-full">{fallback}</div>}
+            renderProgress={(current) => (
+              <WorkInfo back={back} work={current} />
+            )}
+          />
+        ) : (
+          <Answer
+            key={exercise.id}
+            work={work}
+            userId={userId}
+            id={work.id}
+            question={exercise}
+            next={next}
+            back={back}
+            remedy={remedy}
+          />
+        )}
+      </section>
     </PageShell>
   );
 }
@@ -542,11 +733,13 @@ function answeredWork(work: ClassWork, result: ClassAnswer): ClassWork {
         ? "today_completed"
         : work.status,
     today_answered: today,
+    batch_answered:
+      work.batch_answered === undefined ? undefined : work.batch_answered + 1,
     progress: {
       ...p,
       covered,
       answered: p.answered + 1,
-      graded: p.graded + 1,
+      graded: p.graded + Number(result.graded !== false),
       correct: p.correct + Number(result.correct)
     }
   };
@@ -556,6 +749,7 @@ function Answer({
   userId,
   work,
   question: q,
+  remedy,
   back,
   next
 }: {
@@ -563,6 +757,7 @@ function Answer({
   userId: string;
   work: ClassWork;
   question: ClassExercise;
+  remedy?: boolean;
   back: { label: string; href: string };
   next: () => void;
 }) {
@@ -570,6 +765,8 @@ function Answer({
   const questionText = useWebText(webTask);
   const [answer, set] = useState("");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const dictation = q.question_type === "dictation";
+  const [heard, setHeard] = useState(false);
   const meaning = q.meaning_choice;
   const multi = q.multi_select;
   const choices =
@@ -580,14 +777,20 @@ function Answer({
   const client = useQueryClient();
   const result = useMutation({
     mutationFn: () =>
-      api.teacherClasses.answer(id, {
-        question_id: q.id,
-        answer: answer.trim(),
-        ...(multi ? { selected_option_ids: selectedIds } : {}),
-        idempotency_key: key
-      }),
-    onSettled: () =>
-      void client.invalidateQueries({ queryKey: ["class-student", userId] })
+      submitClassAnswer(
+        id,
+        {
+          question_id: q.id,
+          answer: answer.trim(),
+          ...(multi ? { selected_option_ids: selectedIds } : {}),
+          idempotency_key: key
+        },
+        remedy
+      ),
+    onSettled: () => {
+      void client.invalidateQueries({ queryKey: ["class-student", userId] });
+      void client.invalidateQueries({ queryKey: ["study", userId] });
+    }
   });
   const invalid = httpStatus(result.error) === 400;
   const length = Array.from(answer.trim()).length;
@@ -599,9 +802,14 @@ function Answer({
     }
     set(value);
   }
-  const feedback = result.data ? answeredWork(work, result.data) : work;
+  const feedback =
+    result.data && !remedy ? answeredWork(work, result.data) : work;
+  const finished =
+    !remedy &&
+    (feedback.status === "completed" || feedback.status === "today_completed");
   const canSubmit =
     (multi ? selectedIds.length > 0 : !!answer.trim()) &&
+    (!dictation || heard) &&
     !tooLong &&
     !invalid &&
     !result.isPending &&
@@ -649,11 +857,22 @@ function Answer({
                 </span>
                 {characters.slice(multi.highlight_end).join("")}
               </>
+            ) : dictation ? (
+              <DictationPrompt text={q.definition} />
             ) : (
               (meaning?.spelling ?? q.definition)
             )}{" "}
             <span className={hint}>{q.part_of_speech}</span>
           </legend>
+          {dictation && (
+            <DictationAudio
+              classMode={remedy ? "remedy" : "main"}
+              runId={id}
+              questionId={q.id}
+              autoplay={!result.data}
+              onHeard={() => setHeard(true)}
+            />
+          )}
           {(meaning || multi) && (
             <p className={hint}>
               {questionText(
@@ -757,26 +976,36 @@ function Answer({
           <>
             <div role="status" className="rounded-2xl bg-muted/70 p-4">
               <span
-                className={result.data.correct ? "text-success" : "text-danger"}
+                className={
+                  result.data.graded === false
+                    ? "text-foreground-muted"
+                    : result.data.correct
+                      ? "text-success"
+                      : "text-danger"
+                }
               >
-                {t(result.data.correct ? "webClass:correct" : "webClass:wrong")}
+                {t(
+                  result.data.graded === false
+                    ? "webClass:ungraded"
+                    : result.data.correct
+                      ? "webClass:correct"
+                      : "webClass:wrong"
+                )}
               </span>{" "}
               <strong className="tsz-words break-words">
                 {result.data.answer}
               </strong>
             </div>
-            {(feedback.status === "completed" ||
-              feedback.status === "today_completed") && (
+            {finished && work.assignment_version !== 2 && (
               <NextStudyTask userId={userId} exclude={id} showBack={false} />
             )}
-            {feedback.status === "completed" ||
-            feedback.status === "today_completed" ? (
+            {finished && work.assignment_version !== 2 ? (
               <Button className="min-h-12 w-full" asChild>
                 <Link href={back.href}>{back.label}</Link>
               </Button>
             ) : (
               <Button className="min-h-12 w-full" type="button" onClick={next}>
-                {t("webClass:next")}
+                {t(finished ? "webClass:view_task" : "webClass:next")}
               </Button>
             )}
           </>

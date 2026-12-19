@@ -1,4 +1,8 @@
-import { createTeacherClassEndpoints } from "./teacher-classes";
+import { classDiscovery, type ClassVersion } from "./class-version";
+import {
+  discoverClassTypes,
+  createTeacherClassEndpoints
+} from "./teacher-classes";
 import { createLearningMemoryEndpoints } from "./learning-memory";
 import { createFollowAlongEndpoints } from "./follow-along";
 import {
@@ -81,7 +85,25 @@ export interface AvatarUpload {
 export type OtpPurpose =
   "login" | "register" | "password_reset" | "account_deletion" | "contact_bind";
 
-export function createEndpoints(http: HttpClient) {
+export function createEndpoints(
+  http: HttpClient,
+  getSessionGeneration?: () => number
+) {
+  const learning = createLearningTaskEndpoints(http);
+  const session = getSessionGeneration ?? (() => 0);
+  const teacher = classDiscovery(
+    session,
+    (opts) => discoverClassTypes(http, opts),
+    (v) => "assignment_version" in v
+  );
+  const student = classDiscovery(
+    session,
+    learning.capabilities,
+    (v) => v.practice_features?.includes("class_task_v2") === true
+  );
+  const version: ClassVersion | undefined = getSessionGeneration
+    ? (role) => (role === "teacher" ? teacher.version() : student.version())
+    : undefined;
   return {
     interfaceCapabilities: createInterfaceCapabilitiesEndpoint(http),
     interfacePreferences: createUserInterfacePreferencesEndpoints(http),
@@ -92,7 +114,10 @@ export function createEndpoints(http: HttpClient) {
     learningRewards: createLearningRewardEndpoints(http),
     loginReward: createLoginRewardEndpoints(http),
     invitations: createInvitationEndpoints(http),
-    teacherClasses: createTeacherClassEndpoints(http),
+    teacherClasses: {
+      ...createTeacherClassEndpoints(http, version),
+      taskQuestionTypes: teacher.refresh
+    },
     teacherCertification: createTeacherCertificationEndpoints(http),
     auth: {
       ...createAccountDeletionEndpoints(http),
@@ -234,9 +259,9 @@ export function createEndpoints(http: HttpClient) {
       create: (data: Pick<Comment, "target_type" | "target_id" | "content">) =>
         http.post<Comment>("/comments", data)
     },
-    learning: createLearningTaskEndpoints(http),
+    learning: { ...learning, capabilities: student.refresh },
     followAlong: createFollowAlongEndpoints(http),
-    learningPlans: createLearningPlanEndpoints(http)
+    learningPlans: createLearningPlanEndpoints(http, version)
   };
 }
 

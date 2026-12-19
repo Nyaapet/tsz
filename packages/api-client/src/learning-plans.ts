@@ -20,6 +20,7 @@ import type {
   LearningPlanRunPage
 } from "@tsz/types";
 import type { HttpClient } from "./http";
+import { classOptions, type ClassVersion } from "./class-version";
 import { learningOptions } from "./learning-capabilities";
 import {
   validateRuntimeSchema,
@@ -41,16 +42,30 @@ function query(q: LearningPageQuery | StudyTaskQuery) {
   const encoded = p.toString();
   return encoded ? `?${encoded}` : "";
 }
-export function createLearningPlanEndpoints(http: HttpClient) {
+export function createLearningPlanEndpoints(
+  http: HttpClient,
+  version?: ClassVersion
+) {
+  async function studyOptions(o?: Options) {
+    const options = learningOptions(o);
+    if (!version) return options;
+    return {
+      ...options,
+      headers: {
+        ...options.headers,
+        ...classOptions(await version("student")).headers
+      }
+    };
+  }
   const base = "/me/learning-plans";
   return {
-    overview: (o?: Options) =>
+    overview: async (o?: Options) =>
       http
-        .get<unknown>("/me/study-overview", learningOptions(o))
+        .get<unknown>("/me/study-overview", await studyOptions(o))
         .then((v) => decode<StudyOverview>("StudyOverview", v)),
-    studyTasks: (q: StudyTaskQuery = {}, o?: Options) =>
+    studyTasks: async (q: StudyTaskQuery = {}, o?: Options) =>
       http
-        .get<unknown>("/me/study-tasks" + query(q), learningOptions(o))
+        .get<unknown>("/me/study-tasks" + query(q), await studyOptions(o))
         .then((v) => decode<StudyTaskPage>("StudyTaskPage", v)),
     featured: (o?: Options) =>
       http

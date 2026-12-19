@@ -205,6 +205,10 @@ const ROOTS = [
   "ClassTaskDetail",
   "ClassTaskQuestionTypes",
   "TaskPreview",
+  "ClassTaskQuestionTypesV2",
+  "TaskPreviewV2",
+  "TaskPreviewMembers",
+  "ClassRemedy",
   "ClassTask",
   "ClassTurn",
   "ClassAnswer",
@@ -366,6 +370,35 @@ beforeAll(async () => {
 });
 
 describe("OpenAPI generated runtime schema", () => {
+  it("新版班级预览要求返回本轮词表来源及明确的私密授权状态", () => {
+    const preview = validFixture("TaskPreviewV2") as Record<string, unknown>;
+    delete preview.sources;
+    expect(validateRuntimeSchema("TaskPreviewV2", preview)).toMatchObject({
+      valid: false,
+      path: "$.sources",
+      reason: "missing_required_property"
+    });
+    const source = {
+      id: UUID_V4,
+      name: "新版词表",
+      author_name: "林老师",
+      item_count: 30,
+      custom_count: 2
+    };
+    expect(
+      validateRuntimeSchema("TaskPreviewV2", { ...preview, sources: [source] })
+    ).toMatchObject({
+      valid: false,
+      path: "$.sources[0].is_private",
+      reason: "missing_required_property"
+    });
+    expect(
+      validateRuntimeSchema("TaskPreviewV2", {
+        ...preview,
+        sources: [{ ...source, is_private: false }]
+      })
+    ).toEqual({ valid: true });
+  });
   it("班级第 11 道跟读题有效，独立跟读仍最多 10 道", () => {
     const spoken = {
       ...(buildValidValue(
@@ -1150,6 +1183,10 @@ describe("evaluator supported-keyword matrix", () => {
                 maxItems: 2,
                 items: { type: "boolean" }
               },
+              counts: {
+                type: "object",
+                additionalProperties: { type: "integer" }
+              },
               ambiguous: { oneOf: [{ type: "number" }, { type: "integer" }] }
             },
             additionalProperties: false
@@ -1179,6 +1216,22 @@ describe("evaluator supported-keyword matrix", () => {
 
     expect(mocked.validateRuntimeSchema("AdminWordV3", valid)).toEqual({
       valid: true
+    });
+    expect(
+      mocked.validateRuntimeSchema("AdminWordV3", {
+        ...valid,
+        counts: { dictation: 3, spelling: 0 }
+      })
+    ).toEqual({ valid: true });
+    expect(
+      mocked.validateRuntimeSchema("AdminWordV3", {
+        ...valid,
+        counts: { dictation: 0.5 }
+      })
+    ).toMatchObject({
+      valid: false,
+      path: "$.counts.dictation",
+      reason: "wrong_type"
     });
     expect(mocked.validateRuntimeSchema("ProblemMeta", "ab")).toEqual({
       valid: true

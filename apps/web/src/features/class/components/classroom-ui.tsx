@@ -387,6 +387,8 @@ export function useTaskStatusLabel(status: string, student = false) {
     scheduled: t("webClass:scheduled"),
     completed: t("webClass:completed"),
     expired: t("webClass:expired"),
+    ended: t("webClass:ended"),
+    partial: t("webClass:partial_done"),
     empty: student ? t("webClass:no_goals") : t("webClass:no_participants"),
     paused: t("webClass:paused"),
     today_completed: t("webClass:done_today")

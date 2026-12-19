@@ -16,6 +16,14 @@ import type {
   LibrarySelection,
   ClassTask,
   ClassTaskQuestionTypes,
+  ClassTaskQuestionTypesV2,
+  TaskPreviewV2,
+  TaskPreviewMembers,
+  TaskPreviewMembersInput,
+  TaskDraftV2,
+  AssignmentPublication,
+  LearningQuestionAudio,
+  ClassRemedy,
   TaskDraft,
   TaskPreview,
   ClassTaskDetail,
@@ -43,7 +51,13 @@ import type { HttpClient } from "./http";
 import { validateRuntimeSchema } from "./runtime-schema";
 import { ClientResponseError } from "./client-response-error";
 
+import { classOptions, type ClassVersion } from "./class-version";
 type Responses = {
+  ClassTaskQuestionTypesV2: ClassTaskQuestionTypesV2;
+  TaskPreviewV2: TaskPreviewV2;
+  TaskPreviewMembers: TaskPreviewMembers;
+  ClassRemedy: ClassRemedy;
+  LearningQuestionAudio: LearningQuestionAudio;
   JoinInfo: JoinInfo;
   ClassStudy: ClassStudy;
   ClassStudyList: ClassStudyList;
@@ -87,10 +101,6 @@ function decode<K extends keyof Responses>(
 }
 
 type Options = { signal?: AbortSignal };
-const taskTypeOptions = (opts?: Options) => ({
-  ...opts,
-  headers: { "x-tsz-class-task-types": "v1" }
-});
 function search(
   query: ClassTaskSearch & {
     task_id?: string;
@@ -113,10 +123,50 @@ const classPath = (id: string) => "/teacher/classes/" + segment(id);
 const workPath = (id: string) => "/me/class-tasks/" + segment(id);
 const questionPath = (id: string, question: string) =>
   workPath(id) + "/questions/" + segment(question);
-const attemptPath = (id: string, question: string, attempt: string) =>
-  questionPath(id, question) + "/follow-along/attempts/" + segment(attempt);
+const remedyPath = (id: string, question: string) =>
+  workPath(id) + "/remedies/" + segment(question);
+type ExerciseOptions = Options & { remedy?: boolean };
+const exercisePath = (id: string, question: string, opts?: ExerciseOptions) =>
+  opts?.remedy ? remedyPath(id, question) : questionPath(id, question);
+const attemptPath = (
+  id: string,
+  question: string,
+  attempt: string,
+  opts?: ExerciseOptions
+) =>
+  exercisePath(id, question, opts) +
+  "/follow-along/attempts/" +
+  segment(attempt);
 
-export function createTeacherClassEndpoints(http: HttpClient) {
+export function discoverClassTypes(http: HttpClient, opts?: Options) {
+  return http
+    .get<unknown>("/teacher/task-question-types", classOptions("v2", opts))
+    .then((value) => {
+      if (
+        typeof value === "object" &&
+        value !== null &&
+        "assignment_version" in value
+      ) {
+        if (value.assignment_version !== 2)
+          throw new ClientResponseError(
+            "ClassTaskQuestionTypes: $.assignment_version (unsupported version)"
+          );
+        return decode("ClassTaskQuestionTypesV2", value);
+      }
+      return decode("ClassTaskQuestionTypes", value);
+    });
+}
+
+export function createTeacherClassEndpoints(
+  http: HttpClient,
+  version: ClassVersion = async () => "v1"
+) {
+  const student = async (opts?: ExerciseOptions) =>
+    classOptions(opts?.remedy ? "v2" : await version("student"), {
+      signal: opts?.signal
+    });
+  const teacher = async (opts?: Options) =>
+    classOptions(await version("teacher"), opts);
   return {
     lookup: (code: string, opts?: Options) =>
       http
@@ -130,21 +180,27 @@ export function createTeacherClassEndpoints(http: HttpClient) {
       http
         .get<unknown>("/me/classes", opts)
         .then((value) => decode("JoinList", value)),
-    joined: (opts?: Options) =>
+    joined: async (opts?: Options) =>
       http
-        .get<unknown>("/me/classes/joined", opts)
+        .get<unknown>("/me/classes/joined", await student(opts))
         .then((value) => decode("StudentClasses", value)),
-    studentClass: (id: string, opts?: Options) =>
+    studentClass: async (id: string, opts?: Options) =>
       http
-        .get<unknown>(studentPath(id), opts)
+        .get<unknown>(studentPath(id), await student(opts))
         .then((value) => decode("StudentClass", value)),
-    studentTasks: (id: string, query: ClassSearch = {}, opts?: Options) =>
+    studentTasks: async (id: string, query: ClassSearch = {}, opts?: Options) =>
       http
-        .get<unknown>(studentPath(id) + "/tasks" + search(query), opts)
+        .get<unknown>(
+          studentPath(id) + "/tasks" + search(query),
+          await student(opts)
+        )
         .then((value) => decode("StudentClassTasks", value)),
-    studentTask: (id: string, taskId: string, opts?: Options) =>
+    studentTask: async (id: string, taskId: string, opts?: Options) =>
       http
-        .get<unknown>(studentPath(id) + "/tasks/" + segment(taskId), opts)
+        .get<unknown>(
+          studentPath(id) + "/tasks/" + segment(taskId),
+          await student(opts)
+        )
         .then((value) => decode("StudentClassTask", value)),
     studentSources: (id: string, query: ClassSearch = {}, opts?: Options) =>
       http
@@ -172,28 +228,36 @@ export function createTeacherClassEndpoints(http: HttpClient) {
       http.post<void>(classPath(id) + "/applications/" + segment(requestId), {
         approve
       }),
-    members: (
+    members: async (
       id: string,
       query: ClassSearch & { sort: ClassSort },
       opts?: Options
     ) =>
       http
-        .get<unknown>(classPath(id) + "/members" + search(query), opts)
+        .get<unknown>(
+          classPath(id) + "/members" + search(query),
+          await teacher(opts)
+        )
         .then((value) => decode("ClassMembers", value)),
     removeMember: (id: string, memberId: string) =>
       http.del<void>(classPath(id) + "/members/" + segment(memberId)),
-    study: (id: string, memberId: string, task_id?: string, opts?: Options) =>
+    study: async (
+      id: string,
+      memberId: string,
+      task_id?: string,
+      opts?: Options
+    ) =>
       http
         .get<unknown>(
           classPath(id) + "/members/" + segment(memberId) + search({ task_id }),
-          taskTypeOptions(opts)
+          await teacher(opts)
         )
         .then((value) => decode("ClassStudy", value)),
     wordlistSelection: (input: LibrarySelectionInput, opts?: Options) =>
       http
         .post<unknown>("/teacher/classes/wordlist-selection", input, opts)
         .then((value) => decode("LibrarySelection", value)),
-    wordlistMatches: (
+    wordlistMatches: async (
       input: ClassWordlistQuery,
       query: ClassSearch = {},
       opts?: Options
@@ -202,7 +266,7 @@ export function createTeacherClassEndpoints(http: HttpClient) {
         .post<unknown>(
           "/teacher/classes/wordlist-matches" + search(query),
           input,
-          opts
+          await teacher(opts)
         )
         .then((value) => decode("TeacherClassList", value)),
     sources: (id: string, opts?: Options) =>
@@ -219,95 +283,179 @@ export function createTeacherClassEndpoints(http: HttpClient) {
         .then((value) => decode("SourcePreview", value)),
     saveSources: (id: string, input: SourceEdit & ClassConfirmation) =>
       http.put<void>(classPath(id) + "/wordlists", input),
-    taskQuestionTypes: (opts?: Options) =>
+    taskQuestionTypes: (opts?: Options) => discoverClassTypes(http, opts),
+    estimateTask: (input: TaskDraftV2, opts?: Options) =>
       http
-        .get<unknown>("/teacher/task-question-types", opts)
-        .then((value) => decode("ClassTaskQuestionTypes", value)),
-    tasks: (
+        .post<unknown>(
+          "/teacher/tasks/preview",
+          input,
+          classOptions("v2", opts)
+        )
+        .then((value) => decode("TaskPreviewV2", value)),
+    previewMembers: (input: TaskPreviewMembersInput, opts?: Options) =>
+      http
+        .post<unknown>(
+          "/teacher/tasks/preview/members",
+          input,
+          classOptions("v2", opts)
+        )
+        .then((value) => decode("TaskPreviewMembers", value)),
+    publishAssignment: (input: AssignmentPublication) =>
+      http
+        .post<unknown>("/teacher/tasks", input, classOptions("v2"))
+        .then((value) => decode("ClassTask", value)),
+    endTask: (
+      id: string,
+      input: { expected_revision: number; idempotency_key: string }
+    ) =>
+      http
+        .post<unknown>(
+          "/teacher/tasks/" + segment(id) + "/end",
+          input,
+          classOptions("v2")
+        )
+        .then((value) => decode("ClassTask", value)),
+    dictationAudio: (id: string, question: string, opts?: ExerciseOptions) =>
+      http
+        .get<unknown>(
+          exercisePath(id, question, opts) +
+            (opts?.remedy ? "/audio" : "/dictation/audio"),
+          classOptions("v2", { signal: opts?.signal })
+        )
+        .then((value) => decode("LearningQuestionAudio", value)),
+    nextRemedy: (
+      id: string,
+      input: { idempotency_key: string },
+      opts?: Options
+    ) =>
+      http
+        .post<unknown>(
+          workPath(id) + "/remedies/next",
+          input,
+          classOptions("v2", opts)
+        )
+        .then((value) => decode("ClassRemedy", value)),
+    answerRemedy: (id: string, remedyId: string, input: ClassResponse) =>
+      http
+        .post<unknown>(
+          remedyPath(id, remedyId) + "/answers",
+          input,
+          classOptions("v2")
+        )
+        .then((value) => decode("ClassAnswer", value)),
+    tasks: async (
       query: ClassTaskSearch & { class_id?: string } = {},
       opts?: Options
     ) =>
       http
-        .get<unknown>("/teacher/tasks" + search(query), taskTypeOptions(opts))
+        .get<unknown>("/teacher/tasks" + search(query), await teacher(opts))
         .then((value) => decode("ClassTasks", value)),
-    task: (id: string, class_id?: string, opts?: Options) =>
+    task: async (id: string, class_id?: string, opts?: Options) =>
       http
         .get<unknown>(
           "/teacher/tasks/" + segment(id) + search({ class_id }),
-          taskTypeOptions(opts)
+          await teacher(opts)
         )
         .then((value) => decode("ClassTaskDetail", value)),
     previewTask: (input: TaskDraft, opts?: Options) =>
       http
-        .post<unknown>("/teacher/tasks/preview", input, opts)
+        .post<unknown>(
+          "/teacher/tasks/preview",
+          input,
+          classOptions("v1", opts)
+        )
         .then((value) => decode("TaskPreview", value)),
     publish: (input: TaskDraft & ClassConfirmation) =>
       http
-        .post<unknown>("/teacher/tasks", input)
+        .post<unknown>("/teacher/tasks", input, classOptions("v1"))
         .then((value) => decode("ClassTask", value)),
-    work: (opts?: Options, query: ClassTaskSearch = {}) =>
+    work: async (opts?: Options, query: ClassTaskSearch = {}) =>
       http
-        .get<unknown>("/me/class-tasks" + search(query), opts)
+        .get<unknown>("/me/class-tasks" + search(query), await student(opts))
         .then((value) => decode("ClassWorks", value)),
-    workDetail: (id: string, opts?: Options) =>
+    workDetail: async (id: string, opts?: Options) =>
       http
-        .get<unknown>(workPath(id), opts)
+        .get<unknown>(workPath(id), await student(opts))
         .then((value) => decode("ClassWork", value)),
-    next: (id: string, opts?: Options) =>
+    next: async (id: string, opts?: Options) =>
       http
-        .get<unknown>(workPath(id) + "/next", taskTypeOptions(opts))
+        .get<unknown>(workPath(id) + "/next", await student(opts))
         .then((value) => decode("ClassTurn", value)),
-    answer: (id: string, input: ClassResponse) =>
+    answer: async (id: string, input: ClassResponse) =>
       http
-        .post<unknown>(workPath(id) + "/answers", input)
+        .post<unknown>(workPath(id) + "/answers", input, await student())
         .then((value) => decode("ClassAnswer", value)),
-    followAlongAudio: (id: string, question: string, opts?: Options) =>
+    followAlongAudio: async (
+      id: string,
+      question: string,
+      opts?: ExerciseOptions
+    ) =>
       http
-        .get<unknown>(questionPath(id, question) + "/follow-along/audio", opts)
+        .get<unknown>(
+          exercisePath(id, question, opts) + "/follow-along/audio",
+          await student(opts)
+        )
         .then((value) => decode("FollowAlongAudio", value)),
-    assessFollowAlong: (
+    assessFollowAlong: async (
       id: string,
       question: string,
       attempt: string,
       wav: Blob,
-      opts?: Options
+      opts?: ExerciseOptions
     ) =>
       http
-        .putBlob<unknown>(attemptPath(id, question, attempt), wav, opts)
+        .putBlob<unknown>(
+          attemptPath(id, question, attempt, opts),
+          wav,
+          await student(opts)
+        )
         .then((value) => decode("FollowAlongAssessment", value)),
-    cancelFollowAlong: (
+    cancelFollowAlong: async (
       id: string,
       question: string,
       attempt: string,
-      opts?: Options
-    ) => http.del<void>(attemptPath(id, question, attempt), undefined, opts),
-    translation: (id: string, question: string, opts?: Options) =>
+      opts?: ExerciseOptions
+    ) =>
+      http.del<void>(
+        attemptPath(id, question, attempt, opts),
+        undefined,
+        await student(opts)
+      ),
+    translation: async (id: string, question: string, opts?: ExerciseOptions) =>
       http
-        .get<unknown>(questionPath(id, question) + "/translation", opts)
+        .get<unknown>(
+          exercisePath(id, question, opts) + "/translation",
+          await student(opts)
+        )
         .then((value) => decode("ClassTranslationReceipt", value)),
-    submitTranslation: (
+    submitTranslation: async (
       id: string,
       question: string,
-      input: SubmitLearningTranslation
+      input: SubmitLearningTranslation,
+      opts?: ExerciseOptions
     ) =>
       http
-        .post<unknown>(questionPath(id, question) + "/translation", input)
+        .post<unknown>(
+          exercisePath(id, question, opts) + "/translation",
+          input,
+          await student(opts)
+        )
         .then((value) => decode("ClassTranslationReceipt", value)),
-    list: (query: ClassSearch = {}, opts?: Options) =>
+    list: async (query: ClassSearch = {}, opts?: Options) =>
       http
-        .get<unknown>("/teacher/classes" + search(query), opts)
+        .get<unknown>("/teacher/classes" + search(query), await teacher(opts))
         .then((value) => decode("TeacherClassList", value)),
     suggestNames: (query: ClassNameSuggestionQuery, opts?: Options) =>
       http
         .get<unknown>("/teacher/classes/name-suggestions" + search(query), opts)
         .then((value) => decode("ClassNameSuggestions", value)),
-    detail: (id: string, opts?: Options) =>
+    detail: async (id: string, opts?: Options) =>
       http
-        .get<unknown>(classPath(id), opts)
+        .get<unknown>(classPath(id), await teacher(opts))
         .then((value) => decode("TeacherClass", value)),
-    updateCampus: (id: string, campus_name: string | null) =>
+    updateCampus: async (id: string, campus_name: string | null) =>
       http
-        .patch<unknown>(classPath(id), { campus_name })
+        .patch<unknown>(classPath(id), { campus_name }, await teacher())
         .then((value) => decode("TeacherClass", value)),
     create: (input: CreateTeacherClass) =>
       http

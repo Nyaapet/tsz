@@ -7,6 +7,7 @@ import type { StudyOverview, StudyTaskQuery } from "@tsz/types";
 import { Button } from "@tsz/ui/components";
 import { api } from "@/lib/request";
 import { useWebText } from "@/i18n/client";
+import { webClass } from "@/i18n/messages/class";
 import { webTask } from "@/i18n/messages/task";
 import { webShell } from "@/i18n/messages/shell";
 import { webStudentHomeDashboard } from "@/i18n/messages/student-home/dashboard";
@@ -503,6 +504,7 @@ export function NextStudyTask({
 }) {
   const q = useOverview(userId),
     t = useWebText(webTask);
+  const classText = useWebText(webClass);
   if (!q.data || q.isFetching || q.isError) return null;
   const item = [q.data.featured, ...q.data.upcoming].find(
     (item) => item && item.id !== exclude
@@ -522,7 +524,10 @@ export function NextStudyTask({
                 ? "webTask:board_optional"
                 : "webTask:board_next"
             )}{" "}
-            · {item.name}
+            ·{" "}
+            {item.source === "class" && item.kind === "fixed"
+              ? [...item.class_names, classText("webClass:fixed")].join(" · ")
+              : item.name}
           </h2>
           <StudyAction
             key={item.id}

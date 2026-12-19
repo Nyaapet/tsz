@@ -180,6 +180,10 @@ export const RUNTIME_SCHEMA_ROOTS = [
   "ClassTaskDetail",
   "ClassTaskQuestionTypes",
   "TaskPreview",
+  "ClassTaskQuestionTypesV2",
+  "TaskPreviewV2",
+  "TaskPreviewMembers",
+  "ClassRemedy",
   "ClassTask",
   "ClassTurn",
   "ClassAnswer",
@@ -266,7 +270,7 @@ type RuntimeSchema = {
   enum?: unknown[];
   required?: string[];
   properties?: Record<string, RuntimeSchema>;
-  additionalProperties?: boolean;
+  additionalProperties?: boolean | RuntimeSchema;
   items?: RuntimeSchema;
   oneOf?: RuntimeSchema[];
   anyOf?: RuntimeSchema[];
@@ -552,6 +556,17 @@ function validateSchema(
         `${path}.${property}`
       );
       if (propertyFailure) return propertyFailure;
+    }
+    if (typeof schema.additionalProperties === "object") {
+      for (const [property, item] of Object.entries(value)) {
+        if (Object.hasOwn(properties, property)) continue;
+        const result = validateSchema(
+          schema.additionalProperties,
+          item,
+          `${path}.${property}`
+        );
+        if (result) return result;
+      }
     }
     if (
       schema.additionalProperties === false &&

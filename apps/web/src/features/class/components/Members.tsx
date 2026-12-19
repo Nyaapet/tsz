@@ -1,4 +1,5 @@
 "use client";
+import { StudentResult } from "./AssignmentReport";
 import { ListEmpty } from "@/features/shell/ListEmpty";
 import { useState } from "react";
 import { Avatar } from "./ClassAvatar";
@@ -376,6 +377,7 @@ export function MemberRows({
                 </span>
                 {p.answered}
               </div>
+              {m.report && <StudentResult report={m.report} />}
               {remove && (
                 <div className="col-start-3 row-start-1 justify-self-end md:col-auto md:row-auto">
                   <Button
@@ -470,6 +472,9 @@ function Study({
       ) : (
         <div className="space-y-4">
           <Totals p={data.member.progress} />
+          {data.member.report && (
+            <StudentResult report={data.member.report} detail />
+          )}
           {!data.wordlists.length ? (
             <p className={hint}>{t("webClass:no_sources")}</p>
           ) : (
@@ -506,7 +511,8 @@ export function Units({ list }: { list: ClassStudyList }) {
             <span className="tsz-words font-medium">{u.word}</span>{" "}
             {u.definition}
             <p className={hint}>
-              {u.question_type === "multi_select" ||
+              {u.question_type === "dictation" ||
+              u.question_type === "multi_select" ||
               u.question_type === "follow_along" ||
               u.question_type === "translation"
                 ? t(assignmentQuestionTypes[u.question_type][0])

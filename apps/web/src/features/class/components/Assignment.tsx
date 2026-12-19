@@ -1,14 +1,25 @@
 "use client";
+import {
+  RecoverPublication,
+  unresolvedPublication,
+  publicationConflict,
+  ConflictDialog
+} from "./AssignmentPublication";
+import { NewAssignment } from "./NewAssignment";
 import { ListEmpty } from "@/features/shell/ListEmpty";
 import { useState, useRef } from "react";
 import { useReloadProtection } from "@tsz/shared/recovery";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button, Input, Label } from "@tsz/ui/components";
 import { cn } from "@tsz/ui/lib/cn";
 import { randomUuid } from "@tsz/shared";
-import type { ClassQuestionType, TaskDraft } from "@tsz/types";
+import type {
+  ClassQuestionType,
+  TaskDraft,
+  ClassTaskQuestionTypes
+} from "@tsz/types";
 import { X } from "@/icons";
 import {
   PageHeader,
@@ -53,6 +64,49 @@ export function Assignment({ classId }: { classId?: string }) {
   ) : null;
 }
 function Editor({ userId, classId }: Context) {
+  const client = useQueryClient();
+  const [pending, clear] = useState(() =>
+    unresolvedPublication(client, userId)
+  );
+  const formats = useQuery({
+    enabled: !pending,
+    queryKey: ["teacher-classes", userId, "task-question-types", "v2"],
+    queryFn: ({ signal }) => api.teacherClasses.taskQuestionTypes({ signal }),
+    retry: false,
+    staleTime: Infinity,
+    gcTime: 0
+  });
+  if (pending)
+    return <RecoverPublication item={pending} close={() => clear(undefined)} />;
+  if (formats.isSuccess && "assignment_version" in formats.data)
+    return (
+      <NewAssignment userId={userId} classId={classId} formats={formats.data} />
+    );
+  if (!formats.isSuccess && httpStatus(formats.error) !== 404)
+    return (
+      <PageShell>
+        <Load query={formats} />
+      </PageShell>
+    );
+  return (
+    <LegacyEditor
+      userId={userId}
+      classId={classId}
+      formats={
+        formats.isSuccess && !("assignment_version" in formats.data)
+          ? formats.data
+          : undefined
+      }
+    />
+  );
+}
+function LegacyEditor({
+  userId,
+  classId,
+  formats
+}: Context & { formats?: ClassTaskQuestionTypes }) {
+  const availableTypes = formats?.question_types;
+  const legacyTypes = !formats;
   const t = useWebText(webClass);
   const [name, setName] = useState("");
   const [kind, setKind] = useState("daily");
@@ -60,15 +114,6 @@ function Editor({ userId, classId }: Context) {
   const [questionTypes, setQuestionTypes] = useState<ClassQuestionType[]>([
     "spelling"
   ]);
-  const formats = useQuery({
-    queryKey: ["teacher-classes", userId, "task-question-types"],
-    queryFn: ({ signal }) => api.teacherClasses.taskQuestionTypes({ signal }),
-    retry: false
-  });
-  const availableTypes = formats.isSuccess
-    ? formats.data.question_types
-    : undefined;
-  const legacyTypes = httpStatus(formats.error) === 404;
   const maxDailyCount = legacyTypes ? 200 : 999;
   const [count, setCount] = useState("20");
   const [dates, setDates] = useState<PlanDates | null>(null);
@@ -294,8 +339,8 @@ function Editor({ userId, classId }: Context) {
                   <>
                     <div className="grid gap-2 sm:grid-cols-2">
                       {(
-                        Object.keys(
-                          assignmentQuestionTypes
+                        Object.keys(assignmentQuestionTypes).filter(
+                          (type) => type !== "dictation"
                         ) as ClassQuestionType[]
                       ).map((type) => {
                         const [label, description] =
@@ -343,7 +388,7 @@ function Editor({ userId, classId }: Context) {
                       </p>
                     )}
                   </>
-                ) : legacyTypes ? (
+                ) : (
                   <Segmented
                     label={t("webClass:format")}
                     value={question}
@@ -353,8 +398,6 @@ function Editor({ userId, classId }: Context) {
                     ]}
                     onChange={setQuestion}
                   />
-                ) : (
-                  <Load query={formats} />
                 )}
               </fieldset>
             </section>
@@ -609,6 +652,7 @@ function Preview({
     "class-assignment-publish",
     publish.isPending ? "saving" : "clean"
   );
+  if (publicationConflict(publish.error)) return <ConflictDialog />;
   const stale = httpStatus(publish.error) === 409;
   const error =
     p && !p.participating

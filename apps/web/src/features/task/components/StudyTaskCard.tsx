@@ -5,6 +5,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { StudyTask, LearningPlan } from "@tsz/types";
 import { Button } from "@tsz/ui/components";
 import { useWebText } from "@/i18n/client";
+import { firstEndDate } from "./PlanDateRange";
+import { webClass } from "@/i18n/messages/class";
 import { webTask } from "@/i18n/messages/task";
 import { BookOpen, GraduationCap, Play, ArrowRight, Waves } from "@/icons";
 import { useTaskStatusLabel } from "@/features/class/components/classroom-ui";
@@ -21,6 +23,11 @@ type ItemProps = {
 };
 function usePresentation(item: StudyTask, day: string) {
   const t = useWebText(webTask);
+  const classroomText = useWebText(webClass);
+  const name =
+    item.source === "class" && item.kind === "fixed"
+      ? classroomText("webClass:fixed")
+      : item.name;
   const classStatus = useTaskStatusLabel(item.status, true);
   const status =
     item.source === "class"
@@ -50,11 +57,25 @@ function usePresentation(item: StudyTask, day: string) {
           );
   const due =
     item.end_date && item.source === "class"
-      ? item.end_date === day
-        ? t("webTask:board_due")
-        : t("webTask:board_end") + " " + item.end_date
+      ? item.assignment_version === 2
+        ? classroomText("webClass:due_time", {
+            date: firstEndDate(item.end_date, 2)
+          })
+        : item.end_date === day
+          ? t("webTask:board_due")
+          : t("webTask:board_end") + " " + item.end_date
       : null;
-  const title = [type, due, item.blocked ? t("webTask:board_partial") : null]
+  const title = [
+    type,
+    due,
+    item.shortfall
+      ? classroomText("webClass:gap_count", { n: item.shortfall })
+      : null,
+    item.invalid_count
+      ? classroomText("webClass:unavailable_count", { n: item.invalid_count })
+      : null,
+    item.blocked ? t("webTask:board_partial") : null
+  ]
     .filter(Boolean)
     .join(" · ");
   const pending = ["start", "resume", "review"].includes(item.action);
@@ -77,6 +98,7 @@ function usePresentation(item: StudyTask, day: string) {
         : "/student/tasks/" + item.id;
   return {
     title,
+    name,
     summary:
       item.action === "wait" && item.next_review_day
         ? t("webTask:board_wait") + " · " + item.next_review_day
@@ -175,7 +197,7 @@ export function StudyAction({
 }
 export function TaskRow(props: ItemProps & { compact?: boolean }) {
   const { item, remember, day, compact } = props;
-  const { title, summary, target } = usePresentation(item, day);
+  const { title, name, summary, target } = usePresentation(item, day);
   const classroom = item.source === "class",
     Icon = classroom ? GraduationCap : BookOpen;
   return (
@@ -200,7 +222,7 @@ export function TaskRow(props: ItemProps & { compact?: boolean }) {
           prefetch={false}
           onClick={() => remember?.(item.id)}
         >
-          {item.name}
+          {name}
         </Link>
         <p className="mt-1 text-xs text-foreground-muted sm:text-sm">
           {title} · {summary}
@@ -222,13 +244,13 @@ export function TaskRow(props: ItemProps & { compact?: boolean }) {
 }
 export function Water(props: ItemProps) {
   const { item, remember, day } = props;
-  const { title, summary, target, unit } = usePresentation(item, day);
+  const { title, name, summary, target, unit } = usePresentation(item, day);
   const t = useWebText(webTask);
   return (
     <TaskWaterCard
       board
       itemId={item.id}
-      title={item.name}
+      title={name}
       subtitle={title}
       tone={
         item.source === "class" ? "classroom" : personalTaskTone(item.status)
@@ -236,13 +258,13 @@ export function Water(props: ItemProps) {
       action={{
         href: target,
         label: t("webTask:board_details"),
-        accessibleLabel: item.name + " · " + t("webTask:board_details"),
+        accessibleLabel: name + " · " + t("webTask:board_details"),
         onClick: () => remember?.(item.id)
       }}
       progress={{
         value: item.value,
         max: item.total,
-        label: item.name + " · " + unit
+        label: name + " · " + unit
       }}
       status={summary}
       summary={
@@ -261,7 +283,7 @@ export function Water(props: ItemProps) {
 export function Featured(props: ItemProps & { optional: boolean }) {
   const { item, remember, day } = props;
   const t = useWebText(webTask);
-  const { title, summary, target, unit } = usePresentation(item, day);
+  const { title, name, summary, target, unit } = usePresentation(item, day);
   return (
     <div
       className="max-w-[78%] [overflow-wrap:anywhere] sm:max-w-[65%]"
@@ -283,7 +305,7 @@ export function Featured(props: ItemProps & { optional: boolean }) {
           prefetch={false}
           onClick={() => remember?.(item.id)}
         >
-          {item.name}
+          {name}
         </Link>
       </h2>
       <p className="mb-5 mt-2 text-[13px] sm:text-sm">
