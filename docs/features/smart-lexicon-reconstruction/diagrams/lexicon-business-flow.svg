@@ -2,7 +2,7 @@
 <text x="64" y="82.2" font-family="PingFang SC,STHeiti,sans-serif" font-size="38" font-weight="600" fill="#152944">新词库闭环：先有可核查候选，再由人决定</text>
 <text x="64" y="127.8" font-family="PingFang SC,STHeiti,sans-serif" font-size="22" font-weight="400" fill="#53647B">已确认：待审内容可用于词典阅读；测评只使用已审核合格内容。</text>
 <rect x="64" y="183" width="448" height="143" rx="14" fill="#FFFFFF" stroke="#D5DFED"/>
-<text x="88" y="229.3" font-family="PingFang SC,STHeiti,sans-serif" font-size="27" font-weight="600" fill="#17375D">① 建立新词条与义项</text>
+<text x="88" y="229.3" font-family="PingFang SC,STHeiti,sans-serif" font-size="27" font-weight="600" fill="#17375D">① 建立新词条与词义</text>
 <text x="88" y="265.9" font-family="PingFang SC,STHeiti,sans-serif" font-size="21" font-weight="400" fill="#52647C">全新身份，不自动映射旧库</text>
 <text x="88" y="296.9" font-family="PingFang SC,STHeiti,sans-serif" font-size="21" font-weight="400" fill="#52647C">编辑可直接手工录入</text>
 <rect x="576" y="183" width="448" height="143" rx="14" fill="#FFFFFF" stroke="#D5DFED"/>

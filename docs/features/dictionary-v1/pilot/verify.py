@@ -57,5 +57,5 @@ for word in "apple school teacher book water go run see eat read".split():
         assert data["draft"]["form_editor"]["contents"][0]["regional_variants"][dialect]["pronunciations"], word
 
 print(f"通过：{len(targets)} 个试点目标，{len(headwords)} 个候选词条，"
-      f"{len(content)} 个义项，{len(forms)} 个词形或地区变体映射。")
+      f"{len(content)} 个词义，{len(forms)} 个词形或地区变体映射。")
 print("此检查仅核对清单和非空字段，不等于教学、版权或数据库验证。")

@@ -27,7 +27,7 @@ flowchart TB
 
 ```mermaid
 flowchart TB
-  create["建立全新词条与义项"] --> request["选择生成范围与预算"]
+  create["建立全新词条与词义"] --> request["选择生成范围与预算"]
   request --> candidates["获得候选、来源与缺口"]
   candidates --> select["人工选择并保存草稿"]
   create -.-> select

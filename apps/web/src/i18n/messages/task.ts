@@ -195,8 +195,8 @@ export const webTask = /* @__PURE__ */ defineWebMessages(
       "Require context · {{v0}}"
     ],
     skill_unselected: [
-      "未选义项 {{v0}} 项",
-      "未選義項 {{v0}} 項",
+      "未选词义 {{v0}} 项",
+      "未選詞義 {{v0}} 項",
       "Outside selection · {{v0}}"
     ],
     skill_shortage: [

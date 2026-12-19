@@ -189,8 +189,8 @@ export const webDictionary = /* @__PURE__ */ defineWebMessages(
       "The entry or list changed. Refresh and select again."
     ],
     list_full: [
-      "最多选择三个独立义项，请先到词表调整。",
-      "最多選擇三個獨立義項，請先到詞表調整。",
+      "最多选择三个独立词义，请先到词表调整。",
+      "最多選擇三個獨立詞義，請先到詞表調整。",
       "Choose up to three distinct meanings. Edit your list first."
     ],
     list_conflict: [

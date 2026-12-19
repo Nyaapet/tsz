@@ -13,8 +13,8 @@ export const webWordlistEditor = /* @__PURE__ */ defineWebMessages(
       "Choose meanings for practice"
     ],
     meanings_hint: [
-      "选 1 个义项可练单选，选 2–3 个还可练多选。每个义项保留一种表达。",
-      "選 1 個義項可練單選，選 2–3 個還可練多選。每個義項保留一種表達。",
+      "选 1 个词义可练单选，选 2–3 个还可练多选。每个词义保留一种表达。",
+      "選 1 個詞義可練單選，選 2–3 個還可練多選。每個詞義保留一種表達。",
       "Pick one meaning for single choice or two to three for both modes. Choose one definition per sense."
     ],
     meanings_stale: [

@@ -768,7 +768,7 @@ it("按词形适用范围优先展示目标词义，反馈定位到发布版，�
     })
   );
 });
-it("可定位第二条例句并在版本失效后刷新，不误报同义项第一句", async () => {
+it("可定位第二条例句并在版本失效后刷新，不误报同一词义第一句", async () => {
   const text = (value: string) => [
     { dialect: "common", content: { version: 2, text: value, annotations: [] } }
   ];

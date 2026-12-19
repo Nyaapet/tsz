@@ -42,7 +42,7 @@ description: 用于审查 tsz Web、共享包及其后台消费者的改动，�
 - 从 `tsz-admin` 的所选 checkout 阅读 `AGENTS.md` 和界面规范，再检查 `apps/admin` 的 React Router、TanStack Query 与 `@tsz/ui/admin/*` 控件行为。 [后台开发规范](https://github.com/Nyaapet/tsz-admin/blob/main/AGENTS.md)
 - 检查筛选/翻页/排序联动、删除最后一行后的页码、编辑切换的旧表单值、保存失败时草稿保留和重复提交。
 - 动态业务行使用稳定业务 ID，检查删除/重排后的状态与焦点。仅对实际使用的控件核对 API，不把旧 AntD 表单约定套到项目共享控件。
-- 沿真实业务 ID 追踪词条/词形/义项/例句等选中关系、批量操作与回填，不因展示文本相同混用实体；仅对本次涉及的领域展开。
+- 沿真实业务 ID 追踪词条/词形/词义/例句等选中关系、批量操作与回填，不因展示文本相同混用实体；仅对本次涉及的领域展开。
 
 ## 最小验证与交付
 

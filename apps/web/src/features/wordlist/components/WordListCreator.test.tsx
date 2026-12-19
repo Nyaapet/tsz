@@ -1454,7 +1454,7 @@ it("界面切换保留词表草稿、焦点与选区且不隐式保存", async (
   expect(api.wordList.update).not.toHaveBeenCalled();
 });
 
-it("建表按需读取并保存两个独立的练习义项", async () => {
+it("建表按需读取并保存两个独立的练习词义", async () => {
   const bank = { ...candidate, label: "bank", glosses: ["银行", "河岸"] };
   vi.mocked(api.wordList.suggestions).mockResolvedValue({ items: [bank] });
   vi.mocked(api.wordList.create)

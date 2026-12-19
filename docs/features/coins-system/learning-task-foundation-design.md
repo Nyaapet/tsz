@@ -49,8 +49,8 @@ fn business_window(at: DateTime<Utc>) -> (NaiveDate, DateTime<Utc>, DateTime<Utc
 
 1. 本人必须具真实 student 角色、已绑手机和非空 learning_settings；不使用 teacher 阅读视角 C2 或游客 C2 预览。上下文为服务端 CEFR＋EnglishVariant，开轮后固定。
 2. 授权读取任务的词表集合，批量获取未归档/current V3 snapshots，校验 publication.entry_id；先按选中词表顺序/作者编排去重 entry，再按发布稿 pos/sense 顺序构造学习单元。
-3. 义项 definition 的等级/语言优先级与现有 `reading.ts::selectDefinition` 一致，后端独立实现并用共同案例核对；只保留非上下文依赖且选中 zh_definition 的单元。不修改公共 WordlistEntry 以泄露题目答案或额外后台字段。
-4. 通过 allowed_form_senses 得到本义项允许的 base forms；按保存英美偏好选择 common/对应地区真实 spelling。对空拼写、无关联原形、无中文定义或题面按独立拉丁词/完整短语边界直接暴露允许答案的项生成排除计数。不要假造题、静默翻译或拿更高等级补足。
+3. 词义 definition 的等级/语言优先级与现有 `reading.ts::selectDefinition` 一致，后端独立实现并用共同案例核对；只保留非上下文依赖且选中 zh_definition 的单元。不修改公共 WordlistEntry 以泄露题目答案或额外后台字段。
+4. 通过 allowed_form_senses 得到该词义允许的 base forms；按保存英美偏好选择 common/对应地区真实 spelling。对空拼写、无关联原形、无中文定义或题面按独立拉丁词/完整短语边界直接暴露允许答案的项生成排除计数。不要假造题、静默翻译或拿更高等级补足。
 5. 允许答案使用 `normalize_headword` 规范化的 key 去重；不调用管理员录入 parse 的字符集限制来把正常错误答案当正确。空白/控制字符/长度超限为无效提交；非空合法格式但不匹配为有效错误作答。
 6. 每题固定 `question_type=spelling_zh_to_en`、`generation_version`、`grading_version=spelling_exact_v1` 及 normalization 版本。未来改规则须新增版本分派或使旧未完成轮次显式失效，不能静默用新版判旧快照；重放始终读取已判结果。
 7. 每日从去重候选中按服务端保存的 seed 稳定抽取 N 个；本轮不重复单元，不承诺间隔复习或永不重复。长期取本轮全部候选。抽样后把题目落库，刷新不能重新洗出一套。

@@ -66,7 +66,7 @@ function snapshot(ids?: string[]): WordlistEditSnapshot {
   };
 }
 describe("按义入表", () => {
-  it("合并时保留其他义项、顺序、自定义词与作者注，重新取回的版本和释义都匹配才成功", () => {
+  it("合并时保留其他词义、顺序、自定义词与作者注，重新取回的版本和释义都匹配才成功", () => {
     const before = snapshot(["finance"]);
     const plan = planMeaning(before, entry, "shore", "me");
     expect(plan).toMatchObject({
@@ -89,7 +89,7 @@ describe("按义入表", () => {
       )
     ).toBe(false);
   });
-  it("同义项换等级需确认，已选不写入；原先未指定或清空的条目也需确认", () => {
+  it("同一词义换等级需确认，已选不写入；原先未指定或清空的条目也需确认", () => {
     expect(
       planMeaning(snapshot(["finance"]), entry, "finance2", "me")
     ).toMatchObject({ kind: "confirm", after: ["finance2"] });
