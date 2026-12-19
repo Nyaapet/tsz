@@ -199,7 +199,7 @@ function BoardContent({
   home
 }: {
   userId: string;
-  data: StudyOverview;
+  data: StudyOverview | undefined;
   home: boolean;
 }) {
   const t = useWebText(webTask),
@@ -231,7 +231,9 @@ function BoardContent({
   };
   const list = useQuery({
     enabled: !home,
-    queryKey: ["study", userId, "list", source, view, page, data.business_day],
+    // The request has no date parameter. useOverview invalidates the whole
+    // study scope at the server's day boundary, including this first page.
+    queryKey: ["study", userId, "list", source, view, page],
     refetchOnMount: "always",
     refetchOnWindowFocus: "always",
     queryFn: ({ signal }) =>
@@ -241,7 +243,12 @@ function BoardContent({
       )
   });
   useEffect(() => {
-    if (restore.current === undefined || !list.isSuccess || list.isFetching)
+    if (
+      !data ||
+      restore.current === undefined ||
+      !list.isSuccess ||
+      list.isFetching
+    )
       return;
     const frame = requestAnimationFrame(() => {
       const target = Array.from(
@@ -257,7 +264,17 @@ function BoardContent({
       client.removeQueries({ queryKey: key, exact: true });
     });
     return () => cancelAnimationFrame(frame);
-  }, [list.isSuccess, list.isFetching, client, key, pos.focus, pos.collection]);
+  }, [
+    data,
+    list.isSuccess,
+    list.isFetching,
+    client,
+    key,
+    pos.focus,
+    pos.collection
+  ]);
+  if (!data)
+    return <ListSkeleton rows={2}>{t("webTask:loading_tasks")}</ListSkeleton>;
   const common = { home, day: data.business_day, userId, remember };
   const update = (next: Partial<Position>) => {
     restore.current = undefined;
@@ -456,15 +473,22 @@ export function StudyBoard({
   home?: boolean;
   fallback: ReactNode;
 }) {
-  const q = useOverview(userId),
-    t = useWebText(webTask);
+  const q = useOverview(userId);
+  const client = useQueryClient();
+  useEffect(() => {
+    // Without an overview there is no reliable day boundary for a list
+    // that finished first. Discard it before a later retry or focus refresh.
+    if (!home && q.isError)
+      client.removeQueries({
+        queryKey: ["study", userId, "list"],
+        type: "inactive"
+      });
+  }, [client, home, q.isError, userId]);
   if (q.data === null) return fallback;
   const body = q.isError ? (
     <Retry error={q.error} retry={q.refetch} />
-  ) : q.data ? (
-    <BoardContent userId={userId} data={q.data} home={home} />
   ) : (
-    <ListSkeleton rows={2}>{t("webTask:loading_tasks")}</ListSkeleton>
+    <BoardContent userId={userId} data={q.data} home={home} />
   );
   return home ? <main>{body}</main> : body;
 }
