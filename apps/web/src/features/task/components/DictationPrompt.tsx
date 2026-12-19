@@ -70,7 +70,9 @@ export function DictationAudio({
     <AudioButton
       ref={player}
       label={label}
-      resourceKey={`dictation:${runId}:${questionId}:${classMode ?? accent}`}
+      resourceKey={
+        classMode ? undefined : `dictation:${runId}:${questionId}:${accent}`
+      }
       showPlaybackStatus
       onStarted={() => {
         setPlayed(true);

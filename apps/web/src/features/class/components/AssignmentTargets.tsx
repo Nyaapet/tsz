@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useQuery, useQueries } from "@tanstack/react-query";
-import type { TeacherClass, ClassMember } from "@tsz/types";
+import type { TeacherClass, ClassMember, TaskPreviewV2 } from "@tsz/types";
 import { Button } from "@tsz/ui/components";
 import { SearchField } from "@/features/shell/SearchField";
 import { Pager } from "@/features/shell/Page";
@@ -371,6 +371,7 @@ export function AssignmentSources({
   userId,
   rooms,
   unavailable,
+  previewSources,
   value,
   change,
   limit
@@ -378,11 +379,15 @@ export function AssignmentSources({
   userId: string;
   rooms: TeacherClass[];
   unavailable: Set<string>;
+  previewSources?: TaskPreviewV2["sources"];
   value: Selection[];
   change: (value: Selection[]) => void;
   limit: number;
 }) {
   const t = useWebText(webClass);
+  // 预览反映本次分发的版本。切换选择仍用原来源和 ID，避免把班级快照当作自建词表。
+  const displayed = (item: Selection) =>
+    previewSources?.find((source) => source.id === item.id) ?? item;
   const [picker, setPicker] = useState(false);
   const [preferred, choose] = useState("");
   const room = rooms.find((r) => r.id === preferred) ?? rooms[0];
@@ -415,7 +420,7 @@ export function AssignmentSources({
           className="flex items-center justify-between gap-2 rounded-xl bg-muted/70 px-3 py-2"
         >
           <span className="min-w-0">
-            <SourceLabel source={w} />
+            <SourceLabel source={displayed(w)} />
             {(unavailable.has(w.id) ||
               lists.data?.items.some(
                 (item) => item.id === w.id && !item.available
@@ -429,7 +434,7 @@ export function AssignmentSources({
             type="button"
             variant="ghost"
             size="icon"
-            aria-label={t("webClass:deselect", { name: w.name })}
+            aria-label={t("webClass:deselect", { name: displayed(w).name })}
             onClick={() => {
               change(value.filter((item) => item.id !== w.id));
               requestAnimationFrame(() =>
@@ -488,7 +493,7 @@ export function AssignmentSources({
                       }
                     />
                     <span className="min-w-0">
-                      <SourceLabel source={w} />
+                      <SourceLabel source={displayed(w)} />
                       {!w.available && (
                         <span className="block text-xs text-danger">
                           {t("webClass:blocked")}

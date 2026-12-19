@@ -25,6 +25,7 @@
     "dictionary_feedback_rate_limited",
     "follow_along_attempt_in_progress",
     "forbidden",
+    "idempotency_conflict",
     "internal_error",
     "invalid_account_deletion_code",
     "invalid_avatar_key",

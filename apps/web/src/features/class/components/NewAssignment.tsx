@@ -361,6 +361,7 @@ function Draft({
             userId={userId}
             rooms={rooms}
             value={metadata.items}
+            previewSources={p?.sources}
             unavailable={metadata.unavailable}
             change={setSources}
             limit={formats.max_wordlists}
@@ -634,7 +635,6 @@ function Draft({
           userId={userId}
           classId={classId}
           draft={confirm}
-          sources={metadata.items}
           members={whole ? [] : members}
           onPublished={clear}
           close={() => {

@@ -1,3 +1,4 @@
+import { authRuntime } from "@/lib/auth";
 import {
   render,
   screen,
@@ -24,6 +25,7 @@ const c = vi.hoisted(() => ({
   publishAssignment: vi.fn(),
   taskQuestionTypes: vi.fn(),
   publish: vi.fn(),
+  replace: vi.fn(),
   push: vi.fn()
 }));
 vi.mock("@/lib/request", () => ({
@@ -39,7 +41,9 @@ vi.mock("@/stores/user", () => ({
     { getState: () => account }
   )
 }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: c.push }) }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: c.push, replace: c.replace })
+}));
 beforeEach(() => {
   c.taskQuestionTypes
     .mockReset()
@@ -403,6 +407,16 @@ function v2Setup() {
   });
   const result = {
     classes: [{ ...room, selected_count: 2, participating: 1, excluded: 1 }],
+    sources: [
+      {
+        id: "s",
+        name: "课本",
+        author_name: "林老师",
+        is_private: true,
+        item_count: 234,
+        custom_count: 0
+      }
+    ],
     business_day: "2027-04-18",
     selected_count: 2,
     participating: 1,
@@ -834,5 +848,227 @@ it("自建词表补查自定义词数，已失去访问权的来源可直接移�
       expect.objectContaining({ wordlist_ids: ["my"] }),
       expect.anything()
     )
+  );
+});
+
+it("已选来源随试算更新，正式确认和版本冲突重算只展示对应版本及授权", async () => {
+  const initial = v2Setup();
+  const current = {
+    id: "s",
+    name: "新版课本",
+    author_name: "张老师",
+    item_count: 30,
+    custom_count: 4,
+    is_private: false
+  };
+  const estimate = {
+    ...initial,
+    private_count: 0,
+    required_private_class_ids: [],
+    sources: [current]
+  };
+  const confirmation = {
+    ...estimate,
+    sources: [{ ...current, name: "确认版", item_count: 39, custom_count: 6 }]
+  };
+  const updated = {
+    ...initial,
+    preview_revision: "changed",
+    fingerprint: "new",
+    sources: [
+      {
+        ...current,
+        name: "重算版",
+        is_private: true,
+        item_count: 52,
+        custom_count: 7
+      }
+    ]
+  };
+  c.estimateTask
+    .mockReset()
+    .mockResolvedValueOnce(estimate)
+    .mockResolvedValueOnce(confirmation)
+    .mockResolvedValue(updated);
+  c.publishAssignment
+    .mockReset()
+    .mockRejectedValueOnce(
+      new HttpError(409, "changed", [], "revision_conflict")
+    );
+  const actor = userEvent.setup();
+  renderWithProviders(<Assignment classId="a" />);
+  await actor.type(await screen.findByLabelText("任务名称"), "新课本");
+  await actor.click(screen.getByLabelText("长期任务"));
+  await actor.click(await screen.findByRole("checkbox", { name: /课本/ }));
+  await screen.findByText(/预计发给/);
+  expect(
+    screen.getByRole("button", { name: "取消选择新版课本" })
+  ).toBeVisible();
+  expect(
+    screen.getByRole("checkbox", {
+      name: /新版课本.*张老师.*公开.*词汇数 30.*自定义词 4/
+    })
+  ).toBeChecked();
+  expect(screen.queryByText(/私密.*234/)).toBeNull();
+  await actor.click(screen.getByRole("button", { name: "发布前预览" }));
+  const dialog = within(await screen.findByRole("dialog"));
+  expect(await dialog.findByText("确认版")).toBeVisible();
+  expect(dialog.getByText(/公开.*词汇数 39.*自定义词 6/)).toBeVisible();
+  expect(dialog.queryByRole("checkbox", { name: /私密/ })).toBeNull();
+  await actor.click(dialog.getByRole("checkbox", { name: /仅向符合条件/ }));
+  await actor.click(dialog.getByRole("button", { name: "确认发布给 1 人" }));
+  await actor.click(await dialog.findByRole("button", { name: "重新预览" }));
+  expect(await dialog.findByText("重算版")).toBeVisible();
+  expect(dialog.getByText(/私密.*词汇数 52.*自定义词 7/)).toBeVisible();
+  expect(dialog.queryByText("确认版")).toBeNull();
+  expect(dialog.getByRole("checkbox", { name: /私密/ })).not.toBeChecked();
+  expect(c.estimateTask.mock.calls[2]![0]).toMatchObject({
+    mode: "confirm",
+    wordlist_ids: ["s"]
+  });
+  expect(c.myAvailability).not.toHaveBeenCalledWith("s", expect.anything());
+});
+
+it("发布回执冲突引导查看已有任务，不允许重新预览换键发布", async () => {
+  const p = v2Setup();
+  c.estimateTask.mockResolvedValue({
+    ...p,
+    excluded: 0,
+    required_private_class_ids: [],
+    private_count: 0,
+    sources: [{ ...p.sources[0], is_private: false }]
+  });
+  c.publishAssignment
+    .mockReset()
+    .mockRejectedValueOnce(
+      new HttpError(409, "conflict", [], "idempotency_conflict")
+    );
+  const actor = userEvent.setup();
+  renderWithProviders(<Assignment classId="a" />);
+  await actor.type(await screen.findByLabelText("任务名称"), "第一次");
+  await actor.click(screen.getByLabelText("长期任务"));
+  await actor.click(await screen.findByRole("checkbox", { name: /课本/ }));
+  await screen.findByText(/预计发给/);
+  await actor.click(screen.getByRole("button", { name: "发布前预览" }));
+  const dialog = within(await screen.findByRole("dialog"));
+  await actor.click(
+    await dialog.findByRole("button", { name: "确认发布给 1 人" })
+  );
+  expect(await screen.findByRole("alert")).toHaveTextContent(/已有.*任务/);
+  const conflict = within(screen.getByRole("dialog"));
+  expect(
+    conflict.queryByRole("button", { name: /重新预览|重试|确认发布/ })
+  ).toBeNull();
+  await actor.click(conflict.getByRole("button", { name: "查看已有任务" }));
+  expect(c.replace).toHaveBeenCalledWith("/teacher/tasks");
+  expect(c.publishAssignment).toHaveBeenCalledOnce();
+});
+
+async function submitRecoverable() {
+  v2Setup();
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } }
+  });
+  const page = (show: boolean) => (
+    <QueryClientProvider client={client}>
+      {show && <Assignment classId="a" />}
+    </QueryClientProvider>
+  );
+  const view = render(page(true));
+  const actor = userEvent.setup();
+  await actor.type(await screen.findByLabelText("任务名称"), "晚间练习");
+  await actor.click(screen.getByLabelText("长期任务"));
+  await actor.click(await screen.findByRole("checkbox", { name: /课本/ }));
+  await screen.findByText(/预计发给/);
+  await actor.click(screen.getByRole("button", { name: "发布前预览" }));
+  const dialog = within(await screen.findByRole("dialog"));
+  await actor.click(
+    await dialog.findByRole("checkbox", { name: /仅向符合条件/ })
+  );
+  await actor.click(dialog.getByRole("checkbox", { name: /一班.*1 名/ }));
+  await actor.click(dialog.getByRole("button", { name: "确认发布给 1 人" }));
+  await waitFor(() => expect(c.publishAssignment).toHaveBeenCalledOnce());
+  return {
+    actor,
+    dialog,
+    remount: () => {
+      view.rerender(page(false));
+      view.rerender(page(true));
+    }
+  };
+}
+
+it("超时后教师身份检查卸载表单，重挂仅可原键重放，成功清除未决发布", async () => {
+  c.publishAssignment
+    .mockReset()
+    .mockRejectedValueOnce(new Error("timeout"))
+    .mockResolvedValue({ id: "recovered", classes: [{ id: "a" }] });
+  const { actor, dialog, remount } = await submitRecoverable();
+  await dialog.findByRole("button", { name: "重试" });
+  const original = c.publishAssignment.mock.calls[0]![0];
+  remount();
+  const retry = await screen.findByRole("button", { name: "重试" });
+  expect(screen.queryByLabelText("任务名称")).toBeNull();
+  expect(screen.getByText("晚间练习")).toBeVisible();
+  expect(c.publishAssignment).toHaveBeenCalledOnce();
+  await actor.click(retry);
+  await waitFor(() =>
+    expect(c.push).toHaveBeenCalledWith("/teacher/tasks/recovered?class_id=a")
+  );
+  expect(c.publishAssignment.mock.calls[1]![0]).toEqual(original);
+  remount();
+  expect(await screen.findByLabelText("任务名称")).toHaveValue("");
+});
+
+it("重挂等待原提交，登录会话变化后不展示上个会话的晚到结果", async () => {
+  let finish!: (value: unknown) => void;
+  c.publishAssignment.mockReset().mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      })
+  );
+  const { remount } = await submitRecoverable();
+  remount();
+  expect(await screen.findByText("晚间练习")).toBeVisible();
+  expect(screen.queryByRole("button", { name: "重试" })).toBeNull();
+  expect(c.publishAssignment).toHaveBeenCalledOnce();
+  const generation = vi.spyOn(authRuntime.tokens, "getSessionGeneration");
+  generation.mockReturnValue(authRuntime.tokens.getSessionGeneration() + 1);
+  try {
+    remount();
+    expect(await screen.findByLabelText("任务名称")).toHaveValue("");
+    finish({ id: "stale-session", classes: [] });
+    await waitFor(() => expect(screen.queryByText("晚间练习")).toBeNull());
+    expect(c.push).not.toHaveBeenCalledWith("/teacher/tasks/stale-session");
+  } finally {
+    generation.mockRestore();
+  }
+});
+
+it("未决发布重放遇到限流仍只重试原键，不向其他账号展示", async () => {
+  c.publishAssignment
+    .mockReset()
+    .mockRejectedValueOnce(new Error("timeout"))
+    .mockRejectedValueOnce(new HttpError(429, "rate limited"))
+    .mockResolvedValue({ id: "after-limit", classes: [] });
+  const { actor, dialog, remount } = await submitRecoverable();
+  await actor.click(await dialog.findByRole("button", { name: "重试" }));
+  await dialog.findByText(/尝试次数过多/);
+  try {
+    account.user.id = "another";
+    remount();
+    expect(await screen.findByLabelText("任务名称")).toHaveValue("");
+    expect(screen.queryByText("晚间练习")).toBeNull();
+  } finally {
+    account.user.id = "u";
+  }
+  remount();
+  await actor.click(await screen.findByRole("button", { name: "重试" }));
+  await waitFor(() =>
+    expect(c.push).toHaveBeenCalledWith("/teacher/tasks/after-limit")
+  );
+  expect(c.publishAssignment.mock.calls[2]![0]).toEqual(
+    c.publishAssignment.mock.calls[0]![0]
   );
 });

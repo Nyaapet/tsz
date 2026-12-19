@@ -1,11 +1,17 @@
 "use client";
+import {
+  RecoverPublication,
+  unresolvedPublication,
+  publicationConflict,
+  ConflictDialog
+} from "./AssignmentPublication";
 import { NewAssignment } from "./NewAssignment";
 import { ListEmpty } from "@/features/shell/ListEmpty";
 import { useState, useRef } from "react";
 import { useReloadProtection } from "@tsz/shared/recovery";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button, Input, Label } from "@tsz/ui/components";
 import { cn } from "@tsz/ui/lib/cn";
 import { randomUuid } from "@tsz/shared";
@@ -58,13 +64,20 @@ export function Assignment({ classId }: { classId?: string }) {
   ) : null;
 }
 function Editor({ userId, classId }: Context) {
+  const client = useQueryClient();
+  const [pending, clear] = useState(() =>
+    unresolvedPublication(client, userId)
+  );
   const formats = useQuery({
+    enabled: !pending,
     queryKey: ["teacher-classes", userId, "task-question-types", "v2"],
     queryFn: ({ signal }) => api.teacherClasses.taskQuestionTypes({ signal }),
     retry: false,
     staleTime: Infinity,
     gcTime: 0
   });
+  if (pending)
+    return <RecoverPublication item={pending} close={() => clear(undefined)} />;
   if (formats.isSuccess && "assignment_version" in formats.data)
     return (
       <NewAssignment userId={userId} classId={classId} formats={formats.data} />
@@ -639,6 +652,7 @@ function Preview({
     "class-assignment-publish",
     publish.isPending ? "saving" : "clean"
   );
+  if (publicationConflict(publish.error)) return <ConflictDialog />;
   const stale = httpStatus(publish.error) === 409;
   const error =
     p && !p.participating

@@ -164,6 +164,12 @@ export const webClass = /* @__PURE__ */ defineWebMessages("webClass", {
     "僅在本次任務中向{{name}}的 {{n}} 名接收學生開放私密詞表",
     "Share private lists with the {{n}} recipients in {{name}} for this task only"
   ],
+  publication_conflict: [
+    "本次发布与已有任务的提交记录冲突。请先查看教学任务，避免重复发布。",
+    "本次發佈與已有任務的提交記錄衝突。請先檢視教學任務，避免重複發佈。",
+    "This submission conflicts with an earlier assignment. Check your tasks before trying again."
+  ],
+  existing_tasks: ["查看已有任务", "檢視已有任務", "View existing tasks"],
   publish_count: [
     "确认发布给 {{n}} 人",
     "確認發佈給 {{n}} 人",

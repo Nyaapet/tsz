@@ -333,6 +333,10 @@ export interface TaskPreviewV2 extends Omit<
   })[];
   business_day: string;
   preview_revision: string;
+  sources: Pick<
+    ClassSource,
+    "id" | "name" | "author_name" | "item_count" | "custom_count" | "is_private"
+  >[];
   can_publish: boolean;
   min_learning_days: number | null;
   max_learning_days: number | null;

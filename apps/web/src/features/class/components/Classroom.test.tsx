@@ -18,6 +18,7 @@ import {
 } from "./StudentClasses";
 import { StudentClassList } from "./StudentRoom";
 import { HttpError } from "@tsz/api-client";
+import { DictationAudio } from "@/features/task/components/DictationPrompt";
 import { TaskManager, TeacherTaskDetail } from "./TeacherTasks";
 import type { ClassTask } from "@tsz/types";
 import { ClassDetail } from "./ClassDetail";
@@ -1961,3 +1962,81 @@ it.each(["无后续题目", "服务暂时不可用"])(
     expect(screen.queryByRole("button", { name: "开始补练" })).toBeNull();
   }
 );
+
+it.each([
+  ["main", 403],
+  ["remedy", 409]
+] as const)(
+  "班级听写 %s 重播必须重新授权，拒绝后不复用已签名的 URL",
+  async (classMode, status) => {
+    const play = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal(
+      "Audio",
+      class {
+        play = play;
+        pause() {}
+      }
+    );
+    c.dictationAudio
+      .mockReset()
+      .mockResolvedValueOnce({
+        policy_version: "dictation_v1",
+        audio: {
+          url: "/signed",
+          expires_at: new Date(Date.now() + 60000).toISOString(),
+          accent_group: "uk"
+        }
+      })
+      .mockRejectedValueOnce(new HttpError(status, "unavailable"));
+    try {
+      const actor = userEvent.setup();
+      renderWithProviders(
+        <DictationAudio
+          runId="work"
+          questionId="question"
+          classMode={classMode}
+          autoplay={false}
+        />
+      );
+      await actor.click(screen.getByRole("button", { name: "播放听写录音" }));
+      await actor.click(
+        await screen.findByRole("button", { name: "重播听写录音" })
+      );
+      expect(c.dictationAudio).toHaveBeenCalledTimes(2);
+      expect(c.dictationAudio).toHaveBeenLastCalledWith(
+        "work",
+        "question",
+        expect.objectContaining({ remedy: classMode === "remedy" })
+      );
+      expect(await screen.findByText("播放失败，请重试")).toBeVisible();
+      expect(play).toHaveBeenCalledOnce();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  }
+);
+
+it("完成后推荐常规学习保留班名且不沿用旧任务标题", async () => {
+  c.next.mockResolvedValue({
+    work: { ...dailyWork, status: "completed" },
+    question: null
+  });
+  c.overview.mockResolvedValueOnce({
+    today: { total: 2, completed: 1 },
+    featured: {
+      id: "regular",
+      source: "class",
+      kind: "fixed",
+      name: "一班 · 班级长期任务",
+      class_names: ["一班"],
+      status: "ready",
+      action: "start"
+    },
+    upcoming: []
+  });
+  renderWithProviders(<StudentExercise id="d" />);
+  expect(
+    await screen.findByRole("heading", { name: /一班.*班级常规学习/ })
+  ).toBeVisible();
+  expect(screen.queryByText(/班级长期任务/)).toBeNull();
+});

@@ -162,7 +162,7 @@
 ```
 
 - v2 专用题型枚举为 `single_choice`、`multi_select`、`spelling`、`follow_along`、`translation`、`dictation`。避免直接扩宽 v1 引用的个人题型。选 1–6 种，不重复。`minimum_counts` 可省略，键限已选题型，不能以每日上限代替整轮上限。
-- 保留预览已有 `participating`、`excluded`、`missing_settings`、`min_questions`、`max_questions`、`insufficient_days`、`private_count`。新增 `selected_count`、`business_day`、`groups[]`、按原因汇总的 `exclusions[]`、`blocking_reasons[]`、`warnings[]`、`required_private_class_ids` 与每班 `selected_count / participating / excluded`。按人去重后 `selected_count = participating + excluded`。预览中 `participating` 统计有可用主练的学生，`excluded` 统计缺设置或无题的人。最低数不满足时另给 `blocking_reasons`，即使有学生能做题也不能发布，界面显示「要求未满足」，不显示可发送人数承诺。
+- 试算和确认的 `sources` 来自本次实际授权，包含各词表当前名称、作者、词数、自定义词数和私密状态。保留预览已有 `participating`、`excluded`、`missing_settings`、`min_questions`、`max_questions`、`insufficient_days`、`private_count`。新增 `selected_count`、`business_day`、`groups[]`、按原因汇总的 `exclusions[]`、`blocking_reasons[]`、`warnings[]`、`required_private_class_ids` 与每班 `selected_count / participating / excluded`。按人去重后 `selected_count = participating + excluded`。预览中 `participating` 统计有可用主练的学生，`excluded` 统计缺设置或无题的人。最低数不满足时另给 `blocking_reasons`，即使有学生能做题也不能发布，界面显示「要求未满足」，不显示可发送人数承诺。
 - 每组含 `cefr_level`、`english_variant`、`student_count`、`total_questions`、`assigned_counts` 及 `gaps[]`，缺口给出题型、要求数、实际数和原因。每日另回 `min_learning_days / max_learning_days`，长期或无人可练时为 `null`。大名单摘要与按需分页明细分开，按当前老师和同一预览版本读取。只返回必要成员关系和原因，不返回候选答案、他班个人资料或私密备注。
 - 单独提供 `POST /teacher/tasks/preview/members` 作为只读分页查询。提交同一份试算或正式预览输入、`preview_revision`、筛选和页码。服务端复核版本后回去重名单和授权班级来源。两种预览均返回 `preview_revision`，仅正式预览产生发布指纹。明细版本变化返回 409，禁止把旧名单配上新数字。试算与明细不写入任务或建立授权，翻页重新核实当前范围和组卷版本，版本变化时作废。已选 ID 按归属校验，无权或非正式成员不作“可排除”处理。
 

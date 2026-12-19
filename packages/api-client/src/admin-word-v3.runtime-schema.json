@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
   "_source": "../../../../backend/teacher-assignment/docs/openapi.json",
-  "_source_sha256": "e39c78c9744d729a8abf823ec15ce43c42e0aaab87fcf4c1cc4b96b16420db22",
+  "_source_sha256": "360b287b4b3729c7c637f08f07f9a2821d4b0b5801bba56ae0eecd82ccc2beab",
   "roots": [
     "DictationBatch",
     "CreateDictationBatch",
@@ -1087,6 +1087,25 @@
         "unstarted": { "type": "integer" }
       },
       "additionalProperties": false
+    },
+    "AssignmentSource": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "author_name",
+        "item_count",
+        "custom_count",
+        "is_private"
+      ],
+      "properties": {
+        "author_name": { "type": "string" },
+        "custom_count": { "type": "integer" },
+        "id": { "type": "string", "format": "uuid" },
+        "is_private": { "type": "boolean" },
+        "item_count": { "type": "integer" },
+        "name": { "type": "string" }
+      }
     },
     "AssistantCandidateForm": {
       "type": "object",
@@ -9782,6 +9801,7 @@
     "TaskPreviewV2": {
       "type": "object",
       "required": [
+        "sources",
         "fingerprint",
         "preview_revision",
         "business_day",
@@ -9840,6 +9860,10 @@
           "items": { "type": "string", "format": "uuid" }
         },
         "selected_count": { "type": "integer" },
+        "sources": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/AssignmentSource" }
+        },
         "warnings": { "type": "array", "items": { "type": "string" } }
       }
     },

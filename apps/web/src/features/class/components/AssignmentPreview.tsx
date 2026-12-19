@@ -1,15 +1,17 @@
 "use client";
 import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import {
+  usePublication,
+  publicationConflict,
+  ConflictDialog
+} from "./AssignmentPublication";
+import { useQuery } from "@tanstack/react-query";
 import { Button } from "@tsz/ui/components";
 import { randomUuid } from "@tsz/shared";
-import { useReloadProtection } from "@tsz/shared/recovery";
 import type {
   TaskDraftV2,
   TaskPreviewV2,
-  ClassQuestionTypeV2,
-  AssignmentPublication
+  ClassQuestionTypeV2
 } from "@tsz/types";
 import { LibraryDialog } from "@/features/wordlist/components/LibraryDialog";
 import { firstEndDate } from "@/features/task/components/PlanDateRange";
@@ -22,17 +24,8 @@ import {
   recipientLabel,
   type Recipient
 } from "./AssignmentTargets";
-import type { Selection } from "./Sources";
 import { assignmentQuestionTypes } from "./assignment-question-types";
-import {
-  Load,
-  Problem,
-  TaskKind,
-  httpStatus,
-  useRefresh,
-  hint
-} from "./classroom-ui";
-import { useCurrentSession } from "./shared";
+import { Load, Problem, TaskKind, httpStatus, hint } from "./classroom-ui";
 
 export type ConfirmDraft = Required<Omit<TaskDraftV2, "mode">>;
 type PreviewContext = { userId: string; draft: TaskDraftV2; p: TaskPreviewV2 };
@@ -337,7 +330,6 @@ export function ConfirmAssignment({
   userId,
   classId,
   draft,
-  sources,
   members,
   close,
   onPublished,
@@ -347,7 +339,6 @@ export function ConfirmAssignment({
   userId: string;
   classId?: string;
   draft: ConfirmDraft;
-  sources: Selection[];
   members: Recipient[];
   close: () => void;
   onPublished: () => void;
@@ -355,9 +346,6 @@ export function ConfirmAssignment({
   day: string;
 }) {
   const t = useWebText(webClass);
-  const router = useRouter();
-  const current = useCurrentSession(userId);
-  const refresh = useRefresh(userId);
   const [revision, renew] = useState(randomUuid);
   const [openedDay] = useState(today);
   const [partial, setPartial] = useState(false);
@@ -372,30 +360,13 @@ export function ConfirmAssignment({
     refetchOnWindowFocus: false,
     retry: false
   });
-  const publish = useMutation({
-    mutationFn: (input: AssignmentPublication) =>
-      api.teacherClasses.publishAssignment(input),
-    onSuccess: (task) => {
-      if (!current()) return;
-      onPublished();
-      void refresh();
-      router.push(
-        "/teacher/tasks/" +
-          encodeURIComponent(task.id) +
-          (classId && task.classes.some((c) => c.id === classId)
-            ? "?class_id=" + encodeURIComponent(classId)
-            : "")
-      );
-    }
-  });
+  const {
+    mutation: publish,
+    unknown,
+    busy
+  } = usePublication(userId, classId, onPublished);
+  if (publicationConflict(publish.error)) return <ConflictDialog />;
   const status = httpStatus(publish.error);
-  const unknown =
-    publish.isError && (!status || status >= 500 || status === 408);
-  const busy = publish.isPending || publish.isSuccess;
-  useReloadProtection(
-    "class-assignment-publish",
-    busy || unknown ? "saving" : "clean"
-  );
   const p = q.data;
   const dayChanged = openedDay !== today || !!(p && day !== p.business_day);
   const stale = status === 409 || dayChanged;
@@ -454,7 +425,7 @@ export function ConfirmAssignment({
               · {t("webClass:excluded")} {c.excluded}
             </p>
           ))}
-          {sources.map((w) => (
+          {p.sources.map((w) => (
             <div key={w.id}>
               <SourceLabel source={w} />
             </div>
