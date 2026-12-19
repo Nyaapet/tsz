@@ -26,12 +26,19 @@ export function SkillPractice({
             v1: progress.main_total
           })}
         </strong>
-        <span>
-          {text("webTask:skill_independent", {
-            v0: progress.independent_correct,
-            v1: progress.graded_count
-          })}
-        </span>
+        {progress.graded_count > 0 && (
+          <span>
+            {text("webTask:skill_independent", {
+              v0: progress.independent_correct,
+              v1: progress.graded_count
+            })}
+          </span>
+        )}
+        {progress.ungraded_count > 0 && (
+          <span>
+            {text("webTask:skill_ungraded", { v0: progress.ungraded_count })}
+          </span>
+        )}
         <span>
           {text("webTask:skill_goals", {
             v0: progress.covered_goals,
@@ -47,6 +54,17 @@ export function SkillPractice({
           </span>
         )}
       </div>
+      {progress.meaning_correct !== undefined &&
+        progress.independent_use !== undefined &&
+        progress.assisted_use !== undefined && (
+          <p className="text-sm tabular-nums text-foreground-muted">
+            {text("webTask:skill_translation", {
+              v0: progress.meaning_correct,
+              v1: progress.independent_use,
+              v2: progress.assisted_use
+            })}
+          </p>
+        )}
       {progress.remedy_count > 0 && (
         <RemedyPractice
           onPractising={onPractising}

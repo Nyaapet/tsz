@@ -11,6 +11,7 @@ import { api } from "@/lib/request";
 import { useWebText } from "@/i18n/client";
 import { webTask } from "@/i18n/messages/task";
 import { LearningAnswerAudio } from "./LearningAnswerAudio";
+import { HighlightedUsage, choiceInstruction } from "./ChoiceAnswerField";
 
 export function SingleChoiceQuestion({
   question,
@@ -49,7 +50,6 @@ export function SingleChoiceQuestion({
   const [expanded, setExpanded] = useState(false);
   const { meaning_choice: meaning, feedback, prompt } = question;
   const usage = meaning?.usage;
-  const chars = Array.from(usage?.text ?? "");
   const options = meaning?.options ?? question.options ?? [];
   const correct = options.find(
     (o) => o.option_id === feedback?.correct_option_id
@@ -60,43 +60,14 @@ export function SingleChoiceQuestion({
       ? options.find((o) => o.option_id === feedback.submitted_answer)
       : undefined;
   const locked = busy || uncertain || !!feedback;
-  const explanation = !supportsExplanation && feedback?.explanation?.trim();
+  const canExplain = supportsExplanation && !meaning?.custom;
+  const explanation = !canExplain && feedback?.explanation?.trim();
   const readDetails =
-    expanded && supportsExplanation && !!feedback && question.content_available;
-  const details = useQuery({
-    queryKey: ["learning", userId, "choice-explanation", runId, question.id],
-    enabled: readDetails,
-    staleTime: Infinity,
-    gcTime: 0,
-    retry: false,
-    queryFn: async ({ signal }) => {
-      try {
-        const result = await api.learning.choiceExplanation(
-          runId,
-          question.id,
-          { signal }
-        );
-        const ids = new Set(result.options.map((o) => o.option_id));
-        if (
-          result.question_id !== question.id ||
-          ids.size !== result.options.length ||
-          ids.size !== options.length ||
-          options.some((o) => !ids.has(o.option_id))
-        ) {
-          throw new Error("Mismatched choice explanation");
-        }
-        return result;
-      } catch (error) {
-        if (
-          !signal.aborted &&
-          error instanceof HttpError &&
-          [403, 404].includes(error.status)
-        )
-          onUnavailable();
-        throw error;
-      }
-    }
-  });
+    expanded && canExplain && !!feedback && question.content_available;
+  const details = useChoiceExplanation(
+    { question, runId, userId, onUnavailable },
+    readDetails
+  );
   const revealed = readDetails && details.isSuccess ? details.data : undefined;
   const audio = {
     runId,
@@ -151,28 +122,19 @@ export function SingleChoiceQuestion({
           <span className="sr-only">
             {text("webTask:question_v0", { v0: question.position + 1 })}{" "}
           </span>
-          {usage &&
-          usage.highlight_start >= 0 &&
-          usage.highlight_start < usage.highlight_end &&
-          usage.highlight_end <= chars.length ? (
+          {usage ? (
             <span className="single-usage">
-              {chars.slice(0, usage.highlight_start).join("")}
-              <mark>
-                {chars
-                  .slice(usage.highlight_start, usage.highlight_end)
-                  .join("")}
-              </mark>
-              {chars.slice(usage.highlight_end).join("")}
+              <HighlightedUsage question={usage} />
             </span>
           ) : (
             (meaning?.spelling ?? prompt?.definition)
           )}
         </h1>
-        {meaning && (
+        {meaning && !meaning.custom && (
           <LearningAnswerAudio {...audio} prompt={usage ? "usage" : "word"} />
         )}
       </div>
-      <p className="text-base">{text("webTask:multiple_choice")}</p>
+      <p className="text-base">{text(choiceInstruction(question))}</p>
       <p
         role="status"
         className={cn(
@@ -321,25 +283,8 @@ export function SingleChoiceQuestion({
       <div className="single-actions mt-4 flex min-h-11 flex-wrap items-center justify-between gap-2 @[534px]:mt-6">
         {feedback ? (
           <>
-            {(supportsExplanation || explanation) && (
-              <Button
-                type="button"
-                variant="ghost"
-                className="-ml-3 min-h-11 px-3 text-foreground-muted @max-[330px]:-ml-2 @max-[330px]:px-2 @max-[330px]:[&_svg]:hidden"
-                aria-expanded={expanded}
-                onClick={() => setExpanded(!expanded)}
-              >
-                <BookOpen aria-hidden className="size-4" />
-                {text(
-                  expanded
-                    ? "webTask:hide_explanation"
-                    : "webTask:show_explanation"
-                )}
-                <ChevronDown
-                  aria-hidden
-                  className={cn("size-4", expanded && "rotate-180")}
-                />
-              </Button>
+            {(canExplain || explanation) && (
+              <ChoiceToggle expanded={expanded} onChange={setExpanded} />
             )}
             <div className="ml-auto">{continueAction}</div>
           </>
@@ -385,27 +330,7 @@ export function SingleChoiceQuestion({
           {explanation}
         </p>
       )}
-      {readDetails && details.isPending && (
-        <p role="status" className="mt-4 text-sm text-foreground-muted">
-          {text("webTask:loading_explanation")}
-        </p>
-      )}
-      {readDetails && details.isError && (
-        <p
-          role="alert"
-          className="mt-4 flex items-center gap-2 text-sm text-danger"
-        >
-          {text("webTask:explanation_failed")}
-          <Button
-            type="button"
-            variant="link"
-            onClick={() => void details.refetch()}
-          >
-            {text("webTask:retry")}
-          </Button>
-        </p>
-      )}
-      {revealed?.example && <ChoiceExample example={revealed.example} />}
+      {readDetails && <ChoiceDetails details={details} />}
       {children}
     </div>
   );
@@ -437,5 +362,140 @@ function ChoiceExample({
         {example.translation}
       </p>
     </div>
+  );
+}
+
+type ExplanationProps = {
+  question: LearningQuestion;
+  userId: string;
+  runId: string;
+  onUnavailable: () => void;
+};
+
+function useChoiceExplanation(
+  { question, runId, userId, onUnavailable }: ExplanationProps,
+  readDetails: boolean
+) {
+  const options = question.meaning_choice?.options ?? question.options ?? [];
+  return useQuery({
+    queryKey: ["learning", userId, "choice-explanation", runId, question.id],
+    enabled: readDetails,
+    staleTime: Infinity,
+    gcTime: 0,
+    retry: false,
+    queryFn: async ({ signal }) => {
+      try {
+        const result = await api.learning.choiceExplanation(
+          runId,
+          question.id,
+          { signal }
+        );
+        const ids = new Set(result.options.map((o) => o.option_id));
+        if (
+          result.question_id !== question.id ||
+          ids.size !== result.options.length ||
+          ids.size !== options.length ||
+          options.some((o) => !ids.has(o.option_id))
+        ) {
+          throw new Error("Mismatched choice explanation");
+        }
+        return result;
+      } catch (error) {
+        if (
+          !signal.aborted &&
+          error instanceof HttpError &&
+          [403, 404].includes(error.status)
+        )
+          onUnavailable();
+        throw error;
+      }
+    }
+  });
+}
+
+function ChoiceToggle({
+  expanded,
+  onChange
+}: {
+  expanded: boolean;
+  onChange: (open: boolean) => void;
+}) {
+  const text = useWebText(webTask);
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      className="-ml-3 min-h-11 px-3 text-foreground-muted @max-[330px]:-ml-2 @max-[330px]:px-2 @max-[330px]:[&_svg]:hidden"
+      aria-expanded={expanded}
+      onClick={() => onChange(!expanded)}
+    >
+      <BookOpen aria-hidden className="size-4" />
+      {text(expanded ? "webTask:hide_explanation" : "webTask:show_explanation")}
+      <ChevronDown
+        aria-hidden
+        className={cn("size-4", expanded && "rotate-180")}
+      />
+    </Button>
+  );
+}
+
+function ChoiceDetails({
+  details
+}: {
+  details: ReturnType<typeof useChoiceExplanation>;
+}) {
+  const text = useWebText(webTask);
+  const revealed = details.isSuccess ? details.data : undefined;
+  return (
+    <>
+      {details.isPending && (
+        <p role="status" className="mt-4 text-sm text-foreground-muted">
+          {text("webTask:loading_explanation")}
+        </p>
+      )}
+      {details.isError && (
+        <p
+          role="alert"
+          className="mt-4 flex items-center gap-2 text-sm text-danger"
+        >
+          {text("webTask:explanation_failed")}
+          <Button
+            type="button"
+            variant="link"
+            onClick={() => void details.refetch()}
+          >
+            {text("webTask:retry")}
+          </Button>
+        </p>
+      )}
+      {revealed?.example && <ChoiceExample example={revealed.example} />}
+    </>
+  );
+}
+
+export function ChoiceHistoryExplanation(props: ExplanationProps) {
+  const [expanded, setExpanded] = useState(false);
+  const details = useChoiceExplanation(props, expanded);
+  return (
+    <>
+      <ChoiceToggle expanded={expanded} onChange={setExpanded} />
+      {expanded && (
+        <>
+          {details.isSuccess && (
+            <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm wrap-anywhere">
+              {details.data.options.map((pair) => (
+                <div key={pair.option_id} className="contents">
+                  <dt lang="en" className="font-semibold">
+                    {pair.spelling}
+                  </dt>
+                  <dd>{pair.definition}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          <ChoiceDetails details={details} />
+        </>
+      )}
+    </>
   );
 }

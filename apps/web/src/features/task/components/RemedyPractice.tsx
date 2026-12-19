@@ -1,14 +1,41 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Button, Input } from "@tsz/ui/components";
 import { HttpError } from "@tsz/api-client";
-import { webFollowAlong } from "@/i18n/messages/wordlist/follow-along";
-import { partsOfSpeech } from "@/features/practice/parts-of-speech";
+
+import { SpellingPart } from "./SpellingPart";
 import { randomUuid } from "@tsz/shared";
-import type { SkillRemedy } from "@tsz/types";
+import type { LearningTranslationAction, SkillRemedy } from "@tsz/types";
 import { api } from "@/lib/request";
 import { useWebText } from "@/i18n/client";
 import { webTask } from "@/i18n/messages/task";
+import { AnswerDetails } from "./AnswerDetails";
+import {
+  ChoiceAnswerField,
+  HighlightedUsage,
+  choiceInstruction
+} from "./ChoiceAnswerField";
+import { TranslationDetails, TranslationQuestion } from "./TranslationQuestion";
+
+type RemedyIntent = {
+  key: string;
+  remedyId?: string;
+  value?: string | LearningTranslationAction;
+};
+
+function sendRemedy(runId: string, { key, remedyId, value }: RemedyIntent) {
+  if (value === undefined) return api.learning.nextRemedy(runId, key);
+  if (!remedyId) throw new Error("Missing correction identity");
+  return typeof value === "string"
+    ? api.learning.answerRemedy(runId, remedyId, {
+        idempotency_key: key,
+        answer: value
+      })
+    : api.learning.translateRemedy(runId, remedyId, {
+        idempotency_key: key,
+        ...value
+      });
+}
 
 export function RemedyPractice({
   onPractising,
@@ -26,34 +53,34 @@ export function RemedyPractice({
   total: number;
 }) {
   const t = useWebText(webTask);
-  const followText = useWebText(webFollowAlong);
+
   const [message, setMessage] = useState("");
   const [view, setView] = useState<SkillRemedy>();
   const [answer, setAnswer] = useState("");
+  const [selected, setSelected] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-  const request = useRef<{ key: string; answer?: string } | null>(null);
+  const request = useRef<RemedyIntent | null>(null);
   const active = useRef(false);
-  async function submit(value?: string) {
+  async function submit(value?: string | LearningTranslationAction) {
     if (active.current) return;
     active.current = true;
-    const intent = request.current ?? { key: randomUuid(), answer: value };
+    const intent =
+      value === undefined && request.current
+        ? request.current
+        : { key: randomUuid(), remedyId: view?.remedy_id ?? undefined, value };
     request.current = intent;
     setBusy(true);
     setFailed(false);
     setMessage("");
     try {
-      const next =
-        view?.remedy_id && intent.answer !== undefined
-          ? await api.learning.answerRemedy(runId, view.remedy_id, {
-              idempotency_key: intent.key,
-              answer: intent.answer
-            })
-          : await api.learning.nextRemedy(runId, intent.key);
-      onPractising?.(!!next.question);
+      const next = await sendRemedy(runId, intent);
+      onPractising?.(next.status === "ready" && !!next.question);
       setView(next);
       setAnswer("");
-      request.current = null;
+      setSelected([]);
+      if (next.question?.translation?.stage !== "checking")
+        request.current = null;
       if (next.status === "answered") refresh();
     } catch (error) {
       if (
@@ -67,6 +94,7 @@ export function RemedyPractice({
         if ([403, 404, 409].includes(error.status)) {
           setView(undefined);
           setAnswer("");
+          setSelected([]);
           onPractising?.(false);
           refresh();
         }
@@ -80,19 +108,37 @@ export function RemedyPractice({
   }
   const finished =
     view?.status === "finished" || corrected >= total || remaining === 0;
-  const q = finished ? undefined : view?.question;
+  const q = !finished && view?.status === "ready" ? view.question : undefined;
   const choice = q?.meaning_choice;
-  const pos = partsOfSpeech.find((tag) => tag === q?.prompt?.part_of_speech);
+  const multi = q?.multi_select;
+  const usage = multi ?? choice?.usage;
+
+  const submitted = view?.status === "answered" ? view.question : undefined;
+  const canSubmit = multi ? selected.length > 0 : !!answer.trim();
   useEffect(() => {
-    if (finished && view?.question) onPractising?.(false);
-  }, [finished, onPractising, view?.question]);
+    if (finished && view?.status === "ready") onPractising?.(false);
+  }, [finished, onPractising, view?.status]);
+
+  // Re-read a pending assessment by its original key, without claiming another correction.
+  const poll = useEffectEvent(() => void submit());
+  useEffect(() => {
+    if (q?.translation?.stage !== "checking" || busy || failed || message)
+      return;
+    const timer = window.setTimeout(poll, 1500);
+    return () => window.clearTimeout(timer);
+  }, [q, busy, failed, message]);
+
   return (
     <div className="space-y-3">
       <div role="status" className="text-sm text-foreground-muted">
         {view?.status === "answered" && (
           <strong className="mr-3">
             {t(
-              view.is_correct ? "webTask:skill_corrected" : "webTask:incorrect"
+              view.is_correct === null
+                ? "webTask:translation_uncertain"
+                : view.is_correct
+                  ? "webTask:skill_corrected"
+                  : "webTask:incorrect"
             )}
           </strong>
         )}
@@ -102,8 +148,31 @@ export function RemedyPractice({
             ? t("webTask:skill_remedy_done")
             : null}
       </div>
-      {!finished && message && <div role="alert">{message}</div>}
-      {!finished && failed ? (
+      {submitted?.translation ? (
+        <div className="space-y-2">
+          <p>{submitted.translation.clues[0]?.text}</p>
+          <TranslationDetails question={submitted.translation} skillPractice />
+        </div>
+      ) : (
+        submitted?.feedback && <AnswerDetails question={submitted} />
+      )}
+      {!finished && !q?.translation && message && (
+        <div role="alert">{message}</div>
+      )}
+      {q?.translation ? (
+        <TranslationQuestion
+          key={`${q.id}:${q.translation.stage}`}
+          question={q.translation}
+          skillPractice
+          busy={busy}
+          retrySubmission={failed}
+          error={failed ? t("webTask:skill_retry") : message}
+          continueLabel={t("webTask:continue_practice")}
+          continueRef={null}
+          onAction={(action) => void submit(action)}
+          onContinue={() => void submit()}
+        />
+      ) : !finished && failed ? (
         <div role="alert" className="flex flex-wrap items-center gap-2">
           {t("webTask:skill_retry")}
           <Button type="button" disabled={busy} onClick={() => void submit()}>
@@ -115,23 +184,42 @@ export function RemedyPractice({
           className="space-y-3"
           onSubmit={(e) => {
             e.preventDefault();
-            if (answer.trim()) void submit(answer);
+            if (canSubmit)
+              void submit(
+                multi ? JSON.stringify([...selected].sort()) : answer
+              );
           }}
         >
-          {!choice && (
-            <p className="text-sm text-foreground-muted">
-              {t("webTask:spell_base_form")}{" "}
-              <span className="word-part">
-                {pos
-                  ? followText(`webFollowAlong:${pos}`)
-                  : q.prompt?.part_of_speech}
-              </span>
-            </p>
-          )}
-          <div className="text-xl font-semibold">
-            {choice?.spelling ?? q.prompt?.definition}
+          <p className="text-sm text-foreground-muted">
+            {t(
+              choice || multi
+                ? choiceInstruction(q)
+                : q.form_spelling
+                  ? "webTask:spell_base_form"
+                  : "webTask:skill_spell"
+            )}{" "}
+            <SpellingPart code={q.prompt?.part_of_speech} />
+          </p>
+          <div className="text-xl font-semibold wrap-anywhere">
+            {usage ? (
+              <HighlightedUsage question={usage} />
+            ) : (
+              (choice?.spelling ?? q.prompt?.definition)
+            )}
           </div>
-          {choice ? (
+          {multi ? (
+            <ChoiceAnswerField
+              embedded
+              question={q}
+              value={selected}
+              disabled={busy}
+              onChange={(id) =>
+                setSelected((old) =>
+                  old.includes(id) ? old.filter((v) => v !== id) : [...old, id]
+                )
+              }
+            />
+          ) : choice ? (
             <div className="grid gap-2 sm:grid-cols-2">
               {choice.options.map((o) => (
                 <Button
@@ -142,35 +230,37 @@ export function RemedyPractice({
                   disabled={busy}
                   onClick={() => void submit(o.option_id)}
                 >
-                  {o.definition}
+                  {o.definition} {o.pos_label}
                 </Button>
               ))}
             </div>
           ) : (
-            <div className="flex gap-2">
-              <Input
-                aria-label={t("webTask:spelling")}
-                autoComplete="off"
-                autoCapitalize="off"
-                spellCheck={false}
-                disabled={busy}
-                value={answer}
-                onChange={(e) => setAnswer(e.target.value)}
-                maxLength={200}
-              />
-              <Button type="submit" disabled={busy || !answer.trim()}>
+            <Input
+              aria-label={t("webTask:spelling")}
+              autoComplete="off"
+              autoCapitalize="off"
+              spellCheck={false}
+              disabled={busy}
+              value={answer}
+              onChange={(e) => setAnswer(e.target.value)}
+              maxLength={200}
+            />
+          )}
+          <div className="flex flex-wrap justify-between gap-2">
+            <Button
+              type="button"
+              variant="link"
+              disabled={busy}
+              onClick={() => void submit("不确定")}
+            >
+              {t("webTask:not_sure")}
+            </Button>
+            {!choice && (
+              <Button type="submit" disabled={busy || !canSubmit}>
                 {t("webTask:submit_answer")}
               </Button>
-            </div>
-          )}
-          <Button
-            type="button"
-            variant="link"
-            disabled={busy}
-            onClick={() => void submit("不确定")}
-          >
-            {t("webTask:not_sure")}
-          </Button>
+            )}
+          </div>
         </form>
       ) : (
         !finished && (

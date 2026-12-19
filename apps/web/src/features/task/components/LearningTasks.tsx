@@ -75,17 +75,24 @@ import {
   personalTaskTone
 } from "./TaskWaterCard";
 import { LearningPlanCreator } from "./LearningPlanCreator";
-import { SingleChoiceQuestion } from "./SingleChoiceQuestion";
+import {
+  SingleChoiceQuestion,
+  ChoiceHistoryExplanation
+} from "./SingleChoiceQuestion";
 import { SpellingFeedback } from "./SpellingFeedback";
-import { partsOfSpeech } from "@/features/practice/parts-of-speech";
+import { SpellingPart } from "./SpellingPart";
 import { usePracticeViewport } from "./usePracticeViewport";
-import { ChoiceAnswerField } from "./ChoiceAnswerField";
+import {
+  ChoiceAnswerField,
+  HighlightedUsage,
+  choiceInstruction
+} from "./ChoiceAnswerField";
+import { AnswerDetails } from "./AnswerDetails";
 import {
   HandwritingAnswerField,
   type SpellingInputState
 } from "./HandwritingAnswerField";
 import {
-  TranslationDetails,
   TranslationQuestion,
   translationMeaning,
   translationVerdicts
@@ -1045,7 +1052,11 @@ function TaskDetail({ userId, id }: { userId: string; id: string }) {
                     </span>
                   )}
                   {q.data.mode === "skill_v1"
-                    ? uiText("webTask:skill_scope")
+                    ? uiText(
+                        q.data.question_types?.includes("translation_zh_to_en")
+                          ? "webTask:skill_translation_scope"
+                          : "webTask:skill_scope"
+                      )
                     : q.data.mastery
                       ? q.data.question_types?.includes("translation_zh_to_en")
                         ? uiText("webTask:translation_review_schedule")
@@ -1117,105 +1128,6 @@ function TaskDetail({ userId, id }: { userId: string; id: string }) {
     </PageShell>
   );
 }
-function HighlightedUsage({
-  question
-}: {
-  question: NonNullable<LearningQuestion["multi_select"]>;
-}) {
-  const uiText = useWebText(webTask);
-  const chars = Array.from(question.text);
-  const { highlight_start: start, highlight_end: end } = question;
-  if (start < 0 || start >= end || end > chars.length) return question.text;
-  return (
-    <>
-      {chars.slice(0, start).join("")}
-      <mark className="bg-transparent text-[#2052ff]">
-        <span className="sr-only">{uiText("webTask:target_word")}</span>
-        {chars.slice(start, end).join("")}
-      </mark>
-      {chars.slice(end).join("")}
-    </>
-  );
-}
-function AnswerDetails({ question }: { question: LearningQuestion }) {
-  const uiText = useWebText(webTask);
-  const { feedback } = question;
-  if (!feedback || feedback.follow_along_outcome) return null;
-  if (question.translation) {
-    return (
-      <TranslationDetails question={question.translation} showVerdict={false} />
-    );
-  }
-  if (question.multi_select) {
-    const selected = new Set(feedback.selected_option_ids);
-    const correct = new Set(feedback.correct_option_ids);
-    const groups = {
-      selected_correctly: [] as string[],
-      missed_options: [] as string[],
-      extra_options: [] as string[]
-    };
-    for (const { option_id, definition } of question.multi_select.options) {
-      if (correct.has(option_id)) {
-        groups[
-          selected.has(option_id) ? "selected_correctly" : "missed_options"
-        ].push(definition);
-      } else if (selected.has(option_id)) {
-        groups.extra_options.push(definition);
-      }
-    }
-    return (
-      <div className="space-y-1 wrap-anywhere text-sm leading-6">
-        {feedback.submitted_answer === "不确定" && (
-          <p>{uiText("webTask:not_sure")}</p>
-        )}
-        {(Object.keys(groups) as (keyof typeof groups)[]).map(
-          (key) =>
-            groups[key].length > 0 && (
-              <p key={key}>
-                {uiText(`webTask:${key}`)}
-                <span className="font-medium">{groups[key].join(" / ")}</span>
-              </p>
-            )
-        )}
-        {feedback.explanation && (
-          <p className="whitespace-pre-line text-foreground-muted">
-            {feedback.explanation}
-          </p>
-        )}
-      </div>
-    );
-  }
-  const submitted =
-    question.meaning_choice?.options.find(
-      ({ option_id }) => option_id === feedback.submitted_answer
-    )?.definition ??
-    question.options?.find(
-      ({ option_id }) => option_id === feedback.submitted_answer
-    )?.spelling ??
-    feedback.submitted_answer;
-  return (
-    <div className="space-y-1 wrap-anywhere text-sm leading-6 text-foreground-muted">
-      <p>
-        {uiText("webTask:your_answer")}
-        <span className="font-medium text-foreground">{submitted}</span>
-      </p>
-      <p>
-        {uiText(
-          question.options || question.meaning_choice
-            ? "webTask:correct_answer"
-            : "webTask:accepted_spellings"
-        )}
-        <span className="font-medium text-foreground">
-          {feedback.accepted_answers.join(" / ")}
-        </span>
-      </p>
-      {feedback.explanation && (
-        <p className="whitespace-pre-line">{feedback.explanation}</p>
-      )}
-    </div>
-  );
-}
-
 type PracticeProps = {
   id: string;
   space?: "owned" | "favorites";
@@ -1470,9 +1382,6 @@ function Practice({
   const current = revealed ?? (active && !checkingOther ? next : undefined);
   const focused = !!current || checkingOther;
   const spelling = isSpellingPrompt(current);
-  const spellingPos = partsOfSpeech.find(
-    (tag) => tag === current?.prompt?.part_of_speech
-  );
   const draftQuestion = advancing ? next : current;
   const hasAnswerDraft =
     !!draftQuestion &&
@@ -2152,15 +2061,24 @@ function Practice({
         (q) => q.follow_along || q.feedback?.follow_along_outcome
       ));
   const usesAllResults =
-    includesFollowAlong || (!!translationSummary && !translationOnly);
-  const resultCount = usesAllResults
-    ? r.answered_count
-    : Math.max(
-        0,
-        r.answered_count -
-          (translationSummary?.uncertain_count ?? 0) -
-          (translationSummary?.skipped_count ?? 0)
-      );
+    !r.skill_progress &&
+    (includesFollowAlong || (!!translationSummary && !translationOnly));
+  const correctCount = r.skill_progress?.first_correct ?? r.correct_count;
+  const resultCount =
+    r.skill_progress?.graded_count ??
+    (usesAllResults
+      ? r.answered_count
+      : Math.max(
+          0,
+          r.answered_count -
+            (translationSummary?.uncertain_count ?? 0) -
+            (translationSummary?.skipped_count ?? 0)
+        ));
+  const emptyRateLabel = r.skill_progress
+    ? uiText("webTask:skill_no_grades")
+    : translationSummary
+      ? uiText("webTask:translation_unscored")
+      : undefined;
   const passLabel = uiText(
     includesFollowAlong ? "webTask:correct_or_confirmed" : "webTask:correct_2"
   );
@@ -2177,10 +2095,14 @@ function Practice({
   const records = qs.data.items.filter(
     (q) => q.answered || !q.content_available
   );
-  const missed = (q: LearningQuestion) =>
-    q.translation
-      ? translationMeaning(q.translation) === "needs_work"
-      : q.feedback?.is_correct === false;
+  const missed = (q: LearningQuestion) => {
+    if (!q.translation) return q.feedback?.is_correct === false;
+    const verdict = translationMeaning(
+      q.translation,
+      r.practice_mode === "skill_v1"
+    );
+    return verdict === "needs_work" || verdict === "missed";
+  };
   const otherRecords = records.filter((q) =>
     usesAllResults ? q.feedback?.is_correct === false : missed(q)
   );
@@ -2334,6 +2256,18 @@ function Practice({
       )}
     </>
   );
+  const supportsExplanation =
+    (r.practice_mode !== "skill_v1" || completed) &&
+    capabilities.data?.practice_features?.includes("choice_explanation_v1") ===
+      true;
+  function recheckChoiceSource() {
+    void capabilities.refetch();
+    // A withdrawn source can invalidate the entire run.
+    setCheckingSource(true);
+    void Promise.all([refreshRun(), refreshQuestions()]).finally(() => {
+      if (op.current()) setCheckingSource(false);
+    });
+  }
   const practiceHeader = current && (
     <header className="space-y-2.5 px-1 group-data-compact/spell:space-y-1">
       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
@@ -2523,15 +2457,11 @@ function Practice({
         {completed && !revealed && (
           <SummaryRatioCard
             passLabel={passLabel}
-            passCount={r.correct_count}
+            passCount={correctCount}
             failLabel={otherLabel}
-            failCount={Math.max(0, resultCount - r.correct_count)}
+            failCount={Math.max(0, resultCount - correctCount)}
             rateLabel={rateLabel}
-            emptyRateLabel={
-              translationSummary
-                ? uiText("webTask:translation_unscored")
-                : undefined
-            }
+            emptyRateLabel={emptyRateLabel}
             filterLabel={uiText("webTask:filter_page_records")}
             filterValue={recordFilter}
             onFilterChange={setRecordFilter}
@@ -2551,25 +2481,28 @@ function Practice({
             ]}
           />
         )}
-        {completed && !revealed && translationSummary && (
-          <p className="text-sm tabular-nums text-foreground-muted">
-            {!translationOnly && translationGraded > 0 && (
-              <>
-                {uiText("webTask:translation_meaning_rate", {
-                  v0: translationSummary.meaning_correct_count,
-                  v1: translationGraded
-                })}
-                {" · "}
-              </>
-            )}
-            {uiText("webTask:translation_summary", {
-              v0: translationSummary.independent_count,
-              v1: translationSummary.assisted_count,
-              v2: translationSummary.uncertain_count,
-              v3: translationSummary.skipped_count
-            })}
-          </p>
-        )}
+        {completed &&
+          !revealed &&
+          translationSummary &&
+          r.skill_progress?.meaning_correct === undefined && (
+            <p className="text-sm tabular-nums text-foreground-muted">
+              {!translationOnly && translationGraded > 0 && (
+                <>
+                  {uiText("webTask:translation_meaning_rate", {
+                    v0: translationSummary.meaning_correct_count,
+                    v1: translationGraded
+                  })}
+                  {" · "}
+                </>
+              )}
+              {uiText("webTask:translation_summary", {
+                v0: translationSummary.independent_count,
+                v1: translationSummary.assisted_count,
+                v2: translationSummary.uncertain_count,
+                v3: translationSummary.skipped_count
+              })}
+            </p>
+          )}
         {checkingOther ? (
           <div className="space-y-4">
             {busy ? (
@@ -2632,6 +2565,7 @@ function Practice({
               key={`${current.id}:${current.translation.stage}`}
               question={current.translation}
               deferFeedback={r.adaptive?.round === 1}
+              skillPractice={r.practice_mode === "skill_v1"}
               busy={busy || (awaitingFinalRun && run.isFetching)}
               retrySubmission={
                 !!pendingTranslation &&
@@ -2679,22 +2613,8 @@ function Practice({
                     }
                   : undefined
               }
-              supportsExplanation={
-                (r.practice_mode !== "skill_v1" || r.state === "completed") &&
-                capabilities.data?.practice_features?.includes(
-                  "choice_explanation_v1"
-                ) === true
-              }
-              onUnavailable={() => {
-                void capabilities.refetch();
-                // A withdrawn source can invalidate the entire run, not just this question.
-                setCheckingSource(true);
-                void Promise.all([refreshRun(), refreshQuestions()]).finally(
-                  () => {
-                    if (op.current()) setCheckingSource(false);
-                  }
-                );
-              }}
+              supportsExplanation={supportsExplanation}
+              onUnavailable={recheckChoiceSource}
               continueAction={continueAction}
             >
               {submissionProblem}
@@ -2726,7 +2646,8 @@ function Practice({
                 <div className="question-kind flex flex-wrap items-center gap-3">
                   <div
                     className={
-                      multi?.list_scoped ||
+                      multi ||
+                      r.practice_mode === "skill_v1" ||
                       current.form_spelling ||
                       current.practice_kind
                         ? "basis-full text-sm"
@@ -2736,12 +2657,12 @@ function Practice({
                     <span className="rounded-full bg-primary-muted px-2.5 py-0.5 text-xs font-semibold text-foreground">
                       {uiText(
                         multi
-                          ? multi.list_scoped
-                            ? "webTask:choose_list_meanings"
-                            : "webTask:choose_all_meanings"
-                          : current.form_spelling
-                            ? "webTask:spell_base_form"
-                            : "webTask:read_chinese_write_english"
+                          ? choiceInstruction(current)
+                          : r.practice_mode === "skill_v1"
+                            ? "webTask:skill_spell"
+                            : current.form_spelling
+                              ? "webTask:spell_base_form"
+                              : "webTask:read_chinese_write_english"
                       )}
                     </span>
                     {!r.adaptive && current.practice_kind && (
@@ -2755,12 +2676,8 @@ function Practice({
                     )}
                   </div>
                   {!multi && <span>{uiText("webTask:write_prompt")}</span>}
-                  {!multi && current.prompt?.part_of_speech && (
-                    <span className="word-part">
-                      {spellingPos
-                        ? followAlongText(`webFollowAlong:${spellingPos}`)
-                        : current.prompt.part_of_speech}
-                    </span>
+                  {!multi && (
+                    <SpellingPart code={current.prompt?.part_of_speech} />
                   )}
                 </div>
                 <div className="question-content flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -2826,7 +2743,9 @@ function Practice({
                           {hint.data.phonetic}
                         </span>
                       )}
-                    {displayResult?.feedback ? (
+                    {displayResult?.feedback &&
+                    (r.practice_mode !== "skill_v1" ||
+                      displayResult.form_spelling) ? (
                       <LearningAnswerAudio
                         runId={id}
                         questionId={displayResult.id}
@@ -3031,7 +2950,7 @@ function Practice({
                       {uiText("webTask:answered_v0_v1_correct_v2", {
                         v0: r.answered_count,
                         v1: r.target_count,
-                        v2: r.correct_count
+                        v2: correctCount
                       })}
                       {r.practice_mode === "mastery_v1" &&
                         r.state === "active" &&
@@ -3040,10 +2959,8 @@ function Practice({
                     <p className="font-medium text-foreground">
                       {rateLabel}{" "}
                       {resultCount
-                        ? `${Math.round((r.correct_count / resultCount) * 100)}%`
-                        : translationSummary
-                          ? uiText("webTask:translation_unscored")
-                          : "0%"}
+                        ? `${Math.round((correctCount / resultCount) * 100)}%`
+                        : (emptyRateLabel ?? "0%")}
                     </p>
                   </div>
                 </div>
@@ -3208,6 +3125,7 @@ function Practice({
                       {q.follow_along?.word ??
                         q.translation?.clues[0]?.text ??
                         q.multi_select?.text ??
+                        q.meaning_choice?.usage?.text ??
                         q.meaning_choice?.spelling ??
                         q.prompt?.definition ??
                         uiText(
@@ -3227,7 +3145,10 @@ function Practice({
                         {q.translation
                           ? uiText(
                               translationVerdicts[
-                                translationMeaning(q.translation)
+                                translationMeaning(
+                                  q.translation,
+                                  r.practice_mode === "skill_v1"
+                                )
                               ]
                             )
                           : q.feedback.follow_along_outcome
@@ -3243,10 +3164,26 @@ function Practice({
                   {q.feedback && !q.feedback.follow_along_outcome && (
                     <div className="mt-2">
                       <AnswerDetails question={q} />
+                      {r.practice_mode === "skill_v1" &&
+                        supportsExplanation &&
+                        q.content_available &&
+                        q.meaning_choice &&
+                        !q.meaning_choice.custom && (
+                          <ChoiceHistoryExplanation
+                            runId={id}
+                            userId={userId}
+                            question={q}
+                            onUnavailable={recheckChoiceSource}
+                          />
+                        )}
                     </div>
                   )}
                   {q.answered &&
                     !q.translation &&
+                    !q.meaning_choice?.custom &&
+                    (r.practice_mode !== "skill_v1" ||
+                      !isSpellingPrompt(q) ||
+                      q.form_spelling) &&
                     q.feedback &&
                     !q.feedback.follow_along_outcome && (
                       <LearningAnswerAudio
@@ -3256,7 +3193,11 @@ function Practice({
                         userId={userId}
                         available={q.content_available}
                         accent={accent}
-                        prompt={q.multi_select ? "usage" : undefined}
+                        prompt={
+                          q.multi_select || q.meaning_choice?.usage
+                            ? "usage"
+                            : undefined
+                        }
                       />
                     )}
                 </li>

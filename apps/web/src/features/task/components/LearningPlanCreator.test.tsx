@@ -84,6 +84,7 @@ const preview = {
 beforeEach(() => {
   vi.clearAllMocks();
   sessionStorage.clear();
+  localStorage.removeItem("wordlist-practice-types:learner:list");
   vi.spyOn(Date, "now").mockReturnValue(
     new Date("2026-11-02T04:00:00Z").getTime()
   );
@@ -2578,4 +2579,117 @@ it("新模式没有到期题时仍可回看补练，也能续做未完成的旧�
   expect(
     document.querySelector('a[href="/student/practice/recent"]')
   ).toBeVisible();
+});
+
+it.each([true, false])(
+  "协商文字题后，预览与创建共用技能配置，不夹带旧模式参数（直练=%s）",
+  async (directPractice) => {
+    mocks.capabilities.mockResolvedValue({
+      question_types: [
+        "choice_en_to_zh",
+        "multi_select_en_to_zh",
+        "spelling_zh_to_en",
+        "translation_zh_to_en"
+      ],
+      practice_features: ["resume_wordlist_v1", "skill_text_v1"],
+      practice_modes: ["mastery_v1", "skill_v1"]
+    });
+    mocks.preview.mockResolvedValue({
+      ...preview,
+      translation_count: 2,
+      skill_preview: {
+        main_count: 6,
+        goal_count: 7,
+        exclusions: [],
+        groups: [
+          { kind: "single_choice", size: 1 },
+          { kind: "multi_select", size: 2 },
+          { kind: "spelling", size: 1 },
+          { kind: "translation", size: 2 }
+        ]
+      }
+    });
+    renderWithProviders(
+      <LearningTaskCreator
+        wordlistId="list"
+        owned
+        directPractice={directPractice}
+      />
+    );
+    for (const label of [/^翻译 /, /^多选 /, /^单选 /]) {
+      fireEvent.click(await screen.findByRole("checkbox", { name: label }));
+    }
+    const selection = {
+      practice_mode: "skill_v1",
+      skill_config: {
+        entry: directPractice ? "wordlist" : "plan",
+        question_types: [
+          "single_choice",
+          "multi_select",
+          "spelling",
+          "translation"
+        ]
+      }
+    };
+    await waitFor(() =>
+      expect(mocks.preview.mock.lastCall?.[0]).toMatchObject(selection)
+    );
+    expect(await screen.findByText(/多选 × 2/)).toBeVisible();
+    expect(screen.getByText(/翻译 × 2/)).toBeVisible();
+    expect(screen.queryByText(/其中翻译题/)).toBeNull();
+    if (!directPractice) await applySchedule();
+    const submit = screen.getByRole("button", {
+      name: directPractice ? /开始练习/ : "创建任务"
+    });
+    await waitFor(() => expect(submit).toBeEnabled());
+    fireEvent.click(submit);
+    await waitFor(() =>
+      expect(mocks.create.mock.lastCall?.[0]).toMatchObject(selection)
+    );
+    for (const request of [
+      mocks.preview.mock.lastCall?.[0],
+      mocks.create.mock.lastCall?.[0]
+    ]) {
+      for (const field of [
+        "question_type",
+        "choice_policy",
+        "translation_mode",
+        "reuse_active"
+      ]) {
+        expect(request).not.toHaveProperty(field);
+      }
+    }
+  }
+);
+
+it("无旧版翻译服务时仍可单练技能翻译，混入跟读后禁止发送旧版翻译组合", async () => {
+  mocks.capabilities.mockResolvedValue({
+    question_types: ["spelling_zh_to_en", "follow_along"],
+    practice_modes: ["skill_v1", "adaptive_v1"],
+    practice_features: ["resume_wordlist_v1", "skill_text_v1"]
+  });
+  mocks.preview.mockResolvedValue({
+    ...preview,
+    skill_preview: {
+      main_count: 1,
+      goal_count: 1,
+      groups: [{ kind: "translation", size: 1 }],
+      exclusions: [{ reason: "insufficient_distractors", count: 3 }]
+    }
+  });
+  renderWithProviders(
+    <LearningTaskCreator wordlistId="list" owned directPractice />
+  );
+  fireEvent.click(await screen.findByRole("checkbox", { name: /^翻译 / }));
+  fireEvent.click(screen.getByRole("checkbox", { name: /^拼写 / }));
+  await waitFor(() =>
+    expect(mocks.preview.mock.lastCall?.[0]).toMatchObject({
+      practice_mode: "skill_v1",
+      skill_config: { entry: "wordlist", question_types: ["translation"] }
+    })
+  );
+  expect(await screen.findByText(/缺少安全的干扰项.*3/)).toBeVisible();
+  fireEvent.click(screen.getByRole("checkbox", { name: /^跟读 / }));
+  expect(screen.getByRole("button", { name: "开始练习" })).toBeDisabled();
+  expect(screen.getByText(/取消勾选.*跟读|取消勾选.*翻译/)).toBeVisible();
 });

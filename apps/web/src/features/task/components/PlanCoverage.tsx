@@ -401,7 +401,11 @@ export function PlanCoverage({
         ))}
         {plan.mode === "skill_v1" && (
           <p className="text-sm text-foreground-muted">
-            {uiText("webTask:skill_scope")}
+            {uiText(
+              plan.question_types?.includes("translation_zh_to_en")
+                ? "webTask:skill_translation_scope"
+                : "webTask:skill_scope"
+            )}
           </p>
         )}
         <dl className="grid grid-cols-3 divide-x divide-border/60 text-center">

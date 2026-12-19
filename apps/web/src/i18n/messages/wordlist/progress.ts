@@ -62,9 +62,9 @@ export const webWordProgress = /* @__PURE__ */ defineWebMessages(
     word: ["单词", "單字", "Word"],
     rules: ["统计说明", "統計說明", "How progress works"],
     description: [
-      "按本词表可练的单词和词义统计。每个词和词义只计一次，答错也计入进度。独立跟读只计入单词练习。正确率按已判定的题目计算，包含重练。跳过不计。",
-      "按本詞表可練的單字和詞義統計。每個單字和詞義只計一次，答錯也計入進度。獨立跟讀只計入單字練習。正確率按已判定的題目計算，包含重練。跳過不計。",
-      "Each available word and meaning counts once, even after an incorrect answer. Standalone read-aloud practice counts towards words only. Accuracy includes all graded attempts, including retries. Skips are excluded."
+      "按本词表可练的单词和词义统计。每个词和词义只计一次，答错也计入进度。独立跟读只计入单词练习。正确率按已判定的题目计算，包含重练。多选覆盖多个词义，整题只计一次。主动选择不会按未答对计算，未判定题不计入正确率。",
+      "按本詞表可練的單字和詞義統計。每個單字和詞義只計一次，答錯也計入進度。獨立跟讀只計入單字練習。正確率按已判定的題目計算，包含重練。多選涵蓋多個詞義，整題只計一次。主動選擇不會按未答對計算，未判定題不計入正確率。",
+      "Each available word and meaning counts once, even after an incorrect answer. Standalone read-aloud practice counts towards words only. Accuracy includes all graded attempts, including retries. A multi-select question counts once across all its meanings. Choosing “I don’t know” counts as incorrect. Ungraded answers are excluded."
     ],
     not_started: ["未练习", "未練習", "Not started"],
     no_results: ["暂无判定结果", "暫無判定結果", "No graded attempts"],

@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED from backend docs/openapi.json via `pnpm --filter @tsz/api-client sync:openapi`. 勿手改。",
-  "_source": "/tmp/tsz-review-19d68/combined/docs/openapi.json",
-  "_generatedAt": "2026-12-18T16:16:21.378Z",
+  "_source": "../../../tsz-rust/docs/openapi.json",
+  "_generatedAt": "2026-12-19T05:50:11.337Z",
   "paths": {
     "/admin/admins": ["get", "post"],
     "/admin/admins/create-code": ["post"],
@@ -325,6 +325,7 @@
     "/me/learning-runs/{id}/questions/{question_id}/translation": ["post"],
     "/me/learning-runs/{id}/remedies/next": ["post"],
     "/me/learning-runs/{id}/remedies/{remedy_id}/answers": ["post"],
+    "/me/learning-runs/{id}/remedies/{remedy_id}/translation": ["post"],
     "/me/learning-runs/{run_id}/questions/{question_id}/follow-along/attempts/{attempt_id}": [
       "delete",
       "put"
@@ -13348,7 +13349,10 @@
       "additionalProperties": false
     },
     "SkillEntry": { "type": "string", "enum": ["plan", "wordlist"] },
-    "SkillKind": { "type": "string", "enum": ["single_choice", "spelling"] },
+    "SkillKind": {
+      "type": "string",
+      "enum": ["single_choice", "multi_select", "translation", "spelling"]
+    },
     "SourceDialect": {
       "type": "string",
       "description": "`distinguish` 词条由管理员选择的主词侧；用于主词展示顺序及后续方言内容初始化，\n不要求与内置词典的命中方言相同。",
