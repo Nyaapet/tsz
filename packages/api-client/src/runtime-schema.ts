@@ -1,6 +1,10 @@
 import runtimeSchemaBundleJson from "./admin-word-v3.runtime-schema.json";
 
 export const RUNTIME_SCHEMA_ROOTS = [
+  "DictationBatch",
+  "CreateDictationBatch",
+  "ApproveDictationBatch",
+  "ReviewDictationBatch",
   "LexiconTaxonomy",
   "LexiconTaxonomyKind",
   "PaginatedResponse_LexiconTaxonomy",
@@ -334,7 +338,7 @@ function matchesType(type: string, value: unknown): boolean {
   }
 }
 
-function isUuid(value: string): boolean {
+export function isUuid(value: string): boolean {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu.test(
     value
   );

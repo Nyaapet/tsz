@@ -6,6 +6,12 @@ import {
   type ContactVerificationCodeRequest,
   type ChangePasswordRequest
 } from "@tsz/types";
+import {
+  approval,
+  batchId,
+  createInput,
+  review
+} from "./fixtures/dictation-batches";
 import { createAdminEndpoints } from "./admin";
 import { createStudioScaleEndpoints } from "./studio-scale";
 import runtimeSchemaBundle from "./admin-word-v3.runtime-schema.json";
@@ -148,6 +154,14 @@ function collectCalls(
   // 遍历端点树,用哨兵参数调用每个函数,触发其内部的 http.* 记录。
   const walk = (node: unknown, name = "", parent = "") => {
     if (typeof node === "function") {
+      if (parent === "dictationBatches") {
+        if (name === "create") node(createInput);
+        else if (name === "approve") node(batchId, approval);
+        else if (name === "review") node(batchId, review);
+        else if (name === "list") node();
+        else node(batchId);
+        return;
+      }
       if (parent === "lexiconStudio" && name === "yuque") {
         node({ url: "https://www.yuque.com/editor/book/we" });
         return;
@@ -933,7 +947,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
     // canary：把生成输入（后端 docs/openapi.json 的 sha256）钉成常量，后端 spec 变了就必须重新
     // sync 并显式改这里。每次契约同步后记得同步该值。
     expect(runtimeSchemaBundle._source_sha256).toBe(
-      "f83d9ff98b2166987191b4323b7b552b99f87cca540c8facc10a1928b34df74b"
+      "589d4499d8305dce661c5694376f9a94647668281187a0fcd221229cb1405ebf"
     );
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3");
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3Envelope");
