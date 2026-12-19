@@ -5447,3 +5447,30 @@ it("听写历史由学生主动播放已答原题录音", async () => {
     expect.anything()
   );
 });
+
+it("首次打开任务页时概览和列表并行读取，概览返回后不重复请求", async () => {
+  let resolveOverview!: (value: unknown) => void;
+  mocks.overview.mockReturnValueOnce(
+    new Promise((resolve) => {
+      resolveOverview = resolve;
+    })
+  );
+  mocks.studyTasks.mockResolvedValue({
+    items: [],
+    pagination: { page: 1, page_size: 12, total: 0, total_pages: 0 }
+  });
+  renderWithProviders(<LearningTaskList />);
+  await waitFor(() => expect(mocks.studyTasks).toHaveBeenCalledTimes(1));
+  expect(mocks.overview).toHaveBeenCalledTimes(1);
+  resolveOverview({
+    business_day: "2026-12-18",
+    server_time: "2026-12-18T00:00:00Z",
+    next_day_at: "2026-12-18T20:00:00Z",
+    today: { total: 5, completed: 2 },
+    featured: null,
+    upcoming: [],
+    upcoming_total: 0
+  });
+  expect(await screen.findByText(/2\s*\/\s*5/)).toBeVisible();
+  expect(mocks.studyTasks).toHaveBeenCalledTimes(1);
+});
