@@ -12,9 +12,10 @@ import {
   useRestoreWordlistFocus
 } from "../hooks/useWordlistReturn";
 import { useUserStore } from "@/stores/user";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@tsz/ui/components";
 import { BookOpen, SearchX, Plus, ChevronRight } from "@/icons";
+import { limitWordlistSearch } from "@/features/wordlist/search";
 import { SearchField } from "@/features/shell/SearchField";
 import { useWordlistInteractions } from "../hooks/useWordlistInteractions";
 import { WordlistInteractions } from "./WordlistInteractions";
@@ -51,6 +52,18 @@ function Browser({ mine }: { mine: boolean }) {
   }>(mine ? "personal" : "public");
   const [page, setPage] = useState(saved?.value.page ?? 1);
   const [q, setQ] = useState(saved?.value.q ?? "");
+  const [input, setInput] = useState(q);
+  const [composing, setComposing] = useState(false);
+  const pending = input !== q;
+  function applySearch(value: string) {
+    setQ(value);
+    setPage(1);
+  }
+  useEffect(() => {
+    if (!pending || composing) return;
+    const timer = window.setTimeout(() => applySearch(input), 250);
+    return () => window.clearTimeout(timer);
+  }, [pending, composing, input]);
   const [recommended, setRecommended] = useState(
     saved?.value.recommended ?? false
   );
@@ -99,7 +112,7 @@ function Browser({ mine }: { mine: boolean }) {
             ]}
             onChange={(value) => {
               setFavorites(value);
-              setPage(1);
+              applySearch(composing ? q : input);
             }}
           />
         )}
@@ -116,7 +129,7 @@ function Browser({ mine }: { mine: boolean }) {
             ]}
             onChange={(value) => {
               setRecommended(value);
-              setPage(1);
+              applySearch(composing ? q : input);
             }}
           />
         )}
@@ -124,16 +137,34 @@ function Browser({ mine }: { mine: boolean }) {
           className="flex-1"
           aria-label={uiText("webWordlistBrowser:search_word_lists")}
           placeholder={uiText("webWordlistBrowser:search_word_list_names")}
-          value={q}
+          value={input}
           onValueChange={(value) => {
-            setQ(value);
-            setPage(1);
+            setInput(limitWordlistSearch(value));
+            if (!value && !composing) applySearch("");
+          }}
+          onCompositionStart={() => setComposing(true)}
+          onCompositionEnd={(event) => {
+            setComposing(false);
+            const value = limitWordlistSearch(event.currentTarget.value);
+            setInput(value);
+            if (!value) applySearch("");
+          }}
+          onKeyDown={(event) => {
+            if (
+              event.key === "Enter" &&
+              !composing &&
+              !event.nativeEvent.isComposing &&
+              pending
+            )
+              applySearch(input);
           }}
         />
       </div>
       {favorites ? (
-        <WordlistFavorites page={page} q={q} onPageChange={setPage} />
-      ) : result.isError ? (
+        <UpdatingList busy={pending}>
+          <WordlistFavorites page={page} q={q} onPageChange={setPage} />
+        </UpdatingList>
+      ) : result.isError && !pending ? (
         <PageNotice tone="error">
           {uiText("webWordlistBrowser:could_not_load_word_lists_please")}
           <button
@@ -144,7 +175,9 @@ function Browser({ mine }: { mine: boolean }) {
           </button>
           。
         </PageNotice>
-      ) : result.isPending ? (
+      ) : result.isPending ||
+        result.isError ||
+        (pending && !result.data.items.length) ? (
         <div
           className="grid gap-4 sm:grid-cols-2"
           data-page-pending=""
@@ -161,7 +194,7 @@ function Browser({ mine }: { mine: boolean }) {
           ))}
         </div>
       ) : (
-        <UpdatingList busy={result.isPlaceholderData}>
+        <UpdatingList busy={pending || result.isPlaceholderData}>
           {result.data.items.length === 0 ? (
             <ListEmpty
               icon={q ? SearchX : BookOpen}

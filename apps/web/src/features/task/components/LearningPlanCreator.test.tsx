@@ -136,9 +136,9 @@ it("区分空目录和搜索无匹配，不把尚在读取的词表当作空结�
   expect(dialog.queryByText("这里还没有可选词表")).not.toBeInTheDocument();
   await act(async () => finish(empty));
   await dialog.findByText("这里还没有可选词表");
-  fireEvent.change(dialog.getByLabelText("搜索词表或文件夹"), {
-    target: { value: "example" }
-  });
+  const search = dialog.getByLabelText("搜索词表或文件夹");
+  fireEvent.change(search, { target: { value: "a".repeat(101) } });
+  expect(search).toHaveValue("a".repeat(100));
   await dialog.findByText("没有匹配的词表或文件夹");
 });
 

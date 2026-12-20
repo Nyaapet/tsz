@@ -1883,6 +1883,11 @@ export const webTask = /* @__PURE__ */ defineWebMessages(
     ],
     already_included: ["已全部添加", "已全部新增", "Already added"],
     back_to_lists: ["返回选择", "返回選擇", "Back to selection"],
+    search_with_limit: [
+      "{{v0}}（最多 100 字）",
+      "{{v0}}（最多 100 字）",
+      "{{v0}} (max 100 characters)"
+    ],
     search_lists: ["搜索词表", "搜尋詞表", "Search word lists"],
     could_not_select_try_again: [
       "选择失败，请重试。",

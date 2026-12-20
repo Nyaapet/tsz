@@ -74,6 +74,10 @@ export function useStudentClassList(
       prev?.queryKey[1] === userId ? keepNonEmptyPage(data) : undefined,
     gcTime: 0
   });
+  if (work.isSuccess && !work.isPlaceholderData && !work.isFetching) {
+    const lastPage = Math.max(1, Math.ceil(work.data.total / WORK_PAGE_SIZE));
+    if (page > lastPage) setPage(lastPage);
+  }
   return { page, setPage, history, setHistory, refresh, work };
 }
 

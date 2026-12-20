@@ -155,7 +155,11 @@ export const webWordlistDetail = /* @__PURE__ */ defineWebMessages(
     ],
     reload_word_list: ["重新加载词表", "重新載入詞表", "Reload word list"],
     search_entries: ["搜索词条", "搜尋詞條", "Search entries"],
-    search_spellings: ["搜索词面", "搜尋詞面", "Search spellings"],
+    search_spellings: [
+      "搜索词面（最多 100 字）",
+      "搜尋詞面（最多 100 字）",
+      "Search spellings (max 100 characters)"
+    ],
     reading_mode: ["阅读模式", "閱讀模式", "Reading mode"],
     compact: ["简洁模式", "簡潔模式", "Compact"],
     standard: ["标准模式", "標準模式", "Standard"],

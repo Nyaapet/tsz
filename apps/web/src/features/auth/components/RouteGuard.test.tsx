@@ -1,3 +1,4 @@
+import TeacherLayout from "@/app/(main)/teacher/layout";
 import { render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { User } from "@tsz/types";
@@ -161,4 +162,22 @@ it("工作区绑定手机后仍可回到原词表编辑模式", async () => {
     )
   );
   window.history.replaceState(null, "", "/");
+});
+
+it.each([
+  "/teacher/tasks/new?class_id=c",
+  "/teacher/tasks/report?class_id=c",
+  "/teacher/classes/c?tab=sources&source=list"
+])("教师登录回跳保留班级上下文 %s", (target) => {
+  mockPathname = target.split("?")[0]!;
+  window.history.replaceState(null, "", target);
+  try {
+    setState({ hydrated: true, user: null });
+    render(<TeacherLayout>教师工作区</TeacherLayout>);
+    expect(mockReplace).toHaveBeenCalledWith(
+      "/login?redirect=" + encodeURIComponent(target)
+    );
+  } finally {
+    window.history.replaceState(null, "", "/");
+  }
 });

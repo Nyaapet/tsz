@@ -90,9 +90,9 @@ export const webWordlistBrowser = /* @__PURE__ */ defineWebMessages(
     recommended: ["系统推荐", "系統推薦", "Recommended"],
     search_word_lists: ["搜索词表", "搜尋詞表", "Search word lists"],
     search_word_list_names: [
-      "搜索词表名称",
-      "搜尋詞表名稱",
-      "Search word list names"
+      "搜索词表名称（最多 100 字）",
+      "搜尋詞表名稱（最多 100 字）",
+      "Search word list names (max 100 characters)"
     ],
     could_not_load_word_lists_please: [
       "词表加载失败，请",

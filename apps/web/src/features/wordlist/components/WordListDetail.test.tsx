@@ -2225,3 +2225,25 @@ it("桌面收藏预览只取公开的首四项，教师不加载个人进度", a
   expect(api.wordList.myItems).not.toHaveBeenCalled();
   expect(api.wordList.learningProgress).not.toHaveBeenCalled();
 });
+
+it.each(["个人", "公开", "学习数据"])(
+  "%s词表搜索按字符限制请求长度",
+  async (mode) => {
+    const mine = mode === "个人";
+    if (mode === "学习数据") openStats();
+    else open(mine);
+    const input = await screen.findByLabelText("搜索词条");
+    const q = "词".repeat(99) + "𠮷";
+    fireEvent.change(input, { target: { value: q + "字" } });
+    expect(input).toHaveValue(q);
+    await waitFor(() =>
+      expect(
+        mine ? api.wordList.myItems : api.wordList.items
+      ).toHaveBeenLastCalledWith(
+        "list",
+        expect.objectContaining({ q }),
+        expect.anything()
+      )
+    );
+  }
+);

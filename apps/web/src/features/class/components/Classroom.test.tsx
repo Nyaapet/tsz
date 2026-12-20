@@ -2172,3 +2172,30 @@ it("完成后推荐常规学习保留班名且不沿用旧任务标题", async (
   ).toBeVisible();
   expect(screen.queryByText(/班级长期任务/)).toBeNull();
 });
+
+it("班级任务末页越界时重新读取最后有效页", async () => {
+  const item = {
+    id: "daily",
+    name: "课堂拼写",
+    status: "ready",
+    kind: "daily",
+    class_names: ["一班"],
+    wordlists: [],
+    progress,
+    today_answered: 0,
+    today_total: 5
+  };
+  c.work
+    .mockClear()
+    .mockResolvedValueOnce({ items: [item], total: 9 })
+    .mockResolvedValueOnce({ items: [], total: 8 })
+    .mockResolvedValue({ items: [{ ...item, name: "剩余任务" }], total: 8 });
+  const actor = userEvent.setup();
+  renderWithProviders(<StudentClasses userId="u" />);
+  await actor.click(await screen.findByRole("button", { name: "下一页" }));
+  expect(
+    await screen.findByRole("heading", { name: "剩余任务" })
+  ).toBeVisible();
+  expect(c.work.mock.calls.map(([, q]) => q.page)).toEqual([1, 2, 1]);
+  expect(screen.queryByText("2 / 1")).toBeNull();
+});

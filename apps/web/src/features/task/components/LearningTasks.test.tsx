@@ -5504,3 +5504,89 @@ it("概览失败后次日重试时重新读取列表，不展示前一天的任�
     await screen.findByRole("heading", { name: /全部任务\s*0/ })
   ).toBeVisible();
 });
+
+it.each(["answer", "rewrite"])(
+  "翻译草稿 %s 取消退出和翻页后保留，确认后可翻页",
+  async (stage) => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    onTestFinished(() => confirm.mockRestore());
+    mocks.questions.mockResolvedValue({
+      items: [
+        {
+          ...question,
+          prompt: null,
+          translation: {
+            clues: [],
+            stage,
+            first_answer: stage === "rewrite" ? "First." : undefined
+          }
+        }
+      ],
+      pagination: { total_pages: 2 }
+    });
+    renderWithProviders(<LearningPractice id="run" />);
+    const field = await screen.findByRole("textbox");
+    fireEvent.change(field, { target: { value: "New draft." } });
+    const exit = screen.getByRole("link", { name: "退出练习" });
+    expect(fireEvent.click(exit)).toBe(false);
+    expect(confirm).toHaveBeenCalledOnce();
+    expect(field).toHaveFocus();
+    const next = screen.getByRole("button", { name: "下一页" });
+    fireEvent.click(next);
+    expect(confirm).toHaveBeenCalledTimes(2);
+    expect(field).toHaveValue("New draft.");
+    expect(mocks.questions).toHaveBeenCalledTimes(1);
+    confirm.mockReturnValue(true);
+    fireEvent.click(next);
+    await screen.findByText("2 / 2");
+    expect(screen.getByRole("textbox")).not.toHaveValue("New draft.");
+  }
+);
+
+it("个人任务末页越界时重新读取最后有效页", async () => {
+  mocks.overview.mockResolvedValue({
+    today: { total: 0, completed: 0 },
+    featured: null,
+    upcoming: [],
+    upcoming_total: 0
+  });
+  mocks.studyTasks
+    .mockResolvedValueOnce({
+      items: [],
+      pagination: { total: 13, total_pages: 2 }
+    })
+    .mockResolvedValueOnce({
+      items: [],
+      pagination: { total: 12, total_pages: 1 }
+    })
+    .mockResolvedValue({
+      items: [
+        {
+          id: "p",
+          name: "剩余计划",
+          kind: "daily",
+          source: "personal",
+          action: "start",
+          status: "ready",
+          value: 0,
+          total: 5,
+          unit: "question"
+        }
+      ],
+      pagination: { total: 12, total_pages: 1 }
+    });
+  const { QueryClient, QueryClientProvider } =
+    await import("@tanstack/react-query");
+  const { browserQueryDefaults } = await import("@tsz/shared");
+  const { render } = await import("@testing-library/react");
+  const client = new QueryClient({ defaultOptions: browserQueryDefaults });
+  render(
+    <QueryClientProvider client={client}>
+      <LearningTaskList />
+    </QueryClientProvider>
+  );
+  fireEvent.click(await screen.findByRole("button", { name: "下一页" }));
+  await screen.findAllByText("剩余计划");
+  expect(mocks.studyTasks.mock.calls.map(([q]) => q.page)).toEqual([1, 2, 1]);
+  expect(screen.queryByText("2 / 1")).toBeNull();
+});

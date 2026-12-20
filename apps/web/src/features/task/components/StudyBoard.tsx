@@ -235,6 +235,8 @@ function BoardContent({
     // The request has no date parameter. useOverview invalidates the whole
     // study scope at the server's day boundary, including this first page.
     queryKey: ["study", userId, "list", source, view, page],
+    // 末页缩减时切回上一页，不能复用任务完成前的总数。
+    staleTime: 0,
     refetchOnMount: "always",
     refetchOnWindowFocus: "always",
     queryFn: ({ signal }) =>
@@ -274,6 +276,10 @@ function BoardContent({
     pos.focus,
     pos.collection
   ]);
+  if (!home && list.isSuccess && !list.isFetching) {
+    const lastPage = Math.max(1, list.data.pagination.total_pages);
+    if (page > lastPage) setPos({ ...pos, page: lastPage });
+  }
   if (!data)
     return <ListSkeleton rows={2}>{t("webTask:loading_tasks")}</ListSkeleton>;
   const common = { home, day: data.business_day, userId, remember };

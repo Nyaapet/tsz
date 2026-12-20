@@ -1,6 +1,13 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type Ref } from "react";
+import {
+  useEffect,
+  useId,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type Ref
+} from "react";
 import { createPortal } from "react-dom";
 import { Check, X, TriangleAlert } from "@/icons";
 import type {
@@ -170,6 +177,7 @@ export function TranslationDetails({
 }
 
 export function TranslationQuestion({
+  mayLeaveRef,
   question,
   busy,
   retrySubmission,
@@ -181,6 +189,7 @@ export function TranslationQuestion({
   onAction,
   onContinue
 }: {
+  mayLeaveRef?: Ref<() => boolean>;
   question: LearningTranslationQuestion;
   busy: boolean;
   retrySubmission: boolean;
@@ -225,13 +234,27 @@ export function TranslationQuestion({
     editable ? stage : undefined,
     "sentence"
   );
+  const dirty = editable && draft !== initialAnswer;
+  useImperativeHandle(
+    mayLeaveRef,
+    () => () => {
+      if (busy) return false;
+      if (retrySubmission)
+        return window.confirm(uiText("webTask:leave_unconfirmed"));
+      if (!dirty || window.confirm(uiText("webTask:leave_spelling")))
+        return true;
+      inputRef.current?.focus({ preventScroll: true });
+      return false;
+    },
+    [busy, dirty, retrySubmission, uiText]
+  );
   useReloadProtection(
     "translation-answer",
     retrySubmission
       ? "dirty"
       : busy && editable
         ? "saving"
-        : editable && draft !== initialAnswer
+        : dirty
           ? "dirty"
           : "clean"
   );
