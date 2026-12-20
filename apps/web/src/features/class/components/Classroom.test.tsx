@@ -1150,6 +1150,49 @@ it("班级词表卡片显示互动和题量，阅读与作答统计分开", asyn
   expect(await screen.findByRole("button", { name: "课堂词汇" })).toBeVisible();
 });
 
+it.each([403, 404])(
+  "教师阅读时词条请求返回 %i，收起旧词表和作答统计",
+  async (status) => {
+    const source = {
+      id: "w",
+      name: "班级专属词表",
+      available: true,
+      is_private: true,
+      author_name: "老师",
+      item_count: 1
+    };
+    c.detail.mockReset().mockResolvedValue(room);
+    c.sources
+      .mockReset()
+      .mockResolvedValueOnce({ items: [source], revision: 1 })
+      .mockResolvedValue({ items: [], revision: 2 });
+    c.source.mockResolvedValueOnce({ source, progress, units: [] });
+    c.sourceItems
+      .mockResolvedValueOnce({
+        revision: 1,
+        items: [],
+        pagination: { page: 1, total_pages: 0 }
+      })
+      .mockRejectedValueOnce(new HttpError(status, "denied"));
+    const actor = userEvent.setup();
+    renderWithProviders(<ClassDetail id="c" initialTab="sources" />);
+    await actor.click(await screen.findByRole("button", { name: source.name }));
+    await screen.findByText("暂无词条");
+    await actor.type(
+      screen.getByRole("searchbox", { name: "搜索词条" }),
+      "apple"
+    );
+    if (status === 404)
+      expect(await screen.findByText("未添加班级词表")).toBeVisible();
+    else {
+      await screen.findByRole("alert");
+      expect(screen.queryByText("ABC123")).toBeNull();
+    }
+    expect(screen.queryByText(source.name)).toBeNull();
+    expect(screen.queryByText("作答统计")).toBeNull();
+  }
+);
+
 it("词表下钻返回 404 时重读班级范围并清除已移除的名称", async () => {
   c.detail.mockReset().mockResolvedValue(room);
   c.sources

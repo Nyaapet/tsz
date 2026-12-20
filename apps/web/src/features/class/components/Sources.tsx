@@ -435,6 +435,23 @@ function Social({
     </div>
   );
 }
+function SourceItemsError({
+  error,
+  refetch,
+  userId,
+  classId,
+  close
+}: {
+  error: unknown;
+  refetch: () => Promise<unknown>;
+  userId: string;
+  classId: string;
+  close: () => void;
+}) {
+  useDrilldownAccess(error, userId, classId, close);
+  return <Load query={{ error, refetch }} />;
+}
+
 function SourceView({
   room,
   userId,
@@ -491,7 +508,13 @@ function SourceView({
                 />
               ),
               renderError: (error, refetch) => (
-                <Load query={{ error, refetch }} />
+                <SourceItemsError
+                  error={error}
+                  refetch={refetch}
+                  userId={userId}
+                  classId={room.id}
+                  close={close}
+                />
               )
             }}
           />
