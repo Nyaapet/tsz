@@ -1,4 +1,5 @@
 "use client";
+import { SupportLinks } from "@/features/support/SupportLinks";
 import { ProfileLinks } from "./ProfileLinks";
 import { webHomeAccount } from "@/i18n/messages/home/account";
 import { ListSkeleton } from "@/features/shell/Loading";
@@ -295,6 +296,9 @@ function Account({ userId }: { userId: string }) {
                   : "webAuthProfile:no_contact"
         )}
       />
+      <div className="mt-6">
+        <SupportLinks account />
+      </div>
     </PageShell>
   );
 }

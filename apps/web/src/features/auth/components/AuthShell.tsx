@@ -1,4 +1,5 @@
 "use client";
+import { SupportLinks } from "@/features/support/SupportLinks";
 
 import { useWebText } from "@/i18n/client";
 import { webAuthAccess as webAuth } from "@/i18n/messages/auth/access";
@@ -36,6 +37,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
         </div>
       </div>
       <footer className="pb-6 text-center text-xs text-foreground-subtle">
+        <SupportLinks auth />
         {uiText("webAuthAccess:english_vocabulary_learning")}
       </footer>
     </main>
