@@ -305,6 +305,16 @@ function collectComponentSchemaRefs(value: unknown): Set<string> {
   return refs;
 }
 
+it("用户列表支持可选的在线状态筛选", () => {
+  expect(snapshot.operationQueryParameters["get /admin/users"]).toContainEqual(
+    expect.objectContaining({
+      name: "is_online",
+      required: false,
+      schema: expect.objectContaining({ type: "boolean" })
+    })
+  );
+});
+
 describe("用户注册地区独立资源契约", () => {
   it("独立 GET 返回必填可空城市与三种状态，不暴露 IP", () => {
     expect(specPaths["/admin/users/{id}/registration-region"]).toEqual(["get"]);
@@ -977,7 +987,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
     // canary：把生成输入（后端 docs/openapi.json 的 sha256）钉成常量，后端 spec 变了就必须重新
     // sync 并显式改这里。每次契约同步后记得同步该值。
     expect(runtimeSchemaBundle._source_sha256).toBe(
-      "236f72eaa0de18b3f3d4f1ddaf11e96b871748f4d2c37aac4aab25173d77fd19"
+      "89d69e7600d0b7cce467868e7918baa2bc7abd55d3c3e07a57c119b01ad9a402"
     );
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3");
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3Envelope");

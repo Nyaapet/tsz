@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
-  "_source": "../../../reader-rust/docs/openapi.json",
-  "_source_sha256": "236f72eaa0de18b3f3d4f1ddaf11e96b871748f4d2c37aac4aab25173d77fd19",
+  "_source": "../../../../backend/tsz-presence/docs/openapi.json",
+  "_source_sha256": "89d69e7600d0b7cce467868e7918baa2bc7abd55d3c3e07a57c119b01ad9a402",
   "roots": [
     "DictationBatch",
     "CreateDictationBatch",
