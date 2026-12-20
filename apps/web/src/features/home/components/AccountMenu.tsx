@@ -5,6 +5,7 @@ import { webHomeAccount as webHome } from "@/i18n/messages/home/account";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useUserStore } from "@/stores/user";
+import { useNarrowTopbar } from "@/features/shell/TopbarDialog";
 import { AccountAvatar } from "./AccountAvatar";
 import type { AccountMenuPopoverProps } from "./AccountMenuPopover";
 
@@ -31,6 +32,7 @@ export function AccountMenu({
 > = {}) {
   const uiText = useWebText(webHome);
   const user = useUserStore((s) => s.user);
+  const narrow = useNarrowTopbar();
   const router = useRouter();
   const pointerType = useRef("mouse");
   const request = useRef(0);
@@ -138,13 +140,13 @@ export function AccountMenu({
       ref={trigger}
       type="button"
       aria-label={uiText("webHomeAccount:account_menu")}
-      aria-haspopup="menu"
+      aria-haspopup={narrow ? "dialog" : "menu"}
       aria-expanded={false}
       aria-busy={loadingUser === user.id && controlledOpen !== false}
       onFocus={preload}
       onBlur={cancel}
       onPointerEnter={(event) => {
-        if (event.pointerType !== "mouse") return;
+        if (narrow || event.pointerType !== "mouse") return;
         cancel();
         mode.current = "hover";
         preload();
@@ -157,9 +159,9 @@ export function AccountMenu({
         pointerType.current = event.pointerType || "mouse";
         event.currentTarget.toggleAttribute(
           "data-leaves-page",
-          pointerType.current === "mouse"
+          !narrow && pointerType.current === "mouse"
         );
-        if (event.button !== 0 || event.ctrlKey) return;
+        if (narrow || event.button !== 0 || event.ctrlKey) return;
         if (pointerType.current === "mouse") {
           cancel();
           return;
@@ -177,7 +179,7 @@ export function AccountMenu({
       onClick={(event) => {
         if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)
           return;
-        if (event.detail === 0) void open(false, true);
+        if (narrow || event.detail === 0) void open(false, true);
         else if (pointerType.current === "mouse") {
           cancel();
           router.push("/account");

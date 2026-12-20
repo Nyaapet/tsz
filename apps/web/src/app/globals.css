@@ -466,3 +466,21 @@ body:has([data-page-pending]):not(:has(.navigation-progress))::before {
     font-size: max(1rem, 16px);
   }
 }
+
+html:has(.topbar-dialog[open]) {
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .topbar-dialog[open] {
+    animation: topbar-enter 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .topbar-dialog[data-edge="left"] {
+    --topbar-origin: -100% 0;
+  }
+  @keyframes topbar-enter {
+    from {
+      translate: var(--topbar-origin, 0 100%);
+    }
+  }
+}

@@ -9,6 +9,8 @@ export const webHomeAccount = /* @__PURE__ */ defineWebMessages(
     ],
     loading_balance: ["读取余额…", "讀取餘額…", "Loading balance…"],
     v0: ["天生币：{{v0}}", "天生币：{{v0}}", "天生币: {{v0}}"],
+    teacher: ["教师", "教師", "Teacher"],
+    student: ["学生", "學生", "Student"],
     account_menu: ["账户菜单", "帳戶選單", "Account menu"],
     certified_teacher: ["已认证教师", "已認證教師", "Certified teacher"],
     account: ["个人中心", "個人中心", "Account"],

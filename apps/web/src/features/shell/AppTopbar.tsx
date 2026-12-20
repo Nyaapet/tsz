@@ -1,9 +1,10 @@
 "use client";
+import { TopbarDialog, useNarrowTopbar } from "./TopbarDialog";
 import { localText } from "@/i18n/catalog";
 import { useWebText } from "@/i18n/client";
 import { webShell } from "@/i18n/messages/shell";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -142,6 +143,8 @@ export function AppTopbar() {
 }
 
 function TopbarPanels({ hydrated }: { hydrated: boolean }) {
+  const narrow = useNarrowTopbar();
+  const trigger = useRef<HTMLButtonElement>(null);
   const uiText = useWebText(webShell);
   const user = useUserStore((s) => s.user);
   const identity = useTeacherIdentity();
@@ -185,6 +188,44 @@ function TopbarPanels({ hydrated }: { hydrated: boolean }) {
     setPanel((current) => (open ? name : current === name ? null : current));
   }
 
+  const body = (
+    <nav aria-label={uiText("webShell:v0_navigation", { v0: menuTitle })}>
+      {navigation.map((items, index) => (
+        <ul
+          key={index}
+          className="space-y-0.5 border-border/70 [&:not(:first-child)]:mt-3 [&:not(:first-child)]:border-t [&:not(:first-child)]:pt-3"
+        >
+          {items.map(({ href, label, icon: Icon }) => {
+            const active = isActive(pathname, href);
+            return (
+              <li key={href}>
+                <Link
+                  href={href}
+                  prefetch={intent === href ? true : null}
+                  onMouseEnter={() => setIntent(href)}
+                  onFocus={() => setIntent(href)}
+                  aria-current={active ? "page" : undefined}
+                  onClick={() => setPanel(null)}
+                  className="flex min-h-11 items-center gap-2.5 rounded-xl px-3 text-sm text-foreground outline-hidden transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary aria-[current=page]:bg-primary-muted aria-[current=page]:font-medium aria-[current=page]:text-primary"
+                >
+                  <Icon className="size-[18px]" strokeWidth={1.5} aria-hidden />
+                  {uiText(label)}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      ))}
+      <Link
+        href="/"
+        onClick={() => setPanel(null)}
+        className="mt-3 flex min-h-11 items-center gap-2.5 rounded-xl border-t border-border/70 px-3 pt-3 text-sm text-foreground-muted outline-hidden transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary"
+      >
+        <Home className="size-[18px]" strokeWidth={1.5} aria-hidden />
+        {uiText("webShell:go_to_website_home")}
+      </Link>
+    </nav>
+  );
   return (
     <header className="h-(--app-topbar-height) [--app-topbar-height:calc(4rem+var(--app-topbar-safe-top))] [--app-topbar-safe-top:env(safe-area-inset-top,0px)] sm:sticky sm:top-0 sm:z-50 sm:bg-background/75 sm:backdrop-blur-xl sm:[--app-topbar-safe-top:0px]">
       <div className="fixed inset-x-0 top-0 z-50 mx-auto flex h-(--app-topbar-height) w-full items-center justify-between gap-3 bg-background px-3 pt-(--app-topbar-safe-top) sm:static sm:max-w-6xl sm:bg-transparent sm:px-5">
@@ -193,6 +234,7 @@ function TopbarPanels({ hydrated }: { hydrated: boolean }) {
           onOpenChange={(open) => toggle("navigation", open)}
         >
           <PopoverTrigger
+            ref={trigger}
             aria-label={menuTitle}
             className="group inline-flex h-11 items-center gap-2.5 rounded-full px-3 text-base font-bold tracking-tight text-foreground transition-colors hover:bg-surface/80 focus-visible:outline-2 focus-visible:outline-primary data-[state=open]:bg-surface data-[state=open]:shadow-glass"
           >
@@ -204,60 +246,32 @@ function TopbarPanels({ hydrated }: { hydrated: boolean }) {
               aria-hidden
             />
           </PopoverTrigger>
-          <PopoverContent
-            align="start"
-            sideOffset={8}
-            aria-label={menuTitle}
-            className={PANEL_CLASS}
-            onCloseAutoFocus={(event) => {
-              if (panel === "account" || panel === "settings")
-                event.preventDefault();
-            }}
-          >
-            <PanelHeading title={menuTitle} />
-            <nav
-              aria-label={uiText("webShell:v0_navigation", { v0: menuTitle })}
-            >
-              {navigation.map((items, index) => (
-                <ul
-                  key={index}
-                  className="space-y-0.5 border-border/70 [&:not(:first-child)]:mt-3 [&:not(:first-child)]:border-t [&:not(:first-child)]:pt-3"
-                >
-                  {items.map(({ href, label, icon: Icon }) => {
-                    const active = isActive(pathname, href);
-                    return (
-                      <li key={href}>
-                        <Link
-                          href={href}
-                          prefetch={intent === href ? true : null}
-                          onMouseEnter={() => setIntent(href)}
-                          onFocus={() => setIntent(href)}
-                          aria-current={active ? "page" : undefined}
-                          onClick={() => setPanel(null)}
-                          className="flex min-h-11 items-center gap-2.5 rounded-xl px-3 text-sm text-foreground outline-hidden transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary aria-[current=page]:bg-primary-muted aria-[current=page]:font-medium aria-[current=page]:text-primary"
-                        >
-                          <Icon
-                            className="size-[18px]"
-                            strokeWidth={1.5}
-                            aria-hidden
-                          />
-                          {uiText(label)}
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
-              ))}
-              <Link
-                href="/"
-                onClick={() => setPanel(null)}
-                className="mt-3 flex min-h-11 items-center gap-2.5 rounded-xl border-t border-border/70 px-3 pt-3 text-sm text-foreground-muted outline-hidden transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary"
+          {narrow ? (
+            panel === "navigation" && (
+              <TopbarDialog
+                trigger={trigger}
+                title={menuTitle}
+                edge="left"
+                onDismiss={() => setPanel(null)}
               >
-                <Home className="size-[18px]" strokeWidth={1.5} aria-hidden />
-                {uiText("webShell:go_to_website_home")}
-              </Link>
-            </nav>
-          </PopoverContent>
+                {body}
+              </TopbarDialog>
+            )
+          ) : (
+            <PopoverContent
+              align="start"
+              sideOffset={8}
+              aria-label={menuTitle}
+              className={PANEL_CLASS}
+              onCloseAutoFocus={(event) => {
+                if (panel === "account" || panel === "settings")
+                  event.preventDefault();
+              }}
+            >
+              <PanelHeading title={menuTitle} />
+              {body}
+            </PopoverContent>
+          )}
         </Popover>
 
         <div className="flex items-center gap-2">

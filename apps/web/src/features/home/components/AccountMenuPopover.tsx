@@ -44,6 +44,7 @@ import { displayNameOf } from "@/lib/user";
 
 import { useLogout } from "@/features/auth/hooks/useLogout";
 import { useTeacherIdentity } from "@/features/teacher-certification/TeacherIdentityProvider";
+import { TopbarDialog, useNarrowTopbar } from "@/features/shell/TopbarDialog";
 import { AccountAvatar } from "./AccountAvatar";
 
 const MENU_ITEM_CLASS =
@@ -66,7 +67,7 @@ function CoinBalance({ id }: { id: string }) {
   );
 }
 
-// 账户菜单——头像触发的下拉。收纳工作台、个人中心、身份切换与退出入口。
+// 账户菜单——头像触发的下拉。收纳个人中心、身份切换与退出入口。
 // 头像优先用后端 avatar_url 字段;缺失或加载失败时回退到昵称首字母色块作默认头像。
 export interface AccountMenuPopoverProps {
   initialHover?: boolean;
@@ -95,6 +96,8 @@ export function AccountMenuPopover({
   const router = useRouter();
   const pointerType = useRef("mouse");
   const logout = useLogout();
+  const narrow = useNarrowTopbar();
+  const mobilePreferences = useRef<HTMLButtonElement>(null);
   const teacher = useTeacherIdentity();
   const [switching, setSwitching] = useState(false);
   const [switchError, setSwitchError] = useState<WebNotice>("");
@@ -143,7 +146,7 @@ export function AccountMenuPopover({
   }, [positionAvatar]);
 
   useLayoutEffect(() => {
-    if (!preferencesOpen) return;
+    if (!preferencesOpen || narrow) return;
     function positionPreferences() {
       const rect = preferencesTriggerRef.current?.getBoundingClientRect();
       if (!rect) return;
@@ -176,7 +179,7 @@ export function AccountMenuPopover({
       window.removeEventListener("resize", positionPreferences);
       observer.disconnect();
     };
-  }, [preferencesOpen]);
+  }, [preferencesOpen, narrow]);
 
   useEffect(
     () => () => {
@@ -245,6 +248,216 @@ export function AccountMenuPopover({
   async function handleLogout() {
     setLoading(true);
     await logout();
+  }
+
+  const identityAction = (
+    <>
+      {teacher.identity === "teacher" ? (
+        <BookOpen size={18} strokeWidth={1.5} className="shrink-0" />
+      ) : (
+        <GraduationCap size={18} strokeWidth={1.5} className="shrink-0" />
+      )}
+      {switching
+        ? uiText("webHomeAccount:switching")
+        : teacher.identity === "teacher"
+          ? uiText("webHomeAccount:switch_to_student")
+          : uiText("webHomeAccount:switch_to_teacher")}
+    </>
+  );
+  const logoutAction = (
+    <>
+      <LogOut size={18} strokeWidth={1.5} className="shrink-0" />
+      {loading
+        ? uiText("webHomeAccount:signing_out")
+        : uiText("webHomeAccount:sign_out")}
+    </>
+  );
+  const accountAction = (
+    <>
+      <UserRound size={18} strokeWidth={1.5} className="shrink-0" />
+      {uiText("webHomeAccount:account")}
+    </>
+  );
+  const applyAction = (
+    <>
+      <GraduationCap size={18} strokeWidth={1.5} className="shrink-0" />
+      {uiText("webHomeAccount:apply_for_teacher_certification")}
+    </>
+  );
+  const profile = (
+    <>
+      <div className="flex items-center justify-center gap-1.5">
+        <p className="min-w-0 truncate text-sm font-medium text-foreground">
+          {displayName}
+        </p>
+        {teacher.verified && (
+          <Badge
+            size={16}
+            className="shrink-0 text-primary"
+            role="img"
+            aria-label={uiText("webHomeAccount:certified_teacher")}
+          >
+            <title>{uiText("webHomeAccount:certified_teacher")}</title>
+          </Badge>
+        )}
+      </div>
+    </>
+  );
+  async function switchIdentity() {
+    setSwitching(true);
+    setSwitchError("");
+    try {
+      await teacher.select(
+        teacher.identity === "teacher" ? "student" : "teacher"
+      );
+      setOpen(false);
+    } catch (error) {
+      setSwitchError(
+        webErrorText(
+          error,
+          localText(webHome, "webHomeAccount:could_not_switch_try_again")
+        )
+      );
+    } finally {
+      // A failed or cancelled switch may leave an unsaved editor open.
+      window.dispatchEvent(new Event("tsz:page-leave-finished"));
+      setSwitching(false);
+    }
+  }
+
+  if (narrow) {
+    const title = uiText("webHomeAccount:account_menu");
+    const row =
+      "flex w-full min-h-12 items-center gap-3 rounded-xl px-3 text-sm hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50";
+    function dismiss() {
+      if (preferencesOpen) {
+        setPreferencesOpen(false);
+        requestAnimationFrame(() => mobilePreferences.current?.focus());
+      } else setOpen(false);
+    }
+    function follow(event: MouseEvent<HTMLAnchorElement>) {
+      if (busy) event.preventDefault();
+      else setOpen(false);
+    }
+    return (
+      <>
+        <button
+          ref={triggerRef}
+          type="button"
+          aria-label={title}
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          onClick={() => setOpen(true)}
+          onKeyDown={(event) => {
+            if (event.key === "ArrowDown") {
+              event.preventDefault();
+              setOpen(true);
+            }
+          }}
+          className="group flex size-8 shrink-0 rounded-full"
+        >
+          <AccountAvatar user={user} />
+        </button>
+        {open && (
+          <TopbarDialog
+            trigger={triggerRef}
+            edge="bottom"
+            title={preferencesOpen ? preferencesTitle : title}
+            onDismiss={dismiss}
+            closeLabel={
+              preferencesOpen
+                ? uiText("webHomeAccount:close_preferences")
+                : undefined
+            }
+          >
+            {preferencesOpen ? (
+              preferences
+            ) : (
+              <>
+                <div className="flex items-center gap-3 border-b border-border pb-3">
+                  <span className="size-11 shrink-0">
+                    <AccountAvatar user={user} />
+                  </span>
+                  <div className="min-w-0">
+                    {profile}
+                    <Link
+                      href="/account/coins"
+                      aria-disabled={busy}
+                      onClick={follow}
+                      className="flex min-h-8 items-center text-xs text-foreground-muted"
+                    >
+                      <CoinBalance id={user.id} />
+                    </Link>
+                  </div>
+                  <span className="ml-auto shrink-0 rounded-full bg-muted px-2 py-1 text-xs">
+                    {uiText(
+                      teacher.identity === "teacher"
+                        ? "webHomeAccount:teacher"
+                        : "webHomeAccount:student"
+                    )}
+                  </span>
+                </div>
+                <Link
+                  href="/account"
+                  aria-disabled={busy}
+                  className={row}
+                  onClick={follow}
+                >
+                  {accountAction}
+                </Link>
+                <button
+                  type="button"
+                  disabled={busy}
+                  ref={mobilePreferences}
+                  className={row}
+                  onClick={() => setPreferencesOpen(true)}
+                >
+                  <Settings size={18} strokeWidth={1.5} aria-hidden />
+                  {preferencesTitle}
+                  <ChevronRight className="ml-auto size-4" aria-hidden />
+                </button>
+                {teacher.verified ? (
+                  <button
+                    type="button"
+                    data-leaves-page=""
+                    disabled={busy}
+                    className={row}
+                    onClick={switchIdentity}
+                  >
+                    {identityAction}
+                  </button>
+                ) : (
+                  <Link
+                    href="/apply-teacher"
+                    aria-disabled={busy}
+                    className={row}
+                    onClick={follow}
+                  >
+                    {applyAction}
+                  </Link>
+                )}
+                {switchError && (
+                  <p role="alert" className="px-3 py-2 text-xs text-danger">
+                    {uiText(switchError)}
+                  </p>
+                )}
+                <div className="mt-2 border-t border-border pt-2">
+                  <button
+                    type="button"
+                    data-leaves-page=""
+                    disabled={busy}
+                    className={row + " text-danger"}
+                    onClick={handleLogout}
+                  >
+                    {logoutAction}
+                  </button>
+                </div>
+              </>
+            )}
+          </TopbarDialog>
+        )}
+      </>
+    );
   }
 
   return (
@@ -362,21 +575,7 @@ export function AccountMenuPopover({
         }}
       >
         <DropdownMenuLabel className="pt-8 pb-0 text-center">
-          <div className="flex items-center justify-center gap-1.5">
-            <p className="min-w-0 truncate text-sm font-medium text-foreground">
-              {displayName}
-            </p>
-            {teacher.verified && (
-              <Badge
-                size={16}
-                className="shrink-0 text-primary"
-                role="img"
-                aria-label={uiText("webHomeAccount:certified_teacher")}
-              >
-                <title>{uiText("webHomeAccount:certified_teacher")}</title>
-              </Badge>
-            )}
-          </div>
+          {profile}
         </DropdownMenuLabel>
         <DropdownMenuItem
           asChild
@@ -398,8 +597,7 @@ export function AccountMenuPopover({
             onClick={blockBusyNavigation}
             onAuxClick={blockBusyNavigation}
           >
-            <UserRound size={18} strokeWidth={1.5} className="shrink-0" />
-            {uiText("webHomeAccount:account")}
+            {accountAction}
           </Link>
         </DropdownMenuItem>
         <DropdownMenuSub
@@ -487,40 +685,10 @@ export function AccountMenuPopover({
             className={MENU_ITEM_CLASS}
             onSelect={async (event) => {
               event.preventDefault();
-              setSwitching(true);
-              setSwitchError("");
-              try {
-                await teacher.select(
-                  teacher.identity === "teacher" ? "student" : "teacher"
-                );
-                setOpen(false);
-              } catch (error) {
-                setSwitchError(
-                  webErrorText(
-                    error,
-                    localText(
-                      webHome,
-                      "webHomeAccount:could_not_switch_try_again"
-                    )
-                  )
-                );
-              } finally {
-                // A failed or cancelled switch may leave an unsaved editor open.
-                window.dispatchEvent(new Event("tsz:page-leave-finished"));
-                setSwitching(false);
-              }
+              await switchIdentity();
             }}
           >
-            {teacher.identity === "teacher" ? (
-              <BookOpen size={18} strokeWidth={1.5} className="shrink-0" />
-            ) : (
-              <GraduationCap size={18} strokeWidth={1.5} className="shrink-0" />
-            )}
-            {switching
-              ? uiText("webHomeAccount:switching")
-              : teacher.identity === "teacher"
-                ? uiText("webHomeAccount:switch_to_student")
-                : uiText("webHomeAccount:switch_to_teacher")}
+            {identityAction}
           </DropdownMenuItem>
         )}
         {switchError && (
@@ -535,8 +703,7 @@ export function AccountMenuPopover({
               onClick={blockBusyNavigation}
               onAuxClick={blockBusyNavigation}
             >
-              <GraduationCap size={18} strokeWidth={1.5} className="shrink-0" />
-              {uiText("webHomeAccount:apply_for_teacher_certification")}
+              {applyAction}
             </Link>
           </DropdownMenuItem>
         )}
@@ -550,10 +717,7 @@ export function AccountMenuPopover({
           disabled={loading || switching}
           className={`${MENU_ITEM_CLASS} data-[highlighted]:bg-danger-highlight data-[highlighted]:text-danger`}
         >
-          <LogOut size={18} strokeWidth={1.5} className="shrink-0" />
-          {loading
-            ? uiText("webHomeAccount:signing_out")
-            : uiText("webHomeAccount:sign_out")}
+          {logoutAction}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
