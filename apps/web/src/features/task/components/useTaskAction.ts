@@ -1,3 +1,4 @@
+import { rejectedLearningIntent, sendLearningIntent } from "./learningIntent";
 import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { HttpError } from "@tsz/api-client";
@@ -36,31 +37,50 @@ export function useOperation(userId: string) {
 export function useTaskAction(userId: string, origin?: "home" | "tasks") {
   const router = useRouter();
   const op = useOperation(userId);
-  const intent = useRef<StartLearningRun | null>(null);
+  const pending = useRef(new Map<string, string>());
   const running = useRef(false);
   return async (
     task: Pick<StudyTask, "id" | "revision" | "legacy" | "run_id">
   ) => {
     if (running.current || !op.current()) return;
     running.current = true;
+    // The same action hook can start different tasks. Only replay an exact
+    // operation in this tab, even when navigation interrupted the response.
+    const key = JSON.stringify([
+      "tsz:learning:start",
+      userId,
+      task.legacy,
+      task.id,
+      task.revision,
+      task.run_id
+    ]);
     try {
-      intent.current ??= {
-        idempotency_key: randomUuid(),
+      const intent: StartLearningRun = {
+        idempotency_key: pending.current.get(key) ?? randomUuid(),
         expected_revision: task.revision,
         after_run_id: task.run_id
       };
-      const run = await (task.legacy ? api.learning : api.learningPlans).start(
-        task.id,
-        intent.current,
-        op.options()
+      const run = await sendLearningIntent(
+        userId,
+        task.legacy ? "legacy:" + task.id : "start:" + task.id,
+        intent,
+        op.current,
+        (body) => {
+          pending.current.set(key, body.idempotency_key);
+          return (task.legacy ? api.learning : api.learningPlans).start(
+            task.id,
+            body,
+            op.options()
+          );
+        }
       );
+      pending.current.delete(key);
       if (op.current())
         router.push(
           "/student/practice/" + run.id + (origin ? "?from=" + origin : "")
         );
     } catch (e) {
-      if (e instanceof HttpError && e.status < 500 && e.status !== 408)
-        intent.current = null;
+      if (rejectedLearningIntent(e)) pending.current.delete(key);
       throw e;
     } finally {
       running.current = false;
