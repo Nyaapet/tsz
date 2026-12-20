@@ -5,6 +5,7 @@ import {
   DialogScrollBody,
   LibraryDialog
 } from "@/features/wordlist/components/LibraryDialog";
+import { sendLearningIntent } from "./learningIntent";
 import { randomUuid } from "@tsz/shared";
 import {
   webCommon,
@@ -513,7 +514,7 @@ function PlanForm({
       userId,
       "v1",
       "preview",
-      debounced,
+      serialized,
       includeReadiness
     ],
     enabled:
@@ -529,7 +530,7 @@ function PlanForm({
       validQuestionTypes &&
       debounced === serialized,
     queryFn: ({ signal }) =>
-      api.learningPlans.preview(JSON.parse(debounced) as PreviewLearningPlan, {
+      api.learningPlans.preview(JSON.parse(serialized) as PreviewLearningPlan, {
         includeReadiness,
         signal
       }),
@@ -600,7 +601,12 @@ function PlanForm({
     !skillMode && partialChoice && !directSingleChoice;
   const acceptedChoice = acceptedPreview === preview.data?.preview_fingerprint;
   async function submit() {
-    if (busy || (sourceUnavailable && !intent.current)) return;
+    if (
+      busy ||
+      (!directPractice && createdPlan) ||
+      (sourceUnavailable && !intent.current)
+    )
+      return;
     setError("");
     if (!intent.current) {
       setSubmitted(true);
@@ -666,9 +672,16 @@ function PlanForm({
           signal: controller.current?.signal
         });
       }
-      result ??= await api.learningPlans.create(intent.current, {
-        signal: controller.current?.signal
-      });
+      result ??= await sendLearningIntent(
+        userId,
+        "create",
+        intent.current,
+        current,
+        (body) =>
+          api.learningPlans.create(body, {
+            signal: controller.current?.signal
+          })
+      );
       if (!current()) return;
       if (directPractice) {
         if (selectionKey && (adaptive || skillMode)) {
@@ -696,13 +709,20 @@ function PlanForm({
           expected_revision: result.task.revision,
           after_run_id: result.current_run?.id ?? null
         };
-        const run = await api.learningPlans.start(
-          result.task.id,
+        const taskId = result.task.id;
+        const run = await sendLearningIntent(
+          userId,
+          "start:" + taskId,
           startIntent.current,
-          { signal: controller.current?.signal }
+          current,
+          (body) =>
+            api.learningPlans.start(taskId, body, {
+              signal: controller.current?.signal
+            })
         );
         if (current()) openRun(run.id);
       } else {
+        setCreatedPlan(result);
         router.push(`/student/tasks/${result.task.id}`);
       }
     } catch (e) {
@@ -789,6 +809,7 @@ function PlanForm({
         className={onClose ? "min-h-11 flex-1" : "rounded-xl"}
         disabled={
           busy ||
+          (!directPractice && !!createdPlan) ||
           (!unknown &&
             !createdPlan &&
             (sourceUnavailable ||
