@@ -139,6 +139,14 @@ it("区分空目录和搜索无匹配，不把尚在读取的词表当作空结�
   const search = dialog.getByLabelText("搜索词表或文件夹");
   fireEvent.change(search, { target: { value: "a".repeat(101) } });
   expect(search).toHaveValue("a".repeat(100));
+  const prefix = "A".repeat(98) + "İ";
+  fireEvent.change(search, { target: { value: prefix + "z" } });
+  expect(search).toHaveValue(prefix);
+  expect(mocks.list).toHaveBeenLastCalledWith(
+    "owned",
+    expect.objectContaining({ q: prefix }),
+    expect.anything()
+  );
   await dialog.findByText("没有匹配的词表或文件夹");
 });
 
