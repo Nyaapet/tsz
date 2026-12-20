@@ -118,10 +118,14 @@ it("已认证教师看到教学菜单并高亮当前页", async () => {
   renderWithProviders(<AppTopbar />);
   await actions.click(screen.getByRole("button", { name: "教学菜单" }));
   const menu = screen.getByRole("dialog", { name: "教学菜单" });
-  expect(within(menu).getByRole("link", { name: "我的班级" })).toHaveAttribute(
-    "href",
-    "/teacher/classes"
-  );
+  expect(menuLinks("教学菜单")).toEqual([
+    "/teacher/classes",
+    "/teacher/tasks",
+    "/account/wordlists",
+    "/wordlists",
+    "/dictionary",
+    "/"
+  ]);
   expect(within(menu).getByRole("link", { name: "教学任务" })).toHaveAttribute(
     "aria-current",
     "page"
@@ -159,9 +163,15 @@ it("已认证教师选择学生工作台时显示学习菜单与偏好设置", a
   const actions = userEvent.setup();
   renderWithProviders(<AppTopbar />);
   await actions.click(screen.getByRole("button", { name: "学习菜单" }));
-  expect(menuLinks("学习菜单")).toContain("/student/practice");
-  expect(menuLinks("学习菜单")).not.toContain("/student/review");
-  expect(menuLinks("学习菜单")).not.toContain("/teacher/classes");
+  expect(menuLinks("学习菜单")).toEqual([
+    "/student/home",
+    "/student/practice",
+    "/student/classes",
+    "/account/wordlists",
+    "/wordlists",
+    "/dictionary",
+    "/"
+  ]);
   expect(screen.getByRole("link", { name: "站内通知" })).toHaveAttribute(
     "href",
     "/account/notifications"
@@ -185,10 +195,8 @@ it("没有学生角色且不在教学工作台的账号只看到精简菜单", a
   await actions.click(screen.getByRole("button", { name: "网站菜单" }));
   expect(menuLinks("网站菜单")).toEqual([
     "/account/wordlists",
-    "/dictionary",
     "/wordlists",
-    "/account/coins",
-    "/account/profile",
+    "/dictionary",
     "/"
   ]);
   expect(screen.getByRole("link", { name: "站内通知" })).toHaveAttribute(

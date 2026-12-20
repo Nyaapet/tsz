@@ -14,7 +14,6 @@ import {
   BookOpen,
   GraduationCap,
   LogOut,
-  LayoutGrid,
   UserRound
 } from "@/icons";
 import { useCoinWallet } from "@/features/coins/useCoinWallet";
@@ -78,7 +77,6 @@ export interface AccountMenuPopoverProps {
   onOpenChange?: (open: boolean) => void;
   otherPanelOpen?: boolean;
   preferences?: ReactNode;
-  appearanceOnly?: boolean;
 }
 
 export function AccountMenuPopover({
@@ -89,15 +87,10 @@ export function AccountMenuPopover({
   open: controlledOpen,
   onOpenChange,
   otherPanelOpen = false,
-  appearanceOnly,
   preferences
 }: AccountMenuPopoverProps = {}) {
   const uiText = useWebText(webHome);
-  const preferencesTitle = uiText(
-    appearanceOnly
-      ? "webHomeAccount:display_language"
-      : "webHomeAccount:preferences"
-  );
+  const preferencesTitle = uiText("webHomeAccount:preferences");
   const user = useUserStore((s) => s.user);
   const router = useRouter();
   const pointerType = useRef("mouse");
@@ -401,38 +394,12 @@ export function AccountMenuPopover({
         <DropdownMenuSeparator className="my-2" />
         <DropdownMenuItem asChild disabled={busy} className={MENU_ITEM_CLASS}>
           <Link
-            onClick={blockBusyNavigation}
-            onAuxClick={blockBusyNavigation}
-            href={
-              teacher.identity === "teacher"
-                ? "/teacher/classes"
-                : "/student/home"
-            }
-          >
-            <LayoutGrid size={18} strokeWidth={1.5} className="shrink-0" />
-            {teacher.identity === "teacher"
-              ? uiText("webHomeAccount:teaching_workspace")
-              : uiText("webHomeAccount:learning_workspace")}
-            <ChevronRight
-              className="ml-auto size-4 text-foreground-muted"
-              strokeWidth={1.5}
-              aria-hidden
-            />
-          </Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild disabled={busy} className={MENU_ITEM_CLASS}>
-          <Link
             href="/account"
             onClick={blockBusyNavigation}
             onAuxClick={blockBusyNavigation}
           >
             <UserRound size={18} strokeWidth={1.5} className="shrink-0" />
             {uiText("webHomeAccount:account")}
-            <ChevronRight
-              className="ml-auto size-4 text-foreground-muted"
-              strokeWidth={1.5}
-              aria-hidden
-            />
           </Link>
         </DropdownMenuItem>
         <DropdownMenuSub
@@ -570,11 +537,6 @@ export function AccountMenuPopover({
             >
               <GraduationCap size={18} strokeWidth={1.5} className="shrink-0" />
               {uiText("webHomeAccount:apply_for_teacher_certification")}
-              <ChevronRight
-                className="ml-auto size-4 text-foreground-muted"
-                strokeWidth={1.5}
-                aria-hidden
-              />
             </Link>
           </DropdownMenuItem>
         )}

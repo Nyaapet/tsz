@@ -11,8 +11,6 @@ export const webHomeAccount = /* @__PURE__ */ defineWebMessages(
     v0: ["天生币：{{v0}}", "天生币：{{v0}}", "天生币: {{v0}}"],
     account_menu: ["账户菜单", "帳戶選單", "Account menu"],
     certified_teacher: ["已认证教师", "已認證教師", "Certified teacher"],
-    teaching_workspace: ["教学工作台", "教學工作臺", "Teaching workspace"],
-    learning_workspace: ["学习工作台", "學習工作臺", "Learning workspace"],
     account: ["个人中心", "個人中心", "Account"],
     display_language: ["外观与语言", "外觀與語言", "Appearance and language"],
     preferences: ["偏好设置", "偏好設定", "Preferences"],
