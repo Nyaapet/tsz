@@ -247,6 +247,10 @@ const webCalls = collectCalls((http) => {
   const id = SENTINEL;
   return {
     ...api,
+    classReader: {
+      teacher: () => c.sourceItems("teacher", id, id),
+      student: () => c.sourceItems("student", id, id)
+    },
     remedies: {
       dictation: () => c.dictationAudio(id, id, options),
       follow: () => c.followAlongAudio(id, id, options),
@@ -973,7 +977,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
     // canary：把生成输入（后端 docs/openapi.json 的 sha256）钉成常量，后端 spec 变了就必须重新
     // sync 并显式改这里。每次契约同步后记得同步该值。
     expect(runtimeSchemaBundle._source_sha256).toBe(
-      "360b287b4b3729c7c637f08f07f9a2821d4b0b5801bba56ae0eecd82ccc2beab"
+      "236f72eaa0de18b3f3d4f1ddaf11e96b871748f4d2c37aac4aab25173d77fd19"
     );
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3");
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3Envelope");
@@ -1748,6 +1752,14 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
           ]
         ])
       ),
+      "get /teacher/classes/{id}/wordlists": [
+        {
+          name: "X-TSZ-Class-Reader",
+          in: "header",
+          required: false,
+          schema: { type: ["string", "null"] }
+        }
+      ],
       "post /auth/refresh": [currentOnlyHeader, refreshHeader],
       "post /admin/auth/refresh": [currentOnlyHeader, refreshHeader],
       "get /admin/speech/voices": [

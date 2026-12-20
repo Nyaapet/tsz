@@ -8,6 +8,7 @@ import {
   type ReactNode
 } from "react";
 import Link from "next/link";
+import { ArrowLeft } from "@/icons";
 import { useRouter } from "next/navigation";
 import {
   onlineManager,
@@ -343,21 +344,26 @@ function Room({ id, tab, task, source, userId }: Props & { userId: string }) {
     <ClassAccess key={data.membership_id} value={deny}>
       {data.active && (source || task) ? (
         <>
-          <PageHeader
-            back={{
-              href: base + "?tab=" + active,
-              label:
-                data.name +
-                " · " +
-                t(active === "sources" ? "webClass:sources" : "webClass:tasks")
-            }}
-            description={t("webClass:class_teacher") + " " + data.teacher_name}
-            title={t(
-              active === "sources"
-                ? "webClass:view_source"
-                : "webClass:view_task"
-            )}
-          />
+          {source ? (
+            <Link
+              className="inline-flex min-h-11 items-center gap-2 text-sm text-primary"
+              href={base + "?tab=sources"}
+            >
+              <ArrowLeft className="size-4" aria-hidden />
+              {data.name} · {t("webClass:sources")}
+            </Link>
+          ) : (
+            <PageHeader
+              back={{
+                href: base + "?tab=tasks",
+                label: data.name + " · " + t("webClass:tasks")
+              }}
+              description={
+                t("webClass:class_teacher") + " " + data.teacher_name
+              }
+              title={t("webClass:view_task")}
+            />
+          )}
           {source ? (
             <ClassReading {...context} sourceId={source} />
           ) : (

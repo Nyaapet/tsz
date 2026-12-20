@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import type {
   ClassSource,
@@ -8,15 +8,33 @@ import type {
   ClassTarget
 } from "@tsz/types";
 import { randomUuid } from "@tsz/shared";
-import { Button } from "@tsz/ui/components";
+import {
+  Button,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger
+} from "@tsz/ui/components";
 import { cn } from "@tsz/ui/lib/cn";
-import { Heart, Bookmark, Coins, Plus, LockKeyhole, Globe } from "@/icons";
+import {
+  Heart,
+  Bookmark,
+  Coins,
+  Plus,
+  Ellipsis,
+  ArrowLeft,
+  BookOpen,
+  ListChecks
+} from "@/icons";
 import { Pager, panelClass } from "@/features/shell/Page";
 import { LibraryDialog } from "@/features/wordlist/components/LibraryDialog";
 import { PlanSourcePicker } from "@/features/task/components/PlanSourcePicker";
 import { useWebText } from "@/i18n/client";
 import { webClass } from "@/i18n/messages/class";
 import { api } from "@/lib/request";
+import { WordListDetail } from "@/features/wordlist/components/WordListDetail";
+import { useWordlistInteractions } from "@/features/wordlist/hooks/useWordlistInteractions";
+import { WordlistInteractions } from "@/features/wordlist/components/WordlistInteractions";
 import { Units } from "./Members";
 import {
   type ClassContext,
@@ -126,6 +144,32 @@ export function Sources({
       w.name.toLocaleLowerCase().includes(f.q.toLocaleLowerCase())
     ) ?? [];
   const current = found.slice((f.page - 1) * size, f.page * size);
+  const social = useWordlistInteractions(
+    (view ? [view] : current)
+      .filter((w) => w.available && !w.is_private && w.interaction)
+      .map((w) => w.id)
+  );
+  const previous = useRef({ scroll: 0, id: "" });
+  function close() {
+    open(undefined);
+    requestAnimationFrame(() => {
+      document
+        .getElementById("source-" + previous.current.id)
+        ?.focus({ preventScroll: true });
+      if (window.scrollY !== previous.current.scroll)
+        window.scrollTo(0, previous.current.scroll);
+    });
+  }
+  if (view && !query.isError)
+    return (
+      <SourceView
+        room={room}
+        userId={userId}
+        source={view}
+        close={close}
+        social={social}
+      />
+    );
   function update(
     data: ClassSources,
     addition: Selection[],
@@ -191,74 +235,100 @@ export function Sources({
           ) : !current.length ? (
             <Blank filters={f} label={t("webClass:no_sources")} />
           ) : (
-            <ul className="grid gap-3 md:grid-cols-2">
+            <ul className="grid gap-4 md:grid-cols-2">
               {current.map((w) => (
                 <li
                   key={w.id}
                   className={cn(
                     panelClass,
-                    "flex min-w-0 flex-col gap-2 p-4 sm:gap-3 sm:p-6"
+                    "relative flex min-w-0 flex-col gap-3 rounded-2xl p-4 transition-shadow focus-within:ring-2 focus-within:ring-primary sm:p-5",
+                    w.available && "hover:shadow-md"
                   )}
                 >
-                  <div>
-                    <h3 className="break-words text-lg font-semibold tracking-tight sm:text-xl">
-                      {w.name}
-                    </h3>
-                    <p className="mt-1 flex flex-wrap items-center gap-1.5 break-words text-xs text-foreground-muted">
-                      <span className="min-w-0">{w.author_name}</span>
-                      {w.is_private ? (
-                        <LockKeyhole className="size-3.5" aria-hidden />
+                  <div className="flex min-h-14 items-start gap-2">
+                    <h3 className="min-w-0 text-lg font-semibold leading-7 tracking-tight">
+                      {w.available ? (
+                        <button
+                          id={"source-" + w.id}
+                          type="button"
+                          title={w.name}
+                          className="line-clamp-2 text-left [overflow-wrap:anywhere] after:absolute after:inset-0 after:rounded-2xl hover:text-primary"
+                          onClick={() => {
+                            previous.current = {
+                              id: w.id,
+                              scroll: window.scrollY
+                            };
+                            open(w);
+                          }}
+                        >
+                          {w.name}
+                        </button>
                       ) : (
-                        <Globe className="size-3.5" aria-hidden />
+                        w.name
                       )}
-                      {t(w.is_private ? "webClass:private" : "webClass:public")}
-                    </p>
+                    </h3>
+                    {w.available && w.custom_count > 0 && (
+                      <span className="mt-0.5 shrink-0 rounded-md bg-primary-muted px-2 py-1 text-xs font-medium text-primary">
+                        {t("webClass:custom_tag")}
+                      </span>
+                    )}
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button
+                          type="button"
+                          size="icon"
+                          variant="ghost"
+                          className="relative -mr-2 -my-2 ml-auto size-11 shrink-0"
+                          aria-label={t("webClass:source_actions")}
+                        >
+                          <Ellipsis aria-hidden />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        {w.changed && (
+                          <DropdownMenuItem
+                            onSelect={() => update(data, [], undefined, w)}
+                          >
+                            {t("webClass:sync")}
+                          </DropdownMenuItem>
+                        )}
+                        <DropdownMenuItem
+                          className="text-danger"
+                          onSelect={() => update(data, [], w)}
+                        >
+                          {t("webClass:drop")}
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   </div>
-                  {!w.available ? (
+                  {w.available ? (
+                    <>
+                      <SourceByline source={w} />
+                      {w.changed && (
+                        <p className={hint}>{t("webClass:sync_notice")}</p>
+                      )}
+                      <div className="mt-auto flex flex-wrap items-end justify-between gap-x-2">
+                        <div className="space-y-2 text-sm tabular-nums text-foreground-muted">
+                          <p className="flex items-center gap-2">
+                            <BookOpen className="size-4" aria-hidden />
+                            {t("webClass:words")} {w.item_count}
+                          </p>
+                          <p className="flex items-center gap-2">
+                            <ListChecks className="size-4" aria-hidden />
+                            <Range
+                              min={w.min_questions}
+                              max={w.max_questions}
+                            />
+                          </p>
+                        </div>
+                        <Social source={w} social={social} />
+                      </div>
+                    </>
+                  ) : (
                     <p className="text-sm text-danger">
                       {t("webClass:unavailable_source")}
                     </p>
-                  ) : (
-                    w.changed && (
-                      <p className={hint}>{t("webClass:sync_notice")}</p>
-                    )
                   )}
-                  <p className={hint}>
-                    {t("webClass:words")} {w.item_count} ·{" "}
-                    {t("webClass:custom")} {w.custom_count} ·{" "}
-                    <Range min={w.min_questions} max={w.max_questions} />
-                  </p>
-                  <div className="mt-auto flex flex-wrap gap-2">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      className="min-h-11 sm:min-h-8"
-                      onClick={() => open(w)}
-                    >
-                      {t("webClass:view_source")}
-                    </Button>
-                    {w.changed && (
-                      <Button
-                        size="sm"
-                        type="button"
-                        variant="secondary"
-                        className="min-h-11 sm:min-h-8"
-                        onClick={() => update(data, [], undefined, w)}
-                      >
-                        {t("webClass:sync")}
-                      </Button>
-                    )}
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="ghost"
-                      className="ml-auto min-h-11 sm:min-h-8"
-                      onClick={() => update(data, [], w)}
-                    >
-                      {t("webClass:drop")}
-                    </Button>
-                  </div>
                 </li>
               ))}
             </ul>
@@ -277,14 +347,6 @@ export function Sources({
               limit={100 - picker.items.length}
               confirm={(items) => update(picker, items)}
               close={() => pick(undefined)}
-            />
-          )}
-          {view && (
-            <SourceView
-              room={room}
-              userId={userId}
-              source={view}
-              close={() => open(undefined)}
             />
           )}
           {edit && (
@@ -307,12 +369,106 @@ export function Sources({
     </>
   );
 }
+type SocialData = ReturnType<typeof useWordlistInteractions>;
+function SourceByline({ source: w }: { source: ClassSource }) {
+  const t = useWebText(webClass);
+  return (
+    <p className="flex flex-wrap items-center gap-2 text-sm text-foreground-muted">
+      <span className="min-w-0 break-words">
+        {t("webClass:source_author", { name: w.author_name })}
+      </span>
+      <span
+        className={cn(
+          "rounded-md px-2 py-0.5 text-xs font-medium",
+          w.is_private
+            ? "bg-foreground text-background"
+            : "bg-primary text-white"
+        )}
+      >
+        {t(w.is_private ? "webClass:private" : "webClass:public")}
+      </span>
+    </p>
+  );
+}
+function Social({
+  source: w,
+  social: { stats, states, tips }
+}: {
+  source: ClassSource;
+  social: SocialData;
+}) {
+  const t = useWebText(webClass);
+  if (!w.available || w.is_private) return null;
+  const kind = w.interaction;
+  const state = states.data?.items.find((i) => i.wordlist_id === w.id);
+  return (
+    <div className="relative flex items-center gap-3 text-sm tabular-nums text-foreground-muted">
+      {kind === "public" || kind === "own" || kind === "platform" ? (
+        <WordlistInteractions
+          list={{ id: w.id, owner_name: w.author_name, interaction: kind }}
+          stats={
+            stats.data?.items.find((i) => i.wordlist_id === w.id) ?? {
+              ...w,
+              wordlist_id: w.id
+            }
+          }
+          state={state}
+          tipState={tips.data?.items.find((i) => i.wordlist_id === w.id)}
+          tipFailed={tips.isError}
+          failed={states.isError || (states.isSuccess && !state)}
+          onRetry={() => {
+            void stats.refetch();
+            void states.refetch();
+            void tips.refetch();
+          }}
+        />
+      ) : (
+        <>
+          <Heart className="size-4" aria-label={t("webClass:likes")} />
+          {w.like_count}
+          <Coins className="size-4" aria-label={t("webClass:coins")} />
+          {w.tip_amount}
+          <Bookmark className="size-4" aria-label={t("webClass:favourites")} />
+          {w.favorite_count}
+        </>
+      )}
+    </div>
+  );
+}
+function SourceItemsError({
+  error,
+  refetch,
+  userId,
+  classId,
+  close
+}: {
+  error: unknown;
+  refetch: () => Promise<unknown>;
+  userId: string;
+  classId: string;
+  close: () => void;
+}) {
+  useDrilldownAccess(error, userId, classId, close);
+  return <Load query={{ error, refetch }} />;
+}
+
 function SourceView({
   room,
   userId,
   source,
-  close
-}: ClassContext & { source: ClassSource; close: () => void }) {
+  close,
+  social
+}: ClassContext & {
+  source: ClassSource;
+  close: () => void;
+  social: SocialData;
+}) {
+  const [show, setShow] = useState(false);
+  const back = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    back.current?.focus();
+    back.current?.scrollIntoView?.({ block: "nearest" });
+  }, []);
   const t = useWebText(webClass);
   const q = useQuery({
     queryKey: ["teacher-classes", userId, "source", room.id, source.id],
@@ -323,34 +479,54 @@ function SourceView({
   });
   useDrilldownAccess(q.error, userId, room.id, close);
   return (
-    <LibraryDialog title={source.name} onClose={close}>
+    <section className="space-y-4">
+      <button
+        ref={back}
+        type="button"
+        className="inline-flex min-h-11 items-center gap-2 text-sm text-primary"
+        onClick={close}
+      >
+        <ArrowLeft aria-hidden className="size-4" />
+        {t("webClass:reader_back")}
+      </button>
       {q.isError || !q.data ? (
         <Load query={q} />
+      ) : !q.data.source.available ? (
+        <p>{t("webClass:unavailable_source")}</p>
       ) : (
         <>
-          {!q.data.source.is_private && (
-            <ul className="flex flex-wrap gap-x-4 gap-y-2 text-sm tabular-nums text-foreground-muted">
-              <li className="flex items-center gap-1.5">
-                <Heart className="size-4" aria-label={t("webClass:likes")} />
-                {q.data.source.like_count}
-              </li>
-              <li className="flex items-center gap-1.5">
-                <Coins className="size-4" aria-label={t("webClass:coins")} />
-                {q.data.source.tip_amount}
-              </li>
-              <li className="flex items-center gap-1.5">
-                <Bookmark
-                  className="size-4"
-                  aria-label={t("webClass:favourites")}
+          <WordListDetail
+            id={source.id}
+            classMode={{
+              role: "teacher",
+              classId: room.id,
+              source: q.data.source,
+              overview: (
+                <Social
+                  source={{ ...q.data.source, interaction: source.interaction }}
+                  social={social}
                 />
-                {q.data.source.favorite_count}
-              </li>
-            </ul>
-          )}
-          <Units list={q.data} />
+              ),
+              renderError: (error, refetch) => (
+                <SourceItemsError
+                  error={error}
+                  refetch={refetch}
+                  userId={userId}
+                  classId={room.id}
+                  close={close}
+                />
+              )
+            }}
+          />
+          <details onToggle={(e) => setShow(e.currentTarget.open)}>
+            <summary className="cursor-pointer py-3 font-medium">
+              {t("webClass:reader_stats")}
+            </summary>
+            {show && <Units list={q.data} />}
+          </details>
         </>
       )}
-    </LibraryDialog>
+    </section>
   );
 }
 
