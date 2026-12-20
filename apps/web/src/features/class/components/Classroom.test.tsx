@@ -8,7 +8,7 @@ import {
 import type { MouseEvent } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
-import { expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { renderWithProviders } from "@/test/render";
 import {
   StudentClasses as ClassTaskPanel,
@@ -28,6 +28,8 @@ function StudentClasses({ userId }: { userId: string }) {
   const list = useStudentClassList(userId);
   return <ClassTaskPanel list={list} />;
 }
+
+afterEach(() => window.history.replaceState(null, "", "/"));
 
 const c = vi.hoisted(() => ({
   mine: vi.fn(),
@@ -1074,6 +1076,61 @@ it("学生班级任务和个人练习独立分页，每页请求八项", async (
   expect(screen.queryByRole("link", { name: /学习/ })).not.toBeInTheDocument();
 });
 
+it("教师刷新后恢复当前班级词表，返回后清除词表参数", async () => {
+  window.history.replaceState(
+    null,
+    "",
+    "/teacher/classes/c?tab=sources&lang=zh-Hans"
+  );
+  const source = {
+    id: "w",
+    name: "课堂词汇",
+    is_private: true,
+    available: true,
+    author_name: "老师",
+    item_count: 1
+  };
+  c.detail.mockResolvedValue(room);
+  c.sources.mockResolvedValue({ items: [source], revision: 1 });
+  c.source.mockResolvedValue({ source, progress, units: [] });
+  c.sourceItems.mockResolvedValue({
+    revision: 1,
+    items: [],
+    pagination: { page: 1, total_pages: 0 }
+  });
+  const actor = userEvent.setup();
+  const first = renderWithProviders(
+    <ClassDetail id="c" initialTab="sources" />
+  );
+  await actor.click(await screen.findByRole("button", { name: source.name }));
+  await screen.findByText("返回班级词表");
+  const params = new URLSearchParams(window.location.search);
+  expect(params.get("source")).toBe(source.id);
+  expect(params.get("lang")).toBe("zh-Hans");
+  first.unmount();
+  renderWithProviders(<ClassDetail id="c" initialTab={params.get("tab")!} />);
+  await screen.findByRole("heading", { name: source.name });
+  expect(c.source).toHaveBeenLastCalledWith("c", source.id, expect.anything());
+  await actor.click(await screen.findByText("返回班级词表"));
+  expect(
+    await screen.findByRole("button", { name: source.name })
+  ).toBeVisible();
+  expect(window.location.search).toBe("?tab=sources&lang=zh-Hans");
+});
+it("已移除的班级词表地址不请求详情并退回列表", async () => {
+  window.history.replaceState(
+    null,
+    "",
+    "/teacher/classes/c?tab=sources&source=gone"
+  );
+  c.detail.mockResolvedValue(room);
+  c.sources.mockResolvedValue({ items: [], revision: 2 });
+  c.source.mockClear();
+  renderWithProviders(<ClassDetail id="c" initialTab="sources" />);
+  expect(await screen.findByText("未添加班级词表")).toBeVisible();
+  await waitFor(() => expect(window.location.search).toBe("?tab=sources"));
+  expect(c.source).not.toHaveBeenCalled();
+});
 it("班级词表卡片显示互动和题量，阅读与作答统计分开", async () => {
   const source = {
     id: "w",

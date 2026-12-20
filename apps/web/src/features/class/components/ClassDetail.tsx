@@ -65,6 +65,7 @@ function Detail({
     open(modal);
     const url = new URL(window.location.href);
     url.searchParams.set("tab", next);
+    url.searchParams.delete("source");
     if (modal === "applications") url.searchParams.set("applications", "1");
     else url.searchParams.delete("applications");
     window.history.replaceState(null, "", url);
