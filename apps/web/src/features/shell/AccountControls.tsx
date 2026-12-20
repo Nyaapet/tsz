@@ -1,8 +1,9 @@
 "use client";
+import { TopbarDialog, useNarrowTopbar } from "./TopbarDialog";
 import { useWebText } from "@/i18n/client";
 import { webShell } from "@/i18n/messages/shell";
 
-import { useCallback, type Dispatch, type SetStateAction } from "react";
+import { useRef, useCallback, type Dispatch, type SetStateAction } from "react";
 import { Settings, X } from "@/icons";
 import {
   Popover,
@@ -30,6 +31,8 @@ export function AccountControls({
   studying: boolean;
   guestPreferences?: boolean;
 }) {
+  const narrow = useNarrowTopbar();
+  const trigger = useRef<HTMLButtonElement>(null);
   const uiText = useWebText(webShell);
   const user = useUserStore((state) => state.user);
   const hydrated = useUserStore((state) => state.hydrated);
@@ -42,6 +45,12 @@ export function AccountControls({
     [setPanel]
   );
 
+  const body = (
+    <div className="space-y-6">
+      <ThemeModeControl />
+      <InterfaceLanguage />
+    </div>
+  );
   return (
     <div className="flex items-center gap-2">
       {hydrated && user ? (
@@ -73,33 +82,44 @@ export function AccountControls({
           }
         >
           <PopoverTrigger
+            ref={trigger}
             aria-label={uiText("webShell:preferences")}
             className="inline-flex size-11 items-center justify-center rounded-full text-foreground-muted transition-colors hover:bg-surface/80 hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary data-[state=open]:bg-surface data-[state=open]:text-primary data-[state=open]:shadow-glass"
           >
             <Settings className="size-5" strokeWidth={1.5} aria-hidden />
           </PopoverTrigger>
-          <PopoverContent
-            align="end"
-            sideOffset={8}
-            aria-label={uiText("webShell:preferences")}
-            className="tsz-drawer w-[330px] rounded-3xl border-border/60 bg-surface/90 p-5 shadow-float backdrop-blur-xl"
-          >
-            <div className="mb-5 flex items-center justify-between gap-3">
-              <h2 className="text-lg font-bold tracking-tight">
-                {uiText("webShell:preferences")}
-              </h2>
-              <PopoverClose
-                aria-label={uiText("webShell:close_preferences")}
-                className="inline-flex size-9 items-center justify-center rounded-full bg-muted text-foreground-muted transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          {narrow ? (
+            panel === "settings" && (
+              <TopbarDialog
+                trigger={trigger}
+                title={uiText("webShell:preferences")}
+                edge="bottom"
+                onDismiss={() => setPanel(null)}
               >
-                <X className="size-[18px]" strokeWidth={1.5} aria-hidden />
-              </PopoverClose>
-            </div>
-            <div className="space-y-6">
-              <ThemeModeControl />
-              <InterfaceLanguage />
-            </div>
-          </PopoverContent>
+                {body}
+              </TopbarDialog>
+            )
+          ) : (
+            <PopoverContent
+              align="end"
+              sideOffset={8}
+              aria-label={uiText("webShell:preferences")}
+              className="tsz-drawer w-[330px] rounded-3xl border-border/60 bg-surface/90 p-5 shadow-float backdrop-blur-xl"
+            >
+              <div className="mb-5 flex items-center justify-between gap-3">
+                <h2 className="text-lg font-bold tracking-tight">
+                  {uiText("webShell:preferences")}
+                </h2>
+                <PopoverClose
+                  aria-label={uiText("webShell:close_preferences")}
+                  className="inline-flex size-9 items-center justify-center rounded-full bg-muted text-foreground-muted transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                >
+                  <X className="size-[18px]" strokeWidth={1.5} aria-hidden />
+                </PopoverClose>
+              </div>
+              {body}
+            </PopoverContent>
+          )}
         </Popover>
       ) : null}
     </div>

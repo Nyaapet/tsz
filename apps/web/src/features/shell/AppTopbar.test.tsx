@@ -12,6 +12,7 @@ const mine = vi.hoisted(() =>
 const identity = vi.hoisted(() => ({
   identity: "student" as "student" | "teacher",
   verified: false,
+  select: vi.fn(),
   ready: true
 }));
 const route = vi.hoisted(() => ({ pathname: "/teacher/tasks/abc" }));
@@ -369,4 +370,108 @@ it("在班级详情打开学习菜单时复核成员资格，入口仍指向列�
     "href",
     "/student/classes"
   );
+});
+
+function narrowScreen() {
+  vi.mocked(window.matchMedia).mockReturnValue({
+    matches: true,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn()
+  } as unknown as MediaQueryList);
+}
+
+it("窄屏从左侧打开导航，账户底部面板可进入偏好再返回", async () => {
+  narrowScreen();
+  route.pathname = "/student/home";
+  useUserStore.setState({ user: student, hydrated: true });
+  const actions = userEvent.setup();
+  renderWithProviders(<AppTopbar />);
+  const navigation = screen.getByRole("button", { name: "学习菜单" });
+  await actions.click(navigation);
+  const drawer = await screen.findByRole("dialog", { name: "学习菜单" });
+  expect(drawer).toHaveAttribute("data-edge", "left");
+  expect(menuLinks("学习菜单")).toContain("/student/classes");
+  await actions.click(
+    within(drawer).getByRole("button", { name: "关闭学习菜单" })
+  );
+  expect(navigation).toHaveFocus();
+  await actions.click(screen.getByRole("button", { name: "账户菜单" }));
+  const sheet = await screen.findByRole("dialog", { name: "账户菜单" });
+  expect(sheet).toHaveAttribute("data-edge", "bottom");
+  expect(within(sheet).getByRole("link", { name: "个人中心" })).toHaveAttribute(
+    "href",
+    "/account"
+  );
+  await actions.click(within(sheet).getByRole("button", { name: "偏好设置" }));
+  expect(within(sheet).getByText("英美偏好")).toBeVisible();
+  await actions.click(
+    within(sheet).getByRole("button", { name: "关闭偏好设置" })
+  );
+  await waitFor(() =>
+    expect(
+      within(sheet).getByRole("button", { name: "偏好设置" })
+    ).toHaveFocus()
+  );
+  fireEvent(sheet, new Event("cancel", { cancelable: true }));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(screen.getByRole("button", { name: "账户菜单" })).toHaveFocus();
+});
+
+it("窄屏游客从底部打开偏好设置", async () => {
+  narrowScreen();
+  useUserStore.setState({ user: null, hydrated: true });
+  renderWithProviders(<AppTopbar />);
+  await userEvent.click(screen.getByRole("button", { name: "偏好设置" }));
+  expect(
+    await screen.findByRole("dialog", { name: "偏好设置" })
+  ).toHaveAttribute("data-edge", "bottom");
+});
+
+it("窄屏教师账户保留身份切换，偏好面板不展示学生设置", async () => {
+  narrowScreen();
+  identity.identity = "teacher";
+  identity.verified = true;
+  useUserStore.setState({ user: teacher, hydrated: true });
+  const actions = userEvent.setup();
+  renderWithProviders(<AppTopbar />);
+  await actions.click(screen.getByRole("button", { name: "账户菜单" }));
+  const sheet = await screen.findByRole("dialog", { name: "账户菜单" });
+  expect(
+    within(sheet).getByRole("button", { name: "切换为学生" })
+  ).toBeEnabled();
+  expect(
+    within(sheet).queryByRole("link", { name: "申请教师认证" })
+  ).toBeNull();
+  await actions.click(within(sheet).getByRole("button", { name: "偏好设置" }));
+  expect(within(sheet).getByRole("button", { name: "跟随系统" })).toBeVisible();
+  expect(within(sheet).queryByText("英美偏好")).toBeNull();
+});
+
+it("窄屏切换身份期间拦截账户链接的中键导航", async () => {
+  narrowScreen();
+  identity.identity = "teacher";
+  identity.verified = true;
+  identity.select.mockReturnValueOnce(new Promise<void>(() => {}));
+  useUserStore.setState({ user: teacher, hydrated: true });
+  const actions = userEvent.setup();
+  renderWithProviders(<AppTopbar />);
+  await actions.click(screen.getByRole("button", { name: "账户菜单" }));
+  const sheet = await screen.findByRole("dialog", { name: "账户菜单" });
+  await actions.click(
+    within(sheet).getByRole("button", { name: "切换为学生" })
+  );
+  expect(identity.select).toHaveBeenCalledWith("student");
+  for (const link of within(sheet).getAllByRole("link")) {
+    expect(link).toHaveAttribute("aria-disabled", "true");
+    expect(
+      fireEvent(
+        link,
+        new MouseEvent("auxclick", {
+          bubbles: true,
+          cancelable: true,
+          button: 1
+        })
+      )
+    ).toBe(false);
+  }
 });
