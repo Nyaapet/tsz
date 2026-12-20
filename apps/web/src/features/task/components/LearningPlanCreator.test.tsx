@@ -2724,3 +2724,44 @@ it("听写仅在能力协商后显示，并与其他题型互斥", async () => {
   fireEvent.click(spelling);
   expect(dictation).not.toBeChecked();
 });
+
+it("创建已成功且详情导航尚未完成时，重新聚焦不再预览", async () => {
+  renderWithProviders(<LearningTaskCreator wordlistId="list" owned />);
+  await screen.findByText("可练习 35 项内容");
+  await applySchedule();
+  const submit = screen.getByRole("button", { name: "创建任务" });
+  await waitFor(() => expect(submit).toBeEnabled());
+  fireEvent.click(submit);
+  await waitFor(() =>
+    expect(mocks.push).toHaveBeenCalledWith("/student/tasks/created")
+  );
+  const calls = mocks.preview.mock.calls.length;
+  onTestFinished(() => focusManager.setFocused(undefined));
+  await act(async () => {
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+  });
+  expect(mocks.preview).toHaveBeenCalledTimes(calls);
+});
+
+it("创建响应丢失后，重新打开同一表单沿用未确认的请求键", async () => {
+  mocks.create.mockRejectedValueOnce(new Error("offline"));
+  async function send() {
+    const form = renderWithProviders(<LearningPlanCreator userId="learner" />);
+    fireEvent.change(screen.getByLabelText("任务名称"), {
+      target: { value: "刷新恢复任务" }
+    });
+    await choose();
+    await applySchedule();
+    fireEvent.click(screen.getByRole("button", { name: "创建任务" }));
+    return form;
+  }
+  const first = await send();
+  await screen.findByRole("button", { name: "重试原创建请求" });
+  first.unmount();
+  await send();
+  await waitFor(() => expect(mocks.create).toHaveBeenCalledTimes(2));
+  expect(mocks.create.mock.calls[1]![0]).toEqual(
+    mocks.create.mock.calls[0]![0]
+  );
+});
