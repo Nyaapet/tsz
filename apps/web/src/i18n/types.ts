@@ -14,6 +14,7 @@ export interface WebNamespaces {
   webPreferences: typeof import("./messages/preferences").webPreferences;
   webShell: typeof import("./messages/shell").webShell;
   webStats: typeof import("./messages/stats").webStats;
+  webSupport: typeof import("./messages/support").webSupport;
   webTask: typeof import("./messages/task").webTask;
   webTheme: typeof import("./messages/theme").webTheme;
   webAuthAccess: typeof import("./messages/auth/access").webAuthAccess;
