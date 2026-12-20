@@ -491,15 +491,15 @@ describe("AccountMenu", () => {
       screen.getAllByRole("menuitem").map((item) => item.textContent)
     ).toEqual([
       "天生币：5",
-      "学习工作台",
       "个人中心",
       "偏好设置",
       "申请教师认证",
       "退出登录"
     ]);
-    expect(
-      screen.getByRole("menuitem", { name: "学习工作台" })
-    ).toHaveAttribute("href", "/student/home");
+    expect(screen.getByRole("menuitem", { name: "个人中心" })).toHaveAttribute(
+      "href",
+      "/account"
+    );
     expect(screen.queryByText("注销账号")).not.toBeInTheDocument();
   });
 
@@ -558,7 +558,7 @@ describe("AccountMenu", () => {
   });
 
   it.each(["student", "teacher"] as const)(
-    "已认证教师在 %s 工作台 → 显示当前入口和另一工作台切换",
+    "已认证教师在 %s 工作台 → 只显示另一工作台切换",
     async (identity) => {
       const select = vi.fn().mockResolvedValue(undefined);
       vi.mocked(useTeacherIdentity).mockReturnValue({
@@ -575,13 +575,8 @@ describe("AccountMenu", () => {
         detail: 0
       });
       expect(
-        screen.getByRole("menuitem", {
-          name: identity === "teacher" ? "教学工作台" : "学习工作台"
-        })
-      ).toHaveAttribute(
-        "href",
-        identity === "teacher" ? "/teacher/classes" : "/student/home"
-      );
+        screen.queryByRole("menuitem", { name: /工作台/ })
+      ).not.toBeInTheDocument();
       expect(screen.queryByText("申请教师认证")).not.toBeInTheDocument();
       expect(
         screen.getByText(identity === "teacher" ? "师" : "学")
@@ -659,7 +654,7 @@ describe("AccountMenu", () => {
       expect(screen.getByRole("menuitem", { name: "天生币：5" })).toHaveFocus()
     );
     await user.keyboard("{ArrowDown}");
-    expect(screen.getByRole("menuitem", { name: "学习工作台" })).toHaveFocus();
+    expect(screen.getByRole("menuitem", { name: "个人中心" })).toHaveFocus();
     await user.keyboard("{Escape}");
     await waitFor(() => {
       expect(screen.queryByRole("menu")).not.toBeInTheDocument();
@@ -729,7 +724,7 @@ describe("AccountMenu", () => {
       "aria-disabled",
       "true"
     );
-    for (const name of ["天生币：5", "学习工作台", "个人中心"]) {
+    for (const name of ["天生币：5", "个人中心"]) {
       const link = screen.getByRole("menuitem", { name });
       expect(link).toHaveAttribute("aria-disabled", "true");
       expect(fireEvent.click(link)).toBe(false);

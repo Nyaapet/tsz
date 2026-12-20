@@ -152,10 +152,10 @@ describe("ProfileHub — 渲染", () => {
     vi.mocked(api.wordList.mine).mockRejectedValueOnce(new Error("offline"));
     render(<ProfileHub />);
     expect(await screen.findByText("余额暂不可用")).toBeVisible();
-    expect(screen.getByRole("link", { name: /我的词表/ })).toHaveAttribute(
-      "href",
-      "/account/wordlists"
-    );
+    expect(screen.getByText("我的词表")).toBeVisible();
+    expect(
+      screen.queryByRole("link", { name: /我的词表/ })
+    ).not.toBeInTheDocument();
     expect(screen.queryByText("暂无词表")).toBeNull();
   });
 
@@ -217,10 +217,10 @@ describe("ProfileHub — 渲染", () => {
       "href",
       "/account/security"
     );
-    expect(screen.getByRole("link", { name: /我的词表/ })).toHaveAttribute(
-      "href",
-      "/account/wordlists"
-    );
+    expect(screen.getByText("我的词表")).toBeVisible();
+    expect(
+      screen.queryByRole("link", { name: /我的词表/ })
+    ).not.toBeInTheDocument();
   });
 
   it("不重复暴露导航已有的入口，邀请提供真实入口", async () => {
@@ -434,7 +434,7 @@ describe("ProfileHub — 交互", () => {
   });
 
   it.each([
-    ["student", false, "/student/practice"],
+    ["student", false, "/student/home"],
     ["teacher", true, "/teacher/classes"]
   ] as const)(
     "%s 身份返回对应工作台，不使用浏览器后退",

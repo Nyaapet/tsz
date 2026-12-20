@@ -160,7 +160,7 @@ export function ProfileLinks({
   const total = lists.data?.pagination.total;
   const assets = [
     {
-      href: "/account/wordlists",
+      href: null,
       Icon: BookOpen,
       number:
         !lists.isError && total !== undefined
@@ -199,15 +199,13 @@ export function ProfileLinks({
         <h2 className={heading}>{text("webAuthProfile:assets")}</h2>
         <div className="grid grid-cols-2 gap-3 sm:gap-4">
           {assets.map(({ href, Icon, title, value, number, color }) => {
-            return (
-              <Link
-                key={href}
-                href={href}
-                className="glass flex min-w-0 flex-col gap-1 rounded-3xl p-4 transition-colors hover:border-primary/30 focus-visible:outline-2 focus-visible:outline-primary sm:p-5"
-              >
+            const card =
+              "glass flex min-w-0 flex-col gap-1 rounded-3xl p-4 sm:p-5";
+            const content = (
+              <>
                 <span className="mb-1 flex items-center justify-between">
                   <Icon className={"size-7 sm:size-8 " + color} aria-hidden />
-                  {arrow}
+                  {href && arrow}
                 </span>
                 <span
                   aria-live="polite"
@@ -226,7 +224,23 @@ export function ProfileLinks({
                   </span>
                 </span>
                 <span className="text-sm text-foreground-muted">{title}</span>
+              </>
+            );
+            return href ? (
+              <Link
+                key={title}
+                href={href}
+                className={
+                  card +
+                  " transition-colors hover:border-primary/30 focus-visible:outline-2 focus-visible:outline-primary"
+                }
+              >
+                {content}
               </Link>
+            ) : (
+              <div key={title} className={card}>
+                {content}
+              </div>
             );
           })}
         </div>

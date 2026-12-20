@@ -24,11 +24,10 @@ export function AccountMenu({
   open: controlledOpen,
   onOpenChange,
   otherPanelOpen = false,
-  appearanceOnly,
   preferences
 }: Pick<
   AccountMenuPopoverProps,
-  "open" | "onOpenChange" | "otherPanelOpen" | "preferences" | "appearanceOnly"
+  "open" | "onOpenChange" | "otherPanelOpen" | "preferences"
 > = {}) {
   const uiText = useWebText(webHome);
   const user = useUserStore((s) => s.user);
@@ -131,7 +130,6 @@ export function AccountMenu({
         open={controlledOpen}
         onOpenChange={onOpenChange}
         otherPanelOpen={otherPanelOpen}
-        appearanceOnly={appearanceOnly}
         preferences={preferences}
       />
     );

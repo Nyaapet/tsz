@@ -101,7 +101,7 @@ function Account({ userId }: { userId: string }) {
         disabled={!ready}
         onClick={() =>
           router.replace(
-            identity === "teacher" ? "/teacher/classes" : "/student/practice"
+            identity === "teacher" ? "/teacher/classes" : "/student/home"
           )
         }
         className="-ml-3 mb-2 sm:mb-5 inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm text-foreground-muted transition-colors hover:bg-surface/80 hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50"

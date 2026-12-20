@@ -8,18 +8,14 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   type WebIcon,
-  BarChart3,
   BookOpen,
   BookSearch,
-  CalendarCheck,
   ChevronDown,
   ClipboardList,
   Globe,
   Home,
   LayoutGrid,
-  UserRound,
   Users,
-  Wallet,
   X
 } from "@/icons";
 
@@ -44,39 +40,25 @@ type NavItem = {
   icon: WebIcon;
 };
 
+const RESOURCES: NavItem[] = [
+  {
+    href: "/account/wordlists",
+    label: localText(webShell, "webShell:my_word_lists"),
+    icon: BookOpen
+  },
+  {
+    href: "/wordlists",
+    label: localText(webShell, "webShell:word_list_library"),
+    icon: Globe
+  },
+  {
+    href: "/dictionary",
+    label: localText(webShell, "webShell:dictionary"),
+    icon: BookSearch
+  }
+];
+
 const STUDENT_NAV: NavItem[][] = [
-  [
-    {
-      href: "/account/wordlists",
-      label: localText(webShell, "webShell:my_word_lists"),
-      icon: BookOpen
-    },
-    {
-      href: "/student/practice",
-      label: localText(webShell, "webShell:my_tasks"),
-      icon: ClipboardList
-    },
-    {
-      href: "/student/check-ins",
-      label: localText(webShell, "webShell:check_ins"),
-      icon: CalendarCheck
-    },
-    {
-      href: studentClassesPath,
-      label: localText(webShell, "webShell:my_classes"),
-      icon: Users
-    },
-    {
-      href: "/dictionary",
-      label: localText(webShell, "webShell:dictionary"),
-      icon: BookSearch
-    },
-    {
-      href: "/wordlists",
-      label: localText(webShell, "webShell:word_list_library"),
-      icon: Globe
-    }
-  ],
   [
     {
       href: "/student/home",
@@ -84,16 +66,17 @@ const STUDENT_NAV: NavItem[][] = [
       icon: LayoutGrid
     },
     {
-      href: "/account/coins",
-      label: localText(webShell, "webShell:coins"),
-      icon: Wallet
+      href: "/student/practice",
+      label: localText(webShell, "webShell:my_tasks"),
+      icon: ClipboardList
     },
     {
-      href: "/account/profile",
-      label: localText(webShell, "webShell:profile"),
-      icon: UserRound
+      href: studentClassesPath,
+      label: localText(webShell, "webShell:my_classes"),
+      icon: Users
     }
-  ]
+  ],
+  RESOURCES
 ];
 
 const TEACHER_NAV: NavItem[][] = [
@@ -107,69 +90,12 @@ const TEACHER_NAV: NavItem[][] = [
       href: "/teacher/tasks",
       label: localText(webShell, "webShell:teaching_tasks"),
       icon: ClipboardList
-    },
-    {
-      href: "/teacher/stats",
-      label: localText(webShell, "webShell:learning_data"),
-      icon: BarChart3
     }
   ],
-  [
-    {
-      href: "/account/wordlists",
-      label: localText(webShell, "webShell:my_word_lists"),
-      icon: BookOpen
-    },
-    {
-      href: "/dictionary",
-      label: localText(webShell, "webShell:dictionary"),
-      icon: BookSearch
-    },
-    {
-      href: "/wordlists",
-      label: localText(webShell, "webShell:word_list_library"),
-      icon: Globe
-    },
-    {
-      href: "/account/profile",
-      label: localText(webShell, "webShell:profile"),
-      icon: UserRound
-    }
-  ]
+  RESOURCES
 ];
 
-// 已登录但既非学生、也不在教学工作台：只保留与学习身份无关的入口。
-const ACCOUNT_NAV: NavItem[][] = [
-  [
-    {
-      href: "/account/wordlists",
-      label: localText(webShell, "webShell:my_word_lists"),
-      icon: BookOpen
-    },
-    {
-      href: "/dictionary",
-      label: localText(webShell, "webShell:dictionary"),
-      icon: BookSearch
-    },
-    {
-      href: "/wordlists",
-      label: localText(webShell, "webShell:word_list_library"),
-      icon: Globe
-    }
-  ],
-  [
-    {
-      href: "/account/coins",
-      label: localText(webShell, "webShell:coins"),
-      icon: Wallet
-    },
-    {
-      href: "/account/profile",
-      label: localText(webShell, "webShell:profile"),
-      icon: UserRound
-    }
-  ]
-];
+const ACCOUNT_NAV: NavItem[][] = [RESOURCES];
 
 const GUEST_NAV: NavItem[][] = [
   [
@@ -187,7 +113,7 @@ const GUEST_NAV: NavItem[][] = [
 ];
 
 const PANEL_CLASS =
-  "tsz-drawer w-[330px] rounded-3xl border-border/60 bg-surface/90 p-5 shadow-float backdrop-blur-xl";
+  "tsz-drawer w-[280px] rounded-3xl border-border/60 bg-surface/90 p-5 shadow-float backdrop-blur-xl";
 
 function PanelHeading({ title }: { title: string }) {
   const uiText = useWebText(webShell);
@@ -308,7 +234,7 @@ function TopbarPanels({ hydrated }: { hydrated: boolean }) {
                           onFocus={() => setIntent(href)}
                           aria-current={active ? "page" : undefined}
                           onClick={() => setPanel(null)}
-                          className="flex min-h-11 items-center gap-2.5 rounded-xl px-3 text-sm text-foreground outline-hidden transition-colors hover:bg-primary-muted hover:text-primary focus-visible:bg-primary-muted focus-visible:outline-2 focus-visible:outline-primary aria-[current=page]:bg-primary-muted aria-[current=page]:font-medium aria-[current=page]:text-primary"
+                          className="flex min-h-11 items-center gap-2.5 rounded-xl px-3 text-sm text-foreground outline-hidden transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary aria-[current=page]:bg-primary-muted aria-[current=page]:font-medium aria-[current=page]:text-primary"
                         >
                           <Icon
                             className="size-[18px]"
