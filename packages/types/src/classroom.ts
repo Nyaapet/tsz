@@ -41,6 +41,7 @@ export interface ClassMember {
   progress: ClassProgress;
 }
 export interface ClassSource {
+  interaction?: string;
   id: string;
   name: string;
   author_name: string;

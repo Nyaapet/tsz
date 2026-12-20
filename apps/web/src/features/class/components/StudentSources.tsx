@@ -1,10 +1,11 @@
 "use client";
 import { keepNonEmptyPage } from "@/lib/list-placeholder";
 import { UpdatingList } from "@/features/shell/Loading";
+import { WordListDetail } from "@/features/wordlist/components/WordListDetail";
 import Link from "next/link";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Check, Globe, LockKeyhole } from "@/icons";
+import { Check } from "@/icons";
 import type { StudentClassSource } from "@tsz/types";
 import { cn } from "@tsz/ui/lib/cn";
 import {
@@ -121,60 +122,72 @@ function Sources({
           <li
             key={s.id}
             className={cn(
-              remember && s.available ? listCardClass : panelClass,
-              "relative flex min-w-0 flex-col focus-within:border-primary/50"
+              remember
+                ? s.available
+                  ? listCardClass
+                  : panelClass
+                : "border-b border-border/70 pb-3",
+              "relative flex min-w-0 flex-col",
+              remember &&
+                "rounded-2xl p-4 focus-within:ring-2 focus-within:ring-primary sm:p-5"
             )}
           >
             {!s.available ? (
               <p className={hint}>{t("webClass:unavailable")}</p>
             ) : (
               <>
-                <h2
-                  className={cn(
-                    "break-words text-xl font-semibold tracking-tight",
-                    remember && "min-h-14 line-clamp-2"
-                  )}
-                >
-                  {remember ? (
-                    <Link
-                      href={
-                        studentClassPath(classId) +
-                        "?tab=sources&source=" +
-                        encodeURIComponent(s.id)
+                {remember && (
+                  <>
+                    <h2 className="min-h-14 line-clamp-2 break-words text-lg font-semibold leading-7 tracking-tight">
+                      <Link
+                        href={
+                          studentClassPath(classId) +
+                          "?tab=sources&source=" +
+                          encodeURIComponent(s.id)
+                        }
+                        onClick={remember}
+                        title={s.name}
+                        className="after:absolute after:inset-0 after:rounded-2xl hover:text-primary"
+                      >
+                        {s.name}
+                      </Link>
+                    </h2>
+                    <div
+                      className={
+                        hint +
+                        " mt-2 flex flex-wrap items-center gap-2 break-words"
                       }
-                      onClick={remember}
-                      title={s.name}
-                      className="after:absolute after:inset-0 after:rounded-3xl hover:text-primary"
                     >
-                      {s.name}
-                    </Link>
-                  ) : (
-                    s.name
-                  )}
-                </h2>
-                <div
-                  className={
-                    hint + " mt-2 flex flex-wrap items-center gap-2 break-words"
-                  }
-                >
-                  <span className="min-w-0">{s.author_name}</span>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs">
-                    {s.is_private ? (
-                      <LockKeyhole aria-hidden className="size-3.5" />
-                    ) : (
-                      <Globe aria-hidden className="size-3.5" />
-                    )}
-                    {t(s.is_private ? "webClass:private" : "webClass:public")}
-                  </span>
-                  {s.custom_count > 0 && (
-                    <span className="rounded-full bg-primary-muted px-2 py-0.5 text-xs font-medium text-primary">
-                      {t("webClass:custom_tag")}
-                    </span>
-                  )}
-                </div>
+                      <span className="min-w-0">
+                        {t("webClass:source_author", { name: s.author_name })}
+                      </span>
+                      <span
+                        className={cn(
+                          "rounded-md px-2 py-0.5 text-xs font-medium",
+                          s.is_private
+                            ? "bg-foreground text-background"
+                            : "bg-primary text-white"
+                        )}
+                      >
+                        {t(
+                          s.is_private ? "webClass:private" : "webClass:public"
+                        )}
+                      </span>
+                      {s.custom_count > 0 && (
+                        <span className="rounded-md bg-primary-muted px-2 py-0.5 text-xs font-medium text-primary">
+                          {t("webClass:custom_tag")}
+                        </span>
+                      )}
+                    </div>
+                  </>
+                )}
                 <div className="mt-5 flex flex-wrap justify-between gap-2 text-sm tabular-nums">
                   <span className="text-foreground-muted">
-                    {t("webClass:words")} {s.item_count} ·{" "}
+                    {remember && (
+                      <>
+                        {t("webClass:words")} {s.item_count} ·{" "}
+                      </>
+                    )}
                     {t("webClass:questions_total")} {s.total}
                   </span>
                   <strong>
@@ -194,7 +207,7 @@ function Sources({
                   )}
                 </div>
                 {kind ? (
-                  <div className="relative mt-auto self-start">
+                  <div className="relative mt-auto self-end">
                     <WordlistInteractions
                       list={{
                         id: s.id,
@@ -236,6 +249,7 @@ function Sources({
 
 export function ClassReading(ctx: StudentContext & { sourceId: string }) {
   const t = useWebText(webClass);
+  const [show, setShow] = useState(false);
   const q = useQuery({
     queryKey: studentKey(ctx, "source", ctx.sourceId),
     queryFn: ({ signal }) =>
@@ -249,32 +263,51 @@ export function ClassReading(ctx: StudentContext & { sourceId: string }) {
     return <PageNotice>{t("webClass:unavailable")}</PageNotice>;
   return (
     <div className="space-y-5">
-      <Sources items={[source]} classId={ctx.room.id} />
+      <WordListDetail
+        id={source.id}
+        classMode={{
+          role: "student",
+          classId: ctx.room.id,
+          source,
+          overview: <Sources items={[source]} classId={ctx.room.id} />,
+          renderError: (error, refetch) => (
+            <Load query={{ error, refetch }} classScope />
+          )
+        }}
+      />
       {units.length > 0 && (
-        <ul className="glass divide-y divide-border/60 rounded-3xl px-5 sm:px-8">
-          {units.map((unit, index) => (
-            <li
-              key={index}
-              className="grid grid-cols-[1fr_auto] items-center gap-x-5 gap-y-1 py-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto]"
-            >
-              <strong lang="en" className="tsz-words break-words text-lg">
-                {unit.word}
-              </strong>
-              <span className="col-start-1 row-start-2 break-words sm:col-start-2 sm:row-start-1">
-                {unit.definition}
-              </span>
-              <span
-                className={cn(
-                  "col-start-2 row-start-1 inline-flex items-center gap-1 text-sm sm:col-start-3",
-                  unit.covered ? "text-primary" : "text-foreground-muted"
-                )}
-              >
-                {unit.covered && <Check aria-hidden className="size-4" />}
-                {t(unit.covered ? "webClass:covered" : "webClass:not_covered")}
-              </span>
-            </li>
-          ))}
-        </ul>
+        <details onToggle={(e) => setShow(e.currentTarget.open)}>
+          <summary className="cursor-pointer py-3 font-medium">
+            {t("webClass:reader_progress")}
+          </summary>
+          <ul className="glass divide-y divide-border/60 rounded-3xl px-5 sm:px-8">
+            {show &&
+              units.map((unit, index) => (
+                <li
+                  key={index}
+                  className="grid grid-cols-[1fr_auto] items-center gap-x-5 gap-y-1 py-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto]"
+                >
+                  <strong lang="en" className="tsz-words break-words text-lg">
+                    {unit.word}
+                  </strong>
+                  <span className="col-start-1 row-start-2 break-words sm:col-start-2 sm:row-start-1">
+                    {unit.definition}
+                  </span>
+                  <span
+                    className={cn(
+                      "col-start-2 row-start-1 inline-flex items-center gap-1 text-sm sm:col-start-3",
+                      unit.covered ? "text-primary" : "text-foreground-muted"
+                    )}
+                  >
+                    {unit.covered && <Check aria-hidden className="size-4" />}
+                    {t(
+                      unit.covered ? "webClass:covered" : "webClass:not_covered"
+                    )}
+                  </span>
+                </li>
+              ))}
+          </ul>
+        </details>
       )}
     </div>
   );

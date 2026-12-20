@@ -45,6 +45,7 @@ const c = vi.hoisted(() => ({
   members: vi.fn(),
   sources: vi.fn(),
   source: vi.fn(),
+  sourceItems: vi.fn(),
   previewSources: vi.fn(),
   saveSources: vi.fn(),
   library: vi.fn(),
@@ -228,7 +229,8 @@ it("移除最后一份词表须预览暂停后携带版本确认", async () => {
   });
   const actor = userEvent.setup();
   renderWithProviders(<ClassDetail id="c" initialTab="sources" />);
-  await actor.click(await screen.findByRole("button", { name: "移除词表" }));
+  await actor.click(await screen.findByRole("button", { name: "词表操作" }));
+  await actor.click(await screen.findByRole("menuitem", { name: "移除词表" }));
   const modal = within(await screen.findByRole("dialog"));
   await modal.findByText(/常规学习将暂停/);
   expect(c.saveSources).not.toHaveBeenCalled();
@@ -990,7 +992,7 @@ it.each(["成员", "词表", "作业"])(
     );
     await actor.click(
       await screen.findByRole("button", {
-        name: kind === "词表" ? "查看词表" : /小林/
+        name: kind === "词表" ? "班级私密词表" : /小林/
       })
     );
     await screen.findByRole("alert");
@@ -1072,7 +1074,7 @@ it("学生班级任务和个人练习独立分页，每页请求八项", async (
   expect(screen.queryByRole("link", { name: /学习/ })).not.toBeInTheDocument();
 });
 
-it("班级词表卡片保留词汇和出题数，公开互动统计仅在详情显示", async () => {
+it("班级词表卡片显示互动和题量，阅读与作答统计分开", async () => {
   const source = {
     id: "w",
     name: "课堂词汇",
@@ -1091,6 +1093,19 @@ it("班级词表卡片保留词汇和出题数，公开互动统计仅在详情�
   };
   c.detail.mockResolvedValue(room);
   c.sources.mockResolvedValue({ items: [source], revision: 1 });
+  c.sourceItems.mockResolvedValue({
+    revision: 1,
+    items: [
+      {
+        item_id: "i",
+        entry_id: null,
+        entry: null,
+        position: 0,
+        custom_word: { word: "pear", definition: "梨" }
+      }
+    ],
+    pagination: { page: 1, total_pages: 1 }
+  });
   c.source.mockResolvedValue({
     source,
     progress,
@@ -1110,15 +1125,29 @@ it("班级词表卡片保留词汇和出题数，公开互动统计仅在详情�
   const card = within(await screen.findByRole("listitem"));
   expect(card.getByText(/词汇数 30/)).toBeVisible();
   expect(card.getByText(/可出题数 16/)).toBeVisible();
-  expect(card.queryByLabelText("点赞")).toBeNull();
-  await actor.click(card.getByRole("button", { name: "查看词表" }));
-  const detail = within(
-    await screen.findByRole("dialog", { name: "课堂词汇" })
+  expect(card.getByLabelText("点赞")).toBeVisible();
+  await actor.click(card.getByRole("button", { name: "课堂词汇" }));
+  expect(await screen.findByText("pear")).toBeVisible();
+  expect(screen.getByText("梨")).toBeVisible();
+  expect(screen.getByRole("table")).toBeVisible();
+  await actor.click(screen.getByRole("button", { name: /作者顺序/ }));
+  await actor.click(
+    await screen.findByRole("menuitemradio", { name: "词面 A–Z" })
   );
-  expect(await detail.findByLabelText("点赞")).toBeVisible();
-  expect(detail.getByLabelText("投币")).toBeVisible();
-  expect(detail.getByLabelText("收藏")).toBeVisible();
-  expect(detail.getByText(/^听写.*100%/)).toBeVisible();
+  await waitFor(() =>
+    expect(c.sourceItems).toHaveBeenCalledWith(
+      "teacher",
+      "c",
+      "w",
+      expect.objectContaining({ sort: "label_asc", view: "full" }),
+      expect.anything()
+    )
+  );
+  expect(screen.queryByText(/^听写.*100%/)).toBeNull();
+  await actor.click(screen.getByText("作答统计"));
+  expect(await screen.findByText(/^听写.*100%/)).toBeVisible();
+  await actor.click(screen.getByText("返回班级词表"));
+  expect(await screen.findByRole("button", { name: "课堂词汇" })).toBeVisible();
 });
 
 it("词表下钻返回 404 时重读班级范围并清除已移除的名称", async () => {
@@ -1133,7 +1162,9 @@ it("词表下钻返回 404 时重读班级范围并清除已移除的名称", as
   c.source.mockRejectedValueOnce(new HttpError(404, "removed"));
   const actor = userEvent.setup();
   renderWithProviders(<ClassDetail id="c" initialTab="sources" />);
-  await actor.click(await screen.findByRole("button", { name: "查看词表" }));
+  await actor.click(
+    await screen.findByRole("button", { name: "已移除的词表" })
+  );
   expect(await screen.findByText("未添加班级词表")).toBeVisible();
   expect(c.detail).toHaveBeenCalledTimes(2);
   expect(c.sources).toHaveBeenCalledTimes(2);
@@ -1500,8 +1531,9 @@ it("只移除一份词表时无需再次授权未改动的私密词表", async (
   const actor = userEvent.setup();
   renderWithProviders(<ClassDetail id="c" initialTab="sources" />);
   await actor.click(
-    (await screen.findAllByRole("button", { name: "移除词表" }))[0]!
+    (await screen.findAllByRole("button", { name: "词表操作" }))[0]!
   );
+  await actor.click(await screen.findByRole("menuitem", { name: "移除词表" }));
   const modal = within(await screen.findByRole("dialog"));
   expect(await modal.findByRole("button", { name: "确认移除" })).toBeEnabled();
   expect(modal.queryByRole("checkbox")).not.toBeInTheDocument();

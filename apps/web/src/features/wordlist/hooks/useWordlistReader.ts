@@ -5,8 +5,18 @@ import { api } from "@/lib/request";
 import { useUserStore } from "@/stores/user";
 import { wordListKeys } from "./useWordLists";
 
-export function useWordlistReader(id: string, mine: boolean, userId?: string) {
-  const keys = mine ? wordListKeys.mine(userId) : wordListKeys.public;
+import type { ClassScope } from "./useWordlistItems";
+export function useWordlistReader(
+  id: string,
+  mine: boolean,
+  userId?: string,
+  classScope?: ClassScope
+) {
+  const keys = classScope
+    ? ["class-reading", userId, classScope.role, classScope.classId]
+    : mine
+      ? wordListKeys.mine(userId)
+      : wordListKeys.public;
   const { identity, ready, error, verified } = useTeacherIdentity();
   const hydrated = useUserStore((s) => s.hydrated);
   const canPractice = useUserStore(
@@ -14,7 +24,7 @@ export function useWordlistReader(id: string, mine: boolean, userId?: string) {
   );
   const meta = useQuery<MyWordlistDetail>({
     queryKey: [...keys, "detail", id],
-    enabled: !mine || !!userId,
+    enabled: !classScope && (!mine || !!userId),
     refetchOnMount: "always",
     queryFn: ({ signal }) =>
       mine
@@ -28,6 +38,7 @@ export function useWordlistReader(id: string, mine: boolean, userId?: string) {
     queryFn: ({ signal }) => api.auth.me({ signal })
   });
   const canSeeProgress =
+    !classScope &&
     hydrated &&
     canPractice &&
     !!userId &&

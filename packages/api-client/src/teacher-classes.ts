@@ -10,6 +10,8 @@ import type {
   ClassMember,
   ClassStudy,
   ClassStudyList,
+  WordlistItems,
+  WordlistItemsQuery,
   ClassSources,
   ClassWordlistQuery,
   LibrarySelectionInput,
@@ -61,6 +63,7 @@ type Responses = {
   JoinInfo: JoinInfo;
   ClassStudy: ClassStudy;
   ClassStudyList: ClassStudyList;
+  WordlistItems: WordlistItems;
   ClassSources: ClassSources;
   LibrarySelection: LibrarySelection;
   SourcePreview: SourcePreview;
@@ -102,14 +105,16 @@ function decode<K extends keyof Responses>(
 
 type Options = { signal?: AbortSignal };
 function search(
-  query: ClassTaskSearch & {
-    task_id?: string;
-    class_id?: string;
-    sort?: ClassSort;
-    code?: string;
-    kind?: ClassNameSuggestionQuery["kind"];
-    school_name?: string;
-  }
+  query:
+    | WordlistItemsQuery
+    | (ClassTaskSearch & {
+        task_id?: string;
+        class_id?: string;
+        sort?: ClassSort;
+        code?: string;
+        kind?: ClassNameSuggestionQuery["kind"];
+        school_name?: string;
+      })
 ) {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(query))
@@ -206,6 +211,23 @@ export function createTeacherClassEndpoints(
       http
         .get<unknown>(studentPath(id) + "/wordlists" + search(query), opts)
         .then((value) => decode("StudentClassSources", value)),
+    sourceItems: (
+      role: "teacher" | "student",
+      id: string,
+      sourceId: string,
+      query: WordlistItemsQuery = {},
+      opts?: Options
+    ) =>
+      http
+        .get<unknown>(
+          (role === "teacher" ? classPath(id) : studentPath(id)) +
+            "/wordlists/" +
+            segment(sourceId) +
+            "/items" +
+            search(query),
+          opts
+        )
+        .then((value) => decode("WordlistItems", value)),
     studentReading: (id: string, sourceId: string, opts?: Options) =>
       http
         .get<unknown>(studentPath(id) + "/wordlists/" + segment(sourceId), opts)
@@ -271,7 +293,10 @@ export function createTeacherClassEndpoints(
         .then((value) => decode("TeacherClassList", value)),
     sources: (id: string, opts?: Options) =>
       http
-        .get<unknown>(classPath(id) + "/wordlists", opts)
+        .get<unknown>(classPath(id) + "/wordlists", {
+          ...opts,
+          headers: { "X-TSZ-Class-Reader": "v1" }
+        })
         .then((value) => decode("ClassSources", value)),
     source: (id: string, wordlistId: string, opts?: Options) =>
       http

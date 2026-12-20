@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED from backend docs/openapi.json via `pnpm --filter @tsz/api-client sync:openapi`. 勿手改。",
-  "_source": "../../../../backend/teacher-assignment/docs/openapi.json",
-  "_generatedAt": "2026-12-19T11:47:54.407Z",
+  "_source": "../../../reader-rust/docs/openapi.json",
+  "_generatedAt": "2026-12-20T02:14:10.802Z",
   "paths": {
     "/admin/admins": ["get", "post"],
     "/admin/admins/create-code": ["post"],
@@ -43,6 +43,7 @@
     "/admin/dictation-batches/{id}/resume": ["post"],
     "/admin/dictation-batches/{id}/review": ["post"],
     "/admin/dictation-batches/{id}/revoke": ["post"],
+    "/admin/dictation-bulk-approval": ["get", "post"],
     "/admin/lexicon-next/capabilities": ["get"],
     "/admin/lexicon-next/detections": ["post"],
     "/admin/lexicon-next/draft-schema": ["get"],
@@ -311,6 +312,7 @@
     "/me/classes/{class_id}/tasks/{task_id}": ["get"],
     "/me/classes/{class_id}/wordlists": ["get"],
     "/me/classes/{class_id}/wordlists/{wordlist_id}": ["get"],
+    "/me/classes/{class_id}/wordlists/{wordlist_id}/items": ["get"],
     "/me/coins/entries": ["get"],
     "/me/coins/learning-rewards": ["get"],
     "/me/coins/login-reward": ["post"],
@@ -425,6 +427,7 @@
     "/teacher/classes/{id}/wordlists": ["get", "put"],
     "/teacher/classes/{id}/wordlists/preview": ["post"],
     "/teacher/classes/{id}/wordlists/{wordlist_id}": ["get"],
+    "/teacher/classes/{id}/wordlists/{wordlist_id}/items": ["get"],
     "/teacher/task-question-types": ["get"],
     "/teacher/tasks": ["get", "post"],
     "/teacher/tasks/preview": ["post"],
@@ -3014,6 +3017,14 @@
     "get /me/wordlists/{wordlist_id}/follow-along/entry": [
       {
         "name": "x-tsz-learning-capabilities",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      }
+    ],
+    "get /teacher/classes/{id}/wordlists": [
+      {
+        "name": "X-TSZ-Class-Reader",
         "in": "header",
         "required": false,
         "schema": { "type": ["string", "null"] }

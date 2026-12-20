@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
-  "_source": "../../../../backend/teacher-assignment/docs/openapi.json",
-  "_source_sha256": "360b287b4b3729c7c637f08f07f9a2821d4b0b5801bba56ae0eecd82ccc2beab",
+  "_source": "../../../reader-rust/docs/openapi.json",
+  "_source_sha256": "236f72eaa0de18b3f3d4f1ddaf11e96b871748f4d2c37aac4aab25173d77fd19",
   "roots": [
     "DictationBatch",
     "CreateDictationBatch",
@@ -1683,6 +1683,7 @@
         "custom_count": { "type": "integer" },
         "favorite_count": { "type": "integer" },
         "id": { "type": "string", "format": "uuid" },
+        "interaction": { "type": "string" },
         "is_private": { "type": "boolean" },
         "item_count": { "type": "integer" },
         "like_count": { "type": "integer" },

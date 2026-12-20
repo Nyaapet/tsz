@@ -20,6 +20,14 @@ const c = vi.hoisted(() => ({
   studentTasks: vi.fn(),
   studentTask: vi.fn(),
   studentSources: vi.fn(),
+  sourceItems: vi.fn().mockResolvedValue({
+    revision: 1,
+    pagination: { page: 1, total_pages: 1 },
+    items: [
+      { item_id: "a", custom_word: { word: "apple", definition: "苹果" } },
+      { item_id: "b", custom_word: { word: "pear", definition: "梨" } }
+    ]
+  }),
   studentReading: vi.fn(),
   studentMembers: vi.fn(),
   leave: vi.fn(),
@@ -187,6 +195,16 @@ it("授权阅读只显示本词表的已练状态", async () => {
   expect(await screen.findByText("apple")).toBeVisible();
   expect(screen.getByText("梨")).toBeVisible();
   expect(c.studentReading).toHaveBeenCalledWith("c", "s", expect.anything());
+  expect(c.sourceItems).toHaveBeenCalledWith(
+    "student",
+    "c",
+    "s",
+    expect.objectContaining({ page: 1 }),
+    expect.anything()
+  );
+  expect(screen.getByRole("table")).toBeVisible();
+  expect(screen.getByRole("button", { name: /作者顺序/ })).toBeVisible();
+  expect(screen.queryByRole("link", { name: /编辑词表|开始练习/ })).toBeNull();
   expect(c.next).not.toHaveBeenCalled();
 });
 it("公开词表点赞按 ID 读取互动状态，点击操作不打开词表", async () => {

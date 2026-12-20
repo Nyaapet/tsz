@@ -492,6 +492,16 @@ export const webClass = /* @__PURE__ */ defineWebMessages("webClass", {
   add_success: ["添加成功", "新增成功", "Added"],
   finish_adding: ["关闭", "關閉", "Close"],
   add: ["添加词表", "新增詞表", "Add word lists"],
+  reader_back: ["返回班级词表", "返回班級詞表", "Back to class lists"],
+  reader_stats: ["作答统计", "作答統計", "Answer statistics"],
+  reader_progress: ["词汇练习记录", "詞彙練習記錄", "Word practice history"],
+  reader_changed: [
+    "词表版本已变化，请重新打开。若仍无法阅读，请联系教师同步词表。",
+    "詞表版本已變更，請重新開啟。若仍無法閱讀，請聯絡教師同步詞表。",
+    "Reopen this list. If it remains unavailable, ask the teacher to sync it."
+  ],
+  source_actions: ["词表操作", "詞表操作", "List actions"],
+  source_author: ["作者 {{name}}", "作者 {{name}}", "By {{name}}"],
   view_source: ["查看词表", "檢視詞表", "View list"],
   sync: ["同步更新", "同步更新", "Sync changes"],
   sync_notice: [

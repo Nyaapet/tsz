@@ -1,4 +1,7 @@
 "use client";
+import type { ClassSource } from "@tsz/types";
+import type { ClassScope } from "../hooks/useWordlistItems";
+import { webClass } from "@/i18n/messages/class";
 import { ListEmpty } from "@/features/shell/ListEmpty";
 import { ListSkeleton } from "@/features/shell/Loading";
 
@@ -31,6 +34,7 @@ import { compactWordlistQuery, useMedia } from "../hooks/useMedia";
 import { HttpError } from "@tsz/api-client";
 import { randomUuid, wordlistAudioWord } from "@tsz/shared";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { CustomReadingEntry } from "./CustomReadingEntry";
 import { ReadingEntry, ReadingTable } from "./ReadingEntry";
 
 import { AudioButton } from "@/features/audio/AudioButton";
@@ -105,13 +109,22 @@ const CONTENT_CHANGED = localText(
   webWordlist,
   "webWordlistDetail:the_word_list_changed_reload_its_entries"
 );
+type ClassMode = ClassScope & {
+  source: Pick<
+    ClassSource,
+    "id" | "name" | "author_name" | "item_count" | "is_private"
+  >;
+  overview: ReactNode;
+  renderError: (error: unknown, retry: () => Promise<unknown>) => ReactNode;
+};
 export function WordListDetail({
   id,
   mine = false,
   embedded = false,
   workspaceActions,
   folder,
-  editHref
+  editHref,
+  classMode
 }: {
   id: string;
   mine?: boolean;
@@ -119,15 +132,25 @@ export function WordListDetail({
   workspaceActions?: ReactNode;
   folder?: string | null;
   editHref?: string;
+  classMode?: ClassMode;
 }) {
   const userId = useUserStore((s) => s.user?.id);
   return (
     <Detail
-      key={JSON.stringify([userId, id, mine, embedded, folder])}
+      key={JSON.stringify([
+        userId,
+        id,
+        mine,
+        embedded,
+        folder,
+        classMode?.classId,
+        classMode?.role
+      ])}
       id={id}
-      mine={mine}
+      classMode={classMode}
+      mine={!classMode && mine}
       userId={userId}
-      embedded={embedded}
+      embedded={!!classMode || embedded}
       workspaceActions={workspaceActions}
       folder={folder}
       editHref={editHref}
@@ -141,7 +164,8 @@ function Detail({
   embedded,
   workspaceActions,
   folder,
-  editHref
+  editHref,
+  classMode
 }: {
   id: string;
   mine: boolean;
@@ -150,7 +174,9 @@ function Detail({
   workspaceActions?: ReactNode;
   folder?: string | null;
   editHref?: string;
+  classMode?: ClassMode;
 }) {
+  const classText = useWebText(webClass);
   const uiText = useWebText(webWordlist);
   const locale = useWebLocale();
   const singleColumn = useMedia(compactWordlistQuery);
@@ -177,7 +203,13 @@ function Detail({
     query: string;
     view: WordlistView | "simple";
     sort: WordlistSort;
-  }>(JSON.stringify([id, mine, embedded, folder]));
+  }>(
+    JSON.stringify(
+      classMode
+        ? [classMode.role, classMode.classId, id]
+        : [id, mine, embedded, folder]
+    )
+  );
   const [q, setQ] = useState(saved?.value.query.trim() ?? "");
   const [query, setQuery] = useState(saved?.value.query ?? "");
   const [composing, setComposing] = useState(false);
@@ -195,10 +227,11 @@ function Detail({
   const [error, setError] = useState<WebNotice>("");
   const [submit, setSubmit] = useState<SubmitWordlist | null>(null);
   const { keys, meta, profile, identity, hydrated, canSeeProgress } =
-    useWordlistReader(id, mine, userId);
+    useWordlistReader(id, mine, userId, classMode);
+  const hasList = !!classMode || meta.isSuccess;
   const availability = useQuery({
     queryKey: [...keys, "availability", id, meta.data?.revision],
-    enabled: meta.isSuccess,
+    enabled: !classMode && meta.isSuccess,
     refetchOnMount: "always",
     queryFn: ({ signal }) =>
       mine
@@ -206,6 +239,9 @@ function Detail({
         : api.wordList.availability(id, { signal })
   });
   const source = {
+    classScope: classMode
+      ? { role: classMode.role, classId: classMode.classId }
+      : undefined,
     id,
     mine,
     userId,
@@ -213,7 +249,7 @@ function Detail({
     sort,
     requestView
   } as const;
-  const items = useWordlistItems(source, q, meta.isSuccess);
+  const items = useWordlistItems(source, q, hasList);
   useEffect(() => {
     const target = toolbar.current;
     if (!target || typeof ResizeObserver === "undefined") return;
@@ -222,9 +258,9 @@ function Detail({
     });
     observer.observe(target);
     return () => observer.disconnect();
-  }, [meta.isSuccess]);
+  }, [hasList]);
   const firstPage = items.data?.pages[0];
-  useRestoreWordlistFocus(saved, !!firstPage && meta.isSuccess);
+  useRestoreWordlistFocus(saved, !!firstPage && hasList);
   useEffect(() => {
     if (
       embedded &&
@@ -256,7 +292,7 @@ function Detail({
   const availabilityVersionChanged =
     !!availability.data && availability.data.revision !== meta.data?.revision;
   const readingVersionChanged =
-    !!firstPage && firstPage.revision !== meta.data?.revision;
+    !classMode && !!firstPage && firstPage.revision !== meta.data?.revision;
   const canManage = mine && !meta.data?.practice_expires_at;
   const canAdd =
     canManage &&
@@ -268,11 +304,13 @@ function Detail({
     enabled: canManage && !!userId && !!meta.data,
     queryFn: ({ signal }) => api.wordList.reviews(id, { signal })
   });
-  const ready = hydrated && (!userId || (identity.ready && profile.isSuccess));
+  const ready =
+    !!classMode ||
+    (hydrated && (!userId || (identity.ready && profile.isSuccess)));
   const updatingSearch =
     composing || query.trim() !== q || items.isPlaceholderData;
   const level: CEFRLevel =
-    identity.identity === "teacher"
+    (classMode?.role ?? identity.identity) === "teacher"
       ? "C2"
       : (profile.data?.learning_settings?.cefr_level ?? "C2");
   const variant = profile.data?.learning_settings?.english_variant ?? null;
@@ -285,10 +323,10 @@ function Detail({
     customIds,
     mine,
     userId,
-    customIds.length > 0 && !updatingSearch
+    !classMode && customIds.length > 0 && !updatingSearch
   );
   const audioByItem = new Map(
-    audio.data?.items.map((item) => [item.item_id, item])
+    classMode ? [] : audio.data?.items.map((item) => [item.item_id, item])
   );
   const locales =
     variant === "AmE"
@@ -512,7 +550,7 @@ function Detail({
     href: mine ? "/account/wordlists" : "/wordlists",
     label: uiText("webWordlistDetail:back_to_word_list")
   };
-  if (meta.isError)
+  if (!classMode && meta.isError)
     return (
       <PageShell size="lg" embedded={embedded}>
         <PageHeader back={back} title={uiText("webWordlistDetail:word_list")} />
@@ -529,7 +567,8 @@ function Detail({
         </PageNotice>
       </PageShell>
     );
-  if (!meta.data)
+  const list = classMode?.source ?? meta.data;
+  if (!list)
     return (
       <PageShell size="lg" embedded={embedded}>
         <ListSkeleton>
@@ -537,21 +576,25 @@ function Detail({
         </ListSkeleton>
       </PageShell>
     );
-  const list = meta.data;
+  const state = meta.data?.state;
   const origin = new URLSearchParams();
   if (mine || embedded) origin.set("space", mine ? "owned" : "favorites");
   if (folder) origin.set("folder", folder);
   const progressHref = `/account/wordlists/${encodeURIComponent(id)}/progress${origin.has("space") ? "?" + origin : ""}`;
   const description = uiText("webWordlistDetail:v0_v1_v2_entries", {
-    v0: list.owner_name,
-    v1: list.practice_expires_at
-      ? uiText("webWordlistDetail:practice_until", {
-          v0: new Date(list.practice_expires_at).toLocaleString(locale, {
-            dateStyle: "medium",
-            timeStyle: "short"
+    v0: classMode?.source.author_name ?? meta.data?.owner_name ?? "",
+    v1: classMode
+      ? classText(
+          classMode.source.is_private ? "webClass:private" : "webClass:public"
+        )
+      : meta.data?.practice_expires_at
+        ? uiText("webWordlistDetail:practice_until", {
+            v0: new Date(meta.data.practice_expires_at).toLocaleString(locale, {
+              dateStyle: "medium",
+              timeStyle: "short"
+            })
           })
-        })
-      : uiText(stateMessages[list.state]),
+        : uiText(stateMessages[state!]),
     v2: list.item_count
   });
   const practiceButton = {
@@ -615,7 +658,7 @@ function Detail({
       </Button>
     </>
   );
-  const canWithdraw = list.state === "pending" || list.state === "published";
+  const canWithdraw = state === "pending" || state === "published";
   const editLink = canManage && (
     <Link
       href={editHref ?? `/account/wordlists/${id}/edit`}
@@ -630,12 +673,13 @@ function Detail({
     </Link>
   );
   const pageLink = mine
-    ? list.state === "published" && (
+    ? state === "published" && (
         <Link href={`/wordlists/${id}`}>
           {uiText("webWordlistDetail:view_public_page")}
         </Link>
       )
-    : list.owner_user_id === userId && (
+    : !!meta.data &&
+      meta.data.owner_user_id === userId && (
         <Link href={`/account/wordlists/${id}`}>
           {uiText("webWordlistDetail:manage_my_word_lists")}
         </Link>
@@ -670,14 +714,14 @@ function Detail({
     void action(canWithdraw ? "withdraw" : "submit");
   return (
     <PageShell size="xl" embedded={embedded}>
-      {canAdd && adding && userId && (
+      {meta.data && canAdd && adding && userId && (
         <AddToClassesDialog
           userId={userId}
-          source={{ name: list.name, wordlist: list }}
+          source={{ name: list.name, wordlist: meta.data }}
           onClose={() => setAdding(false)}
         />
       )}
-      {practiceOpen && inlinePractice && userId && (
+      {meta.data && practiceOpen && inlinePractice && userId && (
         <Suspense
           fallback={
             <p role="status">{uiText("webWordlistDetail:loading_word_list")}</p>
@@ -687,7 +731,7 @@ function Detail({
             userId={userId}
             directPractice
             space={space}
-            dialog={{ list, onClose: () => setPracticeOpen(false) }}
+            dialog={{ list: meta.data, onClose: () => setPracticeOpen(false) }}
           />
         </Suspense>
       )}
@@ -765,7 +809,7 @@ function Detail({
               </p>
             </div>
             <div className="mt-3 flex flex-wrap gap-2 sm:mt-0 sm:items-center max-sm:[&>*]:basis-28">
-              {practiceActions}
+              {!classMode && practiceActions}
               {workspaceActions}
             </div>
           </div>
@@ -803,146 +847,151 @@ function Detail({
           }
         />
       )}
-      <section
-        className={compact ? "" : "sm:border-b sm:border-border/70 sm:pb-5"}
-      >
-        <div>
-          <h2 className="sr-only">
-            {uiText("webWordlistDetail:word_list_overview")}
-          </h2>
-          {!compact && (
-            <div className="flex flex-wrap gap-2 empty:hidden">
-              {canManage && (
-                <button
-                  className={buttonClass}
-                  {...publicationProps}
-                  onClick={togglePublication}
-                >
-                  {publicationLabel}
-                </button>
-              )}
-              {pageLink && (
-                <Button variant="outline" asChild>
-                  {pageLink}
-                </Button>
-              )}
-            </div>
-          )}
-          {mine &&
-            (list.state === "pending" || (!compact && publicationHint)) && (
+      {classMode ? (
+        classMode.overview
+      ) : (
+        <section
+          className={compact ? "" : "sm:border-b sm:border-border/70 sm:pb-5"}
+        >
+          <div>
+            <h2 className="sr-only">
+              {uiText("webWordlistDetail:word_list_overview")}
+            </h2>
+            {!compact && (
+              <div className="flex flex-wrap gap-2 empty:hidden">
+                {canManage && (
+                  <button
+                    className={buttonClass}
+                    {...publicationProps}
+                    onClick={togglePublication}
+                  >
+                    {publicationLabel}
+                  </button>
+                )}
+                {pageLink && (
+                  <Button variant="outline" asChild>
+                    {pageLink}
+                  </Button>
+                )}
+              </div>
+            )}
+            {mine && (state === "pending" || (!compact && publicationHint)) && (
               <p
                 id="publication-hint"
                 className="mt-4 text-sm leading-6 text-foreground-muted"
               >
-                {list.state === "pending"
+                {state === "pending"
                   ? uiText(
                       "webWordlistDetail:publication_is_under_review_only_you_can_view_the_list_until_approved"
                     )
                   : publicationHint}
               </p>
             )}
-          {showPublicationCheck && !canSubmit && (
-            <p
-              id="publication-availability-message"
-              role="status"
-              className="mt-4 text-sm text-foreground-muted"
-            >
-              {publicationHasUnavailable
-                ? uiText(
-                    "webWordlistDetail:remove_or_replace_unavailable_entries_before_requesting_publication"
-                  )
-                : availability.isError ||
-                    (availability.isSuccess && !availabilityData)
-                  ? uiText(
-                      "webWordlistDetail:could_not_confirm_all_entries_are_available_retry_below_before_applying"
-                    )
-                  : uiText(
-                      "webWordlistDetail:checking_entry_availability_please_wait"
-                    )}
-            </p>
-          )}
-          {error && (
-            <p role="alert" className="mt-4 text-sm text-danger">
-              {uiText(error)}
-            </p>
-          )}
-          {canManage && reviews.data?.withdraw_reason && (
-            <p className="mt-4 rounded-2xl bg-muted/70 px-4 py-3 text-sm leading-6">
-              {uiText("webWordlistDetail:withdrawal_reason_v0", {
-                v0: reviews.data.withdraw_reason
-              })}
-            </p>
-          )}
-          {canManage && reviews.data?.items[0]?.reason && (
-            <p className="mt-4 rounded-2xl bg-muted/70 px-4 py-3 text-sm leading-6">
-              {uiText("webWordlistDetail:review_comments_v0", {
-                v0: reviews.data.items[0].reason
-              })}
-            </p>
-          )}
-          {canManage && reviews.isError && (
-            <p role="alert" className="mt-4 text-sm text-danger">
-              {uiText("webWordlistDetail:could_not_load_review_history")}
-            </p>
-          )}
-          {availabilityData &&
-            (!compact ||
-              availabilityData.available_count !== list.item_count ||
-              !!availabilityData.custom_count ||
-              availabilityData.unavailable_count > 0) && (
+            {showPublicationCheck && !canSubmit && (
               <p
-                className={
-                  compact
-                    ? "mt-2 text-xs leading-5 text-foreground-muted"
-                    : "mt-4 text-sm text-foreground-muted"
-                }
+                id="publication-availability-message"
+                role="status"
+                className="mt-4 text-sm text-foreground-muted"
               >
-                {uiText(
-                  "webWordlistDetail:entire_word_list_v0_readable_entries",
-                  {
-                    v0: availabilityData.available_count
-                  }
-                )}
-                {!!availabilityData.custom_count &&
-                  uiText("webWordlistDetail:including_v0_custom_entries", {
-                    v0: availabilityData.custom_count
-                  })}
-                {availabilityData.unavailable_count > 0 &&
-                  uiText(
-                    "webWordlistDetail:v0_unavailable_and_excluded_from_questions",
-                    {
-                      v0: availabilityData.unavailable_count
-                    }
-                  )}
+                {publicationHasUnavailable
+                  ? uiText(
+                      "webWordlistDetail:remove_or_replace_unavailable_entries_before_requesting_publication"
+                    )
+                  : availability.isError ||
+                      (availability.isSuccess && !availabilityData)
+                    ? uiText(
+                        "webWordlistDetail:could_not_confirm_all_entries_are_available_retry_below_before_applying"
+                      )
+                    : uiText(
+                        "webWordlistDetail:checking_entry_availability_please_wait"
+                      )}
               </p>
             )}
-          {(listChanged ||
-            availability.isError ||
-            (availability.isSuccess && !availabilityData)) && (
-            <p role="alert" className="mt-4 text-sm text-foreground-muted">
-              {listChanged
-                ? uiText("webWordlistDetail:the_word_list_changed_reload_it")
-                : uiText(
-                    "webWordlistDetail:could_not_read_the_available_count_loaded_entries_can_still_be_read"
-                  )}{" "}
-              <button
-                className={textButtonClass}
-                disabled={availabilityFetching}
-                onClick={() =>
-                  void (listChanged ? reloadWordlist() : refetchAvailability())
-                }
-              >
+            {error && (
+              <p role="alert" className="mt-4 text-sm text-danger">
+                {uiText(error)}
+              </p>
+            )}
+            {canManage && reviews.data?.withdraw_reason && (
+              <p className="mt-4 rounded-2xl bg-muted/70 px-4 py-3 text-sm leading-6">
+                {uiText("webWordlistDetail:withdrawal_reason_v0", {
+                  v0: reviews.data.withdraw_reason
+                })}
+              </p>
+            )}
+            {canManage && reviews.data?.items[0]?.reason && (
+              <p className="mt-4 rounded-2xl bg-muted/70 px-4 py-3 text-sm leading-6">
+                {uiText("webWordlistDetail:review_comments_v0", {
+                  v0: reviews.data.items[0].reason
+                })}
+              </p>
+            )}
+            {canManage && reviews.isError && (
+              <p role="alert" className="mt-4 text-sm text-danger">
+                {uiText("webWordlistDetail:could_not_load_review_history")}
+              </p>
+            )}
+            {availabilityData &&
+              (!compact ||
+                availabilityData.available_count !== list.item_count ||
+                !!availabilityData.custom_count ||
+                availabilityData.unavailable_count > 0) && (
+                <p
+                  className={
+                    compact
+                      ? "mt-2 text-xs leading-5 text-foreground-muted"
+                      : "mt-4 text-sm text-foreground-muted"
+                  }
+                >
+                  {uiText(
+                    "webWordlistDetail:entire_word_list_v0_readable_entries",
+                    {
+                      v0: availabilityData.available_count
+                    }
+                  )}
+                  {!!availabilityData.custom_count &&
+                    uiText("webWordlistDetail:including_v0_custom_entries", {
+                      v0: availabilityData.custom_count
+                    })}
+                  {availabilityData.unavailable_count > 0 &&
+                    uiText(
+                      "webWordlistDetail:v0_unavailable_and_excluded_from_questions",
+                      {
+                        v0: availabilityData.unavailable_count
+                      }
+                    )}
+                </p>
+              )}
+            {(listChanged ||
+              availability.isError ||
+              (availability.isSuccess && !availabilityData)) && (
+              <p role="alert" className="mt-4 text-sm text-foreground-muted">
                 {listChanged
-                  ? uiText("webWordlistDetail:reload_word_list")
-                  : uiText("webWordlistDetail:retry")}
-              </button>
-            </p>
-          )}
-          {!mine && list.state === "published" && (
-            <DetailInteractions list={list} />
-          )}
-        </div>
-      </section>
+                  ? uiText("webWordlistDetail:the_word_list_changed_reload_it")
+                  : uiText(
+                      "webWordlistDetail:could_not_read_the_available_count_loaded_entries_can_still_be_read"
+                    )}{" "}
+                <button
+                  className={textButtonClass}
+                  disabled={availabilityFetching}
+                  onClick={() =>
+                    void (listChanged
+                      ? reloadWordlist()
+                      : refetchAvailability())
+                  }
+                >
+                  {listChanged
+                    ? uiText("webWordlistDetail:reload_word_list")
+                    : uiText("webWordlistDetail:retry")}
+                </button>
+              </p>
+            )}
+            {meta.data && !mine && state === "published" && (
+              <DetailInteractions list={meta.data} />
+            )}
+          </div>
+        </section>
+      )}
       <div
         ref={toolbar}
         className="my-3 flex flex-wrap items-center gap-2 sm:gap-3"
@@ -954,6 +1003,7 @@ function Detail({
           className={`min-w-24 flex-1 pointer-coarse:[&_input]:text-base/5 ${compactTools ? "" : "max-w-sm"}`}
           aria-label={uiText("webWordlistDetail:search_entries")}
           placeholder={uiText("webWordlistDetail:search_spellings")}
+          maxLength={classMode ? 100 : undefined}
           value={query}
           onCompositionStart={() => setComposing(true)}
           onCompositionEnd={(event) => {
@@ -1000,7 +1050,16 @@ function Detail({
           {uiText("webWordlistDetail:searching")}
         </p>
       )}
-      {!ready ? (
+      {classMode && items.isError ? (
+        items.error instanceof WordlistContentChangedError ||
+        (items.error instanceof HttpError && items.error.status === 409) ? (
+          <PageNotice tone="error">
+            {classText("webClass:reader_changed")}
+          </PageNotice>
+        ) : (
+          classMode.renderError(items.error, items.refetch)
+        )
+      ) : !ready ? (
         profile.isError || identity.error ? (
           <PageNotice tone="error">
             {uiText(
@@ -1066,7 +1125,7 @@ function Detail({
                   >
                     {uiText("webWordlistDetail:remove_or_replace")}
                   </Link>
-                  {(list.state === "published" || list.state === "pending") &&
+                  {(state === "published" || state === "pending") &&
                     uiText(
                       "webWordlistDetail:withdraw_to_private_before_editing_the_list"
                     )}
@@ -1165,7 +1224,7 @@ function Detail({
               )}
             </details>
           )}
-          {audio.isError && customIds.length > 0 && (
+          {!classMode && audio.isError && customIds.length > 0 && (
             <p role="status" className="mb-4 text-sm text-foreground-muted">
               {uiText(
                 "webWordlistDetail:audio_is_unavailable_the_list_content_can_still_be_read"
@@ -1199,89 +1258,69 @@ function Detail({
                     className="break-words border-b border-border/60 last:border-b-0 aria-[current=true]:bg-primary-muted aria-[current=true]:[&_td.sticky]:bg-primary-muted aria-[current=true]:[&_td.sticky]:shadow-[inset_3px_0_var(--color-primary)] aria-[current=true]:[&_h2]:text-primary"
                   >
                     {item.custom_word ? (
-                      <tr>
-                        <td className="sticky left-0 z-10 border-r border-border/60 bg-surface">
-                          <h2 className="tsz-words break-words text-xl font-bold tracking-tight">
-                            {item.custom_word.word}
-                          </h2>
-                          {audioByItem.get(item.item_id!)?.word ===
-                            wordlistAudioWord(item.custom_word.word) &&
-                            (audioByItem.get(item.item_id!)?.status ===
-                            "ready" ? (
-                              <div className="flex flex-wrap items-center gap-3">
-                                {locales.map((locale) => (
-                                  <span
-                                    key={locale}
-                                    className="inline-flex items-center text-xs text-foreground-muted"
-                                  >
-                                    {locale === "en-GB"
-                                      ? uiText("webWordlistDetail:british")
-                                      : uiText("webWordlistDetail:american")}
-                                    <AudioButton
-                                      label={uiText(
-                                        "webWordlistDetail:play_v0_v1_audio",
-                                        {
-                                          v0: item.custom_word!.word,
-                                          v1: uiText(
-                                            locale === "en-GB"
-                                              ? "webWordlistDetail:british"
-                                              : "webWordlistDetail:american"
-                                          )
-                                        }
-                                      )}
-                                      onPlayRequest={playback.playSingle}
-                                      sign={(signal) =>
-                                        mine
-                                          ? api.wordList.myCustomAudioUrl(
-                                              id,
-                                              item.item_id!,
-                                              locale,
-                                              { signal }
-                                            )
-                                          : api.wordList.customAudioUrl(
-                                              id,
-                                              item.item_id!,
-                                              locale,
-                                              { signal }
-                                            )
+                      <CustomReadingEntry
+                        word={item.custom_word}
+                        full={view === "full"}
+                        simple={view === "simple"}
+                        speaking={
+                          activeId === item.item_id && !!playback.meaning
+                        }
+                      >
+                        {audioByItem.get(item.item_id!)?.word ===
+                          wordlistAudioWord(item.custom_word.word) &&
+                          (audioByItem.get(item.item_id!)?.status ===
+                          "ready" ? (
+                            <div className="flex flex-wrap items-center gap-3">
+                              {locales.map((locale) => (
+                                <span
+                                  key={locale}
+                                  className="inline-flex items-center text-xs text-foreground-muted"
+                                >
+                                  {locale === "en-GB"
+                                    ? uiText("webWordlistDetail:british")
+                                    : uiText("webWordlistDetail:american")}
+                                  <AudioButton
+                                    label={uiText(
+                                      "webWordlistDetail:play_v0_v1_audio",
+                                      {
+                                        v0: item.custom_word!.word,
+                                        v1: uiText(
+                                          locale === "en-GB"
+                                            ? "webWordlistDetail:british"
+                                            : "webWordlistDetail:american"
+                                        )
                                       }
-                                    />
-                                  </span>
-                                ))}
-                              </div>
-                            ) : (
-                              <p className="mt-2 text-xs text-foreground-muted">
-                                {uiText(
-                                  audioStatusMessages[
-                                    audioByItem.get(item.item_id!)!.status
-                                  ]
-                                )}
-                              </p>
-                            ))}
-                          <p className="mt-2 text-xs text-foreground-muted">
-                            {uiText("webWordlistDetail:custom_entry")}
-                          </p>
-                        </td>
-                        <td />
-                        {view === "full" && (
-                          <>
-                            <td />
-                            <td />
-                          </>
-                        )}
-                        <td
-                          data-definition
-                          data-speaking={
-                            activeId === item.item_id && playback.meaning
-                              ? ""
-                              : undefined
-                          }
-                          className="whitespace-pre-wrap data-[speaking]:font-semibold data-[speaking]:text-primary"
-                        >
-                          {item.custom_word.definition}
-                        </td>
-                        {view !== "simple" && <td />}
-                      </tr>
+                                    )}
+                                    onPlayRequest={playback.playSingle}
+                                    sign={(signal) =>
+                                      mine
+                                        ? api.wordList.myCustomAudioUrl(
+                                            id,
+                                            item.item_id!,
+                                            locale,
+                                            { signal }
+                                          )
+                                        : api.wordList.customAudioUrl(
+                                            id,
+                                            item.item_id!,
+                                            locale,
+                                            { signal }
+                                          )
+                                    }
+                                  />
+                                </span>
+                              ))}
+                            </div>
+                          ) : (
+                            <p className="mt-2 text-xs text-foreground-muted">
+                              {uiText(
+                                audioStatusMessages[
+                                  audioByItem.get(item.item_id!)!.status
+                                ]
+                              )}
+                            </p>
+                          ))}
+                      </CustomReadingEntry>
                     ) : (
                       item.entry && (
                         <ReadingEntry
