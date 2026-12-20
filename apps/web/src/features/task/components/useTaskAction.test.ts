@@ -35,3 +35,45 @@ it("开练结果未知时按任务恢复原请求，成功后丢弃旧键", asyn
   await third.result.current({ ...task, revision: 4, run_id: "run" });
   expect(start.mock.calls[4]![1].after_run_id).toBe("run");
 });
+
+it.each([401, 403, 429])(
+  "响应丢失后重试收到 %i，纯 HTTP 重新打开仍恢复同一创建键",
+  async (status) => {
+    const { sendLearningIntent } = await import("./learningIntent");
+    const { HttpError } = await import("@tsz/api-client");
+    vi.stubGlobal("crypto", {
+      getRandomValues: crypto.getRandomValues.bind(crypto)
+    });
+    try {
+      const send = vi
+        .fn()
+        .mockRejectedValueOnce(new Error("offline"))
+        .mockRejectedValueOnce(new HttpError(status, "未确认"))
+        .mockResolvedValue("ok");
+      const submit = (id: string) =>
+        sendLearningIntent(
+          "student",
+          "create",
+          {
+            idempotency_key: id,
+            preview_fingerprint: "print" + status,
+            name: "相同表单"
+          },
+          () => true,
+          send
+        );
+      await expect(submit("first")).rejects.toThrow("offline");
+      await expect(submit("second")).rejects.toThrow();
+      await submit("third");
+      expect(send.mock.calls.map(([b]) => b.idempotency_key)).toEqual([
+        "first",
+        "first",
+        "first"
+      ]);
+      await submit("fourth");
+      expect(send.mock.calls[3]![0].idempotency_key).toBe("fourth");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  }
+);

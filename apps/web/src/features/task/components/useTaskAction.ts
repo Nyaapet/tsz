@@ -1,4 +1,4 @@
-import { sendLearningIntent } from "./learningIntent";
+import { rejectedLearningIntent, sendLearningIntent } from "./learningIntent";
 import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { HttpError } from "@tsz/api-client";
@@ -80,8 +80,7 @@ export function useTaskAction(userId: string, origin?: "home" | "tasks") {
           "/student/practice/" + run.id + (origin ? "?from=" + origin : "")
         );
     } catch (e) {
-      if (e instanceof HttpError && e.status < 500 && e.status !== 408)
-        pending.current.delete(key);
+      if (rejectedLearningIntent(e)) pending.current.delete(key);
       throw e;
     } finally {
       running.current = false;

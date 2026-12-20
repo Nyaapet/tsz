@@ -5,7 +5,7 @@ import {
   DialogScrollBody,
   LibraryDialog
 } from "@/features/wordlist/components/LibraryDialog";
-import { sendLearningIntent } from "./learningIntent";
+import { rejectedLearningIntent, sendLearningIntent } from "./learningIntent";
 import { randomUuid } from "@tsz/shared";
 import {
   webCommon,
@@ -745,8 +745,7 @@ function PlanForm({
                   : localText(webTask, "webTask:could_not_create_try_again")
               )
         );
-        const definite =
-          e instanceof HttpError && e.status < 500 && e.status !== 408;
+        const definite = rejectedLearningIntent(e);
         setUnknown(!definite);
         if (definite && !result) {
           intent.current = null;

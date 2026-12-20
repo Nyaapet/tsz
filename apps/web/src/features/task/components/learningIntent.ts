@@ -1,4 +1,16 @@
+import { sha256 } from "@noble/hashes/sha2.js";
+import { bytesToHex } from "@noble/hashes/utils.js";
 import { HttpError } from "@tsz/api-client";
+
+// Authentication and throttling can reject a retry before its receipt is read.
+export function rejectedLearningIntent(error: unknown): error is HttpError {
+  return (
+    error instanceof HttpError &&
+    error.status >= 400 &&
+    error.status < 500 &&
+    ![401, 403, 408, 429].includes(error.status)
+  );
+}
 
 // Hash drafts before using them as keys. Starts contain only IDs and revision.
 // A lost response can be retried in this tab after reloading the same form.
@@ -19,19 +31,8 @@ export async function sendLearningIntent<
       operation,
       { ...intent, idempotency_key: undefined }
     ]);
-    if (operation === "create") {
-      const digest = await crypto.subtle.digest(
-        "SHA-256",
-        new TextEncoder().encode(identity)
-      );
-      key =
-        "tsz:learning:" +
-        Array.from(new Uint8Array(digest), (b) =>
-          b.toString(16).padStart(2, "0")
-        ).join("");
-    } else {
-      key = "tsz:learning:" + identity;
-    }
+    key =
+      "tsz:learning:" + bytesToHex(sha256(new TextEncoder().encode(identity)));
     intent.idempotency_key =
       sessionStorage.getItem(key) ?? intent.idempotency_key;
     sessionStorage.setItem(key, intent.idempotency_key);
@@ -45,8 +46,7 @@ export async function sendLearningIntent<
     settled = true;
     return result;
   } catch (error) {
-    settled =
-      error instanceof HttpError && error.status < 500 && error.status !== 408;
+    settled = rejectedLearningIntent(error);
     throw error;
   } finally {
     if (settled && key) {
