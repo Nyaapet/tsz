@@ -123,16 +123,34 @@ export function Sources({
   userId,
   filters: f
 }: ClassContext & { filters: Filters }) {
+  const [sourceId, setSourceId] = useState(() =>
+    typeof window === "undefined"
+      ? null
+      : new URLSearchParams(window.location.search).get("source")
+  );
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("source") === sourceId) return;
+    url.searchParams.set("tab", "sources");
+    if (sourceId) url.searchParams.set("source", sourceId);
+    else url.searchParams.delete("source");
+    window.history.replaceState(null, "", url);
+  }, [sourceId]);
   const t = useWebText(webClass);
   const [picker, pick] = useState<ClassSources>();
   const [edit, setEdit] = useState<Edit>();
-  const [view, open] = useState<ClassSource>();
   const query = useQuery({
     queryKey: ["teacher-classes", userId, "sources", room.id],
     queryFn: ({ signal }) => api.teacherClasses.sources(room.id, { signal }),
     ...loadOptions
   });
   const { data } = query;
+  // 仅从当前班级授权的完整列表恢复，避免搜索条件或分页遮住目标。
+  const view = sourceId
+    ? data?.items.find((w) => w.id === sourceId && w.available)
+    : undefined;
+  if (sourceId !== null && query.isSuccess && !query.isFetching && !view)
+    setSourceId(null);
   const empty = query.isSuccess && query.data.items.length === 0;
   const loadingEmpty = query.isPending && room.wordlist_count === 0;
   const { page, setPage } = f;
@@ -151,7 +169,7 @@ export function Sources({
   );
   const previous = useRef({ scroll: 0, id: "" });
   function close() {
-    open(undefined);
+    setSourceId(null);
     requestAnimationFrame(() => {
       document
         .getElementById("source-" + previous.current.id)
@@ -241,11 +259,11 @@ export function Sources({
                   key={w.id}
                   className={cn(
                     panelClass,
-                    "relative flex min-w-0 flex-col gap-3 rounded-2xl p-4 transition-shadow focus-within:ring-2 focus-within:ring-primary sm:p-5",
+                    "relative flex min-w-0 flex-col gap-1 rounded-2xl p-4 transition-shadow focus-within:ring-2 focus-within:ring-primary sm:p-5",
                     w.available && "hover:shadow-md"
                   )}
                 >
-                  <div className="flex min-h-14 items-start gap-2">
+                  <div className="flex items-start gap-2">
                     <h3 className="min-w-0 text-lg font-semibold leading-7 tracking-tight">
                       {w.available ? (
                         <button
@@ -258,7 +276,7 @@ export function Sources({
                               id: w.id,
                               scroll: window.scrollY
                             };
-                            open(w);
+                            setSourceId(w.id);
                           }}
                         >
                           {w.name}
@@ -307,7 +325,7 @@ export function Sources({
                       {w.changed && (
                         <p className={hint}>{t("webClass:sync_notice")}</p>
                       )}
-                      <div className="mt-auto flex flex-wrap items-end justify-between gap-x-2">
+                      <div className="mt-auto flex flex-wrap items-end justify-between gap-x-2 pt-2">
                         <div className="space-y-2 text-sm tabular-nums text-foreground-muted">
                           <p className="flex items-center gap-2">
                             <BookOpen className="size-4" aria-hidden />

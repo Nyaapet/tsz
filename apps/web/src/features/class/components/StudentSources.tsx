@@ -138,7 +138,7 @@ function Sources({
               <>
                 {remember && (
                   <>
-                    <h2 className="min-h-14 line-clamp-2 break-words text-lg font-semibold leading-7 tracking-tight">
+                    <h2 className="line-clamp-2 break-words text-lg font-semibold leading-7 tracking-tight">
                       <Link
                         href={
                           studentClassPath(classId) +
@@ -155,7 +155,7 @@ function Sources({
                     <div
                       className={
                         hint +
-                        " mt-2 flex flex-wrap items-center gap-2 break-words"
+                        " mt-1 flex flex-wrap items-center gap-2 break-words"
                       }
                     >
                       <span className="min-w-0">
