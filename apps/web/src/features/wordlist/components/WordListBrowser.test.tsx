@@ -1,5 +1,11 @@
 import { InterfaceI18nProvider } from "@tsz/shared/i18n/react";
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within
+} from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { renderWithProviders } from "@/test/render";
 import { WordListBrowser } from "./WordListBrowser";
@@ -171,7 +177,9 @@ it("返回公开列表时恢复系统推荐与搜索词", async () => {
     pagination: { page: 1, page_size: 50, total: 1, total_pages: 1 }
   };
   vi.mocked(api.wordList.list).mockResolvedValue(data);
-  vi.mocked(api.wordList.recommended).mockResolvedValue(data);
+  vi.mocked(api.wordList.recommended).mockImplementation(async ({ q } = {}) =>
+    q === "海岸" ? data : { ...data, items: [] }
+  );
   const view = renderWithProviders(<WordListBrowser />);
   fireEvent.click(screen.getByText("系统推荐"));
   fireEvent.change(screen.getByRole("searchbox"), {
@@ -184,4 +192,98 @@ it("返回公开列表时恢复系统推荐与搜索词", async () => {
   view.rerender(<WordListBrowser />);
   expect(screen.getByRole("searchbox")).toHaveValue("海岸");
   expect(screen.getByText("系统推荐")).toHaveAttribute("aria-pressed", "true");
+});
+
+it("公开词表搜索只发送前 100 个字符", async () => {
+  const { api } = await import("@/lib/request");
+  renderWithProviders(<WordListBrowser />);
+  const input = screen.getByRole("searchbox");
+  const q = "a".repeat(100);
+  fireEvent.change(input, { target: { value: q + "b" } });
+  expect(input).toHaveValue(q);
+  await waitFor(() =>
+    expect(api.wordList.list).toHaveBeenLastCalledWith(
+      { page: 1, q },
+      expect.anything()
+    )
+  );
+});
+
+it("连续输入只查最后一次，组字期间暂停，回车与清空立即生效", async () => {
+  const { api } = await import("@/lib/request");
+  const list = vi
+    .mocked(api.wordList.list)
+    .mockClear()
+    .mockResolvedValue({
+      items: [],
+      pagination: { page: 1, page_size: 50, total: 0, total_pages: 0 }
+    });
+  vi.useFakeTimers();
+  try {
+    renderWithProviders(<WordListBrowser />);
+    const input = screen.getByRole("searchbox");
+    const change = (value: string) =>
+      fireEvent.change(input, { target: { value } });
+    const queries = () => list.mock.calls.map(([params]) => params?.q);
+    const advance = (ms: number) =>
+      act(async () => {
+        await vi.advanceTimersByTimeAsync(ms);
+      });
+    change("a");
+    await advance(150);
+    change("apple");
+    await advance(200);
+    expect(input).toHaveValue("apple");
+    expect(queries()).toEqual([""]);
+    await advance(50);
+    expect(queries()).toEqual(["", "apple"]);
+    change("p");
+    fireEvent.compositionStart(input);
+    change("ping");
+    fireEvent.keyDown(input, { key: "Enter" });
+    await advance(300);
+    expect(queries()).toEqual(["", "apple"]);
+    change("苹果");
+    fireEvent.compositionEnd(input);
+    await advance(250);
+    expect(queries()).toEqual(["", "apple", "苹果"]);
+    change("pear");
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(queries().at(-1)).toBe("pear");
+    change("pears");
+    fireEvent.keyDown(input, { key: "Escape" });
+    expect(queries().at(-1)).toBe("");
+    await advance(300);
+    expect(queries()).toEqual(["", "apple", "苹果", "pear", ""]);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("第二页输入时不提前请求旧条件的第一页，切换分类立即提交新词", async () => {
+  const { api } = await import("@/lib/request");
+  const empty = {
+    items: [],
+    pagination: { page: 1, page_size: 50, total: 51, total_pages: 2 }
+  };
+  const list = vi
+    .mocked(api.wordList.list)
+    .mockClear()
+    .mockResolvedValue(empty);
+  const recommended = vi
+    .mocked(api.wordList.recommended)
+    .mockClear()
+    .mockResolvedValue(empty);
+  renderWithProviders(<WordListBrowser />);
+  fireEvent.click(await screen.findByRole("button", { name: "下一页" }));
+  await screen.findByText("2 / 2");
+  fireEvent.change(screen.getByRole("searchbox"), {
+    target: { value: "英语" }
+  });
+  fireEvent.click(screen.getByRole("button", { name: "系统推荐" }));
+  expect(list.mock.calls.map(([params]) => params?.page)).toEqual([1, 2]);
+  expect(recommended).toHaveBeenCalledExactlyOnceWith(
+    { page: 1, q: "英语" },
+    expect.anything()
+  );
 });

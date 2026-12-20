@@ -1577,7 +1577,9 @@ function Practice({
       window.removeEventListener("pageshow", restore);
     };
   }, [id, idleSpelling, run.data]);
+  const translationMayLeave = useRef<(() => boolean) | null>(null);
   function mayLeave() {
+    if (translationMayLeave.current) return translationMayLeave.current();
     if (busy) return false;
     if (uncertain && intent?.spelling)
       return window.confirm(uiText("webTask:leave_unconfirmed"));
@@ -2283,7 +2285,10 @@ function Practice({
           <Link
             href={exitHref}
             onClick={(event) => {
-              if ((spelling || resolvingSpelling) && !mayLeave())
+              if (
+                (spelling || resolvingSpelling || current.translation) &&
+                !mayLeave()
+              )
                 event.preventDefault();
             }}
           >
@@ -2566,6 +2571,7 @@ function Practice({
             className="landscape:min-[960px]:max-w-none"
           >
             <TranslationQuestion
+              mayLeaveRef={translationMayLeave}
               key={`${current.id}:${current.translation.stage}`}
               question={current.translation}
               deferFeedback={r.adaptive?.round === 1}
@@ -3089,7 +3095,7 @@ function Practice({
             total={qs.data.pagination.total_pages}
             disabled={locked || locating || !!pendingTranslation}
             onChange={(p) => {
-              if (spelling && !mayLeave()) return;
+              if ((spelling || current?.translation) && !mayLeave()) return;
               setLastGraded(null);
               setIntent(null);
               setTranslationIntent(null);

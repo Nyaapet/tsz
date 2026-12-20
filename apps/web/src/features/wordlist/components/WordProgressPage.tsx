@@ -11,6 +11,7 @@ import {
   PageShell,
   Segmented
 } from "@/features/shell/Page";
+import { limitWordlistSearch } from "@/features/wordlist/search";
 import { SearchField } from "@/features/shell/SearchField";
 import { ListSkeleton } from "@/features/shell/Loading";
 import { useWebText } from "@/i18n/client";
@@ -217,7 +218,7 @@ function ProgressContent({
           aria-label={ui("webWordlistDetail:search_entries")}
           placeholder={ui("webWordlistDetail:search_spellings")}
           value={query}
-          onValueChange={setQuery}
+          onValueChange={(value) => setQuery(limitWordlistSearch(value))}
           onCompositionStart={() => setComposing(true)}
           onCompositionEnd={() => setComposing(false)}
         />

@@ -23,6 +23,7 @@ import { useWordlistReturn } from "../hooks/useWordlistReturn";
 import { SearchField } from "@/features/shell/SearchField";
 import { api } from "@/lib/request";
 import { wordListKeys } from "../hooks/useWordLists";
+import { limitLibrarySearch } from "../search";
 import {
   Button,
   DropdownMenu,
@@ -189,11 +190,12 @@ export function LibraryTree(props: Props) {
           aria-label={searchLabel}
           placeholder={searchLabel}
           value={input}
-          maxLength={100}
-          onValueChange={(value) => (value ? setInput(value) : clearSearch())}
+          onValueChange={(value) =>
+            value ? setInput(limitLibrarySearch(value)) : clearSearch()
+          }
           onCompositionStart={() => setComposing(true)}
           onCompositionEnd={(e) => {
-            setInput(e.currentTarget.value);
+            setInput(limitLibrarySearch(e.currentTarget.value));
             setComposing(false);
           }}
         />

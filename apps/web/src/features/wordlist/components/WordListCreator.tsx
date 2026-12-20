@@ -1000,7 +1000,9 @@ function Editor({
                 text: candidate?.label ?? customWord?.word,
                 customWord,
                 candidate,
-                note: "",
+                note: candidate
+                  ? (cache.get(candidate.entry_id)?.private_note ?? "")
+                  : "",
                 authorNote
               }))
             ]);

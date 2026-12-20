@@ -5,6 +5,10 @@ import { ListSkeleton } from "@/features/shell/Loading";
 import { webCommon, localText, webErrorText } from "@/i18n/catalog";
 
 import { useWebText } from "@/i18n/client";
+import {
+  limitLibrarySearch,
+  limitWordlistSearch
+} from "@/features/wordlist/search";
 import { SearchField } from "@/features/shell/SearchField";
 import { webTask } from "@/i18n/messages/task";
 
@@ -227,9 +231,15 @@ export function PlanSourcePicker({
             aria-label={searchLabel}
             value={search}
             disabled={busy}
-            placeholder={searchLabel}
+            placeholder={uiText("webTask:search_with_limit", {
+              v0: searchLabel
+            })}
             onValueChange={(value) => {
-              setSearch(value);
+              setSearch(
+                space === "public"
+                  ? limitWordlistSearch(value)
+                  : limitLibrarySearch(value)
+              );
               setPage(1);
             }}
           />

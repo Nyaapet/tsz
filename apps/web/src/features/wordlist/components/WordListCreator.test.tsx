@@ -594,7 +594,7 @@ beforeEach(() => {
     items: [candidate]
   });
 });
-it("Excel 追加替换初始空行，保存真实词条引用和作者注释；取消不改变原输入", async () => {
+async function appendApple() {
   vi.mocked(readExcelFile).mockResolvedValue([
     {
       rowNumber: 2,
@@ -607,6 +607,15 @@ it("Excel 追加替换初始空行，保存真实词条引用和作者注释；�
   vi.mocked(api.wordList.matchImport).mockResolvedValue({
     items: [{ status: "matched", candidates: [candidate] }]
   });
+  fireEvent.click(screen.getByRole("button", { name: "Excel 导入" }));
+  fireEvent.change(screen.getByLabelText("选择 Excel 文件"), {
+    target: { files: [new File(["data"], "导入.xlsx")] }
+  });
+  fireEvent.click(await screen.findByRole("button", { name: "匹配词条" }));
+  await screen.findByText(/已选定：apple/);
+  fireEvent.click(screen.getByRole("button", { name: "确认追加到词表" }));
+}
+it("Excel 追加替换初始空行，保存真实词条引用和作者注释；取消不改变原输入", async () => {
   vi.mocked(api.wordList.create).mockResolvedValue({ id: "created" } as never);
   const saved = vi.fn();
   renderWithProviders(<WordListCreator onSaved={saved} />);
@@ -617,13 +626,7 @@ it("Excel 追加替换初始空行，保存真实词条引用和作者注释；�
   fireEvent.click(screen.getByRole("button", { name: "取消导入" }));
   expect(screen.getByLabelText("词表名称")).toHaveValue("Excel 词表");
   expect(screen.getByPlaceholderText("输入单词或短语")).toHaveValue("");
-  fireEvent.click(screen.getByRole("button", { name: "Excel 导入" }));
-  fireEvent.change(screen.getByLabelText("选择 Excel 文件"), {
-    target: { files: [new File(["data"], "导入.xlsx")] }
-  });
-  fireEvent.click(await screen.findByRole("button", { name: "匹配词条" }));
-  await screen.findByText(/已选定：apple/);
-  fireEvent.click(screen.getByRole("button", { name: "确认追加到词表" }));
+  await appendApple();
   expect(screen.getAllByPlaceholderText("输入单词或短语")).toHaveLength(1);
   expect(screen.getByLabelText("注 1")).toHaveValue("公开给读者的注");
   fireEvent.click(screen.getByRole("button", { name: "保存" }));
@@ -729,7 +732,7 @@ it("mixed item revisions cannot advance or save the frozen editing snapshot", as
   expect(api.wordList.update).not.toHaveBeenCalled();
 });
 
-it("selecting another entry and returning preserves the original note version", async () => {
+function mockListWithPrivateNote() {
   const meta = {
     id: "list",
     owner_user_id: "one",
@@ -758,6 +761,40 @@ it("selecting another entry and returning preserves the original note version", 
     revision: 1,
     pagination: { page: 1, page_size: 100, total: 1, total_pages: 1 }
   });
+  return meta;
+}
+
+it("删除后通过 Excel 追加同一平台词条，恢复原私密备注并允许按原版本清空", async () => {
+  vi.mocked(api.wordList.update).mockResolvedValue(mockListWithPrivateNote());
+  renderWithProviders(<WordListCreator id="list" />);
+  await screen.findByDisplayValue("原备注");
+  fireEvent.click(screen.getByRole("button", { name: "添加词条" }));
+  const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+  try {
+    fireEvent.click(screen.getAllByRole("button", { name: "删除" })[0]!);
+  } finally {
+    confirm.mockRestore();
+  }
+  await appendApple();
+  expect(screen.getByLabelText("注 1")).toHaveValue("公开给读者的注");
+  const note = screen.getByLabelText("私密备注 1");
+  expect(note).toHaveValue("原备注");
+  fireEvent.change(note, { target: { value: "" } });
+  fireEvent.click(screen.getByRole("button", { name: "保存" }));
+  await waitFor(() => expect(api.wordList.update).toHaveBeenCalled());
+  expect(vi.mocked(api.wordList.update).mock.calls[0]![1].note_updates).toEqual(
+    [
+      {
+        entry_id: candidate.entry_id,
+        expected_note_revision: 7,
+        private_note: ""
+      }
+    ]
+  );
+});
+
+it("selecting another entry and returning preserves the original note version", async () => {
+  const meta = mockListWithPrivateNote();
   vi.mocked(api.wordList.suggestions).mockImplementation(async (query) => ({
     items:
       query?.q === "banana"

@@ -65,6 +65,7 @@ import { api } from "@/lib/request";
 import { useUserStore } from "@/stores/user";
 import { wordListKeys } from "../hooks/useWordLists";
 import { buttonClass, textButtonClass } from "../reading";
+import { limitWordlistSearch } from "@/features/wordlist/search";
 import { SearchField } from "@/features/shell/SearchField";
 import { PageHeader, PageNotice, PageShell } from "@/features/shell/Page";
 
@@ -1003,16 +1004,15 @@ function Detail({
           className={`min-w-24 flex-1 pointer-coarse:[&_input]:text-base/5 ${compactTools ? "" : "max-w-sm"}`}
           aria-label={uiText("webWordlistDetail:search_entries")}
           placeholder={uiText("webWordlistDetail:search_spellings")}
-          maxLength={classMode ? 100 : undefined}
           value={query}
           onCompositionStart={() => setComposing(true)}
           onCompositionEnd={(event) => {
             setComposing(false);
-            setQuery(event.currentTarget.value);
+            setQuery(limitWordlistSearch(event.currentTarget.value));
           }}
           onValueChange={(value) => {
             playback.setFollow(false);
-            setQuery(value);
+            setQuery(limitWordlistSearch(value));
           }}
         />
         <ReadingControls

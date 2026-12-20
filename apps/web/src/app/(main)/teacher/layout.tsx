@@ -14,7 +14,7 @@ export default function TeacherLayout({
   children: React.ReactNode;
 }) {
   return (
-    <RouteGuard>
+    <RouteGuard preserveSearch>
       <TeacherAccessGuard>{children}</TeacherAccessGuard>
     </RouteGuard>
   );
