@@ -12,6 +12,7 @@ const mine = vi.hoisted(() =>
 const identity = vi.hoisted(() => ({
   identity: "student" as "student" | "teacher",
   verified: false,
+  select: vi.fn(),
   ready: true
 }));
 const route = vi.hoisted(() => ({ pathname: "/teacher/tasks/abc" }));
@@ -444,4 +445,33 @@ it("窄屏教师账户保留身份切换，偏好面板不展示学生设置", a
   await actions.click(within(sheet).getByRole("button", { name: "偏好设置" }));
   expect(within(sheet).getByRole("button", { name: "跟随系统" })).toBeVisible();
   expect(within(sheet).queryByText("英美偏好")).toBeNull();
+});
+
+it("窄屏切换身份期间拦截账户链接的中键导航", async () => {
+  narrowScreen();
+  identity.identity = "teacher";
+  identity.verified = true;
+  identity.select.mockReturnValueOnce(new Promise<void>(() => {}));
+  useUserStore.setState({ user: teacher, hydrated: true });
+  const actions = userEvent.setup();
+  renderWithProviders(<AppTopbar />);
+  await actions.click(screen.getByRole("button", { name: "账户菜单" }));
+  const sheet = await screen.findByRole("dialog", { name: "账户菜单" });
+  await actions.click(
+    within(sheet).getByRole("button", { name: "切换为学生" })
+  );
+  expect(identity.select).toHaveBeenCalledWith("student");
+  for (const link of within(sheet).getAllByRole("link")) {
+    expect(link).toHaveAttribute("aria-disabled", "true");
+    expect(
+      fireEvent(
+        link,
+        new MouseEvent("auxclick", {
+          bubbles: true,
+          cancelable: true,
+          button: 1
+        })
+      )
+    ).toBe(false);
+  }
 });

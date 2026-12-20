@@ -384,6 +384,7 @@ export function AccountMenuPopover({
                       href="/account/coins"
                       aria-disabled={busy}
                       onClick={follow}
+                      onAuxClick={blockBusyNavigation}
                       className="flex min-h-8 items-center text-xs text-foreground-muted"
                     >
                       <CoinBalance id={user.id} />
@@ -402,6 +403,7 @@ export function AccountMenuPopover({
                   aria-disabled={busy}
                   className={row}
                   onClick={follow}
+                  onAuxClick={blockBusyNavigation}
                 >
                   {accountAction}
                 </Link>
@@ -432,6 +434,7 @@ export function AccountMenuPopover({
                     aria-disabled={busy}
                     className={row}
                     onClick={follow}
+                    onAuxClick={blockBusyNavigation}
                   >
                     {applyAction}
                   </Link>
