@@ -8,6 +8,8 @@ import type { AdminPaginationMeta } from "./admin";
  * 基本资料需 users.read_basic；phone / email 需 users.read_sensitive，未授权或未绑定时省略。
  */
 export interface AdminUser {
+  /** 仅用户列表返回，按通知 SSE 判定。 */
+  is_online?: boolean;
   id: string;
   /** 无手机的邮箱账号省略。 */
   phone?: string;
@@ -35,6 +37,7 @@ export type UserRegistrationRegion =
 
 /** GET /admin/users 查询参数（按持有角色 / 关键字 / 注册时间过滤 + 分页）。 */
 export interface AdminUserListQuery {
+  is_online?: boolean;
   /** 按持有角色过滤；不传 = 全部。 */
   role?: "student" | "teacher";
   /** 手机 / 邮箱 / 昵称的自由文本匹配（后端按字面子串，% _ 不作通配）。 */
@@ -54,6 +57,8 @@ export interface AdminUserUpdateInput {
 
 /** GET /admin/users 的响应。 */
 export interface AdminUserListResponse {
+  /** 全站在线用户数，不受搜索和分页影响。 */
+  online_count?: number;
   items: AdminUser[];
   page: AdminPaginationMeta;
 }

@@ -184,7 +184,9 @@ export type {
 } from "@tsz/types";
 
 /** 把可选查询参数编成 query string;跳过 undefined / null / 空串,空对象返回 ""。 */
-function qs(params: Record<string, string | number | undefined>): string {
+function qs(
+  params: Record<string, string | number | boolean | undefined>
+): string {
   const sp = new URLSearchParams();
   for (const [k, v] of Object.entries(params)) {
     if (v !== undefined && v !== "") sp.set(k, String(v));

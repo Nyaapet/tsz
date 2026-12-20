@@ -1616,10 +1616,17 @@ describe("createAdminEndpoints — 用户管理 users", () => {
 
   it("list 带筛选 → 仅非空参数进 query", () => {
     const api = createAdminEndpoints(http);
-    api.users.list({ role: "teacher", q: "alice", page: 3, page_size: 20 });
+    api.users.list({
+      is_online: false,
+      role: "teacher",
+      q: "alice",
+      page: 3,
+      page_size: 20
+    });
     const [path] = http.get.mock.calls[0] as [string];
     const sp = new URLSearchParams(path.split("?")[1]);
     expect(path.startsWith("/users?")).toBe(true);
+    expect(sp.get("is_online")).toBe("false");
     expect(sp.get("role")).toBe("teacher");
     expect(sp.get("q")).toBe("alice");
     expect(sp.get("page")).toBe("3");
