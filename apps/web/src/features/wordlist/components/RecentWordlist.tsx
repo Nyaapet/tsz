@@ -112,7 +112,9 @@ export function RecentWordlist({
                 level &&
                 entry?.pos
                   .flatMap((pos) => pos.senses)
-                  .map((sense) => selectDefinition(sense.definitions, level))
+                  .map((sense) =>
+                    selectDefinition(sense.definitions, level, sense.level)
+                  )
                   .find(Boolean);
               const key = row.item_id ?? row.entry_id;
               const result =

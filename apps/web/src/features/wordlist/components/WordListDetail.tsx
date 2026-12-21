@@ -305,15 +305,16 @@ function Detail({
     enabled: canManage && !!userId && !!meta.data,
     queryFn: ({ signal }) => api.wordList.reviews(id, { signal })
   });
-  const ready =
-    !!classMode ||
-    (hydrated && (!userId || (identity.ready && profile.isSuccess)));
+  const ready = classMode
+    ? classMode.role === "teacher" || profile.isSuccess
+    : hydrated && (!userId || (identity.ready && profile.isSuccess));
   const updatingSearch =
     composing || query.trim() !== q || items.isPlaceholderData;
   const level: CEFRLevel =
     (classMode?.role ?? identity.identity) === "teacher"
       ? "C2"
-      : (profile.data?.learning_settings?.cefr_level ?? "C2");
+      : (profile.data?.learning_settings?.cefr_level ??
+        (classMode ? "Pre-A1" : "C2"));
   const variant = profile.data?.learning_settings?.english_variant ?? null;
   const loadedItems = items.data?.pages.flatMap((page) => page.items) ?? [];
   const customIds = loadedItems.flatMap((item) =>
@@ -1064,6 +1065,15 @@ function Detail({
           <PageNotice tone="error">
             {uiText(
               "webWordlistDetail:could_not_read_reading_settings_reload_definitions_for_unconfirmed_level"
+            )}
+            {profile.isError && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => void profile.refetch()}
+              >
+                {uiText("webWordlistDetail:retry")}
+              </Button>
             )}
           </PageNotice>
         ) : (

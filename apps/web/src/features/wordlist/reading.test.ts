@@ -36,3 +36,18 @@ it("keeps real dialect variants and avoids duplicate phonetic delimiters", () =>
   expect(phoneticDelimiters("[riːd]")).toEqual(["", ""]);
   expect(phoneticDelimiters("riːd")).toEqual(["/", "/"]);
 });
+
+it("respects the Pre-A1 ceiling and preserves A1 priority", () => {
+  const early = def("early", "Pre-A1", "zh_definition");
+  const old = def("old", "A1", "zh_definition");
+  expect(selectDefinition([old, early], "Pre-A1")).toBe(early);
+  expect(selectDefinition([old], "Pre-A1")).toBeUndefined();
+  expect(selectDefinition([old, early], "A1")).toBe(old);
+});
+
+it("does not read a higher sense just because its gloss is easy", () => {
+  const easy = def("easy", "Pre-A1", "zh_definition");
+  expect(selectDefinition([easy], "Pre-A1", "A1")).toBeUndefined();
+  expect(selectDefinition([easy], "Pre-A1", "unknown")).toBeUndefined();
+  expect(selectDefinition([easy], "Pre-A1", "Pre-A1")).toBe(easy);
+});

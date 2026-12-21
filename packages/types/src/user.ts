@@ -22,7 +22,7 @@ export interface User {
   active_role: Role;
 }
 
-export type CEFRLevel = "A1" | "A2" | "B1" | "B2" | "C1" | "C2";
+export type CEFRLevel = "Pre-A1" | "A1" | "A2" | "B1" | "B2" | "C1" | "C2";
 
 export type EnglishVariant = "BrE" | "AmE";
 
@@ -36,6 +36,7 @@ export interface UpdateLearningVariant {
 }
 
 export interface MeResponse {
+  can_select_pre_a1?: boolean;
   user: User;
   active_role: "student" | "teacher";
   learning_settings: LearningSettings | null;

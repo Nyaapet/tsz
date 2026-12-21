@@ -325,6 +325,11 @@ export const webDictionary = /* @__PURE__ */ defineWebMessages(
       "，檢視詞條詳情",
       ", view entry details"
     ],
+    no_level_definition: [
+      "暂无适合当前等级的释义",
+      "暫無適合目前等級的釋義",
+      "No definitions at your level yet"
+    ],
     no_definitions_yet: ["暂无释义", "暫無釋義", "No definitions yet"],
     play_grammar_structure: [
       "播放语法结构",

@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
-  "_source": "/Users/darwish/Dev/tsz-core/.worktrees/backend/lexicon-tags-0292/docs/openapi.json",
-  "_source_sha256": "56a27f62e92b451df2995f265c90f4cace793bd7b60f3edc559d6c4be096a574",
+  "_source": "../../../../backend/pre-a1/docs/openapi.json",
+  "_source_sha256": "d64227fc14e1c4050ec7c7c87c9c0edae333f6fcb03121a391d1bf2744745df2",
   "roots": [
     "DictationBatch",
     "CreateDictationBatch",
@@ -107,6 +107,8 @@
     "LearningPlan",
     "LearningPlanPage",
     "FeaturedLearningPlan",
+    "StarterCourse",
+    "StarterPlan",
     "StudyOverview",
     "StudyTaskPage",
     "ClassWork",
@@ -1341,7 +1343,7 @@
     },
     "CefrLevel": {
       "type": "string",
-      "enum": ["A1", "A2", "B1", "B2", "C1", "C2"]
+      "enum": ["Pre-A1", "A1", "A2", "B1", "B2", "C1", "C2"]
     },
     "ChatGPTAccount": {
       "type": "object",
@@ -2957,6 +2959,7 @@
         "taxonomy_conflict",
         "annotation_conflict",
         "revision_conflict",
+        "pre_a1_unavailable",
         "cefr_level_locked",
         "reference_conflict",
         "relation_prebinding_fanout_exceeded",
@@ -5805,6 +5808,8 @@
         },
         "manual_drafts": { "type": "boolean" },
         "medium_ownership": { "type": "boolean" },
+        "pre_a1_editing": { "type": "boolean" },
+        "pre_a1_publishing": { "type": "boolean" },
         "publishing": { "type": "boolean" },
         "reading_spelling_speech": { "type": "boolean" },
         "relations": { "type": "boolean" },
@@ -5840,7 +5845,10 @@
         "grammar_structure_id": { "type": "string", "format": "uuid" },
         "grammar_unbound": { "type": "boolean", "enum": [true] },
         "id": { "type": "string", "format": "uuid" },
-        "level": { "type": "string", "pattern": "^(A1|A2|B1|B2|C1|C2)$" },
+        "level": {
+          "type": "string",
+          "pattern": "^(Pre-A1|A1|A2|B1|B2|C1|C2)$"
+        },
         "locale": { "type": "string" },
         "style": { "$ref": "#/$defs/NextDefinitionStyle" },
         "text": { "type": "string" },
@@ -6281,7 +6289,7 @@
         "levels": {
           "type": "array",
           "items": { "$ref": "#/$defs/CefrLevel" },
-          "maxItems": 6
+          "maxItems": 7
         },
         "requirements": { "type": "string", "maxLength": 500 },
         "scene": { "type": "string", "maxLength": 500 },
@@ -7126,7 +7134,10 @@
         },
         "content": { "$ref": "#/$defs/RichTextV3" },
         "id": { "type": "string", "format": "uuid" },
-        "level": { "type": "string", "pattern": "^(A1|A2|B1|B2|C1|C2)$" },
+        "level": {
+          "type": "string",
+          "pattern": "^(Pre-A1|A1|A2|B1|B2|C1|C2)$"
+        },
         "locale": { "type": "string" },
         "metadata": { "$ref": "#/$defs/NextSentenceMetadata" },
         "translations": {
@@ -9202,6 +9213,7 @@
         "max_questions": { "type": "integer" },
         "member_count": { "type": "integer" },
         "min_questions": { "type": "integer" },
+        "missing_starter_students": { "type": "integer" },
         "private_count": { "type": "integer" },
         "removed": { "type": "integer" }
       },
@@ -9252,6 +9264,55 @@
         "voice_profile": { "$ref": "#/$defs/VoiceProfileV3" }
       },
       "additionalProperties": false
+    },
+    "StarterCourse": {
+      "type": "object",
+      "required": ["can_select_pre_a1", "completed_count", "total_count"],
+      "properties": {
+        "active_plan_id": { "type": ["string", "null"], "format": "uuid" },
+        "can_select_pre_a1": { "type": "boolean" },
+        "completed_count": { "type": "integer" },
+        "next_group": {
+          "oneOf": [{ "$ref": "#/$defs/StarterGroup" }, { "type": "null" }]
+        },
+        "review_group": {
+          "oneOf": [{ "$ref": "#/$defs/StarterGroup" }, { "type": "null" }]
+        },
+        "total_count": { "type": "integer" },
+        "unavailable_reason": { "type": ["string", "null"] }
+      }
+    },
+    "StarterGroup": {
+      "type": "object",
+      "required": ["id", "position", "title", "level", "words", "fingerprint"],
+      "properties": {
+        "active_run_id": { "type": ["string", "null"], "format": "uuid" },
+        "fingerprint": { "type": "string" },
+        "id": { "type": "string", "format": "uuid" },
+        "level": { "type": "string" },
+        "position": { "type": "integer" },
+        "title": { "type": "string" },
+        "words": { "type": "array", "items": { "$ref": "#/$defs/StarterWord" } }
+      }
+    },
+    "StarterPlan": {
+      "type": "object",
+      "required": ["task_id", "revision", "start_key"],
+      "properties": {
+        "active_run_id": { "type": ["string", "null"], "format": "uuid" },
+        "after_run_id": { "type": ["string", "null"], "format": "uuid" },
+        "revision": { "type": "integer" },
+        "start_key": { "type": "string", "format": "uuid" },
+        "task_id": { "type": "string", "format": "uuid" }
+      }
+    },
+    "StarterWord": {
+      "type": "object",
+      "required": ["spelling", "meaning"],
+      "properties": {
+        "meaning": { "type": "string" },
+        "spelling": { "type": "string" }
+      }
     },
     "StartLearningRunResponse": {
       "type": "object",

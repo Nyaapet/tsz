@@ -1,23 +1,33 @@
+import { cefrRank } from "@tsz/shared";
 import type {
   CEFRLevel,
   WordlistDefinition,
   WordlistText,
   EnglishVariant
 } from "@tsz/types";
-const LEVELS: readonly string[] = ["A1", "A2", "B1", "B2", "C1", "C2"];
 export function selectDefinition(
   definitions: WordlistDefinition[],
-  level: CEFRLevel
+  level: CEFRLevel,
+  senseLevel: string = level
 ) {
-  const ceiling = LEVELS.indexOf(level);
-  const eligible = definitions.filter(
-    (d) => LEVELS.indexOf(d.level) >= 0 && LEVELS.indexOf(d.level) <= ceiling
-  );
-  const best = Math.max(-1, ...eligible.map((d) => LEVELS.indexOf(d.level)));
-  const candidates = eligible.filter((d) => LEVELS.indexOf(d.level) === best);
-  return (
-    candidates.find((d) => d.definition_mode.startsWith("zh_")) ?? candidates[0]
-  );
+  if (level === "Pre-A1" && senseLevel !== level) return;
+  const ceiling = cefrRank(level);
+  if (ceiling === undefined) return;
+  let best = -1;
+  let selected: WordlistDefinition | undefined;
+  for (const definition of definitions) {
+    const rank = cefrRank(definition.level);
+    if (rank === undefined || rank > ceiling || rank < best) continue;
+    if (
+      rank > best ||
+      (definition.definition_mode.startsWith("zh_") &&
+        !selected?.definition_mode.startsWith("zh_"))
+    ) {
+      best = rank;
+      selected = definition;
+    }
+  }
+  return selected;
 }
 export function selectTexts<T extends Pick<WordlistText, "dialect">>(
   texts: T[],

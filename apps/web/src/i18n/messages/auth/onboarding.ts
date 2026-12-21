@@ -12,6 +12,32 @@ export const webAuthOnboarding = /* @__PURE__ */ defineWebMessages(
     intermediate: ["中级", "中級", "Intermediate"],
     lower_secondary: ["初中", "初中", "Lower secondary"],
     elementary: ["初级", "初級", "Elementary"],
+    starter: ["启蒙", "啟蒙", "Starter"],
+    starter_rules: [
+      "请按当前能力选择。Pre-A1 可以升入 A1，其他等级确认后不可修改。",
+      "請按目前能力選擇。Pre-A1 可以升入 A1，其他等級確認後不可修改。",
+      "Choose your current level. You can move from Pre-A1 to A1. Other levels are fixed once confirmed."
+    ],
+    short_sentences: [
+      "能看懂一些简单短句",
+      "能看懂一些簡單短句",
+      "I can read simple sentences"
+    ],
+    starter_confirm: [
+      "之后可在个人中心升入 A1，升入后无法退回。英美偏好可随时调整。",
+      "之後可在個人中心升入 A1，升入後無法退回。英美偏好可隨時調整。",
+      "You can move up to A1 in your account later. This can’t be undone. You can change your English preference anytime."
+    ],
+    first_words: [
+      "刚开始学，想先认识单词",
+      "剛開始學，想先認識單字",
+      "I’m learning my first words"
+    ],
+    starter_unavailable: [
+      "英语启蒙暂未开放，请稍后重试或选择其他等级。",
+      "英語啟蒙暫未開放，請稍後重試或選擇其他等級。",
+      "Pre-A1 isn’t available yet. Try again later or select another level."
+    ],
     primary_school: ["小学", "小學", "Primary school"],
     beginner: ["入门", "入門", "Beginner"],
     british_english: ["英式英语", "英式英語", "British English"],

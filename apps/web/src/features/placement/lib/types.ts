@@ -4,7 +4,7 @@ import type { CEFRLevel } from "@tsz/types";
 // 目前后端未实现,由 mock.ts 兑现同一契约;后端(tsz-rust)落地后这些类型
 // 迁入 @tsz/api-client,以 openapi snapshot 为权威。
 
-export type Band = CEFRLevel;
+export type Band = Exclude<CEFRLevel, "Pre-A1">;
 
 /** 档位从低到高;index 即状态机中的档位序号(A1=0 … C2=5)。 */
 export const BANDS: readonly Band[] = ["A1", "A2", "B1", "B2", "C1", "C2"];

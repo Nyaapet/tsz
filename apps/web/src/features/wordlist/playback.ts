@@ -38,7 +38,11 @@ export function spokenEntry(
   if (item.custom_word) add(item.custom_word.definition);
   for (const pos of entry?.pos ?? []) {
     for (const sense of pos.senses) {
-      const definition = selectDefinition(sense.definitions, level);
+      const definition = selectDefinition(
+        sense.definitions,
+        level,
+        sense.level
+      );
       if (!definition) continue;
       const blocks = selectTexts(definition.texts, variant).map((t) =>
         t.content.text.trim()

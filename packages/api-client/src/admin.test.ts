@@ -1016,6 +1016,7 @@ describe("createAdminEndpoints — 智能词库 words", () => {
       },
       {
         headers: {
+          "x-tsz-next-pre-a1": "v1",
           "X-TSZ-Spelling-Markup": "v1",
           "X-TSZ-Spelling-Speech": "v1",
           "X-TSZ-Spelling-Accent-Content": "v1",
@@ -1041,6 +1042,7 @@ describe("createAdminEndpoints — 智能词库 words", () => {
       },
       {
         headers: {
+          "x-tsz-next-pre-a1": "v1",
           "X-TSZ-Spelling-Markup": "v1",
           "X-TSZ-Spelling-Speech": "v1",
           "X-TSZ-Spelling-Accent-Content": "v1",
@@ -1849,7 +1851,10 @@ it("恢复历史只使用独立草稿接口，失败不降级为线上回滚", a
     "/lexicon/entries/word-1/publications/pub-1/restore-draft",
     input,
     expect.objectContaining({
-      headers: expect.objectContaining({ "Idempotency-Key": "restore-key" })
+      headers: expect.objectContaining({
+        "Idempotency-Key": "restore-key",
+        "x-tsz-next-pre-a1": "v1"
+      })
     })
   );
 });

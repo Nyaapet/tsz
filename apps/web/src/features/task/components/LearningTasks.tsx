@@ -1133,7 +1133,7 @@ function TaskDetail({ userId, id }: { userId: string; id: string }) {
 type PracticeProps = {
   id: string;
   space?: "owned" | "favorites";
-  origin?: "home" | "tasks";
+  origin?: "home" | "tasks" | "starter";
 };
 export function LearningPractice({ id, origin, space }: PracticeProps) {
   return (
@@ -2071,7 +2071,7 @@ function Practice({
   const exitHref =
     r.adaptive || !origin
       ? taskHref
-      : origin === "home"
+      : origin === "home" || origin === "starter"
         ? "/student/home"
         : "/student/practice";
   const deadline = r.expires_at && (
@@ -2114,9 +2114,17 @@ function Practice({
         completionId={r.completion_id}
       />
     );
-  const nextStudyTask = !focused && completed && !r.adaptive && (
-    <NextStudyTask userId={userId} exclude={r.task_id} />
-  );
+  const nextStudyTask =
+    !focused &&
+    completed &&
+    !r.adaptive &&
+    (origin === "starter" ? (
+      <Button asChild className="mb-5">
+        <Link href="/student/home">{uiText("webTask:starter_return")}</Link>
+      </Button>
+    ) : (
+      <NextStudyTask userId={userId} exclude={r.task_id} />
+    ));
   // Only use per-question totals when the whole round is present, not one page of a mixed task.
   if (
     completed &&

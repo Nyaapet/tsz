@@ -2,6 +2,50 @@ import { defineWebMessages } from "../../catalog";
 export const webStudentHomeDashboard = /* @__PURE__ */ defineWebMessages(
   "webStudentHomeDashboard",
   {
+    starter: ["英语启蒙", "英語啟蒙", "First words"],
+    bridge: ["A1 入门", "A1 入門", "Getting started with A1"],
+    lesson_count: [
+      "已学 {{done}} / {{total}} 组",
+      "已學 {{done}} / {{total}} 組",
+      "{{done}} / {{total}} groups completed"
+    ],
+    read_first: [
+      "先听一遍，再选出每个词的意思。",
+      "先聽一遍，再選出每個單字的意思。",
+      "Listen first, then choose what each word means."
+    ],
+    listen: ["听一遍", "聽一遍", "Listen"],
+    stop_audio: ["停止播放", "停止播放", "Stop"],
+    no_voice: [
+      "设备没有可用的本地语音。可以先看单词和释义，再开始练习。",
+      "裝置沒有可用的本機語音。可以先看單字和釋義，再開始練習。",
+      "Local speech is unavailable. Read the words and meanings before practising."
+    ],
+    start_intro: ["开始单选练习", "開始單選練習", "Start multiple choice"],
+    resume_intro: ["继续本组练习", "繼續本組練習", "Resume this group"],
+    due_intro: ["复习上一组", "複習上一組", "Review a group"],
+    new_intro: ["学习新词", "學習新詞", "Learn new words"],
+    done_intro: [
+      "已学完当前课程，到期后可以回来复习。",
+      "已學完目前課程，到期後可以回來複習。",
+      "You’ve finished these groups. Come back when your review is due."
+    ],
+    try_intro: [
+      "暂时没有可练的内容，请重新检查。",
+      "暫時沒有可練習的內容，請重新檢查。",
+      "No lessons are available right now. Please check again."
+    ],
+    lesson_load_error: [
+      "课程加载失败，请检查网络后重试。",
+      "課程載入失敗，請檢查網路後重試。",
+      "Couldn’t load lessons. Check your connection and try again."
+    ],
+    refresh_intro: ["重新检查", "重新檢查", "Check again"],
+    changed_intro: [
+      "本组暂时无法开始，请刷新课程后重试。",
+      "本組暫時無法開始，請重新整理課程後重試。",
+      "This group cannot start right now. Refresh the course and try again."
+    ],
     learning_home: ["学习首页", "學習首頁", "Learning home"],
     you_need_a_student_role_to_use_the_learning_home: [
       "需要学生身份才能使用学习首页。",

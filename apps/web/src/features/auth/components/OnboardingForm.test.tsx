@@ -50,6 +50,7 @@ describe("OnboardingForm", () => {
   it("两项默认未选；只选难度仍不能进入确认", async () => {
     const user = userEvent.setup();
     renderWithProviders(<OnboardingForm />);
+    expect(screen.queryByRole("radio", { name: /Pre-A1/ })).toBeNull();
     expect(screen.getByText("待选择")).toBeInTheDocument();
     for (const radio of screen.getAllByRole("radio"))
       expect(radio).not.toBeChecked();
@@ -169,7 +170,7 @@ describe("OnboardingForm", () => {
     "其他标签页已确认，%s 时重读真实配置而不覆盖",
     async (code) => {
       mockUpdate.mockRejectedValueOnce(new HttpError(409, "locked", [], code));
-      mockMe.mockResolvedValueOnce({
+      mockMe.mockResolvedValue({
         user: USER,
         active_role: "student",
         learning_settings: { cefr_level: "B1", english_variant: "BrE" },
@@ -184,7 +185,7 @@ describe("OnboardingForm", () => {
       await waitFor(() =>
         expect(mockReplace).toHaveBeenCalledWith("/account/profile")
       );
-      expect(mockMe).toHaveBeenCalledTimes(1);
+      expect(mockMe).toHaveBeenCalledTimes(2);
       expect(mockUpdate).toHaveBeenCalledTimes(1);
       expect(useUserStore.getState().onboarded).toBe(true);
     }
@@ -204,4 +205,29 @@ it("selected badges do not change radio names when interface language changes", 
   ).toBeChecked();
   view.rerender(tree("zh-Hant"));
   expect(screen.getByRole("radio", { name: "B1 高中" })).toBeChecked();
+});
+
+it("offers Pre-A1 only to students admitted by the server", async () => {
+  mockMe.mockResolvedValueOnce({
+    user: USER,
+    active_role: "student",
+    onboarded: false,
+    learning_settings: null,
+    can_select_pre_a1: true
+  });
+  renderWithProviders(<OnboardingForm />);
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole("radio", { name: /Pre-A1/ }));
+  await user.click(screen.getByRole("radio", { name: /英式英语/ }));
+  await user.click(screen.getByRole("button", { name: "完成，开始学习" }));
+  expect(screen.getByText(/可在个人中心升入 A1/)).toBeVisible();
+  expect(screen.queryByText(/难度确认后不可修改/)).toBeNull();
+  await user.click(screen.getByRole("button", { name: "确认并开始学习" }));
+  await waitFor(() =>
+    expect(mockReplace).toHaveBeenCalledWith("/student/home")
+  );
+  expect(mockUpdate).toHaveBeenCalledWith({
+    cefr_level: "Pre-A1",
+    english_variant: "BrE"
+  });
 });

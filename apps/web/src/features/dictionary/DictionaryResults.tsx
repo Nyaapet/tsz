@@ -221,6 +221,7 @@ export function DictionaryResults({
       <Result key={id} item={item} level={level} variant={variant} {...props} />
     ) : (
       <Candidate
+        level={level}
         key={id}
         item={item}
         variant={variant}
@@ -490,7 +491,9 @@ function Result({
         )}
         {entry.pos.slice(0, 2).map((pos) => {
           const definition = dictionaryDefinition(
-            pos.senses[0]?.definitions ?? [],
+            level === "Pre-A1" && pos.senses[0]?.level !== "Pre-A1"
+              ? []
+              : (pos.senses[0]?.definitions ?? []),
             level
           );
           const grammar = pos.grammar_structures.find(
@@ -522,7 +525,11 @@ function Result({
                   </>
                 ) : (
                   <p className="text-foreground-muted">
-                    {uiText("webDictionary:no_definitions_yet")}
+                    {uiText(
+                      pos.senses[0]?.definitions.length
+                        ? "webDictionary:no_level_definition"
+                        : "webDictionary:no_definitions_yet"
+                    )}
                   </p>
                 )}
               </div>
@@ -560,6 +567,7 @@ function Result({
 }
 
 function Candidate({
+  level,
   item,
   preview,
   variant,
@@ -569,6 +577,7 @@ function Candidate({
   onSelect,
   wide
 }: {
+  level: CEFRLevel;
   item: LookupCandidate;
   preview: boolean;
   variant: EnglishVariant | null;
@@ -591,7 +600,9 @@ function Candidate({
   if (item.kind === "phrase") labels.add(t("webDictionary:lookup_phrase"));
   const ids = new Set(item.matches.flatMap((m) => m.sense_ids));
   const senses = item.senses.filter(
-    (s) => headword || !ids.size || ids.has(s.sense_id)
+    (s) =>
+      (level !== "Pre-A1" || s.level === "Pre-A1") &&
+      (headword || !ids.size || ids.has(s.sense_id))
   );
   const surface = inflections[0]?.surface ?? regional?.surface;
   return (
@@ -647,7 +658,7 @@ function Candidate({
             <span>{s.gloss}</span>
           </div>
         ))}
-        {preview && senses[0] && (
+        {preview && level !== "Pre-A1" && senses[0] && (
           <ExamplePreview
             item={item}
             senseId={senses[0].sense_id}

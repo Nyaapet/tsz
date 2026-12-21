@@ -2,6 +2,24 @@ import { defineWebMessages } from "../../catalog";
 export const webStudentHomePreferences = /* @__PURE__ */ defineWebMessages(
   "webStudentHomePreferences",
   {
+    upgrade: ["升入 A1", "升入 A1", "Move up to A1"],
+    confirm_upgrade: ["确认升入 A1", "確認升入 A1", "Confirm move to A1"],
+    cancel_upgrade: ["取消", "取消", "Cancel"],
+    upgrade_effect: [
+      "新计划将使用 A1，现有计划、作业和复习记录都会保留。确认后不能自行退回启蒙级。",
+      "新計畫將使用 A1，現有計畫、作業和複習記錄都會保留。確認後不能自行退回啟蒙級。",
+      "New plans will use A1. Existing plans, assignments and reviews stay in place. You cannot switch back to Pre-A1 yourself."
+    ],
+    upgrade_failed: [
+      "未能确认晋级结果，请刷新后重试。",
+      "無法確認晉級結果，請重新整理後重試。",
+      "Could not confirm the result. Refresh and try again."
+    ],
+    upgrade_done: [
+      "已升入 A1，去学习首页开始练习",
+      "已升入 A1，前往學習首頁開始練習",
+      "You’re now at A1. Go to your learning home"
+    ],
     loading_learning_preferences: [
       "正在读取学习偏好…",
       "正在讀取學習偏好…",

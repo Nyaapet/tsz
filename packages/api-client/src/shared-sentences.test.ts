@@ -136,6 +136,7 @@ describe("shared sentence wire contract", () => {
     await expect(endpoints.get(id, "draft")).resolves.toEqual(response);
     expect(post).toHaveBeenCalledWith("/lexicon/sentences", input, {
       headers: {
+        "x-tsz-next-pre-a1": "v1",
         ...SENTENCE_FORMATTING_HEADERS,
         "X-TSZ-Voice-Versions": "v6",
         "X-TSZ-Voice-Locales": "v1",
@@ -294,6 +295,7 @@ describe("shared sentence wire contract", () => {
       expect.objectContaining({ context_entry_id: id, base_revision: 1 }),
       {
         headers: {
+          "x-tsz-next-pre-a1": "v1",
           ...SENTENCE_FORMATTING_HEADERS,
           "X-TSZ-Voice-Versions": "v6",
           "X-TSZ-Voice-Locales": "v1",
@@ -336,7 +338,11 @@ it("发布、回退、下架、恢复分别走独立路径并携带双版本与�
   await api.restore(id, "command-key", input);
   expect(post.mock.calls).toEqual([
     [`/lexicon/sentences/${id}/publications`, input, headers],
-    [`/lexicon/sentences/${id}/publications/${id}/rollback`, input, headers],
+    [
+      `/lexicon/sentences/${id}/publications/${id}/rollback`,
+      input,
+      { headers: { ...headers.headers, "x-tsz-next-pre-a1": "v1" } }
+    ],
     [
       `/lexicon/sentences/${id}/withdraw`,
       { ...input, reason: "修正", impact_fingerprint: "digest" },
@@ -437,6 +443,7 @@ it("creation and historical detail negotiate the same response capability", asyn
   await api.create(input as never);
   expect(post).toHaveBeenCalledWith("/lexicon/sentences", input, {
     headers: {
+      "x-tsz-next-pre-a1": "v1",
       ...SENTENCE_FORMATTING_HEADERS,
       "X-TSZ-Voice-Versions": "v6",
       "X-TSZ-Voice-Locales": "v1",

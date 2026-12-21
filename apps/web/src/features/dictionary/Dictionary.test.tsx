@@ -1124,3 +1124,67 @@ it("键盘删除预览历史不误查，Tab 离开后不展开", async () => {
   expect(screen.queryByRole("listbox")).toBeNull();
   expect(push).not.toHaveBeenCalled();
 });
+
+it("启蒙用户可手动查看唯一的高阶释义", async () => {
+  me.mockResolvedValue({
+    learning_settings: { cefr_level: "Pre-A1", english_variant: "BrE" }
+  });
+  get.mockResolvedValue({
+    content: {
+      entry_id: "cat",
+      publication_id: "p",
+      label: "cat",
+      kind: "word",
+      pos: [
+        {
+          pos: "noun",
+          pos_id: "n",
+          grammar_structures: [],
+          senses: [
+            {
+              id: "s",
+              level: "A1",
+              definitions: [
+                {
+                  id: "d",
+                  level: "A1",
+                  definition_mode: "zh_definition",
+                  texts: [
+                    {
+                      dialect: "common",
+                      content: { version: 2, text: "小猫", annotations: [] }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    audio: [],
+    examples: []
+  });
+  render(<DictionaryDetail id="cat" />, { wrapper });
+  const more = await screen.findByText("查看其他释义");
+  expect(more.closest("details")).not.toHaveAttribute("open");
+  await userEvent.setup().click(more);
+  expect(more.closest("details")).toHaveAttribute("open");
+  expect(screen.getByText("小猫")).toBeVisible();
+});
+
+it("启蒙学生查询时只自动展示本级匹配释义", async () => {
+  me.mockResolvedValue({
+    learning_settings: { cefr_level: "Pre-A1", english_variant: "BrE" }
+  });
+  const easy = candidate("see", "saw");
+  easy.senses[0]!.level = "Pre-A1";
+  lookup.mockResolvedValue({
+    ...emptyLookup,
+    outcome: "ambiguous",
+    exact_groups: [candidate("saw"), easy]
+  });
+  render(<Dictionary query="saw" />, { wrapper });
+  await screen.findByText("看见");
+  expect(screen.queryByText("锯开")).toBeNull();
+});

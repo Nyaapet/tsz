@@ -106,6 +106,8 @@ export const RUNTIME_SCHEMA_ROOTS = [
   "LearningPlan",
   "LearningPlanPage",
   "FeaturedLearningPlan",
+  "StarterCourse",
+  "StarterPlan",
   "StudyOverview",
   "StudyTaskPage",
   "ClassWork",

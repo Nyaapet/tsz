@@ -416,6 +416,7 @@ describe("个人学习配置契约", () => {
       "english_variant"
     ]);
     expect(snapshot.schemas.CefrLevel.enum).toEqual([
+      "Pre-A1",
       "A1",
       "A2",
       "B1",
@@ -987,7 +988,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
     // canary：把生成输入（后端 docs/openapi.json 的 sha256）钉成常量，后端 spec 变了就必须重新
     // sync 并显式改这里。每次契约同步后记得同步该值。
     expect(runtimeSchemaBundle._source_sha256).toBe(
-      "56a27f62e92b451df2995f265c90f4cace793bd7b60f3edc559d6c4be096a574"
+      "d64227fc14e1c4050ec7c7c87c9c0edae333f6fcb03121a391d1bf2744745df2"
     );
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3");
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3Envelope");
@@ -1400,7 +1401,12 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
       ...dialectPairsHeader,
       name: "x-tsz-follow-along-readiness"
     };
+    const preA1Header = {
+      ...creationSnapshotHeader,
+      name: "x-tsz-next-pre-a1"
+    };
     expect(snapshot.operationHeaders).toEqual({
+      "post /teacher/classes/{id}/wordlists/preview": [preA1Header],
       "get /me/learning-runs/{id}/questions": [
         { ...dialectPairsHeader, name: "x-tsz-learning-capabilities" }
       ],
@@ -1463,6 +1469,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
         formQuestionsHeader,
         grammarHeader,
         multiSubPosHeader,
+        preA1Header,
         publishedSentenceTextsHeader,
         senseGroupSubtitlesHeader,
         readingSpellingSpeechHeader
@@ -1481,6 +1488,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
         followAlongReadinessHeader,
         grammarHeader,
         multiSubPosHeader,
+        preA1Header,
         sentenceReviewItemsHeader,
         testRunHeader
       ],
@@ -1491,6 +1499,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
         formQuestionsHeader,
         grammarHeader,
         multiSubPosHeader,
+        preA1Header,
         publishedSentenceTextsHeader,
         senseGroupSubtitlesHeader,
         readingSpellingSpeechHeader,
@@ -1531,6 +1540,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
                   }
                 ]
               : []),
+            preA1Header,
             {
               name: "x-tsz-next-publications",
               in: "header",
@@ -1593,6 +1603,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
         ].map((operation) => [
           operation,
           [
+            preA1Header,
             {
               name: "x-tsz-next-sentence-details",
               in: "header",
@@ -1629,6 +1640,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
             formQuestionsHeader,
             grammarHeader,
             multiSubPosHeader,
+            ...(operation.startsWith("post ") ? [] : [preA1Header]),
             {
               name: "x-tsz-next-relations",
               in: "header",
@@ -1660,6 +1672,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
         "grammar-form-links",
         "grammar-multi-sub-pos",
         "medium-ownership",
+        "pre-a1",
         "relations",
         "sense-group-subtitles",
         "sense-groups",
@@ -1708,6 +1721,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
           schema: { type: ["string", "null"] }
         },
         multiSubPosHeader,
+        preA1Header,
         {
           name: "x-tsz-next-relations",
           in: "header",
@@ -2009,6 +2023,16 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
                     schema: { type: ["string", "null"] }
                   }
                 ]
+              : []),
+            ...([
+              "put /admin/lexicon/entries/{id}/steps/forms",
+              "post /admin/lexicon/entries/{id}/publications/{publication_id}/restore-draft",
+              "post /admin/lexicon/sentences/{id}/publications/{publication_id}/rollback",
+              "put /admin/lexicon/entries/{id}/steps/meanings",
+              "post /admin/lexicon/sentences",
+              "put /admin/lexicon/sentences/{id}"
+            ].includes(operation)
+              ? [preA1Header]
               : []),
             ...(SENTENCE_FORMATTING_OPERATIONS.includes(operation)
               ? [

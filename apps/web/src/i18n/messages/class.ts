@@ -522,6 +522,33 @@ export const webClass = /* @__PURE__ */ defineWebMessages("webClass", {
     "只從本班長期學習移除，保留歷史記錄。原詞表和另行引用它的 {{n}} 項作業不受影響。",
     "Only ongoing class study changes. History, the original list and {{n}} other assignments stay intact."
   ],
+  starter_check: ["检查启蒙题目", "檢查啟蒙題目", "Check starter questions"],
+  starter_blocked: [
+    "{{n}} 名启蒙学生没有可练题目，请调整词表。",
+    "{{n}} 名啟蒙學生沒有可練題目，請調整詞表。",
+    "No questions for {{n}} starter students. Adjust the word lists."
+  ],
+  starter_choose: [
+    "启蒙学生没有可练题目，请更换词表或调整接收对象。",
+    "啟蒙學生沒有可練題目，請更換詞表或調整接收對象。",
+    "Choose another list or change the recipients so starter students can practise."
+  ],
+  starter_wait: [
+    "请等老师补充适合你的题目。",
+    "請等老師補充適合你的題目。",
+    "Your teacher needs to add questions for your level."
+  ],
+  starter_ready: [
+    "只为缺少题目的启蒙组补题，保留已有进度。",
+    "只為缺少題目的啟蒙組補題，保留已有進度。",
+    "Add missing starter questions and keep existing progress."
+  ],
+  starter_confirm: ["确认补题", "確認補題", "Add questions"],
+  starter_unchanged: [
+    "当前没有需要补充的启蒙题目。",
+    "目前沒有需要補充的啟蒙題目。",
+    "No starter questions need to be added."
+  ],
   source_impact: [
     "涉及 {{n}} 名成员，新增 {{add}} 个目标，移除 {{drop}} 个目标。",
     "涉及 {{n}} 名成員，新增 {{add}} 個目標，移除 {{drop}} 個目標。",

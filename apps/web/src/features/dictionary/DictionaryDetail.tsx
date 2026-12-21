@@ -103,7 +103,11 @@ function prepareEntry(
             d.texts.some((v) => v.content.text.trim())
         );
         const definition = dictionaryDefinition(
-          chinese.length ? chinese : sense.definitions,
+          level === "Pre-A1" && sense.level !== "Pre-A1"
+            ? []
+            : chinese.length
+              ? chinese
+              : sense.definitions,
           level
         );
         const grammar = pos.grammar_structures.find(
@@ -256,7 +260,7 @@ export function DictionaryDetail({
             {uiText("webDictionary:loading_entry_details")}
           </p>
         )}
-        {result.isError && (
+        {(result.isError || profile.isError) && (
           <div role="alert">
             <Heading className="text-xl font-semibold">
               {uiText("webDictionary:entry_details_unavailable")}
@@ -281,72 +285,66 @@ export function DictionaryDetail({
             </Button>
           </div>
         )}
-        {result.isSuccess &&
-          !profile.isPending &&
-          item &&
-          entry &&
-          spelling && (
-            <>
-              {expectedPublication &&
-                expectedPublication !== item.content.publication_id && (
-                  <p
-                    className="mb-4 rounded-xl bg-muted p-3 text-sm"
-                    role="status"
-                  >
-                    {uiText("webDictionary:lookup_version")}
-                  </p>
-                )}
-              <div className="flex flex-wrap items-center gap-3">
-                <Heading
-                  lang="en"
-                  className="tsz-words min-w-0 font-bold tracking-tight"
+        {result.isSuccess && profile.isSuccess && item && entry && spelling && (
+          <>
+            {expectedPublication &&
+              expectedPublication !== item.content.publication_id && (
+                <p
+                  className="mb-4 rounded-xl bg-muted p-3 text-sm"
+                  role="status"
                 >
-                  <span className="text-4xl leading-tight sm:text-[42px]">
-                    {spelling.primary}
-                  </span>
-                </Heading>
-                {!firstReading && missingAudio}
-                {hasVariants && (
-                  <Button
-                    size="compact"
-                    variant="outline"
-                    className="ml-auto"
-                    onClick={() =>
-                      setVariant(variant === "AmE" ? "BrE" : "AmE")
-                    }
-                  >
-                    {uiText("webDictionary:lookup_variant", {
-                      variant: uiText(
-                        variant === "AmE"
-                          ? "webDictionary:british"
-                          : "webDictionary:american"
-                      )
-                    })}
-                  </Button>
-                )}
-              </div>
-              {spelling.alternate && (
-                <p className="mt-2 text-sm text-foreground-muted">
-                  {uiText("webDictionary:other_spellings_v0", {
-                    v0: spelling.alternate
-                  })}
+                  {uiText("webDictionary:lookup_version")}
                 </p>
               )}
-              {entry.parts.map((pos) => (
-                <PartOfSpeech
-                  key={item.content.publication_id + pos.pos_id}
-                  entry={item.content}
-                  query={matched}
-                  legacy={legacy}
-                  multiple={entry.parts.length > 1}
-                  pos={pos}
-                  variant={variant}
-                  spelling={spelling.primary}
-                  missingAudio={pos === firstReading && missingAudio}
-                />
-              ))}
-            </>
-          )}
+            <div className="flex flex-wrap items-center gap-3">
+              <Heading
+                lang="en"
+                className="tsz-words min-w-0 font-bold tracking-tight"
+              >
+                <span className="text-4xl leading-tight sm:text-[42px]">
+                  {spelling.primary}
+                </span>
+              </Heading>
+              {!firstReading && missingAudio}
+              {hasVariants && (
+                <Button
+                  size="compact"
+                  variant="outline"
+                  className="ml-auto"
+                  onClick={() => setVariant(variant === "AmE" ? "BrE" : "AmE")}
+                >
+                  {uiText("webDictionary:lookup_variant", {
+                    variant: uiText(
+                      variant === "AmE"
+                        ? "webDictionary:british"
+                        : "webDictionary:american"
+                    )
+                  })}
+                </Button>
+              )}
+            </div>
+            {spelling.alternate && (
+              <p className="mt-2 text-sm text-foreground-muted">
+                {uiText("webDictionary:other_spellings_v0", {
+                  v0: spelling.alternate
+                })}
+              </p>
+            )}
+            {entry.parts.map((pos) => (
+              <PartOfSpeech
+                key={item.content.publication_id + pos.pos_id}
+                entry={item.content}
+                query={matched}
+                legacy={legacy}
+                multiple={entry.parts.length > 1}
+                pos={pos}
+                variant={variant}
+                spelling={spelling.primary}
+                missingAudio={pos === firstReading && missingAudio}
+              />
+            ))}
+          </>
+        )}
       </article>
     </div>
   );
@@ -529,11 +527,15 @@ function PartOfSpeech({
                 </div>
               ) : (
                 <p className="text-sm font-normal text-foreground-muted">
-                  {uiText("webDictionary:no_definitions_yet")}
+                  {uiText(
+                    sense.definitions.length
+                      ? "webDictionary:no_level_definition"
+                      : "webDictionary:no_definitions_yet"
+                  )}
                 </p>
               )}
             </div>
-            {sense.definitions.length > 1 && (
+            {sense.definitions.length > (definition ? 1 : 0) && (
               <details className="mt-1 text-sm">
                 <summary className="cursor-pointer py-2 text-foreground-muted">
                   {uiText("webDictionary:lookup_alt")}

@@ -47,6 +47,7 @@ export const webTask = /* @__PURE__ */ defineWebMessages(
     board_questions: ["题", "題", "questions"],
     board_meanings: ["个词义", "個詞義", "meanings"],
     board_words: ["个词", "個詞", "words"],
+    starter_return: ["返回课程", "返回課程", "Back to course"],
     board_back: ["返回我的任务", "返回我的任務", "Back to my tasks"],
     board_schedule: ["查看安排", "查看安排", "Schedule"],
     board_streak: ["连续打卡", "連續打卡", "Streak"],

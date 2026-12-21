@@ -115,9 +115,17 @@ const grammarHeaders = {
 /** Uses the admin HttpClient (baseUrl=/api/v1/admin). Capability failure (including 404 on an old backend) must not fall back to V3. */
 export function createLexiconNextEndpoints(http: HttpClient) {
   const root = "/lexicon-next";
+  let starterEditing = false;
+  const starterUnavailable = () =>
+    Promise.reject(
+      new ClientResponseError(
+        "当前服务未开放 Pre-A1 编辑，请保留草稿并稍后重试"
+      )
+    );
   let definitionDetails = false;
   let definitionAssociations = false;
   const definitionHeaders = {
+    "x-tsz-next-pre-a1": "v1",
     "x-tsz-next-definitions": "v1",
     "x-tsz-next-definition-associations": "v1"
   };
@@ -184,7 +192,11 @@ export function createLexiconNextEndpoints(http: HttpClient) {
     return encoded ? `?${encoded}` : "";
   };
   const publicationOptions = {
-    headers: { "x-tsz-next-publications": "v1", "x-tsz-next-levels": "v1" }
+    headers: {
+      "x-tsz-next-pre-a1": "v1",
+      "x-tsz-next-publications": "v1",
+      "x-tsz-next-levels": "v1"
+    }
   };
   const generationOptions = {
     headers: {
@@ -349,7 +361,11 @@ export function createLexiconNextEndpoints(http: HttpClient) {
     publicationPreview: (id: string, input: NextPublicationBase) =>
       http
         .post<unknown>(`${entry(id)}/publication-preview`, input, {
-          headers: { ...grammarHeaders, ...sentenceReviewItemsHeader }
+          headers: {
+            "x-tsz-next-pre-a1": "v1",
+            ...grammarHeaders,
+            ...sentenceReviewItemsHeader
+          }
         })
         .then((value) =>
           decode<NextPublicationPreview>("NextPublicationPreview", value)
@@ -381,25 +397,29 @@ export function createLexiconNextEndpoints(http: HttpClient) {
         )
         .then((value) => decode<NextSentence>("NextSentence", value)),
     createSentence: (input: CreateNextSentence) =>
-      !sentenceAssociations && input.variant?.associations !== undefined
-        ? Promise.reject(
-            new ClientResponseError("例句关联能力尚未确认，请重新打开词条")
-          )
-        : http
-            .post<unknown>(`${root}/sentences`, input, editorOptions)
-            .then((value) => decode<NextSentence>("NextSentence", value)),
-    saveSentence: (id: string, input: SaveNextSentence) =>
-      !sentenceAssociations && input.variant?.associations !== undefined
-        ? Promise.reject(
-            new ClientResponseError("例句关联能力尚未确认，请重新打开词条")
-          )
-        : http
-            .put<unknown>(
-              `${root}/sentences/${encodeURIComponent(id)}`,
-              input,
-              editorOptions
+      !starterEditing && input.variant?.level === "Pre-A1"
+        ? starterUnavailable()
+        : !sentenceAssociations && input.variant?.associations !== undefined
+          ? Promise.reject(
+              new ClientResponseError("例句关联能力尚未确认，请重新打开词条")
             )
-            .then((value) => decode<NextSentence>("NextSentence", value)),
+          : http
+              .post<unknown>(`${root}/sentences`, input, editorOptions)
+              .then((value) => decode<NextSentence>("NextSentence", value)),
+    saveSentence: (id: string, input: SaveNextSentence) =>
+      !starterEditing && input.variant?.level === "Pre-A1"
+        ? starterUnavailable()
+        : !sentenceAssociations && input.variant?.associations !== undefined
+          ? Promise.reject(
+              new ClientResponseError("例句关联能力尚未确认，请重新打开词条")
+            )
+          : http
+              .put<unknown>(
+                `${root}/sentences/${encodeURIComponent(id)}`,
+                input,
+                editorOptions
+              )
+              .then((value) => decode<NextSentence>("NextSentence", value)),
     equivalentCatalog: () =>
       http.get<unknown>(`${root}/equivalent-catalog`).then((value) =>
         decode<NextEquivalentCatalog>(
@@ -503,6 +523,7 @@ export function createLexiconNextEndpoints(http: HttpClient) {
         })
         .then((value) => {
           const capabilities = decodeNextCapabilities(value);
+          starterEditing = capabilities.pre_a1_editing === true;
           formQuestions = capabilities.form_question_eligibility === true;
           creationSnapshot = capabilities.creation_snapshot === true;
           senseGroupSubtitles = capabilities.sense_group_subtitles === true;
@@ -578,6 +599,18 @@ export function createLexiconNextEndpoints(http: HttpClient) {
     get: (id: string) =>
       http.get<unknown>(entry(id), editorOptions).then(decodeNextEntry),
     save: (id: string, input: SaveNextDraft) => {
+      if (
+        !starterEditing &&
+        (input.sentence_changes?.some(
+          (change) => change.variant.level === "Pre-A1"
+        ) ||
+          input.draft.senses.some(
+            (s) =>
+              s.level === "Pre-A1" ||
+              s.definitions.some((d) => d.level === "Pre-A1")
+          ))
+      )
+        return starterUnavailable();
       if (
         !dedicatedForms &&
         input.draft.senses.some((sense) => sense.form_group_ids !== undefined)
