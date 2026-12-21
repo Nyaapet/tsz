@@ -1759,6 +1759,7 @@ it("译词元数据与只读目录使用新版契约，保存不物化继承分"
     domains: []
   });
   expect(await catalogApi.equivalentCatalog()).toEqual({
+    tags: [],
     registers: [],
     domains: []
   });

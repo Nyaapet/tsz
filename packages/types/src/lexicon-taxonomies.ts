@@ -1,6 +1,7 @@
 import type { AdminPaginationMeta } from "./admin";
 
-export type LexiconTaxonomyKind = "registers" | "domains";
+/** 可配置的词库标签分类。tags 可分配到词义、例句和拓展词。 */
+export type LexiconTaxonomyKind = "registers" | "domains" | "tags";
 
 export interface LexiconTaxonomy {
   id: string;

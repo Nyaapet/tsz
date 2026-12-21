@@ -50,6 +50,7 @@ export interface NextEquivalentScore {
   assessed_at?: string;
 }
 export interface NextEquivalentCatalog {
+  tags: LexiconTaxonomy[];
   registers: LexiconTaxonomy[];
   domains: LexiconTaxonomy[];
 }
@@ -70,6 +71,8 @@ export interface NextSense {
   form_group_ids?: string[];
   /** 缺省保留原关联，空数组清除。 */
   component_usages?: NextPhraseComponentUsage[];
+  tag_ids?: string[];
+  relation_tags?: { relation_id: string; tag_ids: string[] }[];
   relations?: WordRelationWritableV3[];
   sentence_ids?: string[];
   no_equivalents?: string[];
@@ -294,6 +297,8 @@ export interface NextViewQuery {
 }
 export interface NextSenseView {
   component_usages?: NextPhraseComponentUsage[];
+  tag_ids?: string[];
+  relation_tags?: { relation_id: string; tag_ids: string[] }[];
   relations?: WordRelationWritableV3[];
   sentence_ids?: string[];
   no_equivalents?: boolean;
@@ -436,6 +441,7 @@ export interface NextSentenceSource {
   locator: string;
 }
 export interface NextSentenceMetadata {
+  tag_ids?: string[];
   register_ids: string[];
   domain_ids: string[];
   sources: NextSentenceSource[];

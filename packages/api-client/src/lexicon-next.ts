@@ -401,11 +401,15 @@ export function createLexiconNextEndpoints(http: HttpClient) {
             )
             .then((value) => decode<NextSentence>("NextSentence", value)),
     equivalentCatalog: () =>
-      http
-        .get<unknown>(`${root}/equivalent-catalog`)
-        .then((value) =>
-          decode<NextEquivalentCatalog>("NextEquivalentCatalog", value)
-        ),
+      http.get<unknown>(`${root}/equivalent-catalog`).then((value) =>
+        decode<NextEquivalentCatalog>(
+          "NextEquivalentCatalog",
+          // Servers predating tags only return the other two directories.
+          value && typeof value === "object" && !Array.isArray(value)
+            ? { tags: [], ...value }
+            : value
+        )
+      ),
     workspaceList: (query: NextWorkspaceQuery = {}) =>
       http
         .get<unknown>(`${root}/workspace/entries${search(query)}`, {

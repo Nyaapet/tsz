@@ -987,7 +987,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
     // canary：把生成输入（后端 docs/openapi.json 的 sha256）钉成常量，后端 spec 变了就必须重新
     // sync 并显式改这里。每次契约同步后记得同步该值。
     expect(runtimeSchemaBundle._source_sha256).toBe(
-      "3f64abfc3b899958eaaca6b0e2ec18545aaa3991e0e8e6ab627188fe96fabc50"
+      "56a27f62e92b451df2995f265c90f4cace793bd7b60f3edc559d6c4be096a574"
     );
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3");
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3Envelope");
