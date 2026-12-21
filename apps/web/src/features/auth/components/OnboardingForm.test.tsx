@@ -207,7 +207,7 @@ it("selected badges do not change radio names when interface language changes", 
   expect(screen.getByRole("radio", { name: "B1 高中" })).toBeChecked();
 });
 
-it("offers Pre-A1 only to students admitted by the server", async () => {
+it("offers Pre-A1 as an initial preference without promising course admission", async () => {
   mockMe.mockResolvedValueOnce({
     user: USER,
     active_role: "student",
@@ -219,10 +219,10 @@ it("offers Pre-A1 only to students admitted by the server", async () => {
   const user = userEvent.setup();
   await user.click(await screen.findByRole("radio", { name: /Pre-A1/ }));
   await user.click(screen.getByRole("radio", { name: /英式英语/ }));
-  await user.click(screen.getByRole("button", { name: "完成，开始学习" }));
+  await user.click(screen.getByRole("button", { name: "确认学习偏好" }));
   expect(screen.getByText(/可在个人中心升入 A1/)).toBeVisible();
   expect(screen.queryByText(/难度确认后不可修改/)).toBeNull();
-  await user.click(screen.getByRole("button", { name: "确认并开始学习" }));
+  await user.click(screen.getByRole("button", { name: "保存学习偏好" }));
   await waitFor(() =>
     expect(mockReplace).toHaveBeenCalledWith("/student/home")
   );
