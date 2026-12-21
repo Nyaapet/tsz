@@ -112,14 +112,14 @@ export function OnboardingForm({ returnTo = "/" }: OnboardingFormProps = {}) {
     enabled: !!accountId,
     retry: false
   });
-  const canStart =
+  const canSelectPreA1 =
     profile.data?.user.id === accountId &&
     profile.data?.can_select_pre_a1 === true;
-  const levels = canStart
+  const levels = canSelectPreA1
     ? [...LEVELS].reverse()
     : LEVELS.filter((item) => item.level !== "Pre-A1");
   const canSubmit =
-    (level !== "Pre-A1" || canStart) &&
+    (level !== "Pre-A1" || canSelectPreA1) &&
     level !== null &&
     variant !== null &&
     !loading;
@@ -249,7 +249,7 @@ export function OnboardingForm({ returnTo = "/" }: OnboardingFormProps = {}) {
               </h2>
               <p className="mt-3 text-sm leading-6 text-foreground-muted">
                 {uiText(
-                  canStart
+                  canSelectPreA1
                     ? "webAuthOnboarding:starter_rules"
                     : "webAuthOnboarding:choose_according_to_your_ability_the_level_cannot_be_changed_once_confir"
                 )}
@@ -262,7 +262,7 @@ export function OnboardingForm({ returnTo = "/" }: OnboardingFormProps = {}) {
                 {levels.map(({ level: lv, stage, band }) => {
                   const active = level === lv;
                   const description =
-                    canStart && lv === "A1"
+                    canSelectPreA1 && lv === "A1"
                       ? uiText("webAuthOnboarding:short_sentences")
                       : uiText(stage);
                   return (
@@ -452,7 +452,9 @@ export function OnboardingForm({ returnTo = "/" }: OnboardingFormProps = {}) {
                         {loading
                           ? uiText("webAuthOnboarding:saving")
                           : uiText(
-                              "webAuthOnboarding:confirm_and_start_learning"
+                              level === "Pre-A1"
+                                ? "webAuthOnboarding:save_preferences"
+                                : "webAuthOnboarding:confirm_and_start_learning"
                             )}
                       </button>
                     </div>
@@ -464,7 +466,11 @@ export function OnboardingForm({ returnTo = "/" }: OnboardingFormProps = {}) {
                     disabled={!canSubmit}
                     className={cn(primaryButtonClass, "w-full")}
                   >
-                    {uiText("webAuthOnboarding:done_start_learning")}
+                    {uiText(
+                      level === "Pre-A1"
+                        ? "webAuthOnboarding:review_preferences"
+                        : "webAuthOnboarding:done_start_learning"
+                    )}
                   </button>
                 )}
               </div>

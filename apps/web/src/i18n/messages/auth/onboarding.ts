@@ -23,10 +23,12 @@ export const webAuthOnboarding = /* @__PURE__ */ defineWebMessages(
       "能看懂一些簡單短句",
       "I can read simple sentences"
     ],
+    review_preferences: ["确认学习偏好", "確認學習偏好", "Review preferences"],
+    save_preferences: ["保存学习偏好", "儲存學習偏好", "Save preferences"],
     starter_confirm: [
-      "之后可在个人中心升入 A1，升入后无法退回。英美偏好可随时调整。",
-      "之後可在個人中心升入 A1，升入後無法退回。英美偏好可隨時調整。",
-      "You can move up to A1 in your account later. This can’t be undone. You can change your English preference anytime."
+      "保存偏好不会自动加入课程。之后可在个人中心升入 A1，升入后无法退回。英美偏好可随时调整。",
+      "儲存偏好不會自動加入課程。之後可在個人中心升入 A1，升入後無法退回。英美偏好可隨時調整。",
+      "Saving preferences does not enroll you in a course. You can move up to A1 in your account later. This can’t be undone. You can change your English preference anytime."
     ],
     first_words: [
       "刚开始学，想先认识单词",
