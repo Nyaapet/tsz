@@ -321,24 +321,6 @@ describe("词典页面", () => {
   });
 
   it("独立详情保留音标和例句，只提示一次缺音频，不渲染空译文", async () => {
-    const speak = vi.fn();
-    const cancel = vi.fn();
-    vi.stubGlobal("speechSynthesis", {
-      getVoices: () => [{ lang: "en-US", localService: true }],
-      speak,
-      cancel
-    });
-    class MockUtterance {
-      text: string;
-      voice: SpeechSynthesisVoice | null = null;
-      lang = "";
-      onend: (() => void) | null = null;
-      onerror: (() => void) | null = null;
-      constructor(text: string) {
-        this.text = text;
-      }
-    }
-    vi.stubGlobal("SpeechSynthesisUtterance", MockUtterance);
     const common = (text: string) => [
       { dialect: "common", content: { version: 2, text, annotations: [] } }
     ];
@@ -401,14 +383,6 @@ describe("词典页面", () => {
     expect(
       screen.getByRole("img", { name: "当前口音暂无正式音频" })
     ).toBeInTheDocument();
-    const browserVoiceButtons = screen.getAllByRole("button", {
-      name: "用浏览器朗读 storage"
-    });
-    expect(browserVoiceButtons).toHaveLength(2);
-    await userEvent.click(browserVoiceButtons[0]!);
-    expect(speak).toHaveBeenCalledWith(
-      expect.objectContaining({ text: "storage", lang: "en-US" })
-    );
     expect(screen.queryByText("未填写")).toBeNull();
   });
 

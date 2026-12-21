@@ -407,8 +407,6 @@ function PartOfSpeech({
         <AudioControls
           entryId={entryId}
           selection={v.selection}
-          browserText={v.spelling}
-          variant={variant}
           label={uiText("webDictionary:play_v0_spelling", { v0: v.spelling })}
         />
         {v.pronunciations.map((p) => (
@@ -420,8 +418,6 @@ function PartOfSpeech({
             <AudioControls
               entryId={entryId}
               selection={p.selection}
-              browserText={v.spelling}
-              variant={variant}
               label={uiText("webDictionary:play_v0_pronunciation", {
                 v0: v.spelling
               })}
