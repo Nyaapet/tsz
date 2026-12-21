@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useWebLocale, useWebText } from "@/i18n/client";
 import { webDictionary } from "@/i18n/messages/dictionary";
 
@@ -98,6 +98,7 @@ function BrowserSpeechButton({
   const uiText = useWebText(webDictionary);
   const [speaking, setSpeaking] = useState(false);
   const [open, setOpen] = useState(false);
+  const hintId = useId();
   const utterance = useRef<SpeechSynthesisUtterance | null>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const voiceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -141,6 +142,7 @@ function BrowserSpeechButton({
     if (!engine || !window.SpeechSynthesisUtterance) return;
     clearVoiceListener();
     engine.cancel();
+    setSpeaking(false);
     const start = () => {
       const voices = localVoices(variant);
       if (!voices?.english) return false;
@@ -179,6 +181,7 @@ function BrowserSpeechButton({
             aria-label={uiText("webDictionary:play_v0_with_browser_voice", {
               v0: text
             })}
+            aria-describedby={open ? hintId : undefined}
             aria-pressed={speaking}
             onClick={speak}
             onMouseEnter={() => {
@@ -199,6 +202,7 @@ function BrowserSpeechButton({
       <PopoverContent
         side="top"
         align="center"
+        id={hintId}
         aria-label={uiText("webDictionary:browser_voice_hint")}
         className="w-auto px-3 py-2 text-sm"
         onMouseEnter={cancelClose}
