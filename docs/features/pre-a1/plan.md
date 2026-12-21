@@ -315,7 +315,7 @@ Rust 工作区 `ops/starter-course/signoff-package.json` 逐词关联来源及�
 
 ## 11. 同步主线与独立审查
 
-本节为当前交付口径。第 8 至 10 节和兼容矩阵保留各轮验证时的版本及命令。
+本节为开 PR 时的交付口径，最新 CI 与内容审核见第 12 节。第 8 至 10 节和兼容矩阵保留各轮验证时的版本及命令。
 
 | 仓库      | 本轮主线   | 交付范围                                                                                              |
 | --------- | ---------- | ----------------------------------------------------------------------------------------------------- |
@@ -339,3 +339,27 @@ Rust 工作区 `ops/starter-course/signoff-package.json` 逐词关联来源及�
 - Agent 独占库 812 项通过，契约导出、Alembic、Ruff、mypy 和构建通过。使用模拟模型。
 - Rust 标签主线回归 118 项通过、2 项资料回放跳过。历史恢复和配音相关检查另跑 34 项，最后的延时配音更新目标 28 项通过。各轮存在重叠。使用独占数据库和 Redis，未访问付费模型、真实学生或正式词库。
 - API Client 1025 项、Web 定向 388 项、Admin 全套 3954 项通过。最后一次增加恢复协商头后，重新冻结安装并跑 Admin 定向 390 项。Admin 随包契约和其余四份本地契约、Web 消费者契约均已对照候选 OpenAPI 复验。
+
+## 12. 四仓 CI 与 100 词审核（2026-12-21）
+
+### 交付状态
+
+复查时四个 PR 已合并。下表各次运行的 attempt 均为 1，结论均为成功。Web 的 `unit-coverage (web)`、`coverage-merge`、`verify` 已在最终提交通过。Admin 的最终提交包含独立例句页能力协商及语雀审核等级限制。第 11 节记录的是开 PR 时的状态。本节新增的本地审核文件与校验改动未包含在这些 CI 中。
+
+| PR                                                          | 最终提交   | PR CI                                                                        | 必需项                | 合并提交   | 主线 CI                                                                      |
+| ----------------------------------------------------------- | ---------- | ---------------------------------------------------------------------------- | --------------------- | ---------- | ---------------------------------------------------------------------------- |
+| [Agent #86](https://github.com/Nyaapet/tsz-agent/pull/86)   | `08d92ac3` | [50756849560](https://github.com/Nyaapet/tsz-agent/actions/runs/50756849560) | 无必需项，verify 成功 | `89b96d08` | [50762058261](https://github.com/Nyaapet/tsz-agent/actions/runs/50762058261) |
+| [Rust #651](https://github.com/Nyaapet/tsz-rust/pull/651)   | `8acc20c8` | [50760961660](https://github.com/Nyaapet/tsz-rust/actions/runs/50760961660)  | 6/6                   | `0a017c66` | [50763100987](https://github.com/Nyaapet/tsz-rust/actions/runs/50763100987)  |
+| [Web #1237](https://github.com/Nyaapet/tsz/pull/1237)       | `2146635b` | [50762485625](https://github.com/Nyaapet/tsz/actions/runs/50762485625)       | 2/2                   | `8a52a8a2` | [50763248491](https://github.com/Nyaapet/tsz/actions/runs/50763248491)       |
+| [Admin #120](https://github.com/Nyaapet/tsz-admin/pull/120) | `2c71636b` | [50763784122](https://github.com/Nyaapet/tsz-admin/actions/runs/50763784122) | 1/1                   | `ad6b61ea` | [50764976248](https://github.com/Nyaapet/tsz-admin/actions/runs/50764976248) |
+
+### 本批材料与核查口径
+
+Rust 的 `ops/starter-course/` 下，先看 `group-review.csv` 的 20 组优先事项，再按行号查看 `word-review.csv` 的 100 条 AI 审核意见、修改前后、依据与待核项。`lessons.json` 调整 18 个词的候选内容或来源定位，`inventory.csv` 更新 7 个库存映射，`signoff-package.json` 同步候选和 55 组干扰词变更。`review-summary.json` 保存汇总、待签行号及文件摘要。**第 1 至 100 行均为 pending，正式写入 blocked。** 未取得教研签收、正式写入授权及真实学员名单。
+
+- **来源**　逐词按 `kaikki-en-2026-07-06-rules-v1` 的完整来源键、义项 ID、从 1 开始的义项序号与释义层序核对。表中摘要取该义项 PostgreSQL JSONB 文本的 UTF-8 字节做 SHA-256。第 49 行 pig 和第 50 行 chicken 的源 ID 确实都以 Q780 结尾。前者描述猪科及家猪，后者描述家鸡。保留源 ID，在独立概念字段分别建议 [Q787](https://www.wikidata.org/wiki/Q787) 与 [Q780](https://www.wikidata.org/wiki/Q780)，须复核上游错链，禁止按后缀合并。第 86 行 park 的同一 ID 命中两次，取第 2 义城市公园，排除第 3 义猎场。第 57 行 bowl 取第 1 义的容器层。student 取第 2 义在校生，ball 取第 12 义运动用球。
+- **库存**　`tshb-test` 只读快照中，旧库 41 条同名记录覆盖 40 词，新库 69 条覆盖 66 词，包括草稿和归档。本次以发布 ID 和目标名词义项复核，取代第 10 节旧统计。60 个新版候选中新增 sock、pear、strawberry、fork、rainbow、doll、soup。另有 28 个旧版待映射。grape、lemon、peach、spoon、kite、tiger、monkey 补录前先查重。bear 只有动词，pencil、ruler 有目标草稿，lamp、bowl 尚需协调草稿。book 草稿与发布版本有差异。保留既有内容和引用，撤回前按行复核受影响课程及在练任务。
+- **难度与单选**　按 [Cambridge 2025 少儿词表](https://www.cambridgeenglish.org/images/506166-starters-movers-flyers-word-list-2025.pdf) 第 4 至 15 页 A–Z 名词首次收录统计，Starters 73、Movers 19、Flyers 6，另有 pig 和 peach 未列。27 词需教研单独定级，优先关注首课 rabbit、第 12 组餐具和第 15 组天气。此参照不替代产品分级。300 个干扰位均可定位到 Starters 名词，按词头选中文义逐题排除同义、上下位和多解，部分跨组。正式题库仍需按实际抽题和两种口音复验。词头难度与英文释义、例句等级分别保留，启蒙阶段只用获准的中文释义。
+- **用法**　88 个可数、10 个不可数、2 个特指单数，均限定到本课义项。例句和翻译逐一对照，尤其区分长幼、容器与份量、动物与食物。参照 [pen](https://dictionary.cambridge.org/dictionary/english/pen)、[cow](https://dictionary.cambridge.org/dictionary/english/cow)、[pencil](https://dictionary.cambridge.org/dictionary/english/pencil) 修正过窄译义和指代不清的定义。保留英美广式标音，表中列出对照写法。来源未分口音的 29 词另列 Cambridge 发音页。dog、ball 和 water 的美音需按实际音色核对 /ɔ/ 与 /ɑ/ 变体。音长、卷舌、音节化辅音及弱读可能随词典体例不同。
+- **音频**　26 个词头有新版发布音频引用。限定发布、名词原形、口音、音色、文本和可用状态后，只读获取并在内存解码 13 个文件，字节数相符且有非静音信号。school、dress 有两音，apple、book、desk、face、hand、head、river、water 仅美音，river 有两个美音音色。共覆盖 12/200 个词头口音组合，188 个未确认。apple 合成输入 `ˈæ pəll`、school 实音字段 `sguːl` 需重点听审。公共录音只做 HEAD 检查，17 条返回 200、143 条返回 429、40 个组合缺明确标签。部分录音带冠词，未用作站内素材。全部 100 词均待人工听审。
+- **复验**　Rust 执行 `python3 ops/starter-course/check.py --signoff`。另在独占 PostgreSQL 与 Redis 上执行 `cargo test --locked --test learning_runs_handler -- pre_a1 starter_`，11 项通过。对运行中的合成课程库只读执行 `check.py --registered --signoff`，20 组和 1 组 A1 衔接共 42 个口音组合均为 5/5。测试环境只读核对时三个开关均关闭，登记组为零。未写入正式词库或开展真实试学。
