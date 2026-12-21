@@ -22,6 +22,7 @@ import { useWebText } from "@/i18n/client";
 import { webDictionary } from "@/i18n/messages/dictionary";
 import { useUserStore } from "@/stores/user";
 import { api } from "@/lib/request";
+import { isTestSite } from "@/lib/site";
 import { selectTexts } from "@/features/wordlist/reading";
 import {
   baseForms,
@@ -203,7 +204,7 @@ export function DictionaryDetail({
     ) ||
     item?.audio.some((a) => a.accent_group === "us" || a.accent_group === "uk");
   const firstReading = entry?.parts.find((pos) => pos.forms.length);
-  const missingAudio = entry?.missingAudio && (
+  const missingAudio = entry?.missingAudio && !isTestSite() && (
     <VolumeX
       role="img"
       aria-label={uiText("webDictionary:no_published_audio_for_this_accent")}
