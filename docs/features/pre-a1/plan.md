@@ -363,3 +363,22 @@ Rust 的 `ops/starter-course/` 下，先看 `group-review.csv` 的 20 组优先�
 - **用法**　88 个可数、10 个不可数、2 个特指单数，均限定到本课义项。例句和翻译逐一对照，尤其区分长幼、容器与份量、动物与食物。参照 [pen](https://dictionary.cambridge.org/dictionary/english/pen)、[cow](https://dictionary.cambridge.org/dictionary/english/cow)、[pencil](https://dictionary.cambridge.org/dictionary/english/pencil) 修正过窄译义和指代不清的定义。保留英美广式标音，表中列出对照写法。来源未分口音的 29 词另列 Cambridge 发音页。dog、ball 和 water 的美音需按实际音色核对 /ɔ/ 与 /ɑ/ 变体。音长、卷舌、音节化辅音及弱读可能随词典体例不同。
 - **音频**　26 个词头有新版发布音频引用。限定发布、名词原形、口音、音色、文本和可用状态后，只读获取并在内存解码 13 个文件，字节数相符且有非静音信号。school、dress 有两音，apple、book、desk、face、hand、head、river、water 仅美音，river 有两个美音音色。共覆盖 12/200 个词头口音组合，188 个未确认。apple 合成输入 `ˈæ pəll`、school 实音字段 `sguːl` 需重点听审。公共录音只做 HEAD 检查，17 条返回 200、143 条返回 429、40 个组合缺明确标签。部分录音带冠词，未用作站内素材。全部 100 词均待人工听审。
 - **复验**　Rust 执行 `python3 ops/starter-course/check.py --signoff`。另在独占 PostgreSQL 与 Redis 上执行 `cargo test --locked --test learning_runs_handler -- pre_a1 starter_`，11 项通过。对运行中的合成课程库只读执行 `check.py --registered --signoff`，20 组和 1 组 A1 衔接共 42 个口音组合均为 5/5。测试环境只读核对时三个开关均关闭，登记组为零。未写入正式词库或开展真实试学。
+
+### 逐口音复核与教研清单（2026-12-21）
+
+[逐词音频核验与补录清单](audio-review.csv) 是本节的只读核验附件。用行号和词头关联 [Rust #652](https://github.com/Nyaapet/tsz-rust/pull/652) 的 [逐词表](https://github.com/Nyaapet/tsz-rust/blob/a65f404b856f53a1dd9f938933229f4b40eab6cc/ops/starter-course/word-review.csv) 和 [签收包](https://github.com/Nyaapet/tsz-rust/blob/a65f404b856f53a1dd9f938933229f4b40eab6cc/ops/starter-course/signoff-package.json)。每词两行，分别为 en-GB 和 en-US。「待补原形」筛出 188 个缺口，英音 98、美音 90。保留 100 个词共 200 行的人工听审、正式签收待办。正式写入仍被阻断。
+
+| 筛选条件               |       数量 | 处理顺序                                                                      |
+| ---------------------- | ---------: | ----------------------------------------------------------------------------- |
+| 站内状态为识别分歧     |   2 个口音 | 复听 book、school 美音，核对辅音和词尾，确认音色后再决定是否重录              |
+| 站内状态为两次命中     |  10 个口音 | 核听 11 个文件。优先检查 apple 美音合成输入、school 英音和 river 两个美音音色 |
+| 复核新版义项且待补原形 | 108 个口音 | 确认义项、发布版本和目标口音后补齐                                            |
+| 旧版义项待映射         |  56 个口音 | 映射 28 个旧义项，核对历史引用后再补音                                        |
+| 复核已有词头           |  10 个口音 | 先协调 4 份新版草稿和 bear 缺失的动物名词义                                   |
+| 补录前查重             |  14 个口音 | 对第 12 节所列 7 词重新查重，按授权补词、补音                                 |
+
+**站内证据。** 只读复核测试环境 38 条旧库、61 条新版的当前发布。旧库未命中对应的 v3 发布音频引用，新版有 80 条引用。排除多词内容、其他词形和不匹配的词性后，13 个名词原形文件的发布关联、语种、字节数和 SHA-256 与前次记录一致。解码为 16 kHz 单声道后均有非静音信号，未发现满幅采样。逐条 AI 听辨均可辨认目标词。两个离线模型未提供词头提示，[Wav2Vec2](https://huggingface.co/Xenova/wav2vec2-base-960h/tree/a19f851b3d42865797e410752b4c570c871e4825) 命中 11 个文件，[Whisper](https://huggingface.co/Systran/faster-whisper-base.en/tree/3d3d5dee26484f91867d81cb899cfcf72b96be6c) 命中 13 个。river 的结果按逐词表的文件顺序排列。识别结果只用于筛查单词内容，不能证明口音地道或教学适用。
+
+**外部参考。** 在上次 HEAD 检查后，重新读取并解码原 160 条公共录音，另从 Wikimedia Commons 找到 17 条带口音标识的样本。共听辨 177 条，其中 15 条英音带前置冠词，另 162 条中两模型都命中 133 条、仅一次命中 16 条、均未命中 13 条。同音词可能导致转写不同。kite 美音样本听感近 Kate，两个模型均输出 kate，排除该样本。另 23 条英音只核对到词典发音页，未验证音频文件。清单仅保留参考链接与核验结果，未导入公共录音。
+
+**签收顺序。** 首课小动物先确认 rabbit 是否前移，再核对全部 10 个口音缺口。备用首课食物先复听 apple 美音，补齐其余 9 个口音。按逐词表核对 27 个定级待议词、猪鸡概念冲突、park 同 ID 双义和 bowl 的释义层级。所有行仍需教研逐项确认内容、听审并在正式题库复验两个口音的选项。库存或发布版本有变时重新核对对应行。
