@@ -1,4 +1,5 @@
 "use client";
+import { useRef, useState } from "react";
 import { useWebLocale, useWebText } from "@/i18n/client";
 import { webDictionary } from "@/i18n/messages/dictionary";
 
@@ -15,6 +16,9 @@ import { api } from "@/lib/request";
 import { phoneticDelimiters, selectTexts } from "@/features/wordlist/reading";
 import { speechAccentGroup, speechRegionLabel } from "@tsz/shared";
 import { emphasizeExample } from "./reading";
+import { localVoices } from "@/features/wordlist/playback";
+import { Button } from "@tsz/ui/components";
+import { Volume2 } from "@/icons";
 
 export function Phonetic({
   pronunciation
@@ -75,6 +79,56 @@ export function AudioButton({
         api.dictionary.audio(entryId, audio.asset_id, { signal })
       }
     />
+  );
+}
+
+function BrowserSpeechButton({
+  text,
+  variant
+}: {
+  text: string;
+  variant: EnglishVariant | null;
+}) {
+  const uiText = useWebText(webDictionary);
+  const [speaking, setSpeaking] = useState(false);
+  const utterance = useRef<SpeechSynthesisUtterance | null>(null);
+
+  function speak() {
+    if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
+    window.speechSynthesis.cancel();
+    const voices = localVoices(variant);
+    if (!voices?.english) {
+      setSpeaking(false);
+      return;
+    }
+    const next = new SpeechSynthesisUtterance(text);
+    next.voice = voices.english;
+    next.lang = voices.english.lang;
+    next.onend = () => setSpeaking(false);
+    next.onerror = () => setSpeaking(false);
+    utterance.current = next;
+    setSpeaking(true);
+    window.speechSynthesis.speak(next);
+  }
+
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="compact"
+      aria-label={uiText("webDictionary:play_v0_with_browser_voice", {
+        v0: text
+      })}
+      title={uiText("webDictionary:play_v0_with_browser_voice", { v0: text })}
+      aria-pressed={speaking}
+      onClick={speak}
+      className="gap-1 text-xs text-foreground-muted"
+    >
+      <Volume2 aria-hidden="true" className="size-4" />
+      {speaking
+        ? uiText("webDictionary:browser_voice_playing")
+        : uiText("webDictionary:play_v0_with_browser_voice", { v0: text })}
+    </Button>
   );
 }
 export function preferredAudio(
@@ -142,11 +196,15 @@ export function TargetAudio({
 export function AudioControls({
   entryId,
   label,
-  selection
+  selection,
+  browserText,
+  variant = null
 }: {
   entryId: string;
   label: string;
   selection: ReturnType<typeof selectAudio>;
+  browserText?: string;
+  variant?: EnglishVariant | null;
 }) {
   const uiText = useWebText(webDictionary);
   const locale = useWebLocale();
@@ -159,7 +217,10 @@ export function AudioControls({
         )}
       </span>
     );
-  if (!primary && !supplemental.length) return null;
+  if (!primary && !supplemental.length)
+    return browserText ? (
+      <BrowserSpeechButton text={browserText} variant={variant} />
+    ) : null;
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
       {primary && (
