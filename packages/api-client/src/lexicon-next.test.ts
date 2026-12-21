@@ -2333,3 +2333,39 @@ it.each(["word", "phrase"] as const)(
     expect(headers.has("x-tsz-next-annotation-rule")).toBe(false);
   }
 );
+
+it("未协商启蒙写入时仍能读取六级稿，拒绝提交新枚举", async () => {
+  const { api, fetch } = client(entry);
+  const current = structuredClone(draft);
+  current.senses[0]!.level = "Pre-A1";
+  const base = {
+    schema_version: 1,
+    language_rules_version: "lexicon-next-en-zh-1",
+    languages: [],
+    manual_drafts: true,
+    generation: false,
+    publishing: true
+  };
+  fetch.mockResolvedValueOnce(Response.json(base));
+  await api.capabilities();
+  await expect(
+    api.save(uuid(1), { expected_revision: 1, draft: current })
+  ).rejects.toThrow(/Pre-A1/);
+  expect(fetch).toHaveBeenCalledTimes(1);
+  fetch.mockResolvedValueOnce(
+    Response.json({ ...base, pre_a1_editing: true, pre_a1_publishing: false })
+  );
+  await api.capabilities();
+  expect(
+    new Headers(fetch.mock.calls[1]![1].headers).get("x-tsz-next-pre-a1")
+  ).toBe("v1");
+  fetch.mockResolvedValueOnce(Response.json({ ...entry, draft: current }));
+  const saved = await api.save(uuid(1), {
+    expected_revision: 1,
+    draft: current
+  });
+  expect(
+    new Headers(fetch.mock.calls.at(-1)![1].headers).get("x-tsz-next-pre-a1")
+  ).toBe("v1");
+  expect(saved.draft.senses[0]!.level).toBe("Pre-A1");
+});

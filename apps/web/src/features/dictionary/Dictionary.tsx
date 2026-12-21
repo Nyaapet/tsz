@@ -102,7 +102,8 @@ function DictionaryBody({
     staleTime: 0
   });
   const first = results.data?.pages[0];
-  const failed = results.isError && !results.isFetchNextPageError;
+  const failed =
+    profile.isError || (results.isError && !results.isFetchNextPageError);
   const hasResults = first && ("outcome" in first || first.items.length);
   // Carry an explicit search across App Router remounts. Opening a deep link,
   // revalidation and returning after deleting a record must not recreate it.
@@ -191,7 +192,8 @@ function DictionaryBody({
               </Button>
             </div>
           )}
-          {failed && !hasResults ? null : results.isPending ||
+          {profile.isError ||
+          (failed && !hasResults) ? null : results.isPending ||
             profile.isPending ? (
             <ListSkeleton>{uiText("webDictionary:searching")}</ListSkeleton>
           ) : hasResults && results.data ? (

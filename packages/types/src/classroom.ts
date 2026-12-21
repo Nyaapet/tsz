@@ -147,6 +147,7 @@ export interface SourceEdit extends SourceDraft {
   revision: number;
 }
 export interface SourcePreview {
+  missing_starter_students?: number;
   fingerprint: string;
   member_count: number;
   added: number;

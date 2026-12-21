@@ -272,7 +272,7 @@ export function ReadingEntry({
         return (pos.senses.length ? pos.senses : [null]).map(
           (sense, senseIndex) => {
             const definition = sense
-              ? selectDefinition(sense.definitions, level)
+              ? selectDefinition(sense.definitions, level, sense.level)
               : undefined;
             const grammar = pos.grammar_structures.find(
               (g) => g.id === definition?.grammar_structure_id

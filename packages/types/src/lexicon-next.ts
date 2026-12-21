@@ -1,3 +1,4 @@
+import type { CEFRLevel } from "./user";
 import type { LexiconTaxonomy } from "./lexicon-taxonomies";
 import type {
   AudioAssetV3,
@@ -21,7 +22,7 @@ export interface NextForm {
 export interface NextDefinition {
   /** Omit to preserve existing links. An explicit empty list clears them. */
   associations?: SharedSentenceAnnotation[];
-  level?: "A1" | "A2" | "B1" | "B2" | "C1" | "C2";
+  level?: CEFRLevel;
   /** true = explicitly unbound; omitted = not selected. */
   grammar_unbound?: true;
   content?: RichTextV3;
@@ -278,6 +279,8 @@ export interface NextCapabilities {
   generation_candidates?: boolean;
   section_generation_candidates?: boolean;
   example_review?: boolean;
+  pre_a1_editing?: boolean;
+  pre_a1_publishing?: boolean;
   dictionary_refresh?: boolean;
   publishing: boolean;
   entry_assistant_tasks?: boolean;

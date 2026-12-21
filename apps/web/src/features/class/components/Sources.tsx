@@ -230,7 +230,21 @@ export function Sources({
         <Search
           filters={f}
           label={t("webClass:source_query")}
-          actions={add}
+          actions={
+            <>
+              {data && data.revision > 0 && data.items.length > 0 && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={query.isError}
+                  onClick={() => update(data, [])}
+                >
+                  {t("webClass:starter_check")}
+                </Button>
+              )}
+              {add}
+            </>
+          }
           compact
         />
       )}
@@ -627,15 +641,18 @@ function SourceConfirmation({
     }
   });
   const { data: p } = q;
+  const checking = names.length === 0 && !removed && !input.refresh_ids.length;
   const stale = [403, 404, 409].includes(httpStatus(save.error ?? q.error));
   return (
     <LibraryDialog
       title={t(
-        removed
-          ? "webClass:drop"
-          : input.refresh_ids.length
-            ? "webClass:sync"
-            : "webClass:add"
+        checking
+          ? "webClass:starter_check"
+          : removed
+            ? "webClass:drop"
+            : input.refresh_ids.length
+              ? "webClass:sync"
+              : "webClass:add"
       )}
       busy={save.isPending}
       onClose={close}
@@ -668,6 +685,22 @@ function SourceConfirmation({
               <br />
               <Range min={p.min_questions} max={p.max_questions} />
             </p>
+            {!!p.missing_starter_students && (
+              <p role="alert" className="text-sm text-danger">
+                {t("webClass:starter_blocked", {
+                  n: p.missing_starter_students
+                })}
+              </p>
+            )}
+            {checking && !p.missing_starter_students && (
+              <p className={hint}>
+                {t(
+                  p.added
+                    ? "webClass:starter_ready"
+                    : "webClass:starter_unchanged"
+                )}
+              </p>
+            )}
             {removed && (
               <p className={hint}>
                 {t("webClass:drop_hint", { n: removed.other_task_count })}
@@ -697,15 +730,22 @@ function SourceConfirmation({
                   <Button
                     type="button"
                     variant={removed ? "destructive" : "default"}
-                    disabled={save.isPending || !ok}
+                    disabled={
+                      save.isPending ||
+                      !ok ||
+                      !!p.missing_starter_students ||
+                      (checking && !p.added)
+                    }
                     onClick={() => save.mutate(p.fingerprint)}
                   >
                     {t(
                       save.isPending
                         ? "webClass:posting"
-                        : removed
-                          ? "webClass:confirm_drop"
-                          : "webClass:confirm_edit"
+                        : checking
+                          ? "webClass:starter_confirm"
+                          : removed
+                            ? "webClass:confirm_drop"
+                            : "webClass:confirm_edit"
                     )}
                   </Button>
                 </div>

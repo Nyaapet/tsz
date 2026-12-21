@@ -5,7 +5,8 @@ import { localText, type WebNotice } from "@/i18n/catalog";
 import { useWebText } from "@/i18n/client";
 import { webAuthOnboarding as webAuth } from "@/i18n/messages/auth/onboarding";
 
-import { useQueryClient } from "@tanstack/react-query";
+import { profileKey } from "@/lib/user";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { applyLearningSettings, currentAccount } from "../learning-settings";
 import { HttpError } from "@tsz/api-client";
 import type { CEFRLevel, EnglishVariant } from "@tsz/types";
@@ -51,6 +52,11 @@ const LEVELS: {
     level: "A1",
     stage: localText(webAuth, "webAuthOnboarding:primary_school"),
     band: localText(webAuth, "webAuthOnboarding:beginner")
+  },
+  {
+    level: "Pre-A1",
+    stage: localText(webAuth, "webAuthOnboarding:first_words"),
+    band: localText(webAuth, "webAuthOnboarding:starter")
   }
 ];
 
@@ -99,13 +105,32 @@ export function OnboardingForm({ returnTo = "/" }: OnboardingFormProps = {}) {
   const client = useQueryClient();
   const setOnboarded = useUserStore((s) => s.setOnboarded);
   const router = useRouter();
-  const canSubmit = level !== null && variant !== null && !loading;
+  const accountId = useUserStore((s) => s.user?.id);
+  const profile = useQuery({
+    queryKey: profileKey(accountId ?? ""),
+    queryFn: ({ signal }) => api.auth.me({ signal }),
+    enabled: !!accountId,
+    retry: false
+  });
+  const canStart =
+    profile.data?.user.id === accountId &&
+    profile.data?.can_select_pre_a1 === true;
+  const levels = canStart
+    ? [...LEVELS].reverse()
+    : LEVELS.filter((item) => item.level !== "Pre-A1");
+  const canSubmit =
+    (level !== "Pre-A1" || canStart) &&
+    level !== null &&
+    variant !== null &&
+    !loading;
 
   async function handleSubmit() {
     if (!confirming || !canSubmit || level === null || variant === null) return;
     const userId = useUserStore.getState().user?.id;
     if (!userId) return;
     const currentAccountActive = currentAccount(userId);
+    const destination =
+      level === "Pre-A1" && returnTo === "/" ? "/student/home" : returnTo;
     setError("");
     setLoading(true);
     try {
@@ -116,9 +141,16 @@ export function OnboardingForm({ returnTo = "/" }: OnboardingFormProps = {}) {
       if (!currentAccountActive()) return;
       applyLearningSettings(client, userId, result);
       setOnboarded(result.onboarded);
-      router.replace(returnTo);
+      router.replace(destination);
     } catch (e: unknown) {
       if (!currentAccountActive()) return;
+      if (e instanceof HttpError && e.code === "pre_a1_unavailable") {
+        setLevel(null);
+        setConfirming(false);
+        setError(localText(webAuth, "webAuthOnboarding:starter_unavailable"));
+        void profile.refetch();
+        return;
+      }
       const conflict =
         e instanceof HttpError &&
         (e.code === "cefr_level_locked" ||
@@ -139,7 +171,7 @@ export function OnboardingForm({ returnTo = "/" }: OnboardingFormProps = {}) {
           const same =
             current.learning_settings.cefr_level === level &&
             current.learning_settings.english_variant === variant;
-          router.replace(same ? returnTo : "/account/profile");
+          router.replace(same ? destination : "/account/profile");
           return;
         }
       }
@@ -217,7 +249,9 @@ export function OnboardingForm({ returnTo = "/" }: OnboardingFormProps = {}) {
               </h2>
               <p className="mt-3 text-sm leading-6 text-foreground-muted">
                 {uiText(
-                  "webAuthOnboarding:choose_according_to_your_ability_the_level_cannot_be_changed_once_confir"
+                  canStart
+                    ? "webAuthOnboarding:starter_rules"
+                    : "webAuthOnboarding:choose_according_to_your_ability_the_level_cannot_be_changed_once_confir"
                 )}
               </p>
               <div
@@ -225,8 +259,12 @@ export function OnboardingForm({ returnTo = "/" }: OnboardingFormProps = {}) {
                 role="radiogroup"
                 aria-label={uiText("webAuthOnboarding:difficulty_level")}
               >
-                {LEVELS.map(({ level: lv, stage, band }) => {
+                {levels.map(({ level: lv, stage, band }) => {
                   const active = level === lv;
+                  const description =
+                    canStart && lv === "A1"
+                      ? uiText("webAuthOnboarding:short_sentences")
+                      : uiText(stage);
                   return (
                     <label
                       key={lv}
@@ -242,7 +280,7 @@ export function OnboardingForm({ returnTo = "/" }: OnboardingFormProps = {}) {
                       <input
                         type="radio"
                         name="cefr-level"
-                        aria-label={[uiText(band ?? ""), lv, uiText(stage)]
+                        aria-label={[uiText(band ?? ""), lv, description]
                           .filter(Boolean)
                           .join(" ")}
                         value={lv}
@@ -256,7 +294,7 @@ export function OnboardingForm({ returnTo = "/" }: OnboardingFormProps = {}) {
                       </span>
                       <span
                         className={cn(
-                          "flex h-10 w-14 shrink-0 items-center justify-center rounded-xl text-lg font-bold tabular-nums transition-colors",
+                          "flex h-10 w-16 shrink-0 items-center justify-center rounded-xl text-base font-bold tabular-nums transition-colors",
                           active
                             ? "bg-primary text-primary-foreground"
                             : "bg-muted text-foreground"
@@ -265,7 +303,7 @@ export function OnboardingForm({ returnTo = "/" }: OnboardingFormProps = {}) {
                         {lv}
                       </span>
                       <span className="text-sm text-foreground-muted">
-                        {uiText(stage)}
+                        {description}
                       </span>
                       {active && (
                         <span
@@ -388,7 +426,9 @@ export function OnboardingForm({ returnTo = "/" }: OnboardingFormProps = {}) {
                     </p>
                     <p className="mt-2 text-xs leading-6 text-foreground-muted">
                       {uiText(
-                        "webAuthOnboarding:your_level_cannot_be_changed_once_confirmed_your_english_preference_can"
+                        level === "Pre-A1"
+                          ? "webAuthOnboarding:starter_confirm"
+                          : "webAuthOnboarding:your_level_cannot_be_changed_once_confirmed_your_english_preference_can"
                       )}
                     </p>
                     <div className="mt-4 flex gap-3">

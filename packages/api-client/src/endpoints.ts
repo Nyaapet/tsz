@@ -224,6 +224,11 @@ export function createEndpoints(
         http.del<void>("/auth/account", input, {
           retryOnUnauthorized: false
         }),
+      promote: (input: { target_level: "A1"; idempotency_key: string }) =>
+        http.post<LearningSettingsResponse>(
+          "/me/learning-settings/promote",
+          input
+        ),
       initializeLearningSettings: (settings: LearningSettings) =>
         http.post<LearningSettingsResponse>("/me/learning-settings", settings),
       updateEnglishVariant: ({ english_variant }: UpdateLearningVariant) =>

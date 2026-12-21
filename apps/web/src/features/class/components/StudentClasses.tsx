@@ -211,6 +211,8 @@ function ClassWorkCard({
           <span>
             {label} {value} / {total}
           </span>
+        ) : w.status === "empty" && w.kind === "fixed" ? (
+          <span>{t("webClass:starter_wait")}</span>
         ) : w.status === "ready" && !w.progress.total ? (
           <span>{t("webClass:no_goals")}</span>
         ) : null

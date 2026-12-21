@@ -14,6 +14,7 @@ import { useStudentMembership } from "../student-membership";
 import { StudentClassList, StudentRoom } from "./StudentRoom";
 
 const c = vi.hoisted(() => ({
+  me: vi.fn(),
   mine: vi.fn(),
   joined: vi.fn(),
   studentClass: vi.fn(),
@@ -38,7 +39,9 @@ const c = vi.hoisted(() => ({
   tipStates: vi.fn(),
   setInteraction: vi.fn()
 }));
-vi.mock("@/lib/request", () => ({ api: { teacherClasses: c, wordList: c } }));
+vi.mock("@/lib/request", () => ({
+  api: { auth: { me: c.me }, teacherClasses: c, wordList: c }
+}));
 vi.mock("@/stores/user", () => ({
   useUserStore: Object.assign(
     (select: (s: unknown) => unknown) =>
@@ -98,6 +101,9 @@ const source = {
 };
 beforeEach(() => {
   vi.clearAllMocks();
+  c.me.mockResolvedValue({
+    learning_settings: { cefr_level: "Pre-A1", english_variant: "BrE" }
+  });
   c.studentClass.mockResolvedValue(room);
   c.mine.mockResolvedValue({
     items: [{ class_id: "c", status: "approved" }],
@@ -206,6 +212,19 @@ it("授权阅读只显示本词表的已练状态", async () => {
   expect(screen.getByRole("button", { name: /作者顺序/ })).toBeVisible();
   expect(screen.queryByRole("link", { name: /编辑词表|开始练习/ })).toBeNull();
   expect(c.next).not.toHaveBeenCalled();
+});
+it("读取学习等级失败时隐藏词条，重试成功后恢复授权阅读", async () => {
+  c.me.mockRejectedValueOnce(new Error("offline"));
+  c.studentReading.mockResolvedValue({
+    source,
+    units: [{ word: "apple", definition: "苹果", covered: false }]
+  });
+  renderWithProviders(<StudentRoom id="c" tab="sources" source="s" />);
+  expect(await screen.findByText(/阅读设置读取失败/)).toBeVisible();
+  expect(screen.queryByText("apple")).toBeNull();
+  await userEvent.setup().click(screen.getByRole("button", { name: "重试" }));
+  expect(await screen.findByText("apple")).toBeVisible();
+  expect(screen.queryByText(/阅读设置读取失败/)).toBeNull();
 });
 it("公开词表点赞按 ID 读取互动状态，点击操作不打开词表", async () => {
   c.studentSources.mockResolvedValue({
