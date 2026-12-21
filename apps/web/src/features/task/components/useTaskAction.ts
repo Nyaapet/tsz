@@ -1,9 +1,11 @@
+import { StartWaitCancelled, usePlanStart } from "./usePlanStart";
 import { rejectedLearningIntent, sendLearningIntent } from "./learningIntent";
 import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { HttpError } from "@tsz/api-client";
 import { randomUuid } from "@tsz/shared";
 import type { StartLearningRun, StudyTask } from "@tsz/types";
+import { recordingRun } from "@/lib/site";
 import { useUserStore } from "@/stores/user";
 import { api } from "@/lib/request";
 import { localText, webErrorText } from "@/i18n/catalog";
@@ -39,7 +41,8 @@ export function useTaskAction(userId: string, origin?: "home" | "tasks") {
   const op = useOperation(userId);
   const pending = useRef(new Map<string, string>());
   const running = useRef(false);
-  return async (
+  const { start, waiting } = usePlanStart(userId, op.current);
+  const launch = async (
     task: Pick<StudyTask, "id" | "revision" | "legacy" | "run_id">
   ) => {
     if (running.current || !op.current()) return;
@@ -67,11 +70,12 @@ export function useTaskAction(userId: string, origin?: "home" | "tasks") {
         op.current,
         (body) => {
           pending.current.set(key, body.idempotency_key);
-          return (task.legacy ? api.learning : api.learningPlans).start(
-            task.id,
-            body,
-            op.options()
-          );
+          return task.legacy
+            ? api.learning.start(task.id, body, op.options())
+            : start(task.id, body, {
+                ...op.options(),
+                fromPracticeRun: recordingRun.test(window.location.pathname)
+              });
         }
       );
       pending.current.delete(key);
@@ -80,10 +84,12 @@ export function useTaskAction(userId: string, origin?: "home" | "tasks") {
           "/student/practice/" + run.id + (origin ? "?from=" + origin : "")
         );
     } catch (e) {
+      if (e instanceof StartWaitCancelled) return;
       if (rejectedLearningIntent(e)) pending.current.delete(key);
       throw e;
     } finally {
       running.current = false;
     }
   };
+  return { launch, waiting };
 }

@@ -3,9 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useLayoutEffect, useState, type ReactNode } from "react";
 
-// Keep the run routes aligned with the test gateway's Permissions-Policy map.
-const recordingRun =
-  /^\/student\/(practice|follow-along)\/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\/?$/;
+import { recordingRun } from "@/lib/site";
 
 export function PracticeDocumentBoundary({
   children

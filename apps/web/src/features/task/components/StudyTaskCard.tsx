@@ -12,6 +12,7 @@ import { BookOpen, GraduationCap, Play, ArrowRight, Waves } from "@/icons";
 import { useTaskStatusLabel } from "@/features/class/components/classroom-ui";
 import { TaskWaterCard, personalTaskTone } from "./TaskWaterCard";
 import { planStatusLabels } from "./PlanCoverage";
+import { isStartBusy } from "./usePlanStart";
 import { learningError, useTaskAction } from "./useTaskAction";
 export type Remember = (key: string) => void;
 type ItemProps = {
@@ -127,7 +128,7 @@ export function StudyAction({
 }: { primary?: boolean; next?: boolean } & ItemProps) {
   const t = useWebText(webTask);
   const origin = home ? "home" : "tasks";
-  const launch = useTaskAction(userId, origin);
+  const { launch, waiting } = useTaskAction(userId, origin);
   const client = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -176,7 +177,8 @@ export function StudyAction({
             await launch(item);
           } catch (e) {
             setError(t(learningError(e)));
-            await client.invalidateQueries({ queryKey: ["study", userId] });
+            if (!isStartBusy(e))
+              await client.invalidateQueries({ queryKey: ["study", userId] });
           } finally {
             setBusy(false);
           }
@@ -184,6 +186,11 @@ export function StudyAction({
       >
         {content}
       </Button>
+      {waiting && (
+        <div className="relative z-[2] basis-full rounded-xl bg-surface p-2">
+          {waiting}
+        </div>
+      )}
       {error && (
         <p
           role="alert"

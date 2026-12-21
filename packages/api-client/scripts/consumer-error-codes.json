@@ -43,6 +43,7 @@
     "learning_run_unavailable",
     "learning_settings_already_initialized",
     "learning_settings_required",
+    "learning_start_busy",
     "learning_task_conflict",
     "login_rate_limited",
     "login_unavailable",

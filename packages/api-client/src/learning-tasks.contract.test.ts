@@ -279,3 +279,56 @@ it("accepts a masked dictation question without returning answer data", () => {
     }).valid
   ).toBe(false);
 });
+
+it("只有显式要求进度的取题才声明 run-page-v1，并严格校验可选的同事务进度", async () => {
+  const page = {
+    items: [],
+    pagination: { page: 1, page_size: 50, total: 0, total_pages: 0 }
+  };
+  const current_run = {
+    id,
+    task_id: id,
+    task_type: "daily",
+    question_type: "spelling_zh_to_en",
+    state: "cancelled",
+    task_revision: 1,
+    business_day: "2026-12-20",
+    expires_at: null,
+    started_at: "2026-12-20T00:00:00Z",
+    server_time: "2026-12-20T00:01:00Z",
+    settings: { cefr_level: "A1", english_variant: "BrE" },
+    target_count: 0,
+    answered_count: 0,
+    correct_count: 0,
+    generation_version: "v1",
+    grading_version: "v1",
+    completion_id: null
+  };
+  const get = vi
+    .fn()
+    .mockResolvedValueOnce(page)
+    .mockResolvedValueOnce({ ...page, current_run })
+    .mockResolvedValueOnce(page)
+    .mockResolvedValueOnce({
+      ...page,
+      current_run: { ...current_run, answer_snapshot: "secret" }
+    });
+  const api = createLearningTaskEndpoints({ get } as unknown as HttpClient);
+  const query = { page: 1, page_size: 50 };
+  await expect(api.questions(id, query)).resolves.toEqual(page);
+  const opts = { includeCurrentRun: true };
+  await expect(api.questions(id, query, opts)).resolves.toEqual({
+    ...page,
+    current_run
+  });
+  await expect(api.questions(id, query, opts)).resolves.toEqual(page);
+  await expect(api.questions(id, query, opts)).rejects.toThrow(
+    /不符合接口契约/
+  );
+  expect(
+    get.mock.calls[0]![1].headers["X-TSZ-Learning-Capabilities"]
+  ).not.toContain("run-page-v1");
+  expect(
+    get.mock.calls[1]![1].headers["X-TSZ-Learning-Capabilities"]
+  ).toContain(",run-page-v1");
+});

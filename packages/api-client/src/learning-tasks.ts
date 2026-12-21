@@ -10,7 +10,7 @@ import type {
   LearningPreview,
   LearningRun,
   LearningRunPage,
-  LearningQuestionPage,
+  LearningQuestionPageResponse,
   LearningAnswerReceipt,
   LearningTranslationReceipt,
   SubmitLearningTranslation,
@@ -110,13 +110,28 @@ export function createLearningTaskEndpoints(http: HttpClient) {
       http
         .get<unknown>(`/me/learning-runs/${id}`, learningOptions(o))
         .then((v) => decode<LearningRun>("LearningRun", v)),
-    questions: (id: string, q: LearningPageQuery = {}, o?: Options) =>
+    questions: (
+      id: string,
+      q: LearningPageQuery = {},
+      {
+        includeCurrentRun,
+        ...options
+      }: Options & { includeCurrentRun?: boolean } = {}
+    ) =>
       http
         .get<unknown>(
           `/me/learning-runs/${id}/questions${query(q)}`,
-          learningOptions(o)
+          learningOptions(
+            options,
+            includeCurrentRun ? "run-page-v1" : undefined
+          )
         )
-        .then((v) => decode<LearningQuestionPage>("LearningQuestionPage", v)),
+        .then((v) =>
+          decode<LearningQuestionPageResponse>(
+            "LearningQuestionPageResponse",
+            v
+          )
+        ),
     choiceExplanation: (id: string, questionId: string, o?: Options) =>
       http
         .get<unknown>(

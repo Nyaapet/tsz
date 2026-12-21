@@ -116,6 +116,9 @@ export interface LearningRun {
   grading_version: string;
   completion_id: string | null;
 }
+export interface StartLearningRunResponse extends LearningRun {
+  initial_questions?: LearningQuestionPage;
+}
 export interface LearningTaskDetail {
   task: LearningTask;
   server_time: string;
@@ -195,6 +198,9 @@ export interface LearningQuestion {
 export interface LearningQuestionPage {
   items: LearningQuestion[];
   pagination: PaginationMeta;
+}
+export interface LearningQuestionPageResponse extends LearningQuestionPage {
+  current_run?: LearningRun;
 }
 export interface LearningChoiceExplanation {
   question_id: string;

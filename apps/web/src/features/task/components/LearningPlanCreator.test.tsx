@@ -390,6 +390,8 @@ it.each([false, true])(
     expect(assign).toHaveReturnedWith("dirty");
     expect(mocks.push).not.toHaveBeenCalled();
     expect(mocks.start).toHaveBeenCalledTimes(resume ? 0 : 1);
+    if (!resume)
+      expect(mocks.start.mock.calls[0]![2].includeInitialQuestions).toBe(false);
     fireEvent(window, new PageTransitionEvent("pageshow", { persisted: true }));
     const again = await screen.findByRole("button", { name: "开始练习" });
     expect(again).toBeEnabled();
@@ -960,7 +962,11 @@ it.each([
         after_run_id: null,
         idempotency_key: expect.any(String)
       },
-      { signal: expect.any(AbortSignal) }
+      {
+        signal: expect.any(AbortSignal),
+        includeInitialQuestions: true,
+        preferFirstWindow: true
+      }
     );
     expect(mocks.list).not.toHaveBeenCalled();
   }

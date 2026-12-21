@@ -1959,3 +1959,19 @@ describe("createHttpClient", () => {
     await expect(http.get("/x")).rejects.toBe(networkError);
   });
 });
+
+it("保留服务端限流响应的等待秒数", async () => {
+  const response = jsonResponse(
+    { code: "learning_start_busy" },
+    { ok: false, status: 429 }
+  );
+  response.headers.set("Retry-After", "2");
+  fetchMock.mockResolvedValueOnce(response);
+  await expect(
+    createHttpClient({ baseUrl: "" }).post("/start", {})
+  ).rejects.toMatchObject({
+    status: 429,
+    code: "learning_start_busy",
+    retryAfterSeconds: 2
+  });
+});
