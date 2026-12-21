@@ -14,15 +14,17 @@ import { Dictionary } from "./Dictionary";
 import { readHistory, writeHistory } from "./history";
 import { DictionaryDetail } from "./DictionaryDetail";
 
-const { suggest, lookup, feedback, search, get, me, push } = vi.hoisted(() => ({
-  suggest: vi.fn(),
-  lookup: vi.fn(),
-  feedback: vi.fn(),
-  search: vi.fn(),
-  get: vi.fn(),
-  me: vi.fn(),
-  push: vi.fn()
-}));
+const { suggest, lookup, feedback, search, get, me, push, testSite } =
+  vi.hoisted(() => ({
+    suggest: vi.fn(),
+    lookup: vi.fn(),
+    feedback: vi.fn(),
+    search: vi.fn(),
+    get: vi.fn(),
+    me: vi.fn(),
+    push: vi.fn(),
+    testSite: vi.fn()
+  }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 vi.mock("@/stores/user", () => ({
   useUserStore: (select: (s: unknown) => unknown) =>
@@ -31,6 +33,7 @@ vi.mock("@/stores/user", () => ({
 vi.mock("@/lib/request", () => ({
   api: { dictionary: { suggest, lookup, feedback, search, get }, auth: { me } }
 }));
+vi.mock("@/lib/site", () => ({ isTestSite: testSite }));
 
 function observeEnd() {
   let intersect: (() => void) | undefined;
@@ -78,6 +81,7 @@ beforeEach(() => {
     }
   );
   vi.resetAllMocks();
+  testSite.mockReturnValue(false);
   localStorage.clear();
   me.mockResolvedValue({
     learning_settings: { cefr_level: "B1", english_variant: "BrE" }
@@ -321,6 +325,7 @@ describe("词典页面", () => {
   });
 
   it("独立详情保留音标和例句，只提示一次缺音频，不渲染空译文", async () => {
+    testSite.mockReturnValue(true);
     const speak = vi.fn();
     const cancel = vi.fn();
     vi.stubGlobal("speechSynthesis", {
@@ -399,8 +404,8 @@ describe("词典页面", () => {
     ).toBeInTheDocument();
     expect(screen.queryByText("当前口音暂无正式音频")).toBeNull();
     expect(
-      screen.getByRole("img", { name: "当前口音暂无正式音频" })
-    ).toBeInTheDocument();
+      screen.queryByRole("img", { name: "当前口音暂无正式音频" })
+    ).toBeNull();
     const browserVoiceButtons = screen.getAllByRole("button", {
       name: "用浏览器朗读 storage"
     });

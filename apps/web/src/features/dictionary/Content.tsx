@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useWebLocale, useWebText } from "@/i18n/client";
 import { webDictionary } from "@/i18n/messages/dictionary";
 
@@ -17,8 +17,14 @@ import { phoneticDelimiters, selectTexts } from "@/features/wordlist/reading";
 import { speechAccentGroup, speechRegionLabel } from "@tsz/shared";
 import { emphasizeExample } from "./reading";
 import { localVoices } from "@/features/wordlist/playback";
-import { Button } from "@tsz/ui/components";
+import {
+  Button,
+  Popover,
+  PopoverAnchor,
+  PopoverContent
+} from "@tsz/ui/components";
 import { Volume2 } from "@/icons";
+import { isTestSite } from "@/lib/site";
 
 export function Phonetic({
   pronunciation
@@ -91,7 +97,29 @@ function BrowserSpeechButton({
 }) {
   const uiText = useWebText(webDictionary);
   const [speaking, setSpeaking] = useState(false);
+  const [open, setOpen] = useState(false);
   const utterance = useRef<SpeechSynthesisUtterance | null>(null);
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  function cancelClose() {
+    if (closeTimer.current) clearTimeout(closeTimer.current);
+    closeTimer.current = null;
+  }
+
+  function scheduleClose() {
+    cancelClose();
+    closeTimer.current = setTimeout(() => setOpen(false), 120);
+  }
+
+  useEffect(() => {
+    return () => {
+      if (closeTimer.current) clearTimeout(closeTimer.current);
+      if (utterance.current) {
+        utterance.current.onend = null;
+        utterance.current.onerror = null;
+      }
+    };
+  }, []);
 
   function speak() {
     if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
@@ -112,23 +140,47 @@ function BrowserSpeechButton({
   }
 
   return (
-    <Button
-      type="button"
-      variant="ghost"
-      size="compact"
-      aria-label={uiText("webDictionary:play_v0_with_browser_voice", {
-        v0: text
-      })}
-      title={uiText("webDictionary:play_v0_with_browser_voice", { v0: text })}
-      aria-pressed={speaking}
-      onClick={speak}
-      className="gap-1 text-xs text-foreground-muted"
-    >
-      <Volume2 aria-hidden="true" className="size-4" />
-      {speaking
-        ? uiText("webDictionary:browser_voice_playing")
-        : uiText("webDictionary:play_v0_with_browser_voice", { v0: text })}
-    </Button>
+    <Popover open={open} onOpenChange={setOpen}>
+      <span
+        className="inline-flex"
+        onMouseEnter={cancelClose}
+        onMouseLeave={scheduleClose}
+      >
+        <PopoverAnchor asChild>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label={uiText("webDictionary:play_v0_with_browser_voice", {
+              v0: text
+            })}
+            aria-pressed={speaking}
+            onClick={speak}
+            onMouseEnter={() => {
+              cancelClose();
+              setOpen(true);
+            }}
+            onFocus={() => {
+              cancelClose();
+              setOpen(true);
+            }}
+            onBlur={scheduleClose}
+            className="text-primary"
+          >
+            <Volume2 aria-hidden="true" className="size-4" />
+          </Button>
+        </PopoverAnchor>
+      </span>
+      <PopoverContent
+        side="top"
+        align="center"
+        className="w-auto px-3 py-2 text-sm"
+        onMouseEnter={cancelClose}
+        onMouseLeave={scheduleClose}
+      >
+        {uiText("webDictionary:browser_voice_hint")}
+      </PopoverContent>
+    </Popover>
   );
 }
 export function preferredAudio(
@@ -218,7 +270,7 @@ export function AudioControls({
       </span>
     );
   if (!primary && !supplemental.length)
-    return browserText ? (
+    return browserText && isTestSite() ? (
       <BrowserSpeechButton text={browserText} variant={variant} />
     ) : null;
   return (

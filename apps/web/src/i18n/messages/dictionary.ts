@@ -237,6 +237,11 @@ export const webDictionary = /* @__PURE__ */ defineWebMessages(
       "當前口音暫無正式音訊",
       "No published audio for this accent"
     ],
+    browser_voice_hint: [
+      "暂无正式音频，点击使用浏览器朗读",
+      "暫無正式音訊，點擊使用瀏覽器朗讀",
+      "No published audio. Click to use browser speech"
+    ],
     play_v0_with_browser_voice: [
       "用浏览器朗读 {{v0}}",
       "用瀏覽器朗讀 {{v0}}",
