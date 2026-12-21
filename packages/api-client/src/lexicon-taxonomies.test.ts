@@ -29,7 +29,7 @@ function setup() {
   };
 }
 describe("lexicon taxonomy contract", () => {
-  it.each(["registers", "domains"] as const)(
+  it.each(["registers", "domains", "tags"] as const)(
     "%s uses real routes and serializes search/revision queries",
     async (kind) => {
       const { api, http } = setup();

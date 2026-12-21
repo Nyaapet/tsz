@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
-  "_source": "../../../../backend/learning-start-abc/docs/openapi.json",
-  "_source_sha256": "3f64abfc3b899958eaaca6b0e2ec18545aaa3991e0e8e6ab627188fe96fabc50",
+  "_source": "/Users/darwish/Dev/tsz-core/.worktrees/backend/lexicon-tags-0292/docs/openapi.json",
+  "_source_sha256": "56a27f62e92b451df2995f265c90f4cace793bd7b60f3edc559d6c4be096a574",
   "roots": [
     "DictationBatch",
     "CreateDictationBatch",
@@ -4881,7 +4881,7 @@
     },
     "LexiconTaxonomyKind": {
       "type": "string",
-      "enum": ["registers", "domains"]
+      "enum": ["registers", "domains", "tags"]
     },
     "LiaisonBowl": {
       "type": "object",
@@ -6224,13 +6224,17 @@
     },
     "NextEquivalentCatalog": {
       "type": "object",
-      "required": ["registers", "domains"],
+      "required": ["registers", "domains", "tags"],
       "properties": {
         "domains": {
           "type": "array",
           "items": { "$ref": "#/$defs/LexiconTaxonomy" }
         },
         "registers": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/LexiconTaxonomy" }
+        },
+        "tags": {
           "type": "array",
           "items": { "$ref": "#/$defs/LexiconTaxonomy" }
         }
@@ -6734,6 +6738,19 @@
       },
       "additionalProperties": false
     },
+    "NextRelationTags": {
+      "type": "object",
+      "required": ["relation_id", "tag_ids"],
+      "properties": {
+        "relation_id": { "type": "string", "format": "uuid" },
+        "tag_ids": {
+          "type": "array",
+          "items": { "type": "string", "format": "uuid" },
+          "maxItems": 1000
+        }
+      },
+      "additionalProperties": false
+    },
     "NextSense": {
       "type": "object",
       "required": ["id", "part_of_speech", "definitions", "equivalents"],
@@ -6762,6 +6779,10 @@
         "level": { "type": "string" },
         "no_equivalents": { "type": "array", "items": { "type": "string" } },
         "part_of_speech": { "type": ["string", "null"] },
+        "relation_tags": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/NextRelationTags" }
+        },
         "relations": {
           "type": "array",
           "items": { "$ref": "#/$defs/WordRelationWritableV3" }
@@ -6771,7 +6792,12 @@
           "type": "array",
           "items": { "type": "string", "format": "uuid" }
         },
-        "sub_pos": { "type": "string" }
+        "sub_pos": { "type": "string" },
+        "tag_ids": {
+          "type": "array",
+          "items": { "type": "string", "format": "uuid" },
+          "maxItems": 1000
+        }
       },
       "additionalProperties": false
     },
@@ -6820,6 +6846,10 @@
         "missing_medium_definitions": { "type": "boolean" },
         "missing_target_definitions": { "type": "boolean" },
         "no_equivalents": { "type": "boolean" },
+        "relation_tags": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/NextRelationTags" }
+        },
         "relations": {
           "type": "array",
           "items": { "$ref": "#/$defs/WordRelationWritableV3" }
@@ -6828,6 +6858,11 @@
         "sentence_ids": {
           "type": "array",
           "items": { "type": "string", "format": "uuid" }
+        },
+        "tag_ids": {
+          "type": "array",
+          "items": { "type": "string", "format": "uuid" },
+          "maxItems": 1000
         },
         "target_definitions": {
           "type": "array",
@@ -6954,6 +6989,11 @@
           "type": "array",
           "items": { "$ref": "#/$defs/NextSentenceSource" },
           "maxItems": 20
+        },
+        "tag_ids": {
+          "type": "array",
+          "items": { "type": "string", "format": "uuid" },
+          "maxItems": 1000
         }
       },
       "additionalProperties": false

@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED from backend docs/openapi.json via `pnpm --filter @tsz/api-client sync:openapi`. 勿手改。",
-  "_source": "../../../../backend/learning-start-abc/docs/openapi.json",
-  "_generatedAt": "2026-12-21T01:13:46.038Z",
+  "_source": "/Users/darwish/Dev/tsz-core/.worktrees/backend/lexicon-tags-0292/docs/openapi.json",
+  "_generatedAt": "2026-12-21T07:39:16.464Z",
   "paths": {
     "/admin/admins": ["get", "post"],
     "/admin/admins/create-code": ["post"],
@@ -11618,6 +11618,19 @@
       },
       "additionalProperties": false
     },
+    "NextRelationTags": {
+      "type": "object",
+      "required": ["relation_id", "tag_ids"],
+      "properties": {
+        "relation_id": { "type": "string", "format": "uuid" },
+        "tag_ids": {
+          "type": "array",
+          "items": { "type": "string", "format": "uuid" },
+          "maxItems": 1000
+        }
+      },
+      "additionalProperties": false
+    },
     "NextSense": {
       "type": "object",
       "required": ["id", "part_of_speech", "definitions", "equivalents"],
@@ -11655,6 +11668,10 @@
           "type": ["string", "null"],
           "description": "Language-specific code; null is an incomplete draft, not an inferred POS."
         },
+        "relation_tags": {
+          "type": "array",
+          "items": { "$ref": "#/components/schemas/NextRelationTags" }
+        },
         "relations": {
           "type": "array",
           "items": { "$ref": "#/components/schemas/WordRelationWritableV3" }
@@ -11664,7 +11681,12 @@
           "type": "array",
           "items": { "type": "string", "format": "uuid" }
         },
-        "sub_pos": { "type": "string" }
+        "sub_pos": { "type": "string" },
+        "tag_ids": {
+          "type": "array",
+          "items": { "type": "string", "format": "uuid" },
+          "maxItems": 1000
+        }
       },
       "additionalProperties": false
     },
@@ -11730,6 +11752,11 @@
           "type": "array",
           "items": { "$ref": "#/components/schemas/NextSentenceSource" },
           "maxItems": 20
+        },
+        "tag_ids": {
+          "type": "array",
+          "items": { "type": "string", "format": "uuid" },
+          "maxItems": 1000
         }
       },
       "additionalProperties": false
