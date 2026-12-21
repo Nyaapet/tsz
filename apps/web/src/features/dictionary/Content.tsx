@@ -100,6 +100,8 @@ function BrowserSpeechButton({
   const [open, setOpen] = useState(false);
   const utterance = useRef<SpeechSynthesisUtterance | null>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const voiceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const voiceListener = useRef<(() => void) | null>(null);
 
   function cancelClose() {
     if (closeTimer.current) clearTimeout(closeTimer.current);
@@ -111,9 +113,22 @@ function BrowserSpeechButton({
     closeTimer.current = setTimeout(() => setOpen(false), 120);
   }
 
+  function clearVoiceListener() {
+    if (voiceTimer.current) clearTimeout(voiceTimer.current);
+    voiceTimer.current = null;
+    if (voiceListener.current && window.speechSynthesis) {
+      window.speechSynthesis.removeEventListener(
+        "voiceschanged",
+        voiceListener.current
+      );
+    }
+    voiceListener.current = null;
+  }
+
   useEffect(() => {
     return () => {
       if (closeTimer.current) clearTimeout(closeTimer.current);
+      clearVoiceListener();
       if (utterance.current) {
         utterance.current.onend = null;
         utterance.current.onerror = null;
@@ -122,21 +137,31 @@ function BrowserSpeechButton({
   }, []);
 
   function speak() {
-    if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
-    window.speechSynthesis.cancel();
-    const voices = localVoices(variant);
-    if (!voices?.english) {
-      setSpeaking(false);
-      return;
-    }
-    const next = new SpeechSynthesisUtterance(text);
-    next.voice = voices.english;
-    next.lang = voices.english.lang;
-    next.onend = () => setSpeaking(false);
-    next.onerror = () => setSpeaking(false);
-    utterance.current = next;
-    setSpeaking(true);
-    window.speechSynthesis.speak(next);
+    const engine = window.speechSynthesis;
+    if (!engine || !window.SpeechSynthesisUtterance) return;
+    clearVoiceListener();
+    engine.cancel();
+    const start = () => {
+      const voices = localVoices(variant);
+      if (!voices?.english) return false;
+      const next = new SpeechSynthesisUtterance(text);
+      next.voice = voices.english;
+      next.lang = voices.english.lang;
+      next.onend = () => setSpeaking(false);
+      next.onerror = () => setSpeaking(false);
+      utterance.current = next;
+      setSpeaking(true);
+      engine.speak(next);
+      return true;
+    };
+    if (start()) return;
+    const retry = () => {
+      if (start()) clearVoiceListener();
+    };
+    voiceListener.current = retry;
+    engine.addEventListener("voiceschanged", retry);
+    engine.getVoices();
+    voiceTimer.current = setTimeout(clearVoiceListener, 1500);
   }
 
   return (
@@ -174,6 +199,7 @@ function BrowserSpeechButton({
       <PopoverContent
         side="top"
         align="center"
+        aria-label={uiText("webDictionary:browser_voice_hint")}
         className="w-auto px-3 py-2 text-sm"
         onMouseEnter={cancelClose}
         onMouseLeave={scheduleClose}

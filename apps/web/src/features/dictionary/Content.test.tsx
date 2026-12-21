@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DictionaryAudio } from "@tsz/types";
 import { AudioControls, preferredAudio, TargetAudio } from "./Content";
@@ -233,5 +239,53 @@ describe("字典内容音频", () => {
       />
     );
     expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("语音列表异步加载后仍会完成首次朗读", () => {
+    testSite.mockReturnValue(true);
+    const speak = vi.fn();
+    const cancel = vi.fn();
+    let voices: SpeechSynthesisVoice[] = [];
+    let voicesChanged: (() => void) | undefined;
+    vi.stubGlobal("speechSynthesis", {
+      getVoices: () => voices,
+      speak,
+      cancel,
+      addEventListener: (_type: string, listener: () => void) => {
+        voicesChanged = listener;
+      },
+      removeEventListener: (_type: string, listener: () => void) => {
+        if (voicesChanged === listener) voicesChanged = undefined;
+      }
+    });
+    class MockUtterance {
+      text: string;
+      voice: SpeechSynthesisVoice | null = null;
+      lang = "";
+      onend: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      constructor(text: string) {
+        this.text = text;
+      }
+    }
+    vi.stubGlobal("SpeechSynthesisUtterance", MockUtterance);
+    render(
+      <AudioControls
+        entryId="entry"
+        selection={{ primary: undefined, supplemental: [], unconfirmed: false }}
+        browserText="storage"
+        variant="AmE"
+        label="播放词形"
+      />
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "用浏览器朗读 storage" })
+    );
+    expect(speak).not.toHaveBeenCalled();
+    voices = [{ lang: "en-US", localService: true } as SpeechSynthesisVoice];
+    act(() => voicesChanged?.());
+    expect(speak).toHaveBeenCalledWith(
+      expect.objectContaining({ text: "storage", lang: "en-US" })
+    );
   });
 });
