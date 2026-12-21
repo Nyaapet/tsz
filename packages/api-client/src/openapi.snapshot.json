@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED from backend docs/openapi.json via `pnpm --filter @tsz/api-client sync:openapi`. 勿手改。",
-  "_source": "../../../../backend/tsz-presence/docs/openapi.json",
-  "_generatedAt": "2026-12-20T08:18:03.813Z",
+  "_source": "../../../../backend/learning-start-abc/docs/openapi.json",
+  "_generatedAt": "2026-12-21T01:13:46.038Z",
   "paths": {
     "/admin/admins": ["get", "post"],
     "/admin/admins/create-code": ["post"],
@@ -2931,6 +2931,22 @@
     "post /me/avatar/upload-url": [
       {
         "name": "X-TSZ-Test-Run",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      }
+    ],
+    "post /me/learning-plans/{id}/runs": [
+      {
+        "name": "x-tsz-learning-capabilities",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      }
+    ],
+    "get /me/learning-runs/{id}/questions": [
+      {
+        "name": "x-tsz-learning-capabilities",
         "in": "header",
         "required": false,
         "schema": { "type": ["string", "null"] }
@@ -6542,13 +6558,14 @@
     "post /me/learning-plans/{id}/runs": {
       "request": { "$ref": "#/components/schemas/StartLearningRun" },
       "responses": {
-        "200": { "$ref": "#/components/schemas/LearningRun" },
+        "200": { "$ref": "#/components/schemas/StartLearningRunResponse" },
         "400": { "$ref": "#/components/schemas/ProblemDetails" },
         "401": { "$ref": "#/components/schemas/ProblemDetails" },
         "403": { "$ref": "#/components/schemas/ProblemDetails" },
         "404": { "$ref": "#/components/schemas/ProblemDetails" },
         "409": { "$ref": "#/components/schemas/ProblemDetails" },
-        "422": { "$ref": "#/components/schemas/ProblemDetails" }
+        "422": { "$ref": "#/components/schemas/ProblemDetails" },
+        "429": { "$ref": "#/components/schemas/ProblemDetails" }
       }
     },
     "post /me/learning-runs/{id}/questions/{question_id}/handwriting": {
@@ -7551,6 +7568,7 @@
         "otp_unavailable",
         "class_code_rate_limited",
         "class_name_suggestions_rate_limited",
+        "learning_start_busy",
         "login_rate_limited",
         "login_unavailable",
         "coin_invalid_amount",

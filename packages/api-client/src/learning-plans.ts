@@ -10,7 +10,7 @@ import type {
   StudyTaskPage,
   StudyTaskQuery,
   StartLearningRun,
-  LearningRun,
+  StartLearningRunResponse,
   LearningPageQuery,
   PreviewLearningCycle,
   CreateLearningCycle,
@@ -114,10 +114,34 @@ export function createLearningPlanEndpoints(
       http
         .post<unknown>(`${base}/${id}/archive`, data, learningOptions(o))
         .then((v) => decode<LearningPlan>("LearningPlan", v)),
-    start: (id: string, data: StartLearningRun, o?: Options) =>
+    start: (
+      id: string,
+      data: StartLearningRun,
+      {
+        includeInitialQuestions,
+        preferFirstWindow,
+        ...options
+      }: Options & {
+        includeInitialQuestions?: boolean;
+        preferFirstWindow?: boolean;
+      } = {}
+    ) =>
       http
-        .post<unknown>(`${base}/${id}/runs`, data, learningOptions(o))
-        .then((v) => decode<LearningRun>("LearningRun", v)),
+        .post<unknown>(
+          `${base}/${id}/runs`,
+          data,
+          learningOptions(
+            options,
+            includeInitialQuestions
+              ? preferFirstWindow
+                ? "start-page-v1,first-window-v1"
+                : "start-page-v1"
+              : undefined
+          )
+        )
+        .then((v) =>
+          decode<StartLearningRunResponse>("StartLearningRunResponse", v)
+        ),
     history: (id: string, q: LearningPageQuery = {}, o?: Options) =>
       http
         .get<unknown>(`${base}/${id}/runs${query(q)}`, learningOptions(o))

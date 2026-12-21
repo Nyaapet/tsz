@@ -7,6 +7,9 @@ export function learningOptions(
     | "practice-readiness-v1,multiselect-diagnostics-v1"
     | "multiselect-diagnostics-v1"
     | "follow-along-readiness-v1"
+    | "start-page-v1"
+    | "start-page-v1,first-window-v1"
+    | "run-page-v1"
     | "class-task-v2"
 ) {
   return {

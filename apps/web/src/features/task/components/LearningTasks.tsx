@@ -33,6 +33,7 @@ import {
 import { onlineManager, useQuery, useQueryClient } from "@tanstack/react-query";
 import { flushSync } from "react-dom";
 import Link from "next/link";
+import { isStartBusy, useFirstPage } from "./usePlanStart";
 import { learningError, useOperation, useTaskAction } from "./useTaskAction";
 export { learningError } from "./useTaskAction";
 import { StudyBoard, NextStudyTask } from "./StudyBoard";
@@ -61,6 +62,7 @@ import type {
   LearningPlan,
   LearningRunState,
   LearningQuestion,
+  LearningQuestionPageResponse,
   LearningQuestionType,
   LearningTranslationAction,
   SubmitLearningAnswer,
@@ -645,7 +647,7 @@ function TaskDetail({ userId, id }: { userId: string; id: string }) {
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<WebNotice>("");
-  const launch = useTaskAction(userId);
+  const { launch, waiting } = useTaskAction(userId);
   const q = useQuery({
     queryKey: ["learning-plans", userId, "v1-with-legacy", "task", id],
     refetchOnMount: "always",
@@ -676,7 +678,7 @@ function TaskDetail({ userId, id }: { userId: string; id: string }) {
     } catch (e) {
       if (op.current()) {
         setError(learningError(e));
-        await q.refetch();
+        if (!isStartBusy(e)) await q.refetch();
       }
     } finally {
       if (op.current()) setBusy(false);
@@ -800,6 +802,7 @@ function TaskDetail({ userId, id }: { userId: string; id: string }) {
             </button>
           )}
       </div>
+      {waiting}
       {error && (
         <p role="alert" className={alertText}>
           {uiText(error)}
@@ -1220,9 +1223,12 @@ function Practice({
   const [recordFilter, setRecordFilter] = useState<"all" | "wrong" | "correct">(
     "all"
   );
+  const [skipDetailsThrough, setSkipDetailsThrough] = useState(-1);
+  const first = useFirstPage(userId, id);
   const run = useQuery({
     queryKey: ["learning", userId, "run", id],
-    refetchOnMount: "always",
+    initialData: first?.run,
+    refetchOnMount: first ? false : "always",
     refetchOnWindowFocus: "always",
     queryFn: ({ signal }) => api.learning.run(id, { signal })
   });
@@ -1231,12 +1237,27 @@ function Practice({
     queryFn: ({ signal }) => api.learning.capabilities({ signal }),
     retry: false
   });
-  const qs = useQuery({
+  const initialQuestions =
+    page === 1 && !run.isFetchedAfterMount ? first?.questions : undefined;
+  const ordinaryMastery =
+    run.data?.practice_mode === "mastery_v1" &&
+    run.data.state === "active" &&
+    ["choice_zh_to_en", "choice_en_to_zh", "spelling_zh_to_en"].includes(
+      run.data.question_type
+    ) &&
+    !run.data.translation_summary &&
+    page === 1;
+  const qs = useQuery<LearningQuestionPageResponse>({
     queryKey: ["learning", userId, "questions", id, page],
-    refetchOnMount: "always",
+    initialData: initialQuestions,
+    refetchOnMount: initialQuestions ? false : "always",
     refetchOnWindowFocus: "always",
     queryFn: ({ signal }) =>
-      api.learning.questions(id, { page, page_size: 50 }, { signal })
+      api.learning.questions(
+        id,
+        { page, page_size: 50 },
+        { signal, includeCurrentRun: ordinaryMastery }
+      )
   });
   const plan = useQuery({
     queryKey: [
@@ -1247,7 +1268,16 @@ function Practice({
       run.data?.task_id,
       run.data?.answered_count
     ],
-    enabled: !!run.data?.task_id,
+    enabled:
+      !!run.data?.task_id &&
+      (run.data.state !== "active" ||
+        run.data.answered_count > skipDetailsThrough ||
+        run.isError ||
+        qs.isError) &&
+      (!first ||
+        run.isFetchedAfterMount ||
+        !!run.data.adaptive ||
+        !!run.data.skill_progress),
     queryFn: ({ signal }) => detailPlan(run.data!.task_id, { signal }),
     retry: false
   });
@@ -1403,7 +1433,68 @@ function Practice({
   );
   const refreshRun = run.refetch;
   const refreshQuestions = qs.refetch;
+  // The two-item opening is only a rendering shortcut. The first grading
+  // refresh replaces it with the normal 50-item page and current progress.
+  const openingWindow = ordinaryMastery && qs.data?.pagination.page_size === 2;
+  const singlePageMastery =
+    ordinaryMastery &&
+    qs.data &&
+    (openingWindow || qs.data.pagination.total_pages === 1) &&
+    !qs.data.items.some(
+      (q) => q.follow_along || q.translation || q.multi_select || q.skill_kind
+    );
+  async function refreshPracticePage(combine: boolean) {
+    if (!combine || !run.data) {
+      const [batch, questions] = await Promise.all([
+        refreshRun(),
+        refreshQuestions()
+      ]);
+      return { batch: batch.isSuccess ? batch.data : undefined, questions };
+    }
+
+    // Only a new question read can supply progress. A POST receipt cannot see
+    // another device archiving this task immediately after the answer.
+    const runKey = ["learning", userId, "run", id];
+    const pageKey = ["learning", userId, "questions", id, page];
+    const updates = client.getQueryState(pageKey)?.dataUpdateCount ?? 0;
+    const questions = await refreshQuestions();
+    if (!op.current()) return { batch: undefined, questions };
+    const latest = questions.data?.current_run;
+    const runState = client.getQueryState(runKey);
+    const pageState = client.getQueryState(pageKey);
+    if (
+      questions.isSuccess &&
+      latest &&
+      latest.id === id &&
+      latest.task_id === run.data.task_id &&
+      latest.practice_mode === run.data.practice_mode &&
+      latest.answered_count >= run.data.answered_count &&
+      runState?.data === run.data &&
+      runState.status === "success" &&
+      runState.fetchStatus === "idle" &&
+      !runState.isInvalidated &&
+      pageState?.data === questions.data &&
+      pageState.dataUpdateCount > updates &&
+      !pageState.isInvalidated &&
+      pageState.fetchStatus === "idle" &&
+      questions.data.pagination.total_pages === 1 &&
+      questions.data.items.length === latest.target_count &&
+      questions.data.items.filter((q) => q.answered).length ===
+        latest.answered_count
+    ) {
+      client.setQueryData(runKey, latest);
+      return { batch: latest, questions };
+    }
+    // Older servers omit current_run. Also re-read if a concurrent request
+    // advanced the cache while the question page was in flight.
+    const batch = await refreshRun();
+    return { batch: batch.isSuccess ? batch.data : undefined, questions };
+  }
   async function refreshSpellingProgress(background = false) {
+    if (!background && singlePageMastery) {
+      const { batch, questions } = await refreshPracticePage(true);
+      return !!batch && questions.isSuccess;
+    }
     const batch = refreshRun({ cancelRefetch: !background });
     if (qs.data && qs.data.pagination.total_pages > 1) {
       // A single page cannot be checked against the round's answered count.
@@ -1736,21 +1827,18 @@ function Practice({
         : null;
     if (!submission) return;
     const previous = run.data;
-    async function refreshAfterAnswer(questionId: string) {
-      const [batch, questions] = await Promise.all([
-        run.refetch(),
-        qs.refetch()
-      ]);
+    async function refreshAfterAnswer(questionId: string, combine = false) {
+      const { batch, questions } = await refreshPracticePage(combine);
       if (
         op.current() &&
         !replaying &&
         previous?.practice_mode === "mastery_v1" &&
         isSpellingPrompt(next) &&
-        batch.isSuccess &&
+        batch &&
         questions.isSuccess &&
-        batch.data.id === previous.id &&
-        batch.data.target_count > previous.target_count &&
-        batch.data.answered_count === previous.answered_count + 1 &&
+        batch.id === previous.id &&
+        batch.target_count > previous.target_count &&
+        batch.answered_count === previous.answered_count + 1 &&
         questions.data.items.some(
           (q) => q.id === questionId && q.answered && q.content_available
         )
@@ -1758,7 +1846,7 @@ function Practice({
         setAdjustment({
           questionId,
           before: previous.target_count,
-          after: batch.data.target_count
+          after: batch.target_count
         });
       }
       return questions;
@@ -1780,7 +1868,17 @@ function Practice({
           setLastGraded(receipt.question);
         }
         if (!isSpellingPrompt(next)) setDraft(null);
-        const refreshed = await refreshAfterAnswer(submission.question_id);
+        const combine =
+          singlePageMastery &&
+          !replaying &&
+          receipt?.question_id === submission.question_id &&
+          receipt.run?.id === id;
+        if (combine && previous && receipt.run.state === "active")
+          setSkipDetailsThrough(previous.answered_count + 1);
+        const refreshed = await refreshAfterAnswer(
+          submission.question_id,
+          combine
+        );
         if (!op.current()) return;
         if (!receipt?.question?.feedback) {
           const graded = refreshed.data?.items.find(
@@ -3089,22 +3187,25 @@ function Practice({
             </div>
           </div>
         )}
-        {focused && !r.adaptive && qs.data.pagination.total_pages > 1 && (
-          <Pager
-            page={page}
-            total={qs.data.pagination.total_pages}
-            disabled={locked || locating || !!pendingTranslation}
-            onChange={(p) => {
-              if ((spelling || current?.translation) && !mayLeave()) return;
-              setLastGraded(null);
-              setIntent(null);
-              setTranslationIntent(null);
-              setPage(p);
-              setDraft(null);
-              setError("");
-            }}
-          />
-        )}
+        {focused &&
+          !r.adaptive &&
+          !openingWindow &&
+          qs.data.pagination.total_pages > 1 && (
+            <Pager
+              page={page}
+              total={qs.data.pagination.total_pages}
+              disabled={locked || locating || !!pendingTranslation}
+              onChange={(p) => {
+                if ((spelling || current?.translation) && !mayLeave()) return;
+                setLastGraded(null);
+                setIntent(null);
+                setTranslationIntent(null);
+                setPage(p);
+                setDraft(null);
+                setError("");
+              }}
+            />
+          )}
         {cycleSummary}
         {rewardSummary}
         {!focused && remedyRun !== r.id && (

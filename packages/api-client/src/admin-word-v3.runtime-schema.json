@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
-  "_source": "../../../../backend/tsz-presence/docs/openapi.json",
-  "_source_sha256": "89d69e7600d0b7cce467868e7918baa2bc7abd55d3c3e07a57c119b01ad9a402",
+  "_source": "../../../../backend/learning-start-abc/docs/openapi.json",
+  "_source_sha256": "3f64abfc3b899958eaaca6b0e2ec18545aaa3991e0e8e6ab627188fe96fabc50",
   "roots": [
     "DictationBatch",
     "CreateDictationBatch",
@@ -120,6 +120,7 @@
     "LearningTaskPage",
     "SkillRemedy",
     "LearningRun",
+    "StartLearningRunResponse",
     "FollowAlongAvailability",
     "FollowAlongEntry",
     "FollowAlongRun",
@@ -127,6 +128,7 @@
     "FollowAlongAssessment",
     "LearningRunPage",
     "LearningQuestionPage",
+    "LearningQuestionPageResponse",
     "LearningQuestionAudio",
     "LearningChoiceExplanation",
     "HandwritingRecognition",
@@ -2927,6 +2929,7 @@
         "otp_unavailable",
         "class_code_rate_limited",
         "class_name_suggestions_rate_limited",
+        "learning_start_busy",
         "login_rate_limited",
         "login_unavailable",
         "coin_invalid_amount",
@@ -4414,6 +4417,19 @@
       "type": "object",
       "required": ["items", "pagination"],
       "properties": {
+        "items": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/LearningQuestion" }
+        },
+        "pagination": { "$ref": "#/$defs/PaginationMeta" }
+      },
+      "additionalProperties": false
+    },
+    "LearningQuestionPageResponse": {
+      "type": "object",
+      "required": ["items", "pagination"],
+      "properties": {
+        "current_run": { "$ref": "#/$defs/LearningRun" },
         "items": {
           "type": "array",
           "items": { "$ref": "#/$defs/LearningQuestion" }
@@ -9194,6 +9210,53 @@
           ]
         },
         "voice_profile": { "$ref": "#/$defs/VoiceProfileV3" }
+      },
+      "additionalProperties": false
+    },
+    "StartLearningRunResponse": {
+      "type": "object",
+      "required": [
+        "id",
+        "task_id",
+        "task_type",
+        "state",
+        "question_type",
+        "task_revision",
+        "business_day",
+        "expires_at",
+        "started_at",
+        "server_time",
+        "settings",
+        "target_count",
+        "answered_count",
+        "correct_count",
+        "generation_version",
+        "grading_version",
+        "completion_id"
+      ],
+      "properties": {
+        "adaptive": { "$ref": "#/$defs/AdaptiveProgress" },
+        "answered_count": { "type": "integer" },
+        "business_day": { "type": ["string", "null"], "format": "date" },
+        "completion_id": { "type": ["string", "null"], "format": "uuid" },
+        "correct_count": { "type": "integer" },
+        "expires_at": { "type": ["string", "null"], "format": "date-time" },
+        "generation_version": { "type": "string" },
+        "grading_version": { "type": "string" },
+        "id": { "type": "string", "format": "uuid" },
+        "initial_questions": { "$ref": "#/$defs/LearningQuestionPage" },
+        "practice_mode": { "type": "string" },
+        "question_type": { "type": "string" },
+        "server_time": { "type": "string", "format": "date-time" },
+        "settings": { "$ref": "#/$defs/LearningContext" },
+        "skill_progress": { "$ref": "#/$defs/SkillProgress" },
+        "started_at": { "type": "string", "format": "date-time" },
+        "state": { "$ref": "#/$defs/LearningRunState" },
+        "target_count": { "type": "integer" },
+        "task_id": { "type": "string", "format": "uuid" },
+        "task_revision": { "type": "integer" },
+        "task_type": { "$ref": "#/$defs/LearningTaskType" },
+        "translation_summary": { "$ref": "#/$defs/LearningTranslationSummary" }
       },
       "additionalProperties": false
     },

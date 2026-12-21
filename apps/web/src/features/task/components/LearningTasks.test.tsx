@@ -19,6 +19,7 @@ import { beforeEach, expect, it, onTestFinished, vi } from "vitest";
 import { renderWithProviders } from "@/test/render";
 const mocks = vi.hoisted(() => ({
   overview: vi.fn(),
+  plansStart: vi.fn(),
   studyTasks: vi.fn(),
   day: vi.fn(),
   run: vi.fn(),
@@ -50,6 +51,7 @@ vi.mock("@/lib/request", () => ({
     learning: mocks,
     learningPlans: {
       overview: mocks.overview,
+      start: mocks.plansStart,
       studyTasks: mocks.studyTasks,
       list: mocks.plansList,
       detail: mocks.plansDetail,
@@ -5589,4 +5591,431 @@ it("个人任务末页越界时重新读取最后有效页", async () => {
   await screen.findAllByText("剩余计划");
   expect(mocks.studyTasks.mock.calls.map(([q]) => q.page)).toEqual([1, 2, 1]);
   expect(screen.queryByText("2 / 1")).toBeNull();
+});
+
+async function openReadyPlan() {
+  mocks.plansDetail.mockResolvedValue({
+    ...sourceRepairPlan(),
+    status: "ready",
+    can_start: true
+  });
+  const view = renderWithProviders(<LearningTaskPage id="task" />);
+  const start = await screen.findByRole("button", { name: "开始练习" });
+  mocks.plansDetail.mockClear();
+  fireEvent.click(start);
+  return view;
+}
+
+it("开练后直接显示首题，答题后回读进度、题目和详情，再次进入重新取题", async () => {
+  mocks.plansStart.mockResolvedValueOnce({
+    ...run,
+    initial_questions: {
+      items: [question],
+      pagination: { page: 1, page_size: 50, total: 1, total_pages: 1 }
+    }
+  });
+  const view = await openReadyPlan();
+  await waitFor(() => expect(mocks.plansStart).toHaveBeenCalledTimes(1));
+  view.rerender(<LearningPractice id="run" />);
+  const input = await screen.findByLabelText("英文拼写");
+  expect(mocks.run).not.toHaveBeenCalled();
+  expect(mocks.questions).not.toHaveBeenCalled();
+  expect(mocks.plansDetail).not.toHaveBeenCalled();
+  mocks.run.mockResolvedValue({ ...run, answered_count: 1 });
+  mocks.answer.mockResolvedValue({});
+  fireEvent.change(input, { target: { value: "apple" } });
+  fireEvent.click(screen.getByRole("button", { name: "提交答案" }));
+  await waitFor(() => expect(mocks.plansDetail).toHaveBeenCalledTimes(1));
+  expect(mocks.run).toHaveBeenCalledTimes(1);
+  expect(mocks.questions).toHaveBeenCalledTimes(1);
+  view.rerender(<div />);
+  view.rerender(<LearningPractice id="run" />);
+  await waitFor(() => expect(mocks.questions).toHaveBeenCalledTimes(2));
+  expect(mocks.run).toHaveBeenCalledTimes(2);
+});
+
+it("忙碌时可取消等待，再次点击使用同一请求键", async () => {
+  const busy = Object.assign(
+    new HttpError(429, "busy", [], "learning_start_busy"),
+    { retryAfterSeconds: 1 }
+  );
+  mocks.plansStart
+    .mockRejectedValueOnce(busy)
+    .mockResolvedValueOnce({ id: "run" });
+  await openReadyPlan();
+  fireEvent.click(await screen.findByRole("button", { name: "取消等待" }));
+  const start = screen.getByRole("button", { name: "开始练习" });
+  await waitFor(() => expect(start).toBeEnabled());
+  expect(mocks.plansStart).toHaveBeenCalledTimes(1);
+  fireEvent.click(start);
+  await waitFor(() => expect(mocks.plansStart).toHaveBeenCalledTimes(2));
+  expect(mocks.plansStart.mock.calls[1]![1]).toEqual(
+    mocks.plansStart.mock.calls[0]![1]
+  );
+});
+
+it.each(["旧服务", "已有进度", "切换账号", "首批过期"])(
+  "%s 时必须重新向服务器读题",
+  async (kind) => {
+    mocks.plansStart.mockResolvedValueOnce({
+      ...run,
+      answered_count: kind === "已有进度" ? 1 : 0,
+      ...(kind === "旧服务"
+        ? {}
+        : {
+            initial_questions: {
+              items: [question],
+              pagination: { page: 1, page_size: 50, total: 1, total_pages: 1 }
+            }
+          })
+    });
+    const view = await openReadyPlan();
+    await waitFor(() => expect(mocks.plansStart).toHaveBeenCalledTimes(1));
+    if (kind === "切换账号")
+      mocks.user = { id: "learner-b", roles: ["student"] };
+    if (kind === "首批过期") {
+      const clock = vi.spyOn(Date, "now").mockReturnValue(Date.now() + 11_000);
+      onTestFinished(() => clock.mockRestore());
+    }
+    view.rerender(<LearningPractice id="run" />);
+    await screen.findByLabelText("英文拼写");
+    expect(mocks.run).toHaveBeenCalledTimes(1);
+    expect(mocks.questions).toHaveBeenCalledTimes(1);
+    expect(mocks.plansDetail).toHaveBeenCalledTimes(1);
+  }
+);
+
+it("开练仍在限流时允许手动恢复，不立刻追加详情请求", async () => {
+  mocks.plansStart.mockRejectedValueOnce(
+    Object.assign(new HttpError(429, "busy", [], "learning_start_busy"), {
+      retryAfterSeconds: 20
+    })
+  );
+  await openReadyPlan();
+  await screen.findByRole("alert");
+  expect(screen.getByRole("button", { name: "开始练习" })).toBeEnabled();
+  expect(mocks.plansDetail).not.toHaveBeenCalled();
+});
+
+it("开练响应耗时和路由切换接近日界时重新读取进度与题目", async () => {
+  let now = Date.now();
+  const clock = vi.spyOn(Date, "now").mockImplementation(() => now);
+  onTestFinished(() => clock.mockRestore());
+  mocks.plansStart.mockImplementationOnce(async () => {
+    now += 3000;
+    return {
+      ...run,
+      server_time: "2026-12-20T19:59:55Z",
+      expires_at: "2026-12-20T20:00:00Z",
+      initial_questions: {
+        items: [question],
+        pagination: { page: 1, page_size: 50, total: 1, total_pages: 1 }
+      }
+    };
+  });
+  const view = await openReadyPlan();
+  await waitFor(() => expect(mocks.plansStart).toHaveBeenCalledTimes(1));
+  now += 1500;
+  view.rerender(<LearningPractice id="run" />);
+  await screen.findByLabelText("英文拼写");
+  expect(mocks.run).toHaveBeenCalledTimes(1);
+  expect(mocks.questions).toHaveBeenCalledTimes(1);
+});
+
+it.each([
+  "确认",
+  "跨端超前",
+  "另一端归档",
+  "完成",
+  "回执错题",
+  "技能",
+  "多页",
+  "提交冲突",
+  "取题失败"
+])(
+  "掌握练习始终回读进度和题目，只跳过普通答题的详情请求（%s）",
+  async (kind) => {
+    const initial = {
+      ...run,
+      practice_mode: kind === "技能" ? "skill_v1" : "mastery_v1",
+      question_type: "spelling_zh_to_en",
+      task_revision: 2
+    };
+    const second = { ...question, id: "q2", position: 1 };
+    const pagination = {
+      page: 1,
+      page_size: 50,
+      total: 2,
+      total_pages: kind === "多页" ? 2 : 1
+    };
+    const finished = kind === "完成" || kind === "跨端超前";
+    const active = {
+      ...initial,
+      answered_count: 1,
+      correct_count: 1
+    };
+    const completed = { ...active, state: "completed", answered_count: 2 };
+    mocks.plansDetail.mockResolvedValue(sourceRepairPlan());
+    mocks.run.mockResolvedValue(initial);
+    mocks.questions.mockResolvedValue({
+      items: [question, second],
+      pagination
+    });
+    mocks.answer.mockImplementationOnce(async () => {
+      mocks.run.mockResolvedValue(
+        finished
+          ? completed
+          : kind === "另一端归档"
+            ? { ...active, state: "cancelled" }
+            : active
+      );
+      mocks.questions.mockResolvedValue({
+        items: [recoveredQuestion, { ...second, answered: finished }],
+        pagination
+      });
+      if (kind === "提交冲突") throw new HttpError(409, "conflict");
+      if (kind === "取题失败")
+        mocks.questions.mockRejectedValueOnce(new Error("offline"));
+      return {
+        run: kind === "完成" ? completed : active,
+        question: recoveredQuestion,
+        question_id: kind === "回执错题" ? "other" : "q1",
+        answer_id: "saved-answer",
+        is_correct: true
+      };
+    });
+    renderWithProviders(<LearningPractice id="run" />);
+    const input = await screen.findByLabelText("英文拼写");
+    await waitFor(() => expect(mocks.plansDetail).toHaveBeenCalledOnce());
+    mocks.plansDetail.mockClear();
+    mocks.run.mockClear();
+    mocks.questions.mockClear();
+    fireEvent.change(input, { target: { value: "apple" } });
+    fireEvent.click(screen.getByRole("button", { name: "提交答案" }));
+    if (kind === "确认") {
+      const next = await screen.findByRole("button", { name: "下一题" });
+      await waitFor(() => expect(next).toBeEnabled());
+      expect(mocks.run).toHaveBeenCalledOnce();
+      expect(mocks.plansDetail).not.toHaveBeenCalled();
+      expect(mocks.questions).toHaveBeenCalledOnce();
+      fireEvent.click(next);
+      await screen.findByRole("heading", { name: /第 2 题/ });
+      expect(mocks.run).toHaveBeenCalledTimes(2);
+      expect(mocks.questions).toHaveBeenCalledTimes(2);
+      expect(mocks.plansDetail).not.toHaveBeenCalled();
+    } else {
+      if (kind === "另一端归档") {
+        expect(await screen.findByText(/已取消/)).toBeVisible();
+        expect(screen.queryByRole("button", { name: "下一题" })).toBeNull();
+        expect(screen.queryByLabelText("英文拼写")).toBeNull();
+      }
+      await waitFor(() => expect(mocks.plansDetail).toHaveBeenCalledOnce());
+      expect(mocks.run).toHaveBeenCalledOnce();
+      expect(mocks.questions).toHaveBeenCalledOnce();
+      if (finished)
+        expect(
+          await screen.findByRole("button", { name: "查看本轮总结" })
+        ).toBeEnabled();
+    }
+    expect(mocks.answer).toHaveBeenCalledOnce();
+  }
+);
+
+it.each(["正常", "已取消", "下一题时取消", "已完成", "返回其他轮次"])(
+  "使用题目同事务的进度，答题和拼写换题不再单独读进度（%s）",
+  async (kind) => {
+    const initial = {
+      ...run,
+      practice_mode: "mastery_v1",
+      question_type: "spelling_zh_to_en",
+      task_revision: 2
+    };
+    const active = { ...initial, answered_count: 1, correct_count: 1 };
+    const cancelled = { ...active, state: "cancelled" };
+    const completed = { ...active, state: "completed", answered_count: 2 };
+    const second = { ...question, id: "q2", position: 1 };
+    const pagination = { page: 1, page_size: 50, total: 2, total_pages: 1 };
+    mocks.plansDetail.mockResolvedValue(sourceRepairPlan());
+    mocks.run.mockResolvedValue(initial);
+    mocks.questions.mockResolvedValue({
+      items: [question, second],
+      pagination
+    });
+    mocks.answer.mockImplementationOnce(async () => {
+      mocks.run.mockResolvedValue(cancelled);
+      mocks.questions.mockImplementation(async (_id, _query, options) => {
+        const current_run =
+          kind === "已完成"
+            ? completed
+            : kind === "已取消" ||
+                (kind === "下一题时取消" &&
+                  mocks.questions.mock.calls.length === 2)
+              ? cancelled
+              : kind === "返回其他轮次"
+                ? { ...active, id: "other" }
+                : active;
+        return {
+          items: [
+            recoveredQuestion,
+            { ...second, answered: kind === "已完成" }
+          ],
+          pagination,
+          ...(options.includeCurrentRun ? { current_run } : {})
+        };
+      });
+      return {
+        question_id: "q1",
+        question: recoveredQuestion,
+        run: kind === "已完成" ? completed : active
+      };
+    });
+    renderWithProviders(<LearningPractice id="run" />);
+    const input = await screen.findByLabelText("英文拼写");
+    await waitFor(() => expect(mocks.plansDetail).toHaveBeenCalledOnce());
+    mocks.run.mockClear();
+    mocks.questions.mockClear();
+    mocks.plansDetail.mockClear();
+    fireEvent.change(input, { target: { value: "apple" } });
+    fireEvent.click(screen.getByRole("button", { name: "提交答案" }));
+    const next = kind === "正常" || kind === "下一题时取消";
+    if (next) {
+      const button = await screen.findByRole("button", { name: "下一题" });
+      await waitFor(() => expect(button).toBeEnabled());
+      fireEvent.click(button);
+    }
+    if (kind === "正常") {
+      await screen.findByRole("heading", { name: /第 2 题/ });
+      expect(mocks.plansDetail).not.toHaveBeenCalled();
+    } else if (kind === "已完成") {
+      expect(
+        await screen.findByRole("button", { name: "查看本轮总结" })
+      ).toBeEnabled();
+    } else {
+      await screen.findByText(/已取消/);
+      expect(screen.queryByLabelText("英文拼写")).toBeNull();
+    }
+    expect(mocks.questions).toHaveBeenCalledTimes(next ? 2 : 1);
+    expect(mocks.run).toHaveBeenCalledTimes(kind === "返回其他轮次" ? 1 : 0);
+  }
+);
+
+it.each([false, true])(
+  "单选采用题页进度，遇到并发归档时不回退为进行中（并发=%s）",
+  async (concurrent) => {
+    const { QueryClient, QueryClientProvider } =
+      await import("@tanstack/react-query");
+    const { render } = await import("@testing-library/react");
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } }
+    });
+    const initial = {
+      ...run,
+      practice_mode: "mastery_v1",
+      question_type: "choice_zh_to_en"
+    };
+    const active = { ...initial, answered_count: 1 };
+    const cancelled = { ...active, state: "cancelled" };
+    const first = {
+      ...question,
+      options: pairs.map(({ option_id, spelling }) => ({ option_id, spelling }))
+    };
+    const second = { ...first, id: "q2", position: 1 };
+    const graded = {
+      ...first,
+      answered: true,
+      feedback: {
+        ...recoveredQuestion.feedback,
+        is_correct: false,
+        submitted_answer: "不确定",
+        correct_option_id: "a"
+      }
+    };
+    const pagination = { page: 1, page_size: 50, total: 2, total_pages: 1 };
+    mocks.plansDetail.mockResolvedValue(sourceRepairPlan());
+    mocks.run.mockResolvedValueOnce(initial).mockResolvedValue(cancelled);
+    mocks.questions
+      .mockResolvedValueOnce({ items: [first, second], pagination })
+      .mockImplementationOnce(async (_id, _query, options) => {
+        if (concurrent)
+          client.setQueryData(
+            ["learning", "learner-a", "run", "run"],
+            cancelled
+          );
+        return {
+          items: [graded, second],
+          pagination,
+          ...(options.includeCurrentRun ? { current_run: active } : {})
+        };
+      });
+    mocks.answer.mockResolvedValueOnce({
+      question: graded,
+      question_id: "q1",
+      run: active
+    });
+    render(
+      <QueryClientProvider client={client}>
+        <LearningPractice id="run" />
+      </QueryClientProvider>
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "不确定" }));
+    if (concurrent) await screen.findByText(/已取消/);
+    else
+      await waitFor(() =>
+        expect(screen.getByRole("button", { name: "下一题" })).toBeEnabled()
+      );
+    expect(mocks.run).toHaveBeenCalledTimes(concurrent ? 2 : 1);
+    expect(mocks.questions).toHaveBeenCalledTimes(2);
+    expect(mocks.answer).toHaveBeenCalledOnce();
+  }
+);
+
+it("两题首屏显示完整题量，首次提交后一次读回完整页和进度", async () => {
+  const initial = {
+    ...run,
+    target_count: 3,
+    practice_mode: "mastery_v1",
+    question_type: "spelling_zh_to_en"
+  };
+  const second = { ...question, id: "q2", position: 1 };
+  const third = { ...question, id: "q3", position: 2 };
+  mocks.plansStart.mockResolvedValueOnce({
+    ...initial,
+    initial_questions: {
+      items: [question, second],
+      pagination: { page: 1, page_size: 2, total: 3, total_pages: 2 }
+    }
+  });
+  const view = await openReadyPlan();
+  await waitFor(() => expect(mocks.plansStart).toHaveBeenCalledOnce());
+  view.rerender(<LearningPractice id="run" />);
+  const input = await screen.findByLabelText("英文拼写");
+  expect(mocks.questions).not.toHaveBeenCalled();
+  expect(screen.queryByRole("button", { name: "下一页" })).toBeNull();
+  expect(screen.getByRole("progressbar", { name: "本次进度" })).toHaveAttribute(
+    "aria-valuemax",
+    "3"
+  );
+  const active = { ...initial, answered_count: 1, correct_count: 1 };
+  mocks.answer.mockResolvedValueOnce({
+    question_id: "q1",
+    question: recoveredQuestion,
+    run: active
+  });
+  mocks.questions.mockResolvedValue({
+    items: [recoveredQuestion, second, third],
+    pagination: { page: 1, page_size: 50, total: 3, total_pages: 1 },
+    current_run: active
+  });
+  fireEvent.change(input, { target: { value: "apple" } });
+  fireEvent.click(screen.getByRole("button", { name: "提交答案" }));
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: "下一题" })).toBeEnabled()
+  );
+  expect(mocks.questions).toHaveBeenCalledTimes(1);
+  expect(mocks.questions).toHaveBeenCalledWith(
+    "run",
+    { page: 1, page_size: 50 },
+    expect.objectContaining({ includeCurrentRun: true })
+  );
+  expect(mocks.run).not.toHaveBeenCalled();
 });

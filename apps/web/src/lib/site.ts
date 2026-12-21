@@ -12,3 +12,7 @@ export const site = {
 export function hasPracticeDocumentPolicy() {
   return new URL(site.url).hostname === "test.tianshengzhi.com";
 }
+
+// Keep the run routes aligned with the test gateway's Permissions-Policy map.
+export const recordingRun =
+  /^\/student\/(practice|follow-along)\/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\/?$/;

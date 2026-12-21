@@ -5,6 +5,7 @@ import {
   DialogScrollBody,
   LibraryDialog
 } from "@/features/wordlist/components/LibraryDialog";
+import { StartWaitCancelled, usePlanStart } from "./usePlanStart";
 import { rejectedLearningIntent, sendLearningIntent } from "./learningIntent";
 import { randomUuid } from "@tsz/shared";
 import {
@@ -427,6 +428,7 @@ function PlanForm({
   const current = () =>
     !controller.current?.signal.aborted &&
     useUserStore.getState().user?.id === userId;
+  const { start, waiting } = usePlanStart(userId, current);
   const n = Number(count);
   const validCount =
     kind === "longterm" ||
@@ -716,7 +718,7 @@ function PlanForm({
           startIntent.current,
           current,
           (body) =>
-            api.learningPlans.start(taskId, body, {
+            start(taskId, body, {
               signal: controller.current?.signal
             })
         );
@@ -726,6 +728,7 @@ function PlanForm({
         router.push(`/student/tasks/${result.task.id}`);
       }
     } catch (e) {
+      if (e instanceof StartWaitCancelled) return;
       if (current()) {
         setError(
           missingPlans(e)
@@ -1718,6 +1721,7 @@ function PlanForm({
               </section>
             )}
           <div className={onClose ? "space-y-3" : "space-y-3 py-4"}>
+            {waiting}
             {error && (
               <p role="alert" className="text-sm text-danger">
                 {uiText(error)}

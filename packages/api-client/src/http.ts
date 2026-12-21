@@ -46,6 +46,8 @@ export interface HttpClientOptions {
 export class HttpError extends Error {
   /** 请求时使用的界面语言；仅客户端状态，不属于 wire 格式。 */
   public requestLocale?: string;
+  /** Retry-After 的整数秒格式。 */
+  public retryAfterSeconds?: number;
   /** 完整 RFC 9457 响应；响应不完整或畸形时为空。 */
   public problem?: ProblemDetails;
   /** V2/V3 分步保存/发布的字段级问题；legacy 错误为空数组。 */
@@ -293,6 +295,13 @@ export function createHttpClient({
         meta,
         problem
       );
+      const retryAfter = res.status === 429 && res.headers.get("Retry-After");
+      if (
+        retryAfter &&
+        /^\d+$/.test(retryAfter) &&
+        Number.isSafeInteger(Number(retryAfter))
+      )
+        error.retryAfterSeconds = Number(retryAfter);
       if (headers.get("X-TSZ-Localization") === "v1")
         error.requestLocale = res.headers.get("Content-Language") ?? "unknown";
       else if (getInterfaceLocale) error.requestLocale = "unknown";

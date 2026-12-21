@@ -1288,6 +1288,12 @@ export const webTask = /* @__PURE__ */ defineWebMessages(
       "覆蓋任務功能尚未就緒，草稿已保留。請稍後重試。",
       "Coverage tasks are not available yet. Your draft is preserved. Try again later."
     ],
+    start_wait: [
+      "开练人数较多，稍后自动重试。",
+      "開始練習的人較多，稍後自動重試。",
+      "Many learners are starting. Retrying shortly."
+    ],
+    cancel_wait: ["取消等待", "取消等待", "Cancel wait"],
     could_not_start_try_again: [
       "开始失败，请重试。",
       "開始失敗，請重試。",

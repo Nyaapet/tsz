@@ -328,3 +328,76 @@ it("advertises skill practice and validates its separate correction result", asy
     }).valid
   ).toBe(false);
 });
+
+it("opts in only on plan start, checking the first page while accepting an older server", async () => {
+  const run = {
+    id,
+    task_id: id,
+    task_type: "daily",
+    state: "active",
+    question_type: "spelling_zh_to_en",
+    task_revision: 1,
+    business_day: "2026-10-07",
+    expires_at: null,
+    started_at: "2026-10-07T00:00:00Z",
+    server_time: "2026-10-07T00:00:00Z",
+    settings: { cefr_level: "A1", english_variant: "BrE" },
+    target_count: 1,
+    answered_count: 0,
+    correct_count: 0,
+    generation_version: "v1",
+    grading_version: "v1",
+    completion_id: null
+  };
+  const page = {
+    items: [
+      {
+        id,
+        position: 0,
+        answered: false,
+        content_available: true,
+        prompt: { definition: "苹果", part_of_speech: "noun" },
+        feedback: null
+      }
+    ],
+    pagination: { page: 1, page_size: 50, total: 1, total_pages: 1 }
+  };
+  const post = vi
+    .fn()
+    .mockResolvedValueOnce(run)
+    .mockResolvedValueOnce({ ...run, initial_questions: page })
+    .mockResolvedValueOnce({
+      ...run,
+      initial_questions: {
+        ...page,
+        items: [{ ...page.items[0], answer_snapshot: ["apple"] }]
+      }
+    });
+  const api = createLearningPlanEndpoints({ post } as unknown as HttpClient);
+  const body = {
+    idempotency_key: id,
+    expected_revision: 1,
+    after_run_id: null
+  };
+  await expect(api.start(id, body)).resolves.toEqual(run);
+  expect(
+    post.mock.calls[0]![2].headers["X-TSZ-Learning-Capabilities"]
+  ).not.toContain("start-page-v1");
+  const options = { includeInitialQuestions: true };
+  await expect(api.start(id, body, options)).resolves.toEqual({
+    ...run,
+    initial_questions: page
+  });
+  expect(
+    post.mock.calls[1]![2].headers["X-TSZ-Learning-Capabilities"]
+  ).toContain(",start-page-v1");
+  expect(
+    post.mock.calls[1]![2].headers["X-TSZ-Learning-Capabilities"]
+  ).not.toContain("first-window-v1");
+  await expect(
+    api.start(id, body, { ...options, preferFirstWindow: true })
+  ).rejects.toThrow(/不符合接口契约/);
+  expect(
+    post.mock.calls[2]![2].headers["X-TSZ-Learning-Capabilities"]
+  ).toContain("start-page-v1,first-window-v1");
+});

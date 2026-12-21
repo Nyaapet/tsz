@@ -987,7 +987,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
     // canary：把生成输入（后端 docs/openapi.json 的 sha256）钉成常量，后端 spec 变了就必须重新
     // sync 并显式改这里。每次契约同步后记得同步该值。
     expect(runtimeSchemaBundle._source_sha256).toBe(
-      "89d69e7600d0b7cce467868e7918baa2bc7abd55d3c3e07a57c119b01ad9a402"
+      "3f64abfc3b899958eaaca6b0e2ec18545aaa3991e0e8e6ab627188fe96fabc50"
     );
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3");
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3Envelope");
@@ -1401,6 +1401,12 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
       name: "x-tsz-follow-along-readiness"
     };
     expect(snapshot.operationHeaders).toEqual({
+      "get /me/learning-runs/{id}/questions": [
+        { ...dialectPairsHeader, name: "x-tsz-learning-capabilities" }
+      ],
+      "post /me/learning-plans/{id}/runs": [
+        { ...dialectPairsHeader, name: "x-tsz-learning-capabilities" }
+      ],
       "get /me/learning-runs/{id}/questions/{question_id}/choice-explanation": [
         {
           name: "x-tsz-learning-capabilities",
