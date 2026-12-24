@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
   "_source": "../../../../backend/platform-meaning/docs/openapi.json",
-  "_source_sha256": "50ab8d9f99fd17d4b4c6f18ae905bca00ecbe13a540da60503331402e3d5203c",
+  "_source_sha256": "5f40b469fc8c64f59bf0652959f085acda26f91b294cbde1839043226ed2a56e",
   "roots": [
     "DictationBatch",
     "CreateDictationBatch",

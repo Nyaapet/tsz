@@ -988,7 +988,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
     // canary：把生成输入（后端 docs/openapi.json 的 sha256）钉成常量，后端 spec 变了就必须重新
     // sync 并显式改这里。每次契约同步后记得同步该值。
     expect(runtimeSchemaBundle._source_sha256).toBe(
-      "50ab8d9f99fd17d4b4c6f18ae905bca00ecbe13a540da60503331402e3d5203c"
+      "5f40b469fc8c64f59bf0652959f085acda26f91b294cbde1839043226ed2a56e"
     );
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3");
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3Envelope");
@@ -1315,6 +1315,11 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
       ...dialectPairsHeader,
       name: "x-tsz-next-meaning-group-subtitles"
     };
+    const meaningHeaders = [
+      meaningGroupSubtitlesHeader,
+      { ...dialectPairsHeader, name: "x-tsz-next-meaning-groups" },
+      { ...dialectPairsHeader, name: "x-tsz-next-meaning-metadata" }
+    ];
     const formQuestionsHeader = {
       ...dialectPairsHeader,
       name: "x-tsz-next-form-questions"
@@ -1684,7 +1689,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
             multiSubPosHeader,
             ...(operation === "post /admin/lexicon-next/entries"
               ? []
-              : [meaningGroupSubtitlesHeader]),
+              : meaningHeaders),
             ...(operation.startsWith("post ") ? [] : [preA1Header]),
             {
               name: "x-tsz-next-relations",
@@ -1763,7 +1768,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
           schema: { type: ["string", "null"] }
         },
         multiSubPosHeader,
-        meaningGroupSubtitlesHeader,
+        ...meaningHeaders,
         preA1Header,
         {
           name: "x-tsz-next-relations",
