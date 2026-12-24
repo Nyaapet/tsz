@@ -1336,9 +1336,9 @@ function Detail({
                         <ReadingEntry
                           full={view === "full"}
                           simple={view === "simple"}
-                          speakingSense={
+                          speakingMeaning={
                             activeId === (item.item_id ?? item.entry_id)
-                              ? playback.meaning?.senseId
+                              ? playback.meaning?.meaningId
                               : undefined
                           }
                           entry={item.entry}

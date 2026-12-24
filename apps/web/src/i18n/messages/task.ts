@@ -346,42 +346,42 @@ export const webTask = /* @__PURE__ */ defineWebMessages(
       "選出本詞表為這個詞選定的全部釋義",
       "Select all meanings chosen for this word in this list"
     ],
-    sense_multi: [
+    meaning_multi: [
       "用法释义多选",
       "用法釋義多選",
       "Usage and meaning selections"
     ],
-    sense_multi_spelling: [
+    meaning_multi_spelling: [
       "用法释义多选与拼写",
       "用法釋義多選與拼寫",
       "Usage selections and spelling"
     ],
-    sense_multi_single: [
+    meaning_multi_single: [
       "用法释义多选与单选",
       "用法釋義多選與單選",
       "Usage selections and single choice"
     ],
-    sense_multi_single_spelling: [
+    meaning_multi_single_spelling: [
       "用法释义多选、单选与拼写",
       "用法釋義多選、單選與拼寫",
       "Usage selections, single choice and spelling"
     ],
-    sense_multi_and_follow_along: [
+    meaning_multi_and_follow_along: [
       "用法释义多选与跟读",
       "用法釋義多選與跟讀",
       "Usage selections and read aloud"
     ],
-    sense_multi_spelling_and_follow_along: [
+    meaning_multi_spelling_and_follow_along: [
       "用法释义多选、拼写与跟读",
       "用法釋義多選、拼寫與跟讀",
       "Usage selections, spelling and read aloud"
     ],
-    sense_multi_single_and_follow_along: [
+    meaning_multi_single_and_follow_along: [
       "用法释义多选、单选与跟读",
       "用法釋義多選、單選與跟讀",
       "Usage selections, single choice and read aloud"
     ],
-    sense_multi_single_spelling_and_follow_along: [
+    meaning_multi_single_spelling_and_follow_along: [
       "用法释义多选、单选、拼写与跟读",
       "用法釋義多選、單選、拼寫與跟讀",
       "Usage selections, single choice, spelling and read aloud"

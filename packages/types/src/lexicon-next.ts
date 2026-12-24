@@ -55,7 +55,7 @@ export interface NextEquivalentCatalog {
   registers: LexiconTaxonomy[];
   domains: LexiconTaxonomy[];
 }
-export interface NextSenseGroup {
+export interface NextMeaningGroup {
   id: string;
   name_zh: string;
   name_en: string;
@@ -67,7 +67,7 @@ export interface NextPhraseComponentUsage {
   target_source: "v3" | "lexicon_next";
   usage: PhraseComponentUsageV3;
 }
-export interface NextSense {
+export interface NextMeaning {
   /** 专用词形组，仅引用同词性的 dedicated 组。缺省保留有效绑定，空数组清除。 */
   form_group_ids?: string[];
   /** 缺省保留原关联，空数组清除。 */
@@ -81,7 +81,7 @@ export interface NextSense {
   frequency?: string;
   depends_on_context?: boolean;
   sub_pos?: string;
-  sense_group_id?: string;
+  meaning_group_id?: string;
   id: string;
   part_of_speech: string | null;
   definitions: NextDefinition[];
@@ -112,17 +112,17 @@ export interface NextDraft {
   /** 按具体词形 ID 保存，历史词形缺省允许。 */
   form_question_eligibility?: { form_id: string; eligible: boolean }[];
   grammar_structures?: NextGrammarStructure[];
-  sense_groups?: NextSenseGroup[];
+  meaning_groups?: NextMeaningGroup[];
   schema_version: 1;
   headword: string;
   forms: NextForm[];
-  senses: NextSense[];
+  meanings: NextMeaning[];
   form_editor?: SharedFormsStepContentV3;
 }
 export type NextDialectUsage = "general" | "en-GB" | "en-US";
 export interface NextDialectTarget {
   entry_id: string;
-  sense_id: string;
+  meaning_id: string;
   revision: number;
 }
 export interface NextDialectPeer extends NextDialectTarget {
@@ -130,8 +130,8 @@ export interface NextDialectPeer extends NextDialectTarget {
   part_of_speech: string | null;
   gloss: string;
 }
-export interface NextDialectSense {
-  sense_id: string;
+export interface NextDialectMeaning {
+  meaning_id: string;
   usage: NextDialectUsage;
   no_equivalent: boolean;
   note: string;
@@ -139,7 +139,7 @@ export interface NextDialectSense {
   target: NextDialectPeer | null;
 }
 export interface NextDialectChange {
-  sense_id: string;
+  meaning_id: string;
   usage: NextDialectUsage;
   no_equivalent: boolean;
   note: string;
@@ -148,7 +148,7 @@ export interface NextDialectChange {
 }
 export interface NextEntry {
   creation_detection?: NextDetection;
-  dialect_senses?: NextDialectSense[];
+  dialect_meanings?: NextDialectMeaning[];
   sentence_resources?: NextSentence[];
   id: string;
   medium_locale?: string;
@@ -251,9 +251,9 @@ export interface NextLanguageCapability {
 }
 export interface NextCapabilities {
   dedicated_forms?: boolean;
-  sense_group_subtitles?: boolean;
+  meaning_group_subtitles?: boolean;
   create_idempotency?: boolean;
-  sense_component_usages?: boolean;
+  meaning_component_usages?: boolean;
   creation_snapshot?: boolean;
   dialect_pairs?: boolean;
   sentence_drafts?: boolean;
@@ -264,7 +264,7 @@ export interface NextCapabilities {
   sentences?: boolean;
   equivalent_metadata?: boolean;
   equivalent_suggestions?: boolean;
-  sense_metadata?: boolean;
+  meaning_metadata?: boolean;
   grammar_audio?: boolean;
   grammar_form_links?: boolean;
   grammar_multi_sub_pos?: boolean;
@@ -288,7 +288,7 @@ export interface NextCapabilities {
   form_editor?: boolean;
   reading_spelling_speech?: boolean;
   form_question_eligibility?: boolean;
-  sense_groups?: boolean;
+  meaning_groups?: boolean;
 }
 export interface NextDraftSchemaCompatibility {
   draft_schema_version: number;
@@ -298,7 +298,7 @@ export interface NextViewQuery {
   target_locale: string;
   medium_locale: string;
 }
-export interface NextSenseView {
+export interface NextMeaningView {
   component_usages?: NextPhraseComponentUsage[];
   tag_ids?: string[];
   relation_tags?: { relation_id: string; tag_ids: string[] }[];
@@ -308,7 +308,7 @@ export interface NextSenseView {
   level?: string;
   frequency?: string;
   depends_on_context?: boolean;
-  sense_group_id?: string;
+  meaning_group_id?: string;
   id: string;
   target_definitions: NextDefinition[];
   medium_definitions: NextDefinition[];
@@ -318,18 +318,18 @@ export interface NextSenseView {
   missing_equivalents: boolean;
 }
 export interface NextEntryView {
-  dialect_senses?: NextDialectSense[];
+  dialect_meanings?: NextDialectMeaning[];
   sentence_resources?: NextSentence[];
   grammar_structures?: NextGrammarStructure[];
   grammar_issues?: NextGrammarIssue[];
-  sense_groups?: NextSenseGroup[];
+  meaning_groups?: NextMeaningGroup[];
   entry_id: string;
   revision: number;
   target_locale: string;
   medium_locale: string;
   forms: NextForm[];
   missing_forms: boolean;
-  senses: NextSenseView[];
+  meanings: NextMeaningView[];
 }
 
 /** List management has a separate endpoint; language draft responses stay compatible. */
@@ -384,11 +384,11 @@ export interface NextInboundReference {
   relation_type?: string;
   source_text?: string;
   source_segments: SentenceSourceRangeV3[];
-  target_sense_id?: string;
+  target_meaning_id?: string;
   target_form_id?: string;
   target_variant_id?: string;
   target_publication_id?: string;
-  target_sense_label?: string;
+  target_meaning_label?: string;
   target_form_label?: string;
   in_draft: boolean;
   in_publication: boolean;
@@ -541,7 +541,7 @@ export interface NextPublicationIssue {
   node_id: string;
   field: string;
   message: string;
-  sense_id?: string;
+  meaning_id?: string;
   sentence_id?: string;
   variant_id?: string;
   target_locale?: EntryAssistantLocale;
@@ -615,7 +615,7 @@ export interface NextPublicationPreview {
   follow_along_readiness?: NextFollowAlongReadiness[];
 }
 export interface NextPublishedSentenceTexts {
-  by_sense: { sense_id: string; example_indices: number[] }[];
+  by_meaning: { meaning_id: string; example_indices: number[] }[];
   examples: {
     locale: string;
     text: string;
@@ -635,7 +635,7 @@ export interface NextPublication {
     sentence_resources: NextSentence[];
     relation_targets: {
       entry_id: string;
-      sense_id: string;
+      meaning_id: string;
       publication_id: string;
       headword: string;
       forms: NextForm[];
@@ -657,7 +657,7 @@ export interface ReviewNextPublication {
 }
 
 export interface NextPublicationState {
-  dialect_senses?: NextDialectSense[];
+  dialect_meanings?: NextDialectMeaning[];
   entry_id: string;
   status: "draft" | "published" | "archived";
   lifecycle_revision: number;

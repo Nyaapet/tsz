@@ -288,7 +288,7 @@ describe("词典页面", () => {
             pos_id: "noun",
             pos: "noun",
             grammar_structures: [],
-            senses: [],
+            meanings: [],
             forms: [
               {
                 form_type: "base",
@@ -369,9 +369,9 @@ describe("词典页面", () => {
                 ]
               }
             ],
-            senses: [
+            meanings: [
               {
-                id: "sense",
+                id: "meaning",
                 definitions: [
                   {
                     id: "def",
@@ -389,7 +389,7 @@ describe("词典页面", () => {
       examples: [
         {
           id: "example",
-          sense_id: "sense",
+          meaning_id: "meaning",
           texts: common("We need more storage space."),
           translation: { version: 2, text: "", annotations: [] }
         }
@@ -439,9 +439,9 @@ describe("词典页面", () => {
                 variants: [{ dialect: "common", content: bold("a harbour") }]
               }
             ],
-            senses: [
+            meanings: [
               {
-                id: "sense",
+                id: "meaning",
                 sub_pos: "N-COUNT",
                 level: "A1",
                 definitions: [
@@ -592,12 +592,12 @@ function candidate(headword: string, surface = headword) {
         kind: surface === headword ? "headword" : "inflection",
         surface,
         form_type: "past_tense",
-        sense_ids: ["s"]
+        meaning_ids: ["s"]
       }
     ],
-    senses: [
+    meanings: [
       {
-        sense_id: "s",
+        meaning_id: "s",
         pos: "verb",
         pos_id: "p",
         gloss: headword === "see" ? "看见" : "锯开",
@@ -726,7 +726,7 @@ it("按词形适用范围优先展示目标词义，反馈定位到发布版，�
   const text = (value: string) => [
     { dialect: "common", content: { version: 2, text: value, annotations: [] } }
   ];
-  const sense = (id: string, value: string) => ({
+  const meaning = (id: string, value: string) => ({
     id,
     level: "A1",
     definitions: [
@@ -754,7 +754,7 @@ it("按词形适用范围优先展示目标词义，反馈定位到发布版，�
               id: "f",
               form_type: "past_tense",
               label: "过去式",
-              sense_ids: ["move"],
+              meaning_ids: ["move"],
               variants: [
                 {
                   id: "fv",
@@ -765,7 +765,7 @@ it("按词形适用范围优先展示目标词义，反馈定位到发布版，�
               ]
             }
           ],
-          senses: [sense("state", "变成"), sense("move", "去，前往")]
+          meanings: [meaning("state", "变成"), meaning("move", "去，前往")]
         }
       ]
     },
@@ -814,7 +814,7 @@ it("可定位第二条例句并在版本失效后刷新，不误报同一词义�
           pos: "verb",
           pos_id: "v",
           grammar_structures: [],
-          senses: [
+          meanings: [
             {
               id: "s",
               level: "A1",
@@ -834,7 +834,7 @@ it("可定位第二条例句并在版本失效后刷新，不误报同一词义�
     audio: [],
     examples: ["I go.", "We went."].map((str, i) => ({
       id: "example" + i,
-      sense_id: "s",
+      meaning_id: "s",
       texts: text(str),
       translation: { version: 2, text: "", annotations: [] }
     }))
@@ -866,7 +866,7 @@ it("窄屏唯一准确命中显示同版目标义例句，保留详情入口", a
     audio: [],
     examples: [
       {
-        sense_id: "other",
+        meaning_id: "other",
         id: "other",
         texts: [
           {
@@ -877,7 +877,7 @@ it("窄屏唯一准确命中显示同版目标义例句，保留详情入口", a
         translation: { version: 2, text: "", annotations: [] }
       },
       {
-        sense_id: "s",
+        meaning_id: "s",
         id: "base",
         texts: [
           {
@@ -888,7 +888,7 @@ it("窄屏唯一准确命中显示同版目标义例句，保留详情入口", a
         translation: { version: 2, text: "我看见一只鸟。", annotations: [] }
       },
       {
-        sense_id: "s",
+        meaning_id: "s",
         id: "example",
         texts: [
           {
@@ -946,7 +946,7 @@ it("降级到旧查询接口时不提供不可用的反馈入口", async () => {
           pos: "noun",
           pos_id: "n",
           grammar_structures: [],
-          senses: [{ id: "s", definitions: [] }]
+          meanings: [{ id: "s", definitions: [] }]
         }
       ]
     }
@@ -969,7 +969,7 @@ it("直达详情的旧服务缺反馈路由时不提示反复刷新词条", asyn
           pos: "noun",
           pos_id: "n",
           grammar_structures: [],
-          senses: [{ id: "s", definitions: [] }]
+          meanings: [{ id: "s", definitions: [] }]
         }
       ]
     }
@@ -1140,7 +1140,7 @@ it("启蒙用户可手动查看唯一的高阶释义", async () => {
           pos: "noun",
           pos_id: "n",
           grammar_structures: [],
-          senses: [
+          meanings: [
             {
               id: "s",
               level: "A1",
@@ -1178,7 +1178,7 @@ it("启蒙学生查询时只自动展示本级匹配释义", async () => {
     learning_settings: { cefr_level: "Pre-A1", english_variant: "BrE" }
   });
   const easy = candidate("see", "saw");
-  easy.senses[0]!.level = "Pre-A1";
+  easy.meanings[0]!.level = "Pre-A1";
   lookup.mockResolvedValue({
     ...emptyLookup,
     outcome: "ambiguous",

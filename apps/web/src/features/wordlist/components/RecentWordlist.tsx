@@ -108,12 +108,12 @@ export function RecentWordlist({
           <ul className="divide-y divide-border">
             {rows.map((row) => {
               const entry = row.entry;
-              const meaning =
+              const definition =
                 level &&
                 entry?.pos
-                  .flatMap((pos) => pos.senses)
-                  .map((sense) =>
-                    selectDefinition(sense.definitions, level, sense.level)
+                  .flatMap((pos) => pos.meanings)
+                  .map((meaning) =>
+                    selectDefinition(meaning.definitions, level, meaning.level)
                   )
                   .find(Boolean);
               const key = row.item_id ?? row.entry_id;
@@ -133,9 +133,9 @@ export function RecentWordlist({
                   </span>
                   <span>
                     {row.custom_word?.definition ??
-                      (meaning &&
+                      (definition &&
                         selectTexts(
-                          meaning.texts,
+                          definition.texts,
                           settings?.english_variant ?? null
                         )[0]?.content.text)}
                   </span>

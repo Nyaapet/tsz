@@ -47,7 +47,7 @@ export type {
   RelatedSearchLegacyResponse,
   RelatedSearchV2Response,
   RelatedWordResult,
-  RelatedWordSense,
+  RelatedWordMeaning,
   SourceDialect,
   WordFormType,
   WordPosTag,

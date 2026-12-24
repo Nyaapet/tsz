@@ -5,7 +5,7 @@ import type {
   WordlistForm,
   WordlistItems,
   WordlistPos,
-  WordlistSense
+  WordlistMeaning
 } from "@tsz/types";
 
 const id = (n: number) =>
@@ -114,7 +114,7 @@ function forms(
     id: id(offset + index),
     form_type: index === 0 ? "base" : "plural",
     label,
-    sense_ids: [],
+    meaning_ids: [],
     variants: [
       {
         id: id(offset + index + 20),
@@ -133,9 +133,15 @@ function pos(
   offset: number,
   basicPos: string,
   wordForms: WordlistForm[],
-  meanings: [string, string, string, string | RichTextV3, string | RichTextV3][]
+  definitions: [
+    string,
+    string,
+    string,
+    string | RichTextV3,
+    string | RichTextV3
+  ][]
 ): WordlistPos {
-  const senses: WordlistSense[] = meanings.map(
+  const meanings: WordlistMeaning[] = definitions.map(
     ([level, subPos, label, definition], index) => ({
       id: id(offset + index),
       sub_pos: subPos,
@@ -163,10 +169,10 @@ function pos(
     pos: basicPos,
     forms: wordForms.map((form) => ({
       ...form,
-      sense_ids: senses.map((sense) => sense.id)
+      meaning_ids: meanings.map((meaning) => meaning.id)
     })),
-    senses,
-    grammar_structures: meanings.map((meaning, index) => ({
+    meanings,
+    grammar_structures: definitions.map((meaning, index) => ({
       id: id(offset + 40 + index),
       variants: [
         {

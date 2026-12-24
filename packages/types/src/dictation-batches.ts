@@ -18,7 +18,7 @@ export interface DictationCandidate {
   source_id: string;
   entry_id: string;
   publication_id: string;
-  sense_id: string;
+  meaning_id: string;
   sentence_id: string;
   accent: DictationAccent;
   min_level: string;

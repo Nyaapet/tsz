@@ -183,18 +183,18 @@ function questionTypeLabel(type?: string, types?: LearningQuestionType[]) {
       followAlong
         ? single
           ? spelling
-            ? "webTask:sense_multi_single_spelling_and_follow_along"
-            : "webTask:sense_multi_single_and_follow_along"
+            ? "webTask:meaning_multi_single_spelling_and_follow_along"
+            : "webTask:meaning_multi_single_and_follow_along"
           : spelling
-            ? "webTask:sense_multi_spelling_and_follow_along"
-            : "webTask:sense_multi_and_follow_along"
+            ? "webTask:meaning_multi_spelling_and_follow_along"
+            : "webTask:meaning_multi_and_follow_along"
         : single
           ? spelling
-            ? "webTask:sense_multi_single_spelling"
-            : "webTask:sense_multi_single"
+            ? "webTask:meaning_multi_single_spelling"
+            : "webTask:meaning_multi_single"
           : spelling
-            ? "webTask:sense_multi_spelling"
-            : "webTask:sense_multi"
+            ? "webTask:meaning_multi_spelling"
+            : "webTask:meaning_multi"
     );
   }
   if (followAlong || type === "follow_along") {

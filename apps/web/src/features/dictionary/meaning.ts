@@ -2,11 +2,11 @@ import type {
   WordlistContentItem,
   WordlistEditSnapshot,
   WordlistEntry,
-  WordlistSense
+  WordlistMeaning
 } from "@tsz/types";
 
-export function selectableDefinitions(sense: WordlistSense) {
-  return sense.definitions.filter(
+export function selectableDefinitions(meaning: WordlistMeaning) {
+  return meaning.definitions.filter(
     (d) =>
       d.definition_mode === "zh_definition" && d.texts[0]?.content.text.trim()
   );
@@ -69,10 +69,13 @@ export function planMeaning(
     return { kind: "invalid" };
   const choices = new Map(
     entry.pos.flatMap((pos) =>
-      pos.senses.flatMap((sense) =>
-        selectableDefinitions(sense).map(
+      pos.meanings.flatMap((meaning) =>
+        selectableDefinitions(meaning).map(
           (d) =>
-            [d.id, { sense: sense.id, text: d.texts[0]!.content.text }] as const
+            [
+              d.id,
+              { meaning: meaning.id, text: d.texts[0]!.content.text }
+            ] as const
         )
       )
     )
@@ -91,7 +94,7 @@ export function planMeaning(
   if (ids.includes(definitionId)) return { kind: "duplicate" };
   if (!existing && items.length >= 10000) return { kind: "invalid" };
   const next = ids
-    .filter((id) => choices.get(id)!.sense !== picked.sense)
+    .filter((id) => choices.get(id)!.meaning !== picked.meaning)
     .concat(definitionId);
   if (next.length > 3) return { kind: "full" };
   const item = meaningItem(entry, next);
