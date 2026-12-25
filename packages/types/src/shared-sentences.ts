@@ -13,7 +13,7 @@ export type SentenceTarget =
       target_base_form_id: string;
       target_form_id: string;
       target_variant_id: string;
-      target_sense_id: string;
+      target_meaning_id: string;
       /** 目标变体的方言侧。变体实例 id 随英美结构切换而变，引用按「词形 + 方言侧」重解析时需要它。 */
       target_dialect?: Dialect;
       target_publication_id?: string;
@@ -36,13 +36,13 @@ export interface SharedSentenceContent {
 }
 export interface CreateSharedSentence {
   source_entry_id?: string;
-  source_sense_id?: string;
+  source_meaning_id?: string;
   content: SharedSentenceContent;
 }
 export interface UpdateSharedSentence {
   base_revision: number;
   context_entry_id?: string;
-  context_sense_id?: string;
+  context_meaning_id?: string;
   content: SharedSentenceContent;
 }
 export interface SentenceRevision {
@@ -52,11 +52,11 @@ export interface SharedSentenceEntry {
   id: string;
   headword: string;
   kind: string;
-  senses: { id: string; gloss: string }[];
+  meanings: { id: string; gloss: string }[];
 }
 export interface SentenceEntryTarget extends Omit<
   SharedSentenceEntry,
-  "senses"
+  "meanings"
 > {
   surfaces: { surface: string; dialect: string }[];
 }
@@ -91,7 +91,7 @@ export interface SharedSentence {
 export interface SentenceListQuery {
   trash?: boolean;
   view?: "draft" | "published";
-  sense_id?: string;
+  meaning_id?: string;
   q?: string;
   level?: string;
   created_from?: string;
@@ -129,7 +129,7 @@ export interface SentenceWithdrawalImpact {
   publication_id: string;
   targets: {
     entry_id: string;
-    sense_id: string;
+    meaning_id: string;
     lifecycle_revision: number;
     hidden: boolean;
   }[];
@@ -141,13 +141,13 @@ export interface WithdrawSentenceInput extends SentencePublicationInput {
 }
 export interface SentenceVisibilityInput {
   base_revision: number;
-  sense_id: string;
+  meaning_id: string;
   hidden: boolean;
 }
 export interface SentenceVisibilityResponse {
   entry_id: string;
   revision: number;
-  sense_id: string;
+  meaning_id: string;
   sentence_id: string;
   hidden: boolean;
 }

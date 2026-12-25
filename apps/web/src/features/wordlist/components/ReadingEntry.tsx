@@ -187,14 +187,14 @@ function Texts({
 }
 export function ReadingEntry({
   entry,
-  speakingSense,
+  speakingMeaning,
   full = false,
   simple = false,
   level,
   variant
 }: {
   entry: WordlistEntry;
-  speakingSense?: string;
+  speakingMeaning?: string;
   full?: boolean;
   simple?: boolean;
   level: CEFRLevel;
@@ -217,7 +217,10 @@ export function ReadingEntry({
   const missingFullData = full && entry.pos.some((pos) => !pos.forms);
   const rowCount = Math.max(
     1,
-    entry.pos.reduce((count, pos) => count + Math.max(1, pos.senses.length), 0)
+    entry.pos.reduce(
+      (count, pos) => count + Math.max(1, pos.meanings.length),
+      0
+    )
   );
   const wordCell = (
     <td
@@ -260,37 +263,37 @@ export function ReadingEntry({
       {entry.pos.flatMap((pos, posIndex) => {
         const forms = pos.forms ?? [];
         const commonForms = forms.filter((form) =>
-          pos.senses.every((sense) => form.sense_ids.includes(sense.id))
+          pos.meanings.every((meaning) => form.meaning_ids.includes(meaning.id))
         );
         const unassociatedForms = forms.filter(
-          (form) => form.sense_ids.length === 0
+          (form) => form.meaning_ids.length === 0
         );
         const scopedForms = forms.filter(
-          (form) => form.sense_ids.length > 0 && !commonForms.includes(form)
+          (form) => form.meaning_ids.length > 0 && !commonForms.includes(form)
         );
         const basicPos = pos.pos.replace(/^phrase_/, "");
-        return (pos.senses.length ? pos.senses : [null]).map(
-          (sense, senseIndex) => {
-            const definition = sense
-              ? selectDefinition(sense.definitions, level, sense.level)
+        return (pos.meanings.length ? pos.meanings : [null]).map(
+          (meaning, meaningIndex) => {
+            const definition = meaning
+              ? selectDefinition(meaning.definitions, level, meaning.level)
               : undefined;
             const grammar = pos.grammar_structures.find(
               (g) => g.id === definition?.grammar_structure_id
             );
             return (
               <tr
-                key={sense?.id ?? pos.pos_id}
+                key={meaning?.id ?? pos.pos_id}
                 className={cn(
                   simple &&
                     posIndex > 0 &&
-                    senseIndex === 0 &&
+                    meaningIndex === 0 &&
                     "border-t border-border/60"
                 )}
               >
-                {posIndex === 0 && senseIndex === 0 && wordCell}
-                {senseIndex === 0 && (
+                {posIndex === 0 && meaningIndex === 0 && wordCell}
+                {meaningIndex === 0 && (
                   <td
-                    rowSpan={Math.max(1, pos.senses.length)}
+                    rowSpan={Math.max(1, pos.meanings.length)}
                     className="text-right"
                   >
                     <h3 className="font-semibold">
@@ -302,12 +305,12 @@ export function ReadingEntry({
                     </h3>
                   </td>
                 )}
-                {full && (scopedForms.length > 0 || senseIndex === 0) && (
+                {full && (scopedForms.length > 0 || meaningIndex === 0) && (
                   <td
                     rowSpan={
                       scopedForms.length > 0
                         ? undefined
-                        : Math.max(1, pos.senses.length)
+                        : Math.max(1, pos.meanings.length)
                     }
                   >
                     {entry.kind === "word" && (
@@ -316,17 +319,18 @@ export function ReadingEntry({
                           forms={
                             scopedForms.length > 0
                               ? [
-                                  ...(senseIndex === 0 ? commonForms : []),
+                                  ...(meaningIndex === 0 ? commonForms : []),
                                   ...scopedForms.filter(
                                     (form) =>
-                                      sense && form.sense_ids.includes(sense.id)
+                                      meaning &&
+                                      form.meaning_ids.includes(meaning.id)
                                   )
                                 ]
                               : commonForms
                           }
                           variant={variant}
                         />
-                        {senseIndex === 0 && unassociatedForms.length > 0 && (
+                        {meaningIndex === 0 && unassociatedForms.length > 0 && (
                           <div className="mt-2">
                             <p className="text-xs text-foreground-muted">
                               {uiText("webWordlistReader:no_linked_meaning")}
@@ -343,9 +347,9 @@ export function ReadingEntry({
                 )}
                 {full && (
                   <td className="text-right">
-                    {sense && (sense.sub_pos_label || sense.sub_pos) && (
+                    {meaning && (meaning.sub_pos_label || meaning.sub_pos) && (
                       <span className="inline-block rounded bg-muted px-1.5 text-xs font-medium text-foreground-muted">
-                        {sense.sub_pos_label ?? sense.sub_pos}
+                        {meaning.sub_pos_label ?? meaning.sub_pos}
                       </span>
                     )}
                   </td>
@@ -353,7 +357,7 @@ export function ReadingEntry({
                 <td
                   data-definition
                   data-speaking={
-                    speakingSense && speakingSense === sense?.id
+                    speakingMeaning && speakingMeaning === meaning?.id
                       ? ""
                       : undefined
                   }
@@ -380,7 +384,7 @@ export function ReadingEntry({
                       </div>
                     </div>
                   ) : (
-                    sense && (
+                    meaning && (
                       <p className="text-foreground-muted">
                         {uiText(
                           "webWordlistReader:no_definitions_for_the_current_level"

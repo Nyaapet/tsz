@@ -30,24 +30,24 @@ export function spokenEntry(
     base?.variants.find((v) => v.dialect === dialect)?.spelling ??
     entry?.label ??
     "";
-  const meanings: { text: string; senseId?: string }[] = [];
-  function add(text: string, senseId?: string) {
+  const meanings: { text: string; meaningId?: string }[] = [];
+  function add(text: string, meaningId?: string) {
     if (!/\p{Script=Han}/u.test(text)) return;
-    meanings.push({ text: text.trim(), senseId });
+    meanings.push({ text: text.trim(), meaningId });
   }
   if (item.custom_word) add(item.custom_word.definition);
   for (const pos of entry?.pos ?? []) {
-    for (const sense of pos.senses) {
+    for (const meaning of pos.meanings) {
       const definition = selectDefinition(
-        sense.definitions,
+        meaning.definitions,
         level,
-        sense.level
+        meaning.level
       );
       if (!definition) continue;
       const blocks = selectTexts(definition.texts, variant).map((t) =>
         t.content.text.trim()
       );
-      add([...new Set(blocks)].join("，"), sense.id);
+      add([...new Set(blocks)].join("，"), meaning.id);
     }
   }
   return { word, meanings, id: item.item_id ?? item.entry_id };

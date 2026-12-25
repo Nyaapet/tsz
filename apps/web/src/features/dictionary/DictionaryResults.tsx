@@ -29,7 +29,7 @@ import {
   lookupTerm,
   formMessage,
   surfaceKey,
-  senseExamples,
+  meaningExamples,
   POS_ABBR
 } from "./reading";
 
@@ -491,9 +491,9 @@ function Result({
         )}
         {entry.pos.slice(0, 2).map((pos) => {
           const definition = dictionaryDefinition(
-            level === "Pre-A1" && pos.senses[0]?.level !== "Pre-A1"
+            level === "Pre-A1" && pos.meanings[0]?.level !== "Pre-A1"
               ? []
-              : (pos.senses[0]?.definitions ?? []),
+              : (pos.meanings[0]?.definitions ?? []),
             level
           );
           const grammar = pos.grammar_structures.find(
@@ -526,7 +526,7 @@ function Result({
                 ) : (
                   <p className="text-foreground-muted">
                     {uiText(
-                      pos.senses[0]?.definitions.length
+                      pos.meanings[0]?.definitions.length
                         ? "webDictionary:no_level_definition"
                         : "webDictionary:no_definitions_yet"
                     )}
@@ -598,11 +598,11 @@ function Candidate({
   const labels = new Set(inflections.map((m) => t(formMessage(m.form_type))));
   if (regional && !headword) labels.add(t("webDictionary:lookup_regional"));
   if (item.kind === "phrase") labels.add(t("webDictionary:lookup_phrase"));
-  const ids = new Set(item.matches.flatMap((m) => m.sense_ids));
-  const senses = item.senses.filter(
+  const ids = new Set(item.matches.flatMap((m) => m.meaning_ids));
+  const meanings = item.meanings.filter(
     (s) =>
       (level !== "Pre-A1" || s.level === "Pre-A1") &&
-      (headword || !ids.size || ids.has(s.sense_id))
+      (headword || !ids.size || ids.has(s.meaning_id))
   );
   const surface = inflections[0]?.surface ?? regional?.surface;
   return (
@@ -644,9 +644,9 @@ function Candidate({
             </span>
           ))}
         </div>
-        {senses.map((s) => (
+        {meanings.map((s) => (
           <div
-            key={s.sense_id}
+            key={s.meaning_id}
             className="flex items-baseline gap-2 text-sm leading-6"
           >
             <span className="shrink-0 text-foreground-muted italic">
@@ -658,10 +658,10 @@ function Candidate({
             <span>{s.gloss}</span>
           </div>
         ))}
-        {preview && level !== "Pre-A1" && senses[0] && (
+        {preview && level !== "Pre-A1" && meanings[0] && (
           <ExamplePreview
             item={item}
-            senseId={senses[0].sense_id}
+            meaningId={meanings[0].meaning_id}
             variant={variant}
             word={surface ?? item.headword}
           />
@@ -675,15 +675,15 @@ function Candidate({
   );
 }
 
-// Keep the preview on the same frozen publication and sense as the summary.
+// Keep the preview on the same frozen publication and meaning as the summary.
 function ExamplePreview({
   item,
-  senseId,
+  meaningId,
   variant,
   word
 }: {
   item: LookupCandidate;
-  senseId: string;
+  meaningId: string;
   variant: EnglishVariant | null;
   word: string;
 }) {
@@ -699,9 +699,9 @@ function ExamplePreview({
     detail.data.content.publication_id !== item.publication_id
   )
     return null;
-  const example = senseExamples(
+  const example = meaningExamples(
     detail.data.examples,
-    senseId,
+    meaningId,
     variant,
     word
   )[0];

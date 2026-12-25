@@ -261,7 +261,7 @@ const ROOTS = [
   "SurfaceMatchPageV3",
   "RelatedSearchResponse",
   "RelatedEntrySuggestions",
-  "RelatedEntrySenses",
+  "RelatedEntryMeanings",
   "DetectLexiconSurfaceResponseV3",
   "SearchComponentTargetsV3Response",
   "AdminWordPublicationListResponse",
@@ -558,10 +558,10 @@ describe("OpenAPI generated runtime schema", () => {
 describe("runtime schema fail-closed diagnostics", () => {
   it("新格式可在真实响应形状中组合，未知格式与额外属性继续被拒绝", () => {
     const word = validFixture("AdminWordV3") as {
-      meanings: { sense_groups: unknown[] };
+      meanings: { meaning_groups: unknown[] };
     };
     const group = buildValidValue(
-      runtimeSchemaBundle.$defs.SenseGroupV3!
+      runtimeSchemaBundle.$defs.MeaningGroupV3!
     ) as Record<string, unknown>;
     const rich = {
       version: 2,
@@ -573,7 +573,7 @@ describe("runtime schema fail-closed diagnostics", () => {
       ]
     };
     group.name_en_rich = rich;
-    word.meanings.sense_groups = [group];
+    word.meanings.meaning_groups = [group];
     expect(validateRuntimeSchema("AdminWordV3", word)).toEqual({ valid: true });
     rich.annotations[0]!.type = "unknown-format";
     expect(validateRuntimeSchema("AdminWordV3", word).valid).toBe(false);
@@ -690,10 +690,10 @@ describe("runtime schema fail-closed diagnostics", () => {
     const pos = buildValidValue(
       runtimeSchemaBundle.$defs.WordPosMeaningsV3!
     ) as Record<string, unknown>;
-    const sense = buildValidValue(
-      runtimeSchemaBundle.$defs.WordSenseV3!
+    const meaning = buildValidValue(
+      runtimeSchemaBundle.$defs.WordMeaningV3!
     ) as Record<string, unknown>;
-    sense.definitions = [
+    meaning.definitions = [
       {
         id,
         definition_mode: "en_definition",
@@ -701,7 +701,7 @@ describe("runtime schema fail-closed diagnostics", () => {
         content: { mode: "unified", common: variant }
       }
     ];
-    pos.senses = [sense];
+    pos.meanings = [meaning];
     word.meanings.pos = [pos];
     expect(validateRuntimeSchema("AdminWordV3", word).valid).toBe(true);
     profile.voices[0]!.style_degree = 2.1;
@@ -719,8 +719,8 @@ describe("runtime schema fail-closed diagnostics", () => {
     const pos = buildValidValue(
       runtimeSchemaBundle.$defs.WordPosMeaningsV3!
     ) as Record<string, unknown>;
-    const sense = buildValidValue(
-      runtimeSchemaBundle.$defs.WordSenseV3!
+    const meaning = buildValidValue(
+      runtimeSchemaBundle.$defs.WordMeaningV3!
     ) as Record<string, unknown>;
     const profile = {
       voices: [
@@ -735,7 +735,7 @@ describe("runtime schema fail-closed diagnostics", () => {
       ],
       dubbing: { area: "meaning", uk: { mode: "local" }, us: { mode: "local" } }
     };
-    sense.definitions = [
+    meaning.definitions = [
       {
         id,
         definition_mode: "en_definition",
@@ -751,7 +751,7 @@ describe("runtime schema fail-closed diagnostics", () => {
         }
       }
     ];
-    pos.senses = [sense];
+    pos.meanings = [meaning];
     word.meanings.pos = [pos];
     expect(validateRuntimeSchema("AdminWordV3", word).valid).toBe(true);
     expect(
@@ -956,7 +956,7 @@ describe("runtime schema fail-closed diagnostics", () => {
       value: { reference_locations: [{}] },
       expected: {
         valid: false,
-        path: "$.reference_locations[0].target_sense_id",
+        path: "$.reference_locations[0].target_meaning_id",
         reason: "missing_required_property",
         received_type: "missing"
       }
@@ -1048,20 +1048,20 @@ describe("wire format and collection boundaries", () => {
 
   it("maxLength 按 Unicode code point 计数", () => {
     const word = validFixture("AdminWordV3") as {
-      meanings: { sense_groups: unknown[] };
+      meanings: { meaning_groups: unknown[] };
     };
     const group = {
       id: UUID_V4,
       name_en: "ok",
       name_zh: "🙂".repeat(200)
     };
-    word.meanings.sense_groups = [group];
+    word.meanings.meaning_groups = [group];
     expect(validateRuntimeSchema("AdminWordV3", word)).toEqual({ valid: true });
 
     group.name_zh += "🙂";
     expect(validateRuntimeSchema("AdminWordV3", word)).toMatchObject({
       valid: false,
-      path: "$.meanings.sense_groups[0].name_zh",
+      path: "$.meanings.meaning_groups[0].name_zh",
       reason: "too_long",
       received_type: "string"
     });
@@ -1069,14 +1069,14 @@ describe("wire format and collection boundaries", () => {
 
   it("音色风格与音调可省略，提供时严格校验且不接受 null", () => {
     const word = validFixture("AdminWordV3") as {
-      meanings: { sense_groups: unknown[] };
+      meanings: { meaning_groups: unknown[] };
     };
     const setting: Record<string, unknown> = {
       voice_id: "sonia",
       enabled: true,
       rate_percent: -25
     };
-    word.meanings.sense_groups = [
+    word.meanings.meaning_groups = [
       {
         id: UUID_V4,
         name_en: "test",
@@ -1148,16 +1148,16 @@ describe("wire format and collection boundaries", () => {
 
   it("maxItems 在 2000/2001 边界分别接受与拒绝", () => {
     const word = validFixture("AdminWordV3") as {
-      meanings: { sense_groups: unknown[] };
+      meanings: { meaning_groups: unknown[] };
     };
     const group = { id: UUID_V4, name_en: "ok", name_zh: "好" };
-    word.meanings.sense_groups = Array.from({ length: 2000 }, () => group);
+    word.meanings.meaning_groups = Array.from({ length: 2000 }, () => group);
     expect(validateRuntimeSchema("AdminWordV3", word)).toEqual({ valid: true });
 
-    word.meanings.sense_groups.push(group);
+    word.meanings.meaning_groups.push(group);
     expect(validateRuntimeSchema("AdminWordV3", word)).toMatchObject({
       valid: false,
-      path: "$.meanings.sense_groups",
+      path: "$.meanings.meaning_groups",
       reason: "too_many_items",
       received_type: "array"
     });

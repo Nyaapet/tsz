@@ -45,7 +45,7 @@ it("respects the Pre-A1 ceiling and preserves A1 priority", () => {
   expect(selectDefinition([old, early], "A1")).toBe(old);
 });
 
-it("does not read a higher sense just because its gloss is easy", () => {
+it("does not read a higher meaning just because its gloss is easy", () => {
   const easy = def("easy", "Pre-A1", "zh_definition");
   expect(selectDefinition([easy], "Pre-A1", "A1")).toBeUndefined();
   expect(selectDefinition([easy], "Pre-A1", "unknown")).toBeUndefined();

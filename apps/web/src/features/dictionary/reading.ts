@@ -51,13 +51,13 @@ function matchedWord(text: string, spelling: string) {
   );
 }
 
-export function senseExamples(
+export function meaningExamples(
   examples: DictionaryExample[],
-  senseId: string,
+  meaningId: string,
   variant: EnglishVariant | null,
   word: string
 ) {
-  const items = examples.filter((e) => e.sense_id === senseId);
+  const items = examples.filter((e) => e.meaning_id === meaningId);
   if (!word || items.length < 2) return items;
   const match = items.findIndex((e) =>
     selectTexts(e.texts, variant).some((t) => matchedWord(t.content.text, word))
