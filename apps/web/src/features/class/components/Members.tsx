@@ -1,10 +1,12 @@
 "use client";
 import { StudentResult } from "./AssignmentReport";
 import { ListEmpty } from "@/features/shell/ListEmpty";
-import { useState } from "react";
+import { useRef, useState, type CSSProperties } from "react";
+import { Button as FilterButton, Input, Select, Theme } from "@nyaapet/ui";
+import "@nyaapet/ui/styles.css";
 import { Avatar } from "./ClassAvatar";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import type { ClassMember, ClassStudyList } from "@tsz/types";
+import type { ClassMember, ClassSort, ClassStudyList } from "@tsz/types";
 import {
   Button,
   DropdownMenu,
@@ -12,8 +14,9 @@ import {
   DropdownMenuContent,
   DropdownMenuItem
 } from "@tsz/ui/components";
-import { Ellipsis, UserPlus } from "@/icons";
+import { Ellipsis, Search, UserPlus } from "@/icons";
 import { cn } from "@tsz/ui/lib/cn";
+import { useTheme } from "@/features/theme/useTheme";
 import { Pager } from "@/features/shell/Page";
 import { LibraryDialog } from "@/features/wordlist/components/LibraryDialog";
 import { useWebText, useWebLocale } from "@/i18n/client";
@@ -26,11 +29,8 @@ import {
   type Filters,
   Progress,
   Totals,
-  Search,
   ClassEmptyState,
-  Choice,
   Load,
-  Blank,
   Problem,
   ratio,
   hint,
@@ -39,6 +39,16 @@ import {
 } from "./classroom-ui";
 
 const size = 20;
+const filterStyle = {
+  "--ny-fill": "rgb(var(--ch-primary))",
+  "--ny-ink": "rgb(var(--ch-primary))",
+  "--ny-text": "rgb(var(--ch-foreground))",
+  "--ny-muted": "rgb(var(--ch-foreground-muted))",
+  "--ny-surface": "rgb(var(--ch-surface))",
+  "--ny-border": "rgb(var(--ch-border))",
+  "--ny-height": "2.75rem"
+} as CSSProperties;
+
 export function Applications({
   userId,
   room,
@@ -132,6 +142,14 @@ export function Members({
   filters: f
 }: ClassContext & { filters: Filters; onInvite: () => void }) {
   const t = useWebText(webClass);
+  const searchInput = useRef<HTMLInputElement>(null);
+  const { resolved } = useTheme();
+  const filterTheme = {
+    mode: resolved,
+    radius: 12,
+    style: filterStyle,
+    fontFamily: "var(--tsz-font-text)"
+  };
   const [target, setTarget] = useState<ClassMember>();
   const [removed, setRemoved] = useState("");
   const refresh = useRefresh(userId);
@@ -164,22 +182,12 @@ export function Members({
     },
     onSettled: refresh
   });
-  const controls = (
-    <Choice
-      label={t("webClass:sort")}
-      value={f.sort}
-      choices={[
-        ["progress", t("webClass:by_progress")],
-        ["accuracy", t("webClass:by_accuracy")],
-        ["answered", t("webClass:by_answered")],
-        ["joined", t("webClass:by_joined")]
-      ]}
-      onChange={(v) => {
-        f.setPage(1);
-        f.setSort(v);
-      }}
-    />
-  );
+  const sortOptions = [
+    { value: "progress", label: t("webClass:by_progress") },
+    { value: "accuracy", label: t("webClass:by_accuracy") },
+    { value: "answered", label: t("webClass:by_answered") },
+    { value: "joined", label: t("webClass:by_joined") }
+  ] satisfies { value: ClassSort; label: string }[];
   const { data } = query;
   const empty =
     !f.waiting &&
@@ -192,11 +200,40 @@ export function Members({
     <>
       {!empty && !loadingEmpty && (
         <>
-          <Search
-            filters={f}
-            label={t("webClass:member_query")}
-            actions={controls}
-          />
+          <Theme
+            {...filterTheme}
+            className="mb-5 flex flex-wrap items-center justify-between gap-3"
+          >
+            <Input
+              ref={searchInput}
+              type="search"
+              enterKeyHint="search"
+              autoComplete="off"
+              maxLength={100}
+              placeholder={t("webClass:member_query")}
+              aria-label={t("webClass:member_query")}
+              value={f.input}
+              onChange={(event) => f.change(event.currentTarget.value)}
+              allowClear
+              clearLabel={t("webClass:clear")}
+              leadingIcon={<Search aria-hidden className="size-4" />}
+              wrapperClassName="min-w-[min(16rem,100%)] flex-1"
+              className="min-h-12 rounded-full border-border bg-surface text-base text-foreground placeholder:text-foreground-subtle [&::-webkit-search-cancel-button]:appearance-none"
+            />
+            <Select
+              aria-label={t("webClass:sort")}
+              value={f.sort}
+              options={sortOptions}
+              onChange={(value) => {
+                const option = sortOptions.find((item) => item.value === value);
+                if (option) {
+                  f.setPage(1);
+                  f.setSort(option.value);
+                }
+              }}
+              className="min-h-11 w-auto max-w-full rounded-full border-border bg-surface px-4 text-sm text-foreground"
+            />
+          </Theme>
           {room.wordlist_count === 0 && (
             <p className={cn(hint, "mb-3")}>{t("webClass:no_sources")}</p>
           )}
@@ -242,7 +279,25 @@ export function Members({
               }}
             />
           ) : (
-            <Blank filters={f} label={t("webClass:no_members")} />
+            <ListEmpty
+              description={t(f.q ? "webClass:no_match" : "webClass:no_members")}
+            >
+              {f.q && (
+                <Theme {...filterTheme}>
+                  <FilterButton
+                    type="button"
+                    variant="ghost"
+                    className="min-h-11 text-sm text-primary"
+                    onClick={() => {
+                      f.change("");
+                      searchInput.current?.focus();
+                    }}
+                  >
+                    {t("webClass:clear")}
+                  </FilterButton>
+                </Theme>
+              )}
+            </ListEmpty>
           )}
           <Pager
             page={f.page}
