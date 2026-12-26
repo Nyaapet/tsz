@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
-  "_source": "../../../../backend/platform-meaning/docs/openapi.json",
-  "_source_sha256": "5f40b469fc8c64f59bf0652959f085acda26f91b294cbde1839043226ed2a56e",
+  "_source": "../../../../backend/lexicon-step4/docs/openapi.json",
+  "_source_sha256": "c009ae179e9603ebe169232ca4955a78f843f2a25e92329ccb35d6a09fd9792e",
   "roots": [
     "DictationBatch",
     "CreateDictationBatch",
@@ -6671,6 +6671,16 @@
       },
       "additionalProperties": false
     },
+    "NextPreparedFormAudio": {
+      "type": "object",
+      "required": ["target_id", "locale", "asset_id"],
+      "properties": {
+        "asset_id": { "type": "string", "format": "uuid" },
+        "locale": { "$ref": "#/$defs/FollowAlongLocale" },
+        "target_id": { "type": "string", "format": "uuid" }
+      },
+      "additionalProperties": false
+    },
     "NextPublication": {
       "type": "object",
       "required": [
@@ -6744,6 +6754,10 @@
           "items": { "$ref": "#/$defs/NextPublicationIssue" }
         },
         "lifecycle_revision": { "type": "integer" },
+        "prepared_form_audio": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/NextPreparedFormAudio" }
+        },
         "preview_token": { "type": "string" },
         "revision": { "type": "integer" },
         "warnings": {
