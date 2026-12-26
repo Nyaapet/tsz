@@ -6,9 +6,21 @@ import { useWebText } from "@/i18n/client";
 import { webSupport } from "@/i18n/messages/support";
 import { modalInDocument, showModal } from "@/lib/show-modal";
 import { contact as defaults, type Contact } from "./config";
+import { useTheme } from "@/features/theme/useTheme";
+import { Button as UIAction, Theme } from "@nyaapet/ui";
+import "@nyaapet/ui/styles.css";
+import type { CSSProperties } from "react";
 
 const item =
   "inline-flex min-h-11 items-center rounded-lg px-2.5 hover:text-primary focus-visible:outline-2 focus-visible:outline-primary";
+const supportUiStyle = {
+  "--ny-fill": "rgb(var(--ch-primary))",
+  "--ny-ink": "rgb(var(--ch-primary))",
+  "--ny-text": "rgb(var(--ch-foreground))",
+  "--ny-muted": "rgb(var(--ch-foreground-muted))",
+  "--ny-surface": "rgb(var(--ch-surface))",
+  "--ny-border": "rgb(var(--ch-border))"
+} as CSSProperties;
 
 export function SupportLinks({
   contact = defaults,
@@ -26,22 +38,23 @@ export function SupportLinks({
   const qr = contact.qr?.trim();
   const hours = contact.hours?.trim();
   const group = contact.group?.trim() || t("webSupport:group");
+  const { resolved } = useTheme();
   return (
-    <>
+    <Theme mode={resolved} style={supportUiStyle}>
       <nav
         aria-label={t("webSupport:links")}
         className="flex flex-wrap items-center justify-center text-sm font-medium text-foreground-muted"
       >
-        <button
-          type="button"
+        <UIAction
+          variant="ghost"
           aria-haspopup="dialog"
-          className={item}
+          className={`${item} !px-2.5 !rounded-lg !text-foreground-muted hover:!text-primary`}
           onClick={() => {
             if (ref.current) void showModal(ref.current);
           }}
         >
           {t("webSupport:contact")}
-        </button>
+        </UIAction>
         {(["terms", "privacy"] as const).map((key) => (
           <Link
             key={key}
@@ -102,15 +115,15 @@ export function SupportLinks({
               </div>
             )}
           </div>
-          <button
-            type="button"
-            className="w-full border-t border-border py-4 font-medium hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-primary"
+          <UIAction
+            variant="ghost"
+            className="w-full !rounded-none border-t border-border py-4 font-medium !text-foreground hover:!bg-muted focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-primary"
             onClick={() => ref.current?.close()}
           >
             {t("webSupport:close")}
-          </button>
+          </UIAction>
         </dialog>
       )}
-    </>
+    </Theme>
   );
 }

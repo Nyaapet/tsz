@@ -53,6 +53,10 @@
 
 仅 `features/dictionary/SearchHistory.tsx` 的历史词条快捷按钮可使用 `@nyaapet/ui` 的 `Button` 和样式入口。历史词条、点击回调、文案和字词字体样式仍由现有组件负责。其他词典搜索控件和业务页面继续使用原有入口。
 
+### 客服链接按钮试点
+
+仅 `features/support/SupportLinks.tsx` 的联系客服和关闭客服弹层按钮可使用 `@nyaapet/ui` 的 `Button` 和样式入口。原生 `dialog`、客服链接、二维码内容和弹层开关逻辑仍由现有组件负责。其他共享链接和页面继续使用原有入口。
+
 ## 2. 颜色与主题
 
 | 用途                   | Tailwind token                  | 使用原则                         |
