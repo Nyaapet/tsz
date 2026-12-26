@@ -140,8 +140,8 @@ const field =
 function glosses(entry?: WordlistEntry | null) {
   return (
     entry?.pos.flatMap((pos) =>
-      pos.senses.flatMap((sense) =>
-        sense.definitions.flatMap((definition) =>
+      pos.meanings.flatMap((meaning) =>
+        meaning.definitions.flatMap((definition) =>
           definition.texts.map((text) => text.content.text)
         )
       )
@@ -2053,13 +2053,13 @@ function MeaningPicker({
   const ids = stale ? [] : (selection?.definition_ids ?? []);
   const choices =
     content?.pos.flatMap((p) =>
-      p.senses.flatMap((s) =>
+      p.meanings.flatMap((s) =>
         s.definitions
           .filter(
             (d) =>
               d.definition_mode === "zh_definition" && d.texts[0]?.content.text
           )
-          .map((d) => ({ pos: p.label ?? p.pos, sense: s.id, definition: d }))
+          .map((d) => ({ pos: p.label ?? p.pos, meaning: s.id, definition: d }))
       )
     ) ?? [];
   return (
@@ -2088,11 +2088,11 @@ function MeaningPicker({
           ) : !choices.length ? (
             <p>{uiText("webWordlistEditor:no_meanings")}</p>
           ) : (
-            choices.map(({ pos, sense, definition: d }) => {
+            choices.map(({ pos, meaning, definition: d }) => {
               const others = ids.filter(
                 (id) =>
                   !choices.some(
-                    (c) => c.definition.id === id && c.sense === sense
+                    (c) => c.definition.id === id && c.meaning === meaning
                   )
               );
               return (

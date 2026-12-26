@@ -10,7 +10,7 @@ export interface DictionaryAudio {
 }
 export interface DictionaryExample {
   id: string;
-  sense_id: string;
+  meaning_id: string;
   texts: WordlistText[];
   translation: RichTextV3;
 }
@@ -42,7 +42,7 @@ export interface LookupMatch {
   form_id?: string | null;
   pos_id?: string | null;
   dialect?: "uk" | "us" | "common" | null;
-  sense_ids: string[];
+  meaning_ids: string[];
 }
 export interface LookupCandidate {
   entry_id: string;
@@ -50,8 +50,8 @@ export interface LookupCandidate {
   headword: string;
   kind: "word" | "phrase";
   matches: LookupMatch[];
-  senses: {
-    sense_id: string;
+  meanings: {
+    meaning_id: string;
     pos_id: string;
     pos: string;
     gloss: string;
@@ -75,7 +75,7 @@ export interface LookupResponse {
 }
 export interface DictionaryFeedback {
   category:
-    "missing_word" | "missing_sense" | "definition" | "example" | "audio";
+    "missing_word" | "missing_meaning" | "definition" | "example" | "audio";
   idempotency_key: string;
   term?: string;
   entry_id?: string;

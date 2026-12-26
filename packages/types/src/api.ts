@@ -48,7 +48,7 @@ export interface ProblemMeta {
 }
 
 export interface ProblemReferenceLocation {
-  target_sense_id: string;
+  target_meaning_id: string;
   source_entry_id: string;
   source_publication_id: string;
   source_node_id: string;

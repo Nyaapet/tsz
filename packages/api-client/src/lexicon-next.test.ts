@@ -21,7 +21,7 @@ const draft: NextDraft = {
     { id: uuid(2), locale: "en-GB", text: "centre" },
     { id: uuid(3), locale: "en-US", text: "center" }
   ],
-  senses: [
+  meanings: [
     {
       id: uuid(4),
       part_of_speech: null,
@@ -74,6 +74,32 @@ function client(reply: unknown, status = 200) {
   return { api, fetch };
 }
 
+it("读取新词义字段时保留英文原文，拒绝旧字段及新旧字段并存", async () => {
+  const current = {
+    ...entry,
+    draft: {
+      schema_version: 1,
+      headword: "sense",
+      forms: [],
+      meanings: []
+    }
+  };
+  const { api, fetch } = client(current);
+  await expect(api.get(entry.id)).resolves.toEqual(current);
+  expect(
+    new Headers(fetch.mock.calls[0]![1].headers).get("X-TSZ-Meaning")
+  ).toBe("v1");
+  const legacy = {
+    schema_version: 1,
+    headword: "sense",
+    forms: [],
+    senses: []
+  };
+  for (const draft of [legacy, { ...current.draft, ...legacy }]) {
+    expect(() => decodeNextEntry({ ...entry, draft })).toThrow();
+  }
+});
+
 describe("entry assistant Admin contract", () => {
   const root = `https://test.invalid/api/v1/admin/lexicon-next/entries/${entry.id}`;
   const queued = {
@@ -93,7 +119,7 @@ describe("entry assistant Admin contract", () => {
     node_id: uuid(21),
     field: "sentence_translation_review",
     message: "请确认例句译文",
-    sense_id: uuid(22),
+    meaning_id: uuid(22),
     sentence_id: uuid(23),
     variant_id: uuid(24),
     target_locale: "en-GB",
@@ -334,7 +360,7 @@ describe("lexicon-next authoritative wire contract", () => {
           link_id: uuid(4),
           source_archived: false,
           source_segments: [],
-          target_sense_label: "中心",
+          target_meaning_label: "中心",
           in_draft: true,
           in_publication: true
         }
@@ -397,7 +423,7 @@ describe("lexicon-next authoritative wire contract", () => {
       sections: ["equivalents"],
       existing_pos: ["noun"],
       examples: [],
-      senses: [{ pos: "noun", gloss: "中心", equivalent_words: ["中心"] }]
+      meanings: [{ pos: "noun", gloss: "中心", equivalent_words: ["中心"] }]
     };
     const result: NextAgentResult = {
       run_id: input.run_id,
@@ -409,7 +435,7 @@ describe("lexicon-next authoritative wire contract", () => {
       sources: [],
       proposals: {
         forms: [],
-        senses: [],
+        meanings: [],
         groups: [],
         grammar: [],
         definitions: [],
@@ -417,7 +443,7 @@ describe("lexicon-next authoritative wire contract", () => {
         dialect: [],
         examples: [],
         translations: [],
-        equivalents: [{ sense: 0, word: "中心" }]
+        equivalents: [{ meaning: 0, word: "中心" }]
       }
     };
     return { input, result };
@@ -430,7 +456,7 @@ describe("lexicon-next authoritative wire contract", () => {
       { word: "中央", commonness: 99.9 },
       { word: "正中", commonness: 0.1 }
     ].map(({ word, commonness }) => ({
-      sense: 0,
+      meaning: 0,
       word,
       suggestion: { commonness, registers: [], domains: [] }
     }));
@@ -490,7 +516,7 @@ describe("lexicon-next authoritative wire contract", () => {
       expect(String(fetch.mock.calls[1]![0])).toMatch(/\/capabilities$/);
       expect(JSON.parse(fetch.mock.calls[2]![1].body)).toEqual({
         ...input,
-        senses: [{ pos: "noun", gloss: "中心" }]
+        meanings: [{ pos: "noun", gloss: "中心" }]
       });
       expect(fetch.mock.calls[2]![0]).toBe(fetch.mock.calls[0]![0]);
 
@@ -536,7 +562,7 @@ describe("lexicon-next authoritative wire contract", () => {
         sections: ["grammar"],
         existing_pos: ["verb"],
         examples: [],
-        senses: []
+        meanings: []
       };
       const result: NextAgentResult = {
         run_id: input.run_id,
@@ -548,7 +574,7 @@ describe("lexicon-next authoritative wire contract", () => {
         sources: [],
         proposals: {
           forms: [],
-          senses: [],
+          meanings: [],
           groups: [],
           grammar: [
             {
@@ -600,11 +626,11 @@ describe("lexicon-next authoritative wire contract", () => {
       sections: ["relations"],
       existing_pos: ["noun"],
       examples: [],
-      senses: [{ pos: "noun", gloss: "闲谈" }]
+      meanings: [{ pos: "noun", gloss: "闲谈" }]
     };
-    const target = { entry_id: uuid(13), sense_id: uuid(14) };
+    const target = { entry_id: uuid(13), meaning_id: uuid(14) };
     const candidate = {
-      sense: 0,
+      meaning: 0,
       kind: "derivative",
       word: "chatty",
       gloss: "健谈的",
@@ -621,7 +647,7 @@ describe("lexicon-next authoritative wire contract", () => {
       sources: [],
       proposals: {
         forms: [],
-        senses: [],
+        meanings: [],
         groups: [],
         grammar: [],
         definitions: [],
@@ -676,9 +702,9 @@ describe("lexicon-next authoritative wire contract", () => {
       sections: ["definitions"],
       existing_pos: ["interjection"],
       examples: [],
-      senses: [{ pos: "interjection", gloss: "你好" }]
+      meanings: [{ pos: "interjection", gloss: "你好" }]
     };
-    const text = { sense: 0, english: "a greeting", explanation: "问候语" };
+    const text = { meaning: 0, english: "a greeting", explanation: "问候语" };
     const recommended = {
       ...text,
       english_level: "A2",
@@ -695,7 +721,7 @@ describe("lexicon-next authoritative wire contract", () => {
       proposals: {
         definitions: [text],
         forms: [],
-        senses: [],
+        meanings: [],
         groups: [],
         grammar: [],
         equivalents: [],
@@ -801,7 +827,7 @@ describe("lexicon-next authoritative wire contract", () => {
   it("旧服务不发送配对命令，协商后同一保存请求携带原目标版本", async () => {
     const { api, fetch } = client(entry);
     const change = {
-      sense_id: uuid(7),
+      meaning_id: uuid(7),
       usage: "en-GB" as const,
       no_equivalent: true,
       note: "",
@@ -832,7 +858,7 @@ describe("lexicon-next authoritative wire contract", () => {
   });
   it("拓展词协商后按 V1 wire 保存回读，旧服务不发送未知字段", async () => {
     const next: NextEntry = structuredClone(entry);
-    next.draft.senses[0]!.relations = [
+    next.draft.meanings[0]!.relations = [
       {
         id: uuid(90),
         relation: "derivative",
@@ -868,15 +894,20 @@ describe("lexicon-next authoritative wire contract", () => {
       await api.save(entry.id, { expected_revision: 1, draft: next.draft })
     ).toEqual(next);
     expect(
-      JSON.parse(fetch.mock.calls[1]![1].body).draft.senses[0].relations
-    ).toEqual(next.draft.senses[0]!.relations);
+      JSON.parse(fetch.mock.calls[1]![1].body).draft.meanings[0].relations
+    ).toEqual(next.draft.meanings[0]!.relations);
     expect(await api.get(entry.id)).toEqual(next);
     for (const relations of [
       null,
-      [{ ...next.draft.senses[0]!.relations![0], target_headword: "readonly" }]
+      [
+        {
+          ...next.draft.meanings[0]!.relations![0],
+          target_headword: "readonly"
+        }
+      ]
     ]) {
       const invalid = structuredClone(next);
-      Object.assign(invalid.draft.senses[0]!, { relations });
+      Object.assign(invalid.draft.meanings[0]!, { relations });
       expect(() => decodeNextEntry(invalid)).toThrow("接口契约");
     }
   });
@@ -1105,7 +1136,7 @@ describe("lexicon-next authoritative wire contract", () => {
       medium_locale: "zh-Hant",
       forms: [{ id: uuid(2), locale: "en", text: "job" }],
       missing_forms: false,
-      senses: [
+      meanings: [
         {
           id: uuid(4),
           target_definitions: [],
@@ -1137,7 +1168,7 @@ describe("lexicon-next authoritative wire contract", () => {
       "get"
     );
     expect(() =>
-      decodeNextEntryView({ ...view, senses: [{ id: uuid(4) }] })
+      decodeNextEntryView({ ...view, meanings: [{ id: uuid(4) }] })
     ).toThrow();
   });
 
@@ -1159,11 +1190,11 @@ describe("lexicon-next authoritative wire contract", () => {
         ...entry,
         draft: {
           ...draft,
-          senses: [
+          meanings: [
             {
-              ...draft.senses[0],
+              ...draft.meanings[0],
               definitions: [
-                { ...draft.senses[0]!.definitions[0], style: "old-v3" }
+                { ...draft.meanings[0]!.definitions[0], style: "old-v3" }
               ]
             }
           ]
@@ -1375,10 +1406,10 @@ it("协商语义区间并严格回读名称、身份与归属，兼容不含区�
     ...entry,
     draft: {
       ...draft,
-      sense_groups: groups,
-      senses: draft.senses.map((sense) => ({
-        ...sense,
-        sense_group_id: groups[0]!.id
+      meaning_groups: groups,
+      meanings: draft.meanings.map((meaning) => ({
+        ...meaning,
+        meaning_group_id: groups[0]!.id
       }))
     }
   };
@@ -1387,34 +1418,38 @@ it("协商语义区间并严格回读名称、身份与归属，兼容不含区�
     await api.save(entry.id, { expected_revision: 1, draft: next.draft })
   ).toEqual(next);
   expect(
-    new Headers(fetch.mock.calls[0]![1].headers).get("x-tsz-next-sense-groups")
+    new Headers(fetch.mock.calls[0]![1].headers).get(
+      "x-tsz-next-meaning-groups"
+    )
   ).toBe("v1");
-  expect(JSON.parse(fetch.mock.calls[0]![1].body).draft.sense_groups).toEqual(
+  expect(JSON.parse(fetch.mock.calls[0]![1].body).draft.meaning_groups).toEqual(
     groups
   );
   expect(await api.get(entry.id)).toEqual(next);
   expect(
-    new Headers(fetch.mock.calls[1]![1].headers).get("x-tsz-next-sense-groups")
+    new Headers(fetch.mock.calls[1]![1].headers).get(
+      "x-tsz-next-meaning-groups"
+    )
   ).toBe("v1");
   expect(decodeNextEntry(entry)).toEqual(entry);
   for (const invalid of [
-    { ...next, draft: { ...next.draft, sense_groups: null } },
+    { ...next, draft: { ...next.draft, meaning_groups: null } },
     {
       ...next,
-      draft: { ...next.draft, sense_groups: [{ ...groups[0], id: "bad-id" }] }
+      draft: { ...next.draft, meaning_groups: [{ ...groups[0], id: "bad-id" }] }
     },
     {
       ...next,
       draft: {
         ...next.draft,
-        sense_groups: [{ ...groups[0], voice_profile: {} }]
+        meaning_groups: [{ ...groups[0], voice_profile: {} }]
       }
     },
     {
       ...next,
       draft: {
         ...next.draft,
-        senses: [{ ...next.draft.senses[0], sense_group_id: null }]
+        meanings: [{ ...next.draft.meanings[0], meaning_group_id: null }]
       }
     }
   ])
@@ -1426,11 +1461,11 @@ it("协商语义区间并严格回读名称、身份与归属，兼容不含区�
     medium_locale: "zh-Hant",
     forms: [],
     missing_forms: true,
-    sense_groups: groups,
-    senses: [
+    meaning_groups: groups,
+    meanings: [
       {
-        id: draft.senses[0]!.id,
-        sense_group_id: groups[0]!.id,
+        id: draft.meanings[0]!.id,
+        meaning_group_id: groups[0]!.id,
         target_definitions: [],
         medium_definitions: [],
         equivalents: [],
@@ -1449,7 +1484,7 @@ it("协商语义区间并严格回读名称、身份与归属，兼容不含区�
   ).toEqual(view);
   expect(
     new Headers(previewClient.fetch.mock.calls[0]![1].headers).get(
-      "x-tsz-next-sense-groups"
+      "x-tsz-next-meaning-groups"
     )
   ).toBe("v1");
 });
@@ -1457,7 +1492,7 @@ it("协商语义区间并严格回读名称、身份与归属，兼容不含区�
 it("协商语义区间副标题后回读，旧服务缺少能力时保留草稿且不发送新字段", async () => {
   const draftWithSubtitle = {
     ...draft,
-    sense_groups: [
+    meaning_groups: [
       {
         id: uuid(50),
         name_zh: "位置",
@@ -1469,13 +1504,13 @@ it("协商语义区间副标题后回读，旧服务缺少能力时保留草稿�
   const next = { ...entry, draft: draftWithSubtitle };
   expect(decodeNextEntry(next)).toEqual(next);
   const invalid = structuredClone(next);
-  Object.assign(invalid.draft.sense_groups[0]!, { subtitle_zh: null });
+  Object.assign(invalid.draft.meaning_groups[0]!, { subtitle_zh: null });
   expect(() => decodeNextEntry(invalid)).toThrow();
   const { api, fetch } = client(next);
   expect(await api.get(entry.id)).toEqual(next);
   expect(
     new Headers(fetch.mock.calls[0]![1].headers).get(
-      "x-tsz-next-sense-group-subtitles"
+      "x-tsz-next-meaning-group-subtitles"
     )
   ).toBe("v1");
   await expect(
@@ -1492,18 +1527,18 @@ it("协商语义区间副标题后回读，旧服务缺少能力时保留草稿�
         manual_drafts: true,
         generation: false,
         publishing: true,
-        sense_groups: true,
-        sense_group_subtitles: true
+        meaning_groups: true,
+        meaning_group_subtitles: true
       }),
       { headers: { "content-type": "application/json" } }
     )
   );
-  expect((await api.capabilities()).sense_group_subtitles).toBe(true);
+  expect((await api.capabilities()).meaning_group_subtitles).toBe(true);
   expect(
     await api.save(entry.id, { expected_revision: 1, draft: draftWithSubtitle })
   ).toEqual(next);
-  expect(JSON.parse(fetch.mock.calls[2]![1].body).draft.sense_groups).toEqual(
-    draftWithSubtitle.sense_groups
+  expect(JSON.parse(fetch.mock.calls[2]![1].body).draft.meaning_groups).toEqual(
+    draftWithSubtitle.meaning_groups
   );
 });
 
@@ -1549,7 +1584,7 @@ it("语法结构多选仅在能力确认后提交，旧服务仍可保存单标�
     forms: [],
     missing_forms: true,
     grammar_structures: request.draft.grammar_structures,
-    senses: []
+    meanings: []
   };
   fetch
     .mockResolvedValueOnce(
@@ -1590,8 +1625,8 @@ it("语法扩展读取保持闭合契约、存量可省略且拒绝 null", () =>
       ]
     }
   ];
-  extended.draft.senses[0]!.sub_pos = "N-COUNT";
-  extended.draft.senses[0]!.definitions[0]!.grammar_structure_id = uuid(501);
+  extended.draft.meanings[0]!.sub_pos = "N-COUNT";
+  extended.draft.meanings[0]!.definitions[0]!.grammar_structure_id = uuid(501);
   expect(decodeNextEntry(extended)).toEqual(extended);
   expect(decodeNextEntry(entry)).toEqual(entry);
   const { sub_pos: legacyCode, ...grammar } =
@@ -1620,7 +1655,7 @@ it("语法扩展读取保持闭合契约、存量可省略且拒绝 null", () =>
       ...extended,
       draft: {
         ...extended.draft,
-        senses: [{ ...extended.draft.senses[0], sub_pos: null }]
+        meanings: [{ ...extended.draft.meanings[0], sub_pos: null }]
       }
     })
   ).toThrow();
@@ -1676,7 +1711,7 @@ it("语法配音协商和持久化字段遵循运行时契约", async () => {
 
 it("词义总体数据协商新契约，兼容旧响应且拒绝 null 与错误 wire 类型", async () => {
   const updated = structuredClone(entry);
-  Object.assign(updated.draft.senses[0]!, {
+  Object.assign(updated.draft.meanings[0]!, {
     level: "B2",
     frequency: "95.50",
     depends_on_context: false
@@ -1684,7 +1719,7 @@ it("词义总体数据协商新契约，兼容旧响应且拒绝 null 与错误 
   const { api, fetch } = client(updated);
   expect(await api.get(updated.id)).toEqual(updated);
   const options = fetch.mock.calls[0]![1] as RequestInit;
-  expect(new Headers(options.headers).get("x-tsz-next-sense-metadata")).toBe(
+  expect(new Headers(options.headers).get("x-tsz-next-meaning-metadata")).toBe(
     "v1"
   );
   expect(decodeNextEntry(entry)).toEqual(entry);
@@ -1694,7 +1729,7 @@ it("词义总体数据协商新契约，兼容旧响应且拒绝 null 与错误 
     ["depends_on_context", "false"]
   ]) {
     const invalid = structuredClone(updated);
-    Object.assign(invalid.draft.senses[0]!, { [field as string]: value });
+    Object.assign(invalid.draft.meanings[0]!, { [field as string]: value });
     expect(() => decodeNextEntry(invalid)).toThrow();
   }
 });
@@ -1703,7 +1738,7 @@ it("通用和领域译词常见度均接受满分，拒绝零分、越界和多�
   const next = structuredClone(entry);
   const domain_id = uuid(22);
   const scores = [{ score: "100.0" }, { domain_id, score: "100" }];
-  next.draft.senses[0]!.equivalents = [
+  next.draft.meanings[0]!.equivalents = [
     {
       id: uuid(20),
       locale: "zh-Hans",
@@ -1730,7 +1765,7 @@ it("通用和领域译词常见度均接受满分，拒绝零分、越界和多�
 
 it("译词元数据与只读目录使用新版契约，保存不物化继承分", async () => {
   const next = structuredClone(entry);
-  next.draft.senses[0]!.equivalents = [
+  next.draft.meanings[0]!.equivalents = [
     {
       id: uuid(20),
       locale: "zh-Hans",
@@ -1742,7 +1777,7 @@ it("译词元数据与只读目录使用新版契约，保存不物化继承分"
       }
     }
   ];
-  next.draft.senses[0]!.no_equivalents = ["zh-Hant"];
+  next.draft.meanings[0]!.no_equivalents = ["zh-Hant"];
   const { api, fetch } = client(next);
   expect(
     await api.save(next.id, { expected_revision: 1, draft: next.draft })
@@ -1752,7 +1787,7 @@ it("译词元数据与只读目录使用新版契约，保存不物化继承分"
   ).toBe("v1");
   const payload = JSON.parse(fetch.mock.calls[0]![1].body);
   expect(
-    payload.draft.senses[0].equivalents[0].metadata.commonness
+    payload.draft.meanings[0].equivalents[0].metadata.commonness
   ).toHaveLength(1);
   const { api: catalogApi, fetch: catalogFetch } = client({
     registers: [],
@@ -1768,7 +1803,7 @@ it("译词元数据与只读目录使用新版契约，保存不物化继承分"
   );
   const invalid = structuredClone(next);
   (
-    invalid.draft.senses[0]!.equivalents[0] as unknown as Record<
+    invalid.draft.meanings[0]!.equivalents[0] as unknown as Record<
       string,
       unknown
     >
@@ -1778,8 +1813,8 @@ it("译词元数据与只读目录使用新版契约，保存不物化继承分"
 
 it("逐条释义扩展保持独立等级、明确不绑定与英文正文，拒绝畸形 wire", () => {
   const extended = structuredClone(entry);
-  extended.draft.senses[0]!.level = "C2";
-  Object.assign(extended.draft.senses[0]!.definitions[0]!, {
+  extended.draft.meanings[0]!.level = "C2";
+  Object.assign(extended.draft.meanings[0]!.definitions[0]!, {
     level: "A1",
     grammar_unbound: true,
     content: { version: 2, text: "the middle", annotations: [] },
@@ -1803,7 +1838,9 @@ it("逐条释义扩展保持独立等级、明确不绑定与英文正文，拒�
   ];
   for (const [field, value] of invalidCases) {
     const invalid = structuredClone(extended);
-    Object.assign(invalid.draft.senses[0]!.definitions[0]!, { [field]: value });
+    Object.assign(invalid.draft.meanings[0]!.definitions[0]!, {
+      [field]: value
+    });
     expect(() => decodeNextEntry(invalid), String(field)).toThrow();
   }
 });
@@ -1818,7 +1855,7 @@ it("协商释义能力后发送扩展；旧 API 或能力未确认时阻止扩�
     publishing: false
   };
   const extended = structuredClone(entry);
-  Object.assign(extended.draft.senses[0]!.definitions[0]!, {
+  Object.assign(extended.draft.meanings[0]!.definitions[0]!, {
     level: "B2",
     grammar_unbound: true,
     content: { version: 2, text: "the middle", annotations: [] }
@@ -1988,7 +2025,10 @@ it("新版例句使用独立身份和当前语言写入范围，严格拒绝畸�
     ...entry,
     draft: {
       ...draft,
-      senses: draft.senses.map((s) => ({ ...s, sentence_ids: [sentence.id] }))
+      meanings: draft.meanings.map((s) => ({
+        ...s,
+        sentence_ids: [sentence.id]
+      }))
     }
   };
   const connected = client(refs);
@@ -2121,7 +2161,7 @@ it("新版发布走独立契约，保留幂等身份和冻结内容；拒绝损�
   const textOnly = {
     ...publication,
     sentence_texts: {
-      by_sense: [{ sense_id: uuid(7), example_indices: [0] }],
+      by_meaning: [{ meaning_id: uuid(7), example_indices: [0] }],
       examples: [
         [
           {
@@ -2172,14 +2212,14 @@ it("按能力协商短语成分用词，并接受后端保存回执", async () =
     manual_drafts: true,
     generation: false,
     publishing: true,
-    sense_component_usages: true
+    meaning_component_usages: true
   };
   const phrase: NextEntry = {
     ...entry,
     kind: "phrase",
     draft: structuredClone(draft)
   };
-  phrase.draft.senses[0]!.component_usages = [
+  phrase.draft.meanings[0]!.component_usages = [
     {
       target_source: "lexicon_next",
       usage: {
@@ -2191,7 +2231,7 @@ it("按能力协商短语成分用词，并接受后端保存回执", async () =
         target_base_form_id: uuid(14),
         target_form_id: uuid(14),
         target_variant_id: uuid(15),
-        target_sense_id: uuid(16),
+        target_meaning_id: uuid(16),
         target_dialect: "uk",
         target_form_type: "base",
         target_headword: "centre",
@@ -2237,7 +2277,7 @@ it("按能力协商短语成分用词，并接受后端保存回执", async () =
 
 it("协商专用词形后保存并解码词义绑定", async () => {
   const extended = structuredClone(entry);
-  Object.assign(extended.draft.senses[0]!, { form_group_ids: [uuid(30)] });
+  Object.assign(extended.draft.meanings[0]!, { form_group_ids: [uuid(30)] });
   const request = { expected_revision: 2, draft: extended.draft };
   const next = client({
     schema_version: 1,
@@ -2278,7 +2318,7 @@ it("释义关联单独协商，旧端拒绝覆盖，关联和显式清空按原�
   };
   const { api, fetch } = client(base);
   const extended = structuredClone(entry);
-  const row = extended.draft.senses[0]!.definitions[0]!;
+  const row = extended.draft.meanings[0]!.definitions[0]!;
   const request = { expected_revision: entry.revision, draft: extended.draft };
   row.associations = [
     {
@@ -2337,7 +2377,7 @@ it.each(["word", "phrase"] as const)(
 it("未协商启蒙写入时仍能读取六级稿，拒绝提交新枚举", async () => {
   const { api, fetch } = client(entry);
   const current = structuredClone(draft);
-  current.senses[0]!.level = "Pre-A1";
+  current.meanings[0]!.level = "Pre-A1";
   const base = {
     schema_version: 1,
     language_rules_version: "lexicon-next-en-zh-1",
@@ -2367,5 +2407,5 @@ it("未协商启蒙写入时仍能读取六级稿，拒绝提交新枚举", asyn
   expect(
     new Headers(fetch.mock.calls.at(-1)![1].headers).get("x-tsz-next-pre-a1")
   ).toBe("v1");
-  expect(saved.draft.senses[0]!.level).toBe("Pre-A1");
+  expect(saved.draft.meanings[0]!.level).toBe("Pre-A1");
 });

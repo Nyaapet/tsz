@@ -105,7 +105,9 @@ function checkEntryAssistantTask(
 }
 
 const dedicatedFormsHeader = { "x-tsz-next-dedicated-forms": "v1" };
-const senseGroupSubtitlesHeader = { "x-tsz-next-sense-group-subtitles": "v1" };
+const meaningGroupSubtitlesHeader = {
+  "x-tsz-next-meaning-group-subtitles": "v1"
+};
 const sentenceReviewItemsHeader = { "x-tsz-next-sentence-review-items": "v1" };
 const grammarHeaders = {
   "x-tsz-next-grammar": "v1",
@@ -132,7 +134,7 @@ export function createLexiconNextEndpoints(http: HttpClient) {
   let dedicatedForms = false;
   let sentenceDrafts = false;
   let relations = false;
-  let senseComponentUsages = false;
+  let meaningComponentUsages = false;
   const componentUsagesHeader = { "x-tsz-next-component-usages": "v1" };
   let dialectPairs = false;
   let grammarFormLinks = false;
@@ -140,7 +142,7 @@ export function createLexiconNextEndpoints(http: HttpClient) {
   let sentenceAssociations = false;
   let formQuestions = false;
   let creationSnapshot = false;
-  let senseGroupSubtitles = false;
+  let meaningGroupSubtitles = false;
   const editorOptions = {
     headers: {
       "x-tsz-next-creation-snapshot": "v1",
@@ -162,13 +164,13 @@ export function createLexiconNextEndpoints(http: HttpClient) {
       "x-tsz-next-sentence-drafts": "v1",
       "x-tsz-next-equivalents": "v1",
       "x-tsz-next-equivalent-suggestions": "v1",
-      "x-tsz-next-sense-metadata": "v1",
+      "x-tsz-next-meaning-metadata": "v1",
       ...grammarHeaders,
       "x-tsz-next-grammar-audio": "v1",
       "x-tsz-next-grammar-form-links": "v1",
       "x-tsz-next-sentence-associations": "v1",
-      "x-tsz-next-sense-groups": "v1",
-      ...senseGroupSubtitlesHeader,
+      "x-tsz-next-meaning-groups": "v1",
+      ...meaningGroupSubtitlesHeader,
       "x-tsz-next-medium-ownership": "v1"
     }
   };
@@ -221,7 +223,9 @@ export function createLexiconNextEndpoints(http: HttpClient) {
         error.status !== 422 ||
         error.code !== "invalid_request_body" ||
         input.studio_instructions !== undefined ||
-        !input.senses.some((sense) => sense.equivalent_words !== undefined)
+        !input.meanings.some(
+          (meaning) => meaning.equivalent_words !== undefined
+        )
       )
         throw error;
       const capabilities = decodeNextCapabilities(
@@ -235,7 +239,7 @@ export function createLexiconNextEndpoints(http: HttpClient) {
         path,
         {
           ...input,
-          senses: input.senses.map(({ pos, gloss }) => ({ pos, gloss }))
+          meanings: input.meanings.map(({ pos, gloss }) => ({ pos, gloss }))
         },
         options
       );
@@ -296,7 +300,7 @@ export function createLexiconNextEndpoints(http: HttpClient) {
             "x-tsz-next-published-sentence-texts": "v1",
             ...componentUsagesHeader,
             ...dedicatedFormsHeader,
-            ...senseGroupSubtitlesHeader
+            ...meaningGroupSubtitlesHeader
           }
         })
         .then((value) =>
@@ -381,7 +385,7 @@ export function createLexiconNextEndpoints(http: HttpClient) {
             "x-tsz-next-published-sentence-texts": "v1",
             ...componentUsagesHeader,
             ...dedicatedFormsHeader,
-            ...senseGroupSubtitlesHeader
+            ...meaningGroupSubtitlesHeader
           }
         })
         .then((value) => decode<NextPublication>("NextPublication", value)),
@@ -526,7 +530,7 @@ export function createLexiconNextEndpoints(http: HttpClient) {
           starterEditing = capabilities.pre_a1_editing === true;
           formQuestions = capabilities.form_question_eligibility === true;
           creationSnapshot = capabilities.creation_snapshot === true;
-          senseGroupSubtitles = capabilities.sense_group_subtitles === true;
+          meaningGroupSubtitles = capabilities.meaning_group_subtitles === true;
           definitionDetails = capabilities.definition_details === true;
           definitionAssociations =
             definitionDetails && capabilities.definition_associations === true;
@@ -534,7 +538,8 @@ export function createLexiconNextEndpoints(http: HttpClient) {
           sentenceDrafts = capabilities.sentence_drafts === true;
           dialectPairs = capabilities.dialect_pairs === true;
           relations = capabilities.relations === true;
-          senseComponentUsages = capabilities.sense_component_usages === true;
+          meaningComponentUsages =
+            capabilities.meaning_component_usages === true;
           grammarFormLinks = capabilities.grammar_form_links === true;
           grammarMultiSubPos = capabilities.grammar_multi_sub_pos === true;
           sentenceAssociations = capabilities.sentence_associations === true;
@@ -604,7 +609,7 @@ export function createLexiconNextEndpoints(http: HttpClient) {
         (input.sentence_changes?.some(
           (change) => change.variant.level === "Pre-A1"
         ) ||
-          input.draft.senses.some(
+          input.draft.meanings.some(
             (s) =>
               s.level === "Pre-A1" ||
               s.definitions.some((d) => d.level === "Pre-A1")
@@ -613,15 +618,17 @@ export function createLexiconNextEndpoints(http: HttpClient) {
         return starterUnavailable();
       if (
         !dedicatedForms &&
-        input.draft.senses.some((sense) => sense.form_group_ids !== undefined)
+        input.draft.meanings.some(
+          (meaning) => meaning.form_group_ids !== undefined
+        )
       ) {
         return Promise.reject(
           new ClientResponseError("专用词形能力尚未确认，请重新打开词条")
         );
       }
       if (
-        !senseGroupSubtitles &&
-        input.draft.sense_groups?.some(
+        !meaningGroupSubtitles &&
+        input.draft.meaning_groups?.some(
           (group) =>
             group.subtitle_zh !== undefined || group.subtitle_en !== undefined
         )
@@ -631,8 +638,10 @@ export function createLexiconNextEndpoints(http: HttpClient) {
         );
       }
       if (
-        !senseComponentUsages &&
-        input.draft.senses.some((sense) => sense.component_usages !== undefined)
+        !meaningComponentUsages &&
+        input.draft.meanings.some(
+          (meaning) => meaning.component_usages !== undefined
+        )
       ) {
         return Promise.reject(
           new ClientResponseError("成分用词能力尚未确认，请重新打开词条")
@@ -653,7 +662,7 @@ export function createLexiconNextEndpoints(http: HttpClient) {
       }
       if (
         !relations &&
-        input.draft.senses.some((sense) => sense.relations !== undefined)
+        input.draft.meanings.some((meaning) => meaning.relations !== undefined)
       ) {
         return Promise.reject(
           new ClientResponseError("拓展词能力尚未确认，请重新打开词条")
@@ -693,8 +702,8 @@ export function createLexiconNextEndpoints(http: HttpClient) {
       }
       if (
         !definitionAssociations &&
-        input.draft.senses.some((sense) =>
-          sense.definitions.some((row) => row.associations !== undefined)
+        input.draft.meanings.some((meaning) =>
+          meaning.definitions.some((row) => row.associations !== undefined)
         )
       ) {
         return Promise.reject(
@@ -703,8 +712,8 @@ export function createLexiconNextEndpoints(http: HttpClient) {
       }
       if (
         !definitionDetails &&
-        input.draft.senses.some((sense) =>
-          sense.definitions.some(
+        input.draft.meanings.some((meaning) =>
+          meaning.definitions.some(
             (row) =>
               row.level !== undefined ||
               row.grammar_unbound !== undefined ||

@@ -135,11 +135,11 @@ export interface RelatedWordResult {
   /** 与 dialects 同序；展示时不得拆分 headword 文本。 */
   headword_variants: HeadwordVariant[];
   pos_labels: string[];
-  senses: RelatedWordSense[];
+  meanings: RelatedWordMeaning[];
 }
 
-export interface RelatedWordSense {
-  sense_id: string;
+export interface RelatedWordMeaning {
+  meaning_id: string;
   /** 优先取该词义第一条中文释义(与快照规则一致,D6) */
   gloss: string;
 }

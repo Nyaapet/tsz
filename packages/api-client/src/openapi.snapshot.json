@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED from backend docs/openapi.json via `pnpm --filter @tsz/api-client sync:openapi`. 勿手改。",
-  "_source": "../../../../backend/pre-a1/docs/openapi.json",
-  "_generatedAt": "2026-12-21T08:21:29.268Z",
+  "_source": "../../../../backend/lexicon-step4/docs/openapi.json",
+  "_generatedAt": "2026-12-26T02:15:02.986Z",
   "paths": {
     "/admin/admins": ["get", "post"],
     "/admin/admins/create-code": ["post"],
@@ -144,7 +144,7 @@
     "/admin/lexicon/entries/{id}/publications/{publication_id}/rollback": [
       "post"
     ],
-    "/admin/lexicon/entries/{id}/relation-senses": ["get"],
+    "/admin/lexicon/entries/{id}/relation-meanings": ["get"],
     "/admin/lexicon/entries/{id}/restore": ["post"],
     "/admin/lexicon/entries/{id}/steps/forms": ["put"],
     "/admin/lexicon/entries/{id}/steps/forms/impact": ["post"],
@@ -465,7 +465,85 @@
         "schema": { "type": ["string", "null"], "format": "uuid" }
       }
     ],
+    "get /admin/dictation-batches": [
+      {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      }
+    ],
+    "post /admin/dictation-batches": [
+      {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      }
+    ],
+    "get /admin/dictation-batches/{id}": [
+      {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      }
+    ],
+    "post /admin/dictation-batches/{id}/approve": [
+      {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      }
+    ],
+    "post /admin/dictation-batches/{id}/pause": [
+      {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      }
+    ],
+    "post /admin/dictation-batches/{id}/preflight": [
+      {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      }
+    ],
+    "post /admin/dictation-batches/{id}/resume": [
+      {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      }
+    ],
+    "post /admin/dictation-batches/{id}/review": [
+      {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      }
+    ],
+    "post /admin/dictation-batches/{id}/revoke": [
+      {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      }
+    ],
     "get /admin/lexicon-next/capabilities": [
+      {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      },
       {
         "name": "x-tsz-next-component-usages",
         "in": "header",
@@ -563,6 +641,24 @@
         "schema": { "type": ["string", "null"] }
       },
       {
+        "name": "x-tsz-next-meaning-group-subtitles",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
+        "name": "x-tsz-next-meaning-groups",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
+        "name": "x-tsz-next-meaning-metadata",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
         "name": "x-tsz-next-pre-a1",
         "in": "header",
         "required": false,
@@ -576,12 +672,6 @@
       },
       {
         "name": "x-tsz-next-section-candidates",
-        "in": "header",
-        "required": false,
-        "schema": { "type": ["string", "null"] }
-      },
-      {
-        "name": "x-tsz-next-sense-group-subtitles",
         "in": "header",
         "required": false,
         "schema": { "type": ["string", "null"] }
@@ -625,6 +715,12 @@
         "in": "header",
         "required": false,
         "schema": { "type": ["string", "null"], "format": "uuid" }
+      },
+      {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
       },
       {
         "name": "x-tsz-next-creation-snapshot",
@@ -695,6 +791,12 @@
     ],
     "get /admin/lexicon-next/entries/{id}": [
       {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      },
+      {
         "name": "x-tsz-next-component-usages",
         "in": "header",
         "required": false,
@@ -749,6 +851,24 @@
         "schema": { "type": ["string", "null"] }
       },
       {
+        "name": "x-tsz-next-meaning-group-subtitles",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
+        "name": "x-tsz-next-meaning-groups",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
+        "name": "x-tsz-next-meaning-metadata",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
         "name": "x-tsz-next-pre-a1",
         "in": "header",
         "required": false,
@@ -756,12 +876,6 @@
       },
       {
         "name": "x-tsz-next-relations",
-        "in": "header",
-        "required": false,
-        "schema": { "type": ["string", "null"] }
-      },
-      {
-        "name": "x-tsz-next-sense-group-subtitles",
         "in": "header",
         "required": false,
         "schema": { "type": ["string", "null"] }
@@ -781,6 +895,12 @@
     ],
     "put /admin/lexicon-next/entries/{id}": [
       {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      },
+      {
         "name": "x-tsz-next-component-usages",
         "in": "header",
         "required": false,
@@ -835,6 +955,24 @@
         "schema": { "type": ["string", "null"] }
       },
       {
+        "name": "x-tsz-next-meaning-group-subtitles",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
+        "name": "x-tsz-next-meaning-groups",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
+        "name": "x-tsz-next-meaning-metadata",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
         "name": "x-tsz-next-pre-a1",
         "in": "header",
         "required": false,
@@ -842,12 +980,6 @@
       },
       {
         "name": "x-tsz-next-relations",
-        "in": "header",
-        "required": false,
-        "schema": { "type": ["string", "null"] }
-      },
-      {
-        "name": "x-tsz-next-sense-group-subtitles",
         "in": "header",
         "required": false,
         "schema": { "type": ["string", "null"] }
@@ -873,6 +1005,12 @@
     ],
     "post /admin/lexicon-next/entries/{id}/assistant-tasks": [
       {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      },
+      {
         "name": "X-TSZ-Test-Run",
         "in": "header",
         "required": false,
@@ -880,6 +1018,12 @@
       }
     ],
     "get /admin/lexicon-next/entries/{id}/assistant-tasks/latest": [
+      {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      },
       {
         "name": "X-TSZ-Test-Run",
         "in": "header",
@@ -889,6 +1033,12 @@
     ],
     "post /admin/lexicon-next/entries/{id}/assistant-tasks/{task_id}/retry": [
       {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      },
+      {
         "name": "X-TSZ-Test-Run",
         "in": "header",
         "required": false,
@@ -896,6 +1046,12 @@
       }
     ],
     "post /admin/lexicon-next/entries/{id}/generation": [
+      {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      },
       {
         "name": "x-tsz-next-definition-suggestions",
         "in": "header",
@@ -927,7 +1083,21 @@
         "schema": { "type": ["string", "null"] }
       }
     ],
+    "post /admin/lexicon-next/entries/{id}/generation/assistant": [
+      {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      }
+    ],
     "post /admin/lexicon-next/entries/{id}/generation/candidates": [
+      {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      },
       {
         "name": "x-tsz-next-definition-suggestions",
         "in": "header",
@@ -961,13 +1131,33 @@
     ],
     "post /admin/lexicon-next/entries/{id}/generation/example-assistant": [
       {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      },
+      {
         "name": "x-tsz-next-section-candidates",
         "in": "header",
         "required": true,
         "schema": { "type": "string" }
       }
     ],
+    "get /admin/lexicon-next/entries/{id}/inbound-references": [
+      {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      }
+    ],
     "get /admin/lexicon-next/entries/{id}/publication": [
+      {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      },
       {
         "name": "x-tsz-next-component-usages",
         "in": "header",
@@ -1017,6 +1207,12 @@
         "schema": { "type": ["string", "null"] }
       },
       {
+        "name": "x-tsz-next-meaning-group-subtitles",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
         "name": "x-tsz-next-pre-a1",
         "in": "header",
         "required": false,
@@ -1024,12 +1220,6 @@
       },
       {
         "name": "x-tsz-next-published-sentence-texts",
-        "in": "header",
-        "required": false,
-        "schema": { "type": ["string", "null"] }
-      },
-      {
-        "name": "x-tsz-next-sense-group-subtitles",
         "in": "header",
         "required": false,
         "schema": { "type": ["string", "null"] }
@@ -1044,6 +1234,18 @@
     "post /admin/lexicon-next/entries/{id}/publication-preview": [
       {
         "name": "x-tsz-follow-along-readiness",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      },
+      {
+        "name": "x-tsz-next-form-audio-preview",
         "in": "header",
         "required": false,
         "schema": { "type": ["string", "null"] }
@@ -1081,6 +1283,12 @@
     ],
     "post /admin/lexicon-next/entries/{id}/publications": [
       {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      },
+      {
         "name": "x-tsz-next-component-usages",
         "in": "header",
         "required": false,
@@ -1123,6 +1331,12 @@
         "schema": { "type": ["string", "null"] }
       },
       {
+        "name": "x-tsz-next-meaning-group-subtitles",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
         "name": "x-tsz-next-pre-a1",
         "in": "header",
         "required": false,
@@ -1130,12 +1344,6 @@
       },
       {
         "name": "x-tsz-next-published-sentence-texts",
-        "in": "header",
-        "required": false,
-        "schema": { "type": ["string", "null"] }
-      },
-      {
-        "name": "x-tsz-next-sense-group-subtitles",
         "in": "header",
         "required": false,
         "schema": { "type": ["string", "null"] }
@@ -1162,6 +1370,12 @@
       }
     ],
     "get /admin/lexicon-next/entries/{id}/view": [
+      {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      },
       {
         "name": "x-tsz-next-component-usages",
         "in": "header",
@@ -1217,6 +1431,24 @@
         "schema": { "type": ["string", "null"] }
       },
       {
+        "name": "x-tsz-next-meaning-group-subtitles",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
+        "name": "x-tsz-next-meaning-groups",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
+        "name": "x-tsz-next-meaning-metadata",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
         "name": "x-tsz-next-medium-ownership",
         "in": "header",
         "required": false,
@@ -1230,24 +1462,6 @@
       },
       {
         "name": "x-tsz-next-relations",
-        "in": "header",
-        "required": false,
-        "schema": { "type": ["string", "null"] }
-      },
-      {
-        "name": "x-tsz-next-sense-group-subtitles",
-        "in": "header",
-        "required": false,
-        "schema": { "type": ["string", "null"] }
-      },
-      {
-        "name": "x-tsz-next-sense-groups",
-        "in": "header",
-        "required": false,
-        "schema": { "type": ["string", "null"] }
-      },
-      {
-        "name": "x-tsz-next-sense-metadata",
         "in": "header",
         "required": false,
         "schema": { "type": ["string", "null"] }
@@ -1321,7 +1535,29 @@
         "schema": { "type": ["string", "null"] }
       }
     ],
+    "get /admin/lexicon-next/lookup-issues": [
+      {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      }
+    ],
+    "patch /admin/lexicon-next/lookup-issues/{id}": [
+      {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      }
+    ],
     "post /admin/lexicon-next/sentences": [
+      {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      },
       {
         "name": "x-tsz-next-pre-a1",
         "in": "header",
@@ -1343,6 +1579,12 @@
     ],
     "get /admin/lexicon-next/sentences/{id}": [
       {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      },
+      {
         "name": "x-tsz-next-pre-a1",
         "in": "header",
         "required": false,
@@ -1356,6 +1598,12 @@
       }
     ],
     "put /admin/lexicon-next/sentences/{id}": [
+      {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      },
       {
         "name": "x-tsz-next-pre-a1",
         "in": "header",
@@ -1375,7 +1623,29 @@
         "schema": { "type": ["string", "null"] }
       }
     ],
+    "post /admin/lexicon-next/studio/chat": [
+      {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      }
+    ],
+    "post /admin/lexicon-next/studio/estimate": [
+      {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      }
+    ],
     "post /admin/lexicon-next/test-fixtures/dialect-pair": [
+      {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      },
       {
         "name": "X-TSZ-Test-Run",
         "in": "header",
@@ -1392,6 +1662,12 @@
       }
     ],
     "post /admin/lexicon-next/test-resources/multi-select-reviews": [
+      {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      },
       {
         "name": "X-TSZ-Test-Run",
         "in": "header",
@@ -1461,6 +1737,22 @@
         "schema": { "type": ["string", "null"] }
       }
     ],
+    "post /admin/lexicon/assistant": [
+      {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      }
+    ],
+    "post /admin/lexicon/assistant/stream": [
+      {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      }
+    ],
     "post /admin/lexicon/audio-assets": [
       {
         "name": "X-TSZ-Test-Run",
@@ -1493,6 +1785,14 @@
         "schema": { "type": ["string", "null"] }
       }
     ],
+    "get /admin/lexicon/entries": [
+      {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      }
+    ],
     "post /admin/lexicon/entries/archive-batch": [
       {
         "name": "Idempotency-Key",
@@ -1511,6 +1811,12 @@
         "in": "header",
         "required": false,
         "schema": { "type": ["string", "null"] }
+      },
+      {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
       },
       {
         "name": "X-TSZ-Multiple-Spellings",
@@ -1565,6 +1871,14 @@
         "in": "header",
         "required": false,
         "schema": { "type": ["string", "null"] }
+      }
+    ],
+    "post /admin/lexicon/entries/component-targets/search": [
+      {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
       }
     ],
     "post /admin/lexicon/entries/delete-batch": [
@@ -1595,6 +1909,12 @@
         "schema": { "type": ["string", "null"] }
       },
       {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      },
+      {
         "name": "X-TSZ-Multiple-Spellings",
         "in": "header",
         "required": false,
@@ -1647,6 +1967,22 @@
         "in": "header",
         "required": false,
         "schema": { "type": ["string", "null"] }
+      }
+    ],
+    "get /admin/lexicon/entries/related-search": [
+      {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      }
+    ],
+    "get /admin/lexicon/entries/related-suggestions": [
+      {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
       }
     ],
     "post /admin/lexicon/entries/restore-batch": [
@@ -1669,6 +2005,12 @@
         "schema": { "type": ["string", "null"] }
       },
       {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      },
+      {
         "name": "X-TSZ-Multiple-Spellings",
         "in": "header",
         "required": false,
@@ -1723,6 +2065,14 @@
         "schema": { "type": ["string", "null"] }
       }
     ],
+    "put /admin/lexicon/entries/{entry_id}/sentences/{sentence_id}/visibility": [
+      {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      }
+    ],
     "get /admin/lexicon/entries/{id}": [
       {
         "name": "X-TSZ-Form-Content-Reassignment",
@@ -1735,6 +2085,12 @@
         "in": "header",
         "required": false,
         "schema": { "type": ["string", "null"] }
+      },
+      {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
       },
       {
         "name": "X-TSZ-Multiple-Spellings",
@@ -1811,6 +2167,12 @@
         "schema": { "type": ["string", "null"] }
       },
       {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      },
+      {
         "name": "X-TSZ-Multiple-Spellings",
         "in": "header",
         "required": false,
@@ -1879,6 +2241,12 @@
         "schema": { "type": "string" }
       },
       {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      },
+      {
         "name": "X-TSZ-Multiple-Spellings",
         "in": "header",
         "required": true,
@@ -1939,6 +2307,30 @@
         "schema": { "type": "string" }
       }
     ],
+    "get /admin/lexicon/entries/{id}/inbound-references": [
+      {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      }
+    ],
+    "post /admin/lexicon/entries/{id}/publication-audio/check": [
+      {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      }
+    ],
+    "post /admin/lexicon/entries/{id}/publication-audio/confirm": [
+      {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      }
+    ],
     "get /admin/lexicon/entries/{id}/publications": [
       {
         "name": "X-TSZ-Form-Content-Reassignment",
@@ -1951,6 +2343,12 @@
         "in": "header",
         "required": false,
         "schema": { "type": ["string", "null"] }
+      },
+      {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
       },
       {
         "name": "X-TSZ-Multiple-Spellings",
@@ -2027,6 +2425,12 @@
         "schema": { "type": ["string", "null"] }
       },
       {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      },
+      {
         "name": "X-TSZ-Multiple-Spellings",
         "in": "header",
         "required": false,
@@ -2093,6 +2497,12 @@
         "in": "header",
         "required": false,
         "schema": { "type": ["string", "null"] }
+      },
+      {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
       },
       {
         "name": "X-TSZ-Multiple-Spellings",
@@ -2167,6 +2577,12 @@
         "in": "header",
         "required": false,
         "schema": { "type": ["string", "null"] }
+      },
+      {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
       },
       {
         "name": "X-TSZ-Multiple-Spellings",
@@ -2249,6 +2665,12 @@
         "schema": { "type": ["string", "null"] }
       },
       {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      },
+      {
         "name": "X-TSZ-Multiple-Spellings",
         "in": "header",
         "required": false,
@@ -2303,6 +2725,14 @@
         "schema": { "type": ["string", "null"] }
       }
     ],
+    "get /admin/lexicon/entries/{id}/relation-meanings": [
+      {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      }
+    ],
     "post /admin/lexicon/entries/{id}/restore": [
       {
         "name": "Idempotency-Key",
@@ -2321,6 +2751,12 @@
         "in": "header",
         "required": false,
         "schema": { "type": ["string", "null"] }
+      },
+      {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
       },
       {
         "name": "X-TSZ-Multiple-Spellings",
@@ -2389,6 +2825,12 @@
         "in": "header",
         "required": false,
         "schema": { "type": ["string", "null"] }
+      },
+      {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
       },
       {
         "name": "X-TSZ-Multiple-Spellings",
@@ -2465,6 +2907,12 @@
         "schema": { "type": ["string", "null"] }
       },
       {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      },
+      {
         "name": "X-TSZ-Multiple-Spellings",
         "in": "header",
         "required": false,
@@ -2483,6 +2931,12 @@
         "in": "header",
         "required": false,
         "schema": { "type": ["string", "null"] }
+      },
+      {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
       },
       {
         "name": "X-TSZ-Multiple-Spellings",
@@ -2545,7 +2999,21 @@
         "schema": { "type": ["string", "null"] }
       }
     ],
+    "post /admin/lexicon/entries/{id}/validate": [
+      {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      }
+    ],
     "get /admin/lexicon/sentences": [
+      {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      },
       {
         "name": "X-TSZ-Sentence-Formatting",
         "in": "header",
@@ -2566,6 +3034,12 @@
       }
     ],
     "post /admin/lexicon/sentences": [
+      {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      },
       {
         "name": "x-tsz-next-pre-a1",
         "in": "header",
@@ -2593,6 +3067,12 @@
     ],
     "get /admin/lexicon/sentences/{id}": [
       {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      },
+      {
         "name": "X-TSZ-Sentence-Formatting",
         "in": "header",
         "required": false,
@@ -2612,6 +3092,12 @@
       }
     ],
     "put /admin/lexicon/sentences/{id}": [
+      {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      },
       {
         "name": "x-tsz-next-pre-a1",
         "in": "header",
@@ -2637,7 +3123,29 @@
         "schema": { "type": ["string", "null"] }
       }
     ],
+    "post /admin/lexicon/sentences/{id}/publication-audio/check": [
+      {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      }
+    ],
+    "post /admin/lexicon/sentences/{id}/publication-audio/confirm": [
+      {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      }
+    ],
     "get /admin/lexicon/sentences/{id}/publications": [
+      {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      },
       {
         "name": "X-TSZ-Sentence-Formatting",
         "in": "header",
@@ -2665,6 +3173,12 @@
         "schema": { "type": "string", "format": "uuid" }
       },
       {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      },
+      {
         "name": "X-TSZ-Sentence-Formatting",
         "in": "header",
         "required": false,
@@ -2684,6 +3198,12 @@
       }
     ],
     "get /admin/lexicon/sentences/{id}/publications/{publication_id}": [
+      {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      },
       {
         "name": "X-TSZ-Sentence-Formatting",
         "in": "header",
@@ -2709,6 +3229,12 @@
         "in": "header",
         "required": true,
         "schema": { "type": "string", "format": "uuid" }
+      },
+      {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
       },
       {
         "name": "x-tsz-next-pre-a1",
@@ -2743,6 +3269,12 @@
         "schema": { "type": "string", "format": "uuid" }
       },
       {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      },
+      {
         "name": "X-TSZ-Sentence-Formatting",
         "in": "header",
         "required": false,
@@ -2769,6 +3301,12 @@
         "schema": { "type": "string", "format": "uuid" }
       },
       {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      },
+      {
         "name": "X-TSZ-Sentence-Formatting",
         "in": "header",
         "required": false,
@@ -2787,7 +3325,21 @@
         "schema": { "type": ["string", "null"] }
       }
     ],
+    "get /admin/lexicon/sentences/{id}/withdrawal-impact": [
+      {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      }
+    ],
     "post /admin/speech/audio": [
+      {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      },
       {
         "name": "X-TSZ-Test-Run",
         "in": "header",
@@ -2913,6 +3465,22 @@
         "schema": { "type": ["string", "null"] }
       }
     ],
+    "post /admin/speech/resolve": [
+      {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      }
+    ],
+    "post /admin/speech/ssml": [
+      {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      }
+    ],
     "get /admin/speech/voices": [
       {
         "name": "X-TSZ-Voice-Catalog",
@@ -2928,6 +3496,12 @@
       }
     ],
     "get /admin/wordlists/{id}/items": [
+      {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      },
       {
         "name": "X-TSZ-Sentence-Formatting",
         "in": "header",
@@ -2948,6 +3522,12 @@
       }
     ],
     "get /admin/wordlists/{id}/review-requests/{request_id}/items": [
+      {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      },
       {
         "name": "X-TSZ-Sentence-Formatting",
         "in": "header",
@@ -2983,6 +3563,12 @@
     ],
     "get /dictionary": [
       {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      },
+      {
         "name": "X-TSZ-Voice-Locales",
         "in": "header",
         "required": false,
@@ -3002,6 +3588,12 @@
       }
     ],
     "get /dictionary/entries/{id}": [
+      {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      },
       {
         "name": "X-TSZ-Voice-Locales",
         "in": "header",
@@ -3031,10 +3623,24 @@
     ],
     "post /dictionary/feedback": [
       {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      },
+      {
         "name": "X-TSZ-Voice-Models",
         "in": "header",
         "required": false,
         "schema": { "type": ["string", "null"] }
+      }
+    ],
+    "post /dictionary/lookup": [
+      {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
       }
     ],
     "post /me/avatar": [
@@ -3051,6 +3657,14 @@
         "in": "header",
         "required": false,
         "schema": { "type": ["string", "null"] }
+      }
+    ],
+    "get /me/classes/{class_id}/wordlists/{wordlist_id}/items": [
+      {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
       }
     ],
     "post /me/learning-plans/{id}/runs": [
@@ -3108,6 +3722,12 @@
       }
     ],
     "get /me/wordlists/{id}/items": [
+      {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      },
       {
         "name": "X-TSZ-Sentence-Formatting",
         "in": "header",
@@ -3171,6 +3791,14 @@
         "schema": { "type": ["string", "null"] }
       }
     ],
+    "get /teacher/classes/{id}/wordlists/{wordlist_id}/items": [
+      {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      }
+    ],
     "post /wordlists/import-matches": [
       {
         "name": "X-TSZ-Wordlist-Source",
@@ -3196,6 +3824,12 @@
       }
     ],
     "get /wordlists/{id}/items": [
+      {
+        "name": "X-TSZ-Meaning",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "default": "v1", "enum": ["v1"] }
+      },
       {
         "name": "X-TSZ-Sentence-Formatting",
         "in": "header",
@@ -4022,7 +4656,7 @@
         "schema": { "type": "string", "maxLength": 200 }
       }
     ],
-    "get /admin/lexicon/entries/{id}/relation-senses": [
+    "get /admin/lexicon/entries/{id}/relation-meanings": [
       {
         "name": "publication_id",
         "in": "query",
@@ -5698,10 +6332,10 @@
         "503": { "$ref": "#/components/schemas/ProblemDetails" }
       }
     },
-    "get /admin/lexicon/entries/{id}/relation-senses": {
+    "get /admin/lexicon/entries/{id}/relation-meanings": {
       "request": null,
       "responses": {
-        "200": { "$ref": "#/components/schemas/RelatedEntrySenses" },
+        "200": { "$ref": "#/components/schemas/RelatedEntryMeanings" },
         "400": { "$ref": "#/components/schemas/ProblemDetails" },
         "401": { "$ref": "#/components/schemas/ProblemDetails" },
         "403": { "$ref": "#/components/schemas/ProblemDetails" },
@@ -8566,12 +9200,12 @@
       "properties": {
         "base_revision": { "type": "integer", "format": "int64", "minimum": 1 },
         "content": { "$ref": "#/components/schemas/FormsStepRepresentationV3" },
-        "schema_version": { "type": "integer", "enum": [3] },
-        "sense_bindings": {
+        "meaning_bindings": {
           "type": "array",
-          "items": { "$ref": "#/components/schemas/SenseFormGroupBindingV3" },
+          "items": { "$ref": "#/components/schemas/MeaningFormGroupBindingV3" },
           "maxItems": 2000
-        }
+        },
+        "schema_version": { "type": "integer", "enum": [3] }
       },
       "additionalProperties": false
     },
@@ -8584,12 +9218,12 @@
         "confirmed_surface_match_token": { "type": "string" },
         "content": { "$ref": "#/components/schemas/FormsStepRepresentationV3" },
         "intent": { "$ref": "#/components/schemas/StepSaveIntent" },
-        "schema_version": { "type": "integer", "enum": [3] },
-        "sense_bindings": {
+        "meaning_bindings": {
           "type": "array",
-          "items": { "$ref": "#/components/schemas/SenseFormGroupBindingV3" },
+          "items": { "$ref": "#/components/schemas/MeaningFormGroupBindingV3" },
           "maxItems": 2000
-        }
+        },
+        "schema_version": { "type": "integer", "enum": [3] }
       },
       "additionalProperties": false
     },
@@ -8684,20 +9318,20 @@
         "pronunciation_required",
         "duplicate_pronunciation",
         "content_limit_exceeded",
-        "sense_group_required",
-        "sense_group_name_required",
-        "sense_group_name_too_long",
+        "meaning_group_required",
+        "meaning_group_name_required",
+        "meaning_group_name_too_long",
         "pos_not_found",
         "duplicate_pos_meanings",
         "grammar_required",
         "grammar_variants_invalid",
         "grammar_form_link_invalid",
-        "sense_required",
+        "meaning_required",
         "level_invalid",
         "sub_pos_required",
         "invalid_sub_part_of_speech",
         "frequency_invalid",
-        "sense_group_not_found",
+        "meaning_group_not_found",
         "definition_required",
         "definition_level_invalid",
         "definition_invalid",
@@ -8713,7 +9347,7 @@
         "relation_type_invalid",
         "relation_self_target",
         "relation_target_archived",
-        "relation_target_has_no_sense",
+        "relation_target_has_no_meaning",
         "relation_target_unavailable",
         "relation_target_stale",
         "sentence_context_target_unavailable",
@@ -8725,14 +9359,14 @@
         "relation_pending_gloss_target_exists",
         "relation_prebound_target_not_found",
         "relation_prebound_target_archived",
-        "relation_prebound_target_has_no_sense",
-        "relation_target_sense_deleted",
+        "relation_prebound_target_has_no_meaning",
+        "relation_target_meaning_deleted",
         "node_id_reused",
         "node_binding_unknown",
         "node_binding_changed",
         "meanings_storage_unsafe",
         "pos_meanings_required",
-        "sense_has_inbound_publication_refs",
+        "meaning_has_inbound_publication_refs",
         "phrase_component_not_allowed",
         "phrase_component_limit_exceeded",
         "phrase_component_literal_invalid",
@@ -8743,17 +9377,17 @@
         "phonetic_rich_text_invalid",
         "voice_profile_invalid",
         "audio_asset_invalid",
-        "sense_form_group_invalid",
+        "meaning_form_group_invalid",
         "dedicated_form_group_unused",
-        "sense_form_group_required"
+        "meaning_form_group_required"
       ]
     },
-    "RelatedWordSenseV3": {
+    "RelatedWordMeaningV3": {
       "type": "object",
-      "required": ["sense_id", "gloss"],
+      "required": ["meaning_id", "gloss"],
       "properties": {
         "gloss": { "type": "string" },
-        "sense_id": { "type": "string", "format": "uuid" }
+        "meaning_id": { "type": "string", "format": "uuid" }
       },
       "additionalProperties": false
     },
@@ -8765,7 +9399,7 @@
         "kind",
         "presentation",
         "matches",
-        "senses"
+        "meanings"
       ],
       "properties": {
         "entry_id": { "type": "string", "format": "uuid" },
@@ -8774,15 +9408,15 @@
           "type": "array",
           "items": { "$ref": "#/components/schemas/RelatedWordMatchV3" }
         },
+        "meanings": {
+          "type": "array",
+          "items": { "$ref": "#/components/schemas/RelatedWordMeaningV3" }
+        },
         "presentation": {
           "$ref": "#/components/schemas/EntryPresentationV3",
           "readOnly": true
         },
         "schema_version": { "type": "integer", "enum": [3] },
-        "senses": {
-          "type": "array",
-          "items": { "$ref": "#/components/schemas/RelatedWordSenseV3" }
-        },
         "status": { "$ref": "#/components/schemas/RelatedWordStatusV3" }
       },
       "additionalProperties": false
@@ -8833,16 +9467,16 @@
       },
       "additionalProperties": false
     },
-    "RelatedEntrySenses": {
+    "RelatedEntryMeanings": {
       "type": "object",
-      "required": ["entry_id", "publication_id", "senses"],
+      "required": ["entry_id", "publication_id", "meanings"],
       "properties": {
         "entry_id": { "type": "string", "format": "uuid" },
-        "publication_id": { "type": "string", "format": "uuid" },
-        "senses": {
+        "meanings": {
           "type": "array",
-          "items": { "$ref": "#/components/schemas/RelatedWordSenseV3" }
-        }
+          "items": { "$ref": "#/components/schemas/RelatedWordMeaningV3" }
+        },
+        "publication_id": { "type": "string", "format": "uuid" }
       },
       "additionalProperties": false
     },
@@ -8870,7 +9504,7 @@
         "publication",
         "grammar_structure",
         "text_variant",
-        "sense",
+        "meaning",
         "definition",
         "sentence",
         "relation"
@@ -8952,17 +9586,17 @@
       "description": "入站引用的来源类型。",
       "enum": [
         "shared_sentence",
-        "publication_sense_ref",
+        "publication_meaning_ref",
         "draft_relation",
         "phrase_component",
-        "form_group_sense_binding",
+        "form_group_meaning_binding",
         "draft_text_link",
         "grammar_form_link"
       ]
     },
     "InboundReferenceNodeTypeV3": {
       "type": "string",
-      "enum": ["pos", "form", "variant", "sense"]
+      "enum": ["pos", "form", "variant", "meaning"]
     },
     "InboundReferenceNodeV3": {
       "type": "object",
@@ -8987,12 +9621,12 @@
       "properties": {
         "base_form_id": { "type": "string", "format": "uuid" },
         "form_id": { "type": "string", "format": "uuid" },
+        "meaning_id": { "type": "string", "format": "uuid" },
         "pos_id": {
           "type": "string",
           "format": "uuid",
           "description": "词义类引用在当前草稿找不到该词义时省略。"
         },
-        "sense_id": { "type": "string", "format": "uuid" },
         "variant_id": { "type": "string", "format": "uuid" }
       },
       "additionalProperties": false
@@ -9006,6 +9640,12 @@
         "entry_kind": { "$ref": "#/components/schemas/WordEntryKindV3" },
         "entry_status": { "$ref": "#/components/schemas/AdminWordStatus" },
         "form_group_label": { "type": "string" },
+        "meaning_gloss": { "type": "string" },
+        "meaning_id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "来源词条里持有该引用的词义（关联词、释义级成分）。"
+        },
         "node_id": {
           "type": "string",
           "format": "uuid",
@@ -9024,12 +9664,6 @@
           "type": "array",
           "items": { "$ref": "#/components/schemas/SentenceSourceRangeV1" },
           "description": "被标注片段，码点下标，与 `sentence_text` 对应。"
-        },
-        "sense_gloss": { "type": "string" },
-        "sense_id": {
-          "type": "string",
-          "format": "uuid",
-          "description": "来源词条里持有该引用的词义（关联词、释义级成分）。"
         },
         "sentence_id": { "type": "string", "format": "uuid" },
         "sentence_revision": { "type": "integer", "format": "int64" },
@@ -9372,7 +10006,7 @@
         "relation",
         "relation_prebound",
         "sentence_link",
-        "publication_sense_ref",
+        "publication_meaning_ref",
         "sentence_association",
         "phrase_component"
       ]
@@ -9552,9 +10186,9 @@
       },
       "additionalProperties": false
     },
-    "SentenceTargetSenseV3": {
+    "SentenceTargetMeaningV3": {
       "type": "object",
-      "required": ["sense_id", "pos_id", "base_form_id", "level", "gloss"],
+      "required": ["meaning_id", "pos_id", "base_form_id", "level", "gloss"],
       "properties": {
         "base_form_id": {
           "type": "string",
@@ -9569,13 +10203,13 @@
         },
         "gloss": { "type": "string" },
         "level": { "type": "string" },
+        "meaning_id": { "type": "string", "format": "uuid" },
         "pos_id": { "type": "string", "format": "uuid" },
         "publication_id": {
           "type": "string",
           "format": "uuid",
           "description": "与候选行同一个发布版本；草稿候选缺省。"
-        },
-        "sense_id": { "type": "string", "format": "uuid" }
+        }
       },
       "additionalProperties": false
     },
@@ -9594,7 +10228,7 @@
         "matched_form_type",
         "forms",
         "matches",
-        "senses"
+        "meanings"
       ],
       "properties": {
         "base_form_id": {
@@ -9634,16 +10268,16 @@
             "$ref": "#/components/schemas/SentenceTargetMatchEvidenceV3"
           }
         },
+        "meanings": {
+          "type": "array",
+          "items": { "$ref": "#/components/schemas/SentenceTargetMeaningV3" }
+        },
         "pos": { "type": "string" },
         "pos_id": { "type": "string", "format": "uuid" },
         "publication_id": {
           "type": "string",
           "format": "uuid",
           "description": "命中的发布版本；缺省仅兼容已有草稿引用。"
-        },
-        "senses": {
-          "type": "array",
-          "items": { "$ref": "#/components/schemas/SentenceTargetSenseV3" }
         }
       },
       "additionalProperties": false
@@ -10225,7 +10859,7 @@
           "format": "uuid",
           "description": "Stable client-generated UUID makes retries safe."
         },
-        "source_sense_id": { "type": "string", "format": "uuid" }
+        "source_meaning_id": { "type": "string", "format": "uuid" }
       },
       "additionalProperties": false
     },
@@ -10314,16 +10948,16 @@
     },
     "DraftMeaningsStepContentWritableV3": {
       "type": "object",
-      "required": ["sense_groups", "pos"],
+      "required": ["meaning_groups", "pos"],
       "properties": {
+        "meaning_groups": {
+          "type": "array",
+          "items": { "$ref": "#/components/schemas/MeaningGroupV3" },
+          "maxItems": 2000
+        },
         "pos": {
           "type": "array",
           "items": { "$ref": "#/components/schemas/WordPosMeaningsWritableV3" },
-          "maxItems": 2000
-        },
-        "sense_groups": {
-          "type": "array",
-          "items": { "$ref": "#/components/schemas/SenseGroupV3" },
           "maxItems": 2000
         }
       },
@@ -11092,6 +11726,34 @@
       },
       "additionalProperties": false
     },
+    "MeaningFormGroupBindingV3": {
+      "type": "object",
+      "description": "随词形变更原子保存的既有词义绑定；缺省 form_group_id 表示解除绑定。",
+      "required": ["meaning_id"],
+      "properties": {
+        "form_group_id": { "type": "string", "format": "uuid" },
+        "form_group_ids": {
+          "type": "array",
+          "items": { "type": "string", "format": "uuid" },
+          "description": "同词性的专用组集合；显式空集合解除全部绑定，缺省兼容历史单组字段。",
+          "maxItems": 2000
+        },
+        "meaning_id": { "type": "string", "format": "uuid" }
+      },
+      "additionalProperties": false
+    },
+    "MeaningGroupV3": {
+      "type": "object",
+      "required": ["id", "name_zh", "name_en"],
+      "properties": {
+        "id": { "type": "string", "format": "uuid" },
+        "name_en": { "type": "string", "maxLength": 200 },
+        "name_en_rich": { "$ref": "#/components/schemas/RichTextV3" },
+        "name_zh": { "type": "string", "maxLength": 200 },
+        "voice_profile": { "$ref": "#/components/schemas/VoiceProfileV3" }
+      },
+      "additionalProperties": false
+    },
     "NextAgentInput": {
       "type": "object",
       "required": [
@@ -11103,29 +11765,29 @@
         "sections",
         "existing_pos",
         "examples",
-        "senses"
+        "meanings"
       ],
       "properties": {
         "base_revision": { "type": "integer", "format": "int64" },
         "example_options": {
           "$ref": "#/components/schemas/NextExampleOptions",
-          "description": "Only for a standalone examples section with one sense and no input examples."
+          "description": "Only for a standalone examples section with one meaning and no input examples."
         },
         "examples": { "type": "array", "items": { "type": "string" } },
         "existing_pos": { "type": "array", "items": { "type": "string" } },
         "force_refresh": {
           "type": "boolean",
-          "description": "Bypass cached candidates when generating forms or grammar independently.\nWith the x-tsz-next-section-candidates: v1 header, also supports a single groups,\nsenses, definitions, equivalents, relations, examples or translations section,\nor the ordered pair [senses, dialect]."
+          "description": "Bypass cached candidates when generating forms or grammar independently.\nWith the x-tsz-next-section-candidates: v1 header, also supports a single groups,\nmeanings, definitions, equivalents, relations, examples or translations section,\nor the ordered pair [meanings, dialect]."
         },
         "headword": { "type": "string" },
+        "meanings": {
+          "type": "array",
+          "items": { "$ref": "#/components/schemas/NextAgentMeaningContext" }
+        },
         "run_id": { "type": "string", "format": "uuid" },
         "sections": {
           "type": "array",
           "items": { "$ref": "#/components/schemas/NextAgentSection" }
-        },
-        "senses": {
-          "type": "array",
-          "items": { "$ref": "#/components/schemas/NextAgentSenseContext" }
         },
         "snapshot_id": { "type": "string" },
         "studio_instructions": {
@@ -11138,22 +11800,7 @@
       },
       "additionalProperties": false
     },
-    "NextAgentSection": {
-      "type": "string",
-      "enum": [
-        "forms",
-        "senses",
-        "groups",
-        "grammar",
-        "definitions",
-        "equivalents",
-        "relations",
-        "dialect",
-        "examples",
-        "translations"
-      ]
-    },
-    "NextAgentSenseContext": {
+    "NextAgentMeaningContext": {
       "type": "object",
       "required": ["pos", "gloss"],
       "properties": {
@@ -11166,6 +11813,21 @@
         "pos": { "type": "string" }
       },
       "additionalProperties": false
+    },
+    "NextAgentSection": {
+      "type": "string",
+      "enum": [
+        "forms",
+        "meanings",
+        "groups",
+        "grammar",
+        "definitions",
+        "equivalents",
+        "relations",
+        "dialect",
+        "examples",
+        "translations"
+      ]
     },
     "NextAnnotationInput": {
       "type": "object",
@@ -11204,7 +11866,7 @@
         "id": { "type": "string", "format": "uuid" },
         "level": {
           "type": "string",
-          "description": "Independent assessment; omission means not assessed (never inherited from the sense).",
+          "description": "Independent assessment; omission means not assessed (never inherited from the meaning).",
           "pattern": "^(Pre-A1|A1|A2|B1|B2|C1|C2)$"
         },
         "locale": { "type": "string" },
@@ -11246,15 +11908,15 @@
     },
     "NextDialectChange": {
       "type": "object",
-      "required": ["sense_id", "usage"],
+      "required": ["meaning_id", "usage"],
       "properties": {
+        "meaning_id": { "type": "string", "format": "uuid" },
         "no_equivalent": { "type": "boolean" },
         "note": { "type": "string" },
         "previous_target_revision": {
           "type": ["integer", "null"],
           "format": "int64"
         },
-        "sense_id": { "type": "string", "format": "uuid" },
         "target": {
           "oneOf": [
             { "$ref": "#/components/schemas/NextDialectTarget" },
@@ -11267,11 +11929,11 @@
     },
     "NextDialectTarget": {
       "type": "object",
-      "required": ["entry_id", "sense_id", "revision"],
+      "required": ["entry_id", "meaning_id", "revision"],
       "properties": {
         "entry_id": { "type": "string", "format": "uuid" },
-        "revision": { "type": "integer", "format": "int64" },
-        "sense_id": { "type": "string", "format": "uuid" }
+        "meaning_id": { "type": "string", "format": "uuid" },
+        "revision": { "type": "integer", "format": "int64" }
       },
       "additionalProperties": false
     },
@@ -11348,7 +12010,7 @@
     },
     "NextDraft": {
       "type": "object",
-      "required": ["schema_version", "headword", "forms", "senses"],
+      "required": ["schema_version", "headword", "forms", "meanings"],
       "properties": {
         "form_editor": {
           "$ref": "#/components/schemas/SharedFormsStepContentV3",
@@ -11370,19 +12032,19 @@
           "items": { "$ref": "#/components/schemas/NextGrammarStructure" }
         },
         "headword": { "type": "string" },
+        "meaning_groups": {
+          "type": "array",
+          "items": { "$ref": "#/components/schemas/NextMeaningGroup" }
+        },
+        "meanings": {
+          "type": "array",
+          "items": { "$ref": "#/components/schemas/NextMeaning" }
+        },
         "schema_version": {
           "type": "integer",
           "format": "int32",
           "maximum": 1,
           "minimum": 1
-        },
-        "sense_groups": {
-          "type": "array",
-          "items": { "$ref": "#/components/schemas/NextSenseGroup" }
-        },
-        "senses": {
-          "type": "array",
-          "items": { "$ref": "#/components/schemas/NextSense" }
         }
       },
       "additionalProperties": false
@@ -11698,6 +12360,77 @@
       },
       "additionalProperties": false
     },
+    "NextMeaning": {
+      "type": "object",
+      "required": ["id", "part_of_speech", "definitions", "equivalents"],
+      "properties": {
+        "component_usages": {
+          "type": "array",
+          "items": { "$ref": "#/components/schemas/NextPhraseComponentUsage" },
+          "description": "Omission preserves saved links. An empty array clears them.",
+          "maxItems": 100
+        },
+        "definitions": {
+          "type": "array",
+          "items": { "$ref": "#/components/schemas/NextDefinition" }
+        },
+        "depends_on_context": { "type": "boolean" },
+        "equivalents": {
+          "type": "array",
+          "items": { "$ref": "#/components/schemas/NextEquivalent" }
+        },
+        "form_group_ids": {
+          "type": "array",
+          "items": { "type": "string", "format": "uuid" },
+          "description": "Dedicated groups of the same part of speech. Omission preserves surviving links; [] clears them.",
+          "maxItems": 2000
+        },
+        "frequency": { "type": "string" },
+        "id": { "type": "string", "format": "uuid" },
+        "level": { "type": "string" },
+        "meaning_group_id": { "type": "string", "format": "uuid" },
+        "no_equivalents": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Locales explicitly declared to have no suitable equivalents."
+        },
+        "part_of_speech": {
+          "type": ["string", "null"],
+          "description": "Language-specific code; null is an incomplete draft, not an inferred POS."
+        },
+        "relation_tags": {
+          "type": "array",
+          "items": { "$ref": "#/components/schemas/NextRelationTags" }
+        },
+        "relations": {
+          "type": "array",
+          "items": { "$ref": "#/components/schemas/WordRelationWritableV3" }
+        },
+        "sentence_ids": {
+          "type": "array",
+          "items": { "type": "string", "format": "uuid" }
+        },
+        "sub_pos": { "type": "string" },
+        "tag_ids": {
+          "type": "array",
+          "items": { "type": "string", "format": "uuid" },
+          "maxItems": 1000
+        }
+      },
+      "additionalProperties": false
+    },
+    "NextMeaningGroup": {
+      "type": "object",
+      "required": ["id", "name_zh", "name_en"],
+      "properties": {
+        "id": { "type": "string", "format": "uuid" },
+        "name_en": { "type": "string", "maxLength": 200 },
+        "name_zh": { "type": "string", "maxLength": 200 },
+        "subtitle_en": { "type": "string", "maxLength": 200 },
+        "subtitle_zh": { "type": "string", "maxLength": 200 }
+      },
+      "additionalProperties": false
+    },
     "NextPhraseComponentUsage": {
       "type": "object",
       "required": ["target_source", "usage"],
@@ -11757,77 +12490,6 @@
           "items": { "type": "string", "format": "uuid" },
           "maxItems": 1000
         }
-      },
-      "additionalProperties": false
-    },
-    "NextSense": {
-      "type": "object",
-      "required": ["id", "part_of_speech", "definitions", "equivalents"],
-      "properties": {
-        "component_usages": {
-          "type": "array",
-          "items": { "$ref": "#/components/schemas/NextPhraseComponentUsage" },
-          "description": "Omission preserves saved links. An empty array clears them.",
-          "maxItems": 100
-        },
-        "definitions": {
-          "type": "array",
-          "items": { "$ref": "#/components/schemas/NextDefinition" }
-        },
-        "depends_on_context": { "type": "boolean" },
-        "equivalents": {
-          "type": "array",
-          "items": { "$ref": "#/components/schemas/NextEquivalent" }
-        },
-        "form_group_ids": {
-          "type": "array",
-          "items": { "type": "string", "format": "uuid" },
-          "description": "Dedicated groups of the same part of speech. Omission preserves surviving links; [] clears them.",
-          "maxItems": 2000
-        },
-        "frequency": { "type": "string" },
-        "id": { "type": "string", "format": "uuid" },
-        "level": { "type": "string" },
-        "no_equivalents": {
-          "type": "array",
-          "items": { "type": "string" },
-          "description": "Locales explicitly declared to have no suitable equivalents."
-        },
-        "part_of_speech": {
-          "type": ["string", "null"],
-          "description": "Language-specific code; null is an incomplete draft, not an inferred POS."
-        },
-        "relation_tags": {
-          "type": "array",
-          "items": { "$ref": "#/components/schemas/NextRelationTags" }
-        },
-        "relations": {
-          "type": "array",
-          "items": { "$ref": "#/components/schemas/WordRelationWritableV3" }
-        },
-        "sense_group_id": { "type": "string", "format": "uuid" },
-        "sentence_ids": {
-          "type": "array",
-          "items": { "type": "string", "format": "uuid" }
-        },
-        "sub_pos": { "type": "string" },
-        "tag_ids": {
-          "type": "array",
-          "items": { "type": "string", "format": "uuid" },
-          "maxItems": 1000
-        }
-      },
-      "additionalProperties": false
-    },
-    "NextSenseGroup": {
-      "type": "object",
-      "required": ["id", "name_zh", "name_en"],
-      "properties": {
-        "id": { "type": "string", "format": "uuid" },
-        "name_en": { "type": "string", "maxLength": 200 },
-        "name_zh": { "type": "string", "maxLength": 200 },
-        "subtitle_en": { "type": "string", "maxLength": 200 },
-        "subtitle_zh": { "type": "string", "maxLength": 200 }
       },
       "additionalProperties": false
     },
@@ -11919,7 +12581,7 @@
             "target_base_form_id",
             "target_form_id",
             "target_variant_id",
-            "target_sense_id",
+            "target_meaning_id",
             "state"
           ],
           "properties": {
@@ -11933,12 +12595,12 @@
             },
             "target_entry_id": { "type": "string", "format": "uuid" },
             "target_form_id": { "type": "string", "format": "uuid" },
+            "target_meaning_id": { "type": "string", "format": "uuid" },
             "target_pos_id": { "type": "string", "format": "uuid" },
             "target_publication_id": {
               "type": ["string", "null"],
               "format": "uuid"
             },
-            "target_sense_id": { "type": "string", "format": "uuid" },
             "target_source": {
               "oneOf": [
                 { "$ref": "#/components/schemas/AssociationTargetSource" },
@@ -12271,7 +12933,7 @@
             "target_word_id",
             "target_pos_id",
             "target_base_form_id",
-            "target_sense_id",
+            "target_meaning_id",
             "target_form_id",
             "target_variant_id",
             "target_dialect",
@@ -12295,13 +12957,13 @@
             },
             "target_gloss": { "type": "string", "maxLength": 5000 },
             "target_headword": { "type": "string", "maxLength": 500 },
+            "target_meaning_id": { "type": "string", "format": "uuid" },
             "target_pos_id": { "type": "string", "format": "uuid" },
             "target_publication_id": {
               "type": "string",
               "format": "uuid",
               "description": "缺省 = 目标单词还是从未发布的草稿，语义同 `TextLinkV3.target_publication_id`。"
             },
-            "target_sense_id": { "type": "string", "format": "uuid" },
             "target_variant_id": { "type": "string", "format": "uuid" },
             "target_word_id": { "type": "string", "format": "uuid" }
           },
@@ -12475,7 +13137,7 @@
     "ReadingReferenceV3": {
       "type": "object",
       "properties": {
-        "sense_id": { "type": ["string", "null"], "format": "uuid" },
+        "meaning_id": { "type": ["string", "null"], "format": "uuid" },
         "uk": {
           "oneOf": [
             { "$ref": "#/components/schemas/ReadingSelectionV3" },
@@ -13401,34 +14063,6 @@
       },
       "additionalProperties": false
     },
-    "SenseFormGroupBindingV3": {
-      "type": "object",
-      "description": "随词形变更原子保存的既有词义绑定；缺省 form_group_id 表示解除绑定。",
-      "required": ["sense_id"],
-      "properties": {
-        "form_group_id": { "type": "string", "format": "uuid" },
-        "form_group_ids": {
-          "type": "array",
-          "items": { "type": "string", "format": "uuid" },
-          "description": "同词性的专用组集合；显式空集合解除全部绑定，缺省兼容历史单组字段。",
-          "maxItems": 2000
-        },
-        "sense_id": { "type": "string", "format": "uuid" }
-      },
-      "additionalProperties": false
-    },
-    "SenseGroupV3": {
-      "type": "object",
-      "required": ["id", "name_zh", "name_en"],
-      "properties": {
-        "id": { "type": "string", "format": "uuid" },
-        "name_en": { "type": "string", "maxLength": 200 },
-        "name_en_rich": { "$ref": "#/components/schemas/RichTextV3" },
-        "name_zh": { "type": "string", "maxLength": 200 },
-        "voice_profile": { "$ref": "#/components/schemas/VoiceProfileV3" }
-      },
-      "additionalProperties": false
-    },
     "SentenceBatchItem": {
       "type": "object",
       "required": ["sentence_id", "base_revision", "base_lifecycle_revision"],
@@ -13477,7 +14111,7 @@
             "target_base_form_id",
             "target_form_id",
             "target_variant_id",
-            "target_sense_id",
+            "target_meaning_id",
             "state"
           ],
           "properties": {
@@ -13489,9 +14123,9 @@
             },
             "target_entry_id": { "type": "string", "format": "uuid" },
             "target_form_id": { "type": "string", "format": "uuid" },
+            "target_meaning_id": { "type": "string", "format": "uuid" },
             "target_pos_id": { "type": "string", "format": "uuid" },
             "target_publication_id": { "type": "string", "format": "uuid" },
-            "target_sense_id": { "type": "string", "format": "uuid" },
             "target_variant_id": { "type": "string", "format": "uuid" }
           }
         },
@@ -13523,11 +14157,11 @@
     },
     "SentenceVisibilityInput": {
       "type": "object",
-      "required": ["base_revision", "sense_id", "hidden"],
+      "required": ["base_revision", "meaning_id", "hidden"],
       "properties": {
         "base_revision": { "type": "integer", "format": "int64" },
         "hidden": { "type": "boolean" },
-        "sense_id": { "type": "string", "format": "uuid" }
+        "meaning_id": { "type": "string", "format": "uuid" }
       },
       "additionalProperties": false
     },
@@ -13729,7 +14363,7 @@
         "target_base_form_id",
         "target_form_id",
         "target_variant_id",
-        "target_sense_id"
+        "target_meaning_id"
       ],
       "properties": {
         "id": { "type": "string", "format": "uuid" },
@@ -13747,13 +14381,13 @@
         "target_form_id": { "type": "string", "format": "uuid" },
         "target_gloss": { "type": "string", "readOnly": true },
         "target_headword": { "type": "string", "readOnly": true },
+        "target_meaning_id": { "type": "string", "format": "uuid" },
         "target_pos_id": { "type": "string", "format": "uuid" },
         "target_publication_id": {
           "type": "string",
           "format": "uuid",
           "description": "缺省 = 目标是从未发布的草稿：保存 / 发布时按目标当前草稿内容校验，发布引用记 `draft` 范围；\n目标发布后，宿主下一次保存 / 发布由服务端补上当前发布版本。"
         },
-        "target_sense_id": { "type": "string", "format": "uuid" },
         "target_variant_id": { "type": "string", "format": "uuid" },
         "target_word_id": { "type": "string", "format": "uuid" },
         "via_phrase": { "$ref": "#/components/schemas/TextLinkViaPhraseV3" }
@@ -13762,15 +14396,15 @@
     },
     "TextLinkViaPhraseV3": {
       "type": "object",
-      "required": ["word_id", "sense_id", "component_id"],
+      "required": ["word_id", "meaning_id", "component_id"],
       "properties": {
         "component_id": { "type": "string", "format": "uuid" },
+        "meaning_id": { "type": "string", "format": "uuid" },
         "publication_id": {
           "type": "string",
           "format": "uuid",
           "description": "缺省 = 该短语还是从未发布的草稿，按其当前草稿内容校验成分。"
         },
-        "sense_id": { "type": "string", "format": "uuid" },
         "word_id": { "type": "string", "format": "uuid" }
       },
       "additionalProperties": false
@@ -13871,7 +14505,7 @@
         "base_revision": { "type": "integer", "format": "int64" },
         "content": { "$ref": "#/components/schemas/SharedSentenceContent" },
         "context_entry_id": { "type": "string", "format": "uuid" },
-        "context_sense_id": { "type": "string", "format": "uuid" }
+        "context_meaning_id": { "type": "string", "format": "uuid" }
       },
       "additionalProperties": false
     },
@@ -14235,6 +14869,59 @@
       "description": "英美主词。检测响应中的值是建议；创建 matched 草稿时，管理员可选择任一模式并编辑\n各侧拼写。服务端仍会规范化并拒绝空值或非法结构。",
       "discriminator": { "propertyName": "mode" }
     },
+    "WordMeaningWritableV3": {
+      "type": "object",
+      "required": [
+        "id",
+        "sub_pos",
+        "level",
+        "depends_on_context",
+        "definitions",
+        "sentences",
+        "relations"
+      ],
+      "properties": {
+        "component_usages": {
+          "type": "array",
+          "items": { "$ref": "#/components/schemas/PhraseComponentUsageV3" },
+          "description": "短语成分用词：仅 `kind = phrase` 可携带，随词义步保存；缺键表示不改动，\n显式 `[]` 表示清空。",
+          "maxItems": 100
+        },
+        "definitions": {
+          "type": "array",
+          "items": { "$ref": "#/components/schemas/WordDefinitionV3" },
+          "maxItems": 2000
+        },
+        "depends_on_context": { "type": "boolean" },
+        "form_group_id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "缺省 = 通用：使用本词性的通用变化组；只能指向同词性下 `scope = dedicated` 的组。"
+        },
+        "form_group_ids": {
+          "type": "array",
+          "items": { "type": "string", "format": "uuid" },
+          "description": "同词性的专用组集合；显式空集合解除全部绑定，缺省兼容历史单组字段。",
+          "maxItems": 2000
+        },
+        "frequency": { "type": "string" },
+        "id": { "type": "string", "format": "uuid" },
+        "level": { "type": "string" },
+        "meaning_group_id": { "type": "string", "format": "uuid" },
+        "relations": {
+          "type": "array",
+          "items": { "$ref": "#/components/schemas/WordRelationWritableV3" },
+          "maxItems": 2000
+        },
+        "sentences": {
+          "type": "array",
+          "items": { "$ref": "#/components/schemas/WordSentenceWritableV3" },
+          "maxItems": 2000
+        },
+        "sub_pos": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
     "WordPosFormsV3": {
       "type": "object",
       "required": ["pos_id", "pos", "forms", "form_groups"],
@@ -14256,19 +14943,19 @@
     },
     "WordPosMeaningsWritableV3": {
       "type": "object",
-      "required": ["pos_id", "grammar_structures", "senses"],
+      "required": ["pos_id", "grammar_structures", "meanings"],
       "properties": {
         "grammar_structures": {
           "type": "array",
           "items": { "$ref": "#/components/schemas/GrammarStructureV3" },
           "maxItems": 2000
         },
-        "pos_id": { "type": "string", "format": "uuid" },
-        "senses": {
+        "meanings": {
           "type": "array",
-          "items": { "$ref": "#/components/schemas/WordSenseWritableV3" },
+          "items": { "$ref": "#/components/schemas/WordMeaningWritableV3" },
           "maxItems": 2000
-        }
+        },
+        "pos_id": { "type": "string", "format": "uuid" }
       },
       "additionalProperties": false
     },
@@ -14360,13 +15047,13 @@
             "relation",
             "score",
             "target_word_id",
-            "target_sense_id"
+            "target_meaning_id"
           ],
           "properties": {
             "id": { "type": "string", "format": "uuid" },
             "relation": { "type": "string" },
             "score": { "type": "string" },
-            "target_sense_id": { "type": "string", "format": "uuid" },
+            "target_meaning_id": { "type": "string", "format": "uuid" },
             "target_word_id": { "type": "string", "format": "uuid" }
           },
           "additionalProperties": false
@@ -14392,65 +15079,12 @@
         }
       ]
     },
-    "WordSenseWritableV3": {
-      "type": "object",
-      "required": [
-        "id",
-        "sub_pos",
-        "level",
-        "depends_on_context",
-        "definitions",
-        "sentences",
-        "relations"
-      ],
-      "properties": {
-        "component_usages": {
-          "type": "array",
-          "items": { "$ref": "#/components/schemas/PhraseComponentUsageV3" },
-          "description": "短语成分用词：仅 `kind = phrase` 可携带，随词义步保存；缺键表示不改动，\n显式 `[]` 表示清空。",
-          "maxItems": 100
-        },
-        "definitions": {
-          "type": "array",
-          "items": { "$ref": "#/components/schemas/WordDefinitionV3" },
-          "maxItems": 2000
-        },
-        "depends_on_context": { "type": "boolean" },
-        "form_group_id": {
-          "type": "string",
-          "format": "uuid",
-          "description": "缺省 = 通用：使用本词性的通用变化组；只能指向同词性下 `scope = dedicated` 的组。"
-        },
-        "form_group_ids": {
-          "type": "array",
-          "items": { "type": "string", "format": "uuid" },
-          "description": "同词性的专用组集合；显式空集合解除全部绑定，缺省兼容历史单组字段。",
-          "maxItems": 2000
-        },
-        "frequency": { "type": "string" },
-        "id": { "type": "string", "format": "uuid" },
-        "level": { "type": "string" },
-        "relations": {
-          "type": "array",
-          "items": { "$ref": "#/components/schemas/WordRelationWritableV3" },
-          "maxItems": 2000
-        },
-        "sense_group_id": { "type": "string", "format": "uuid" },
-        "sentences": {
-          "type": "array",
-          "items": { "$ref": "#/components/schemas/WordSentenceWritableV3" },
-          "maxItems": 2000
-        },
-        "sub_pos": { "type": "string" }
-      },
-      "additionalProperties": false
-    },
     "WordSentenceLinkV3": {
       "type": "object",
-      "required": ["word_id", "sense_id", "role"],
+      "required": ["word_id", "meaning_id", "role"],
       "properties": {
+        "meaning_id": { "type": "string", "format": "uuid" },
         "role": { "type": "string" },
-        "sense_id": { "type": "string", "format": "uuid" },
         "word_id": { "type": "string", "format": "uuid" }
       },
       "additionalProperties": false
@@ -14690,7 +15324,7 @@
     "ProblemReferenceLocation": {
       "type": "object",
       "required": [
-        "target_sense_id",
+        "target_meaning_id",
         "source_entry_id",
         "source_publication_id",
         "source_node_id",
@@ -14701,7 +15335,7 @@
         "source_entry_id": { "type": "string", "format": "uuid" },
         "source_node_id": { "type": "string", "format": "uuid" },
         "source_publication_id": { "type": "string", "format": "uuid" },
-        "target_sense_id": { "type": "string", "format": "uuid" }
+        "target_meaning_id": { "type": "string", "format": "uuid" }
       },
       "additionalProperties": false
     },

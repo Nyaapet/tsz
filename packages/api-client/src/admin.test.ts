@@ -79,7 +79,7 @@ function lifecycleWord(id: string): AdminWordV3 {
       pronunciation_normalization_version: "nfkc_trim_lower_v1"
     },
     forms: { pos: [] },
-    meanings: { sense_groups: [], pos: [] },
+    meanings: { meaning_groups: [], pos: [] },
     completed_steps: [],
     max_reachable_step: "basics",
     created_by: "018f47b8-e3c1-7bd1-9f0a-123456789abd",
@@ -481,7 +481,7 @@ describe("createAdminEndpoints — 智能词库 words", () => {
           schema_version: 3,
           base_revision: 1,
           intent: "save",
-          content: { sense_groups: [], pos: [] }
+          content: { meaning_groups: [], pos: [] }
         })
     },
     {
@@ -808,9 +808,9 @@ describe("createAdminEndpoints — 智能词库 words", () => {
         strategy_version: "surface_summary_v1"
       },
       matches: [],
-      senses: [
+      meanings: [
         {
-          sense_id: "018f47b8-e3c1-7bd1-9f0a-123456789ab3",
+          meaning_id: "018f47b8-e3c1-7bd1-9f0a-123456789ab3",
           gloss: "新版词条"
         }
       ]
@@ -847,7 +847,7 @@ describe("createAdminEndpoints — 智能词库 words", () => {
     http.put.mockReturnValue(pending);
     const api = createAdminEndpoints(http);
     const forms = { pos: [] };
-    const meanings = { sense_groups: [], pos: [] };
+    const meanings = { meaning_groups: [], pos: [] };
     const lifecycle = { base_revision: 7, base_lifecycle_revision: 3 };
     const batch = { entries: [{ id: "w-3", ...lifecycle }] };
     const controller = new AbortController();

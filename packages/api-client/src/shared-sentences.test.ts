@@ -123,7 +123,7 @@ describe("shared sentence wire contract", () => {
       put,
       get
     } as unknown as HttpClient);
-    const input = { source_entry_id: id, source_sense_id: id, content };
+    const input = { source_entry_id: id, source_meaning_id: id, content };
     // Runtime checks intentionally receive plain JSON, exactly as returned by the API.
     await expect(
       endpoints.create(input as Parameters<typeof endpoints.create>[0])
@@ -223,13 +223,13 @@ describe("shared sentence wire contract", () => {
       .mockResolvedValueOnce({ ...body, unpublished: true });
     const api = createSharedSentenceEndpoints({ get } as unknown as HttpClient);
     await expect(
-      api.list({ q: "give up", entry_id: id, sense_id: id })
+      api.list({ q: "give up", entry_id: id, meaning_id: id })
     ).resolves.toEqual({
       items: [body],
       total: 1
     });
     expect(get).toHaveBeenCalledWith(
-      `/lexicon/sentences?q=give+up&entry_id=${id}&sense_id=${id}`,
+      `/lexicon/sentences?q=give+up&entry_id=${id}&meaning_id=${id}`,
       {
         headers: {
           ...SENTENCE_FORMATTING_HEADERS,
@@ -247,7 +247,7 @@ describe("shared sentence wire contract", () => {
     const visibility = {
       entry_id: id,
       sentence_id: id,
-      sense_id: id,
+      meaning_id: id,
       revision: 2,
       hidden: true
     };
@@ -277,17 +277,17 @@ describe("shared sentence wire contract", () => {
     } as unknown as HttpClient);
     await api.setVisibility(id, id, {
       base_revision: 1,
-      sense_id: id,
+      meaning_id: id,
       hidden: true
     });
     expect(put).toHaveBeenCalledWith(
       `/lexicon/entries/${id}/sentences/${id}/visibility`,
-      { base_revision: 1, sense_id: id, hidden: true }
+      { base_revision: 1, meaning_id: id, hidden: true }
     );
     await api.update(id, {
       base_revision: 1,
       context_entry_id: id,
-      context_sense_id: id,
+      context_meaning_id: id,
       content: body.content as never
     });
     expect(put).toHaveBeenCalledWith(
@@ -403,7 +403,7 @@ it("下架影响预览保持目标身份并拒绝缺失指纹", async () => {
     publication_id: id,
     lifecycle_revision: 2,
     targets: [
-      { entry_id: id, sense_id: id, lifecycle_revision: 4, hidden: false }
+      { entry_id: id, meaning_id: id, lifecycle_revision: 4, hidden: false }
     ],
     fingerprint: "digest"
   };
@@ -437,7 +437,7 @@ it("creation and historical detail negotiate the same response capability", asyn
   } as unknown as HttpClient);
   const input = {
     source_entry_id: id,
-    source_sense_id: id,
+    source_meaning_id: id,
     content: body.content
   };
   await api.create(input as never);

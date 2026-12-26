@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
-  "_source": "../../../../backend/pre-a1/docs/openapi.json",
-  "_source_sha256": "d64227fc14e1c4050ec7c7c87c9c0edae333f6fcb03121a391d1bf2744745df2",
+  "_source": "../../../../backend/lexicon-step4/docs/openapi.json",
+  "_source_sha256": "c009ae179e9603ebe169232ca4955a78f843f2a25e92329ccb35d6a09fd9792e",
   "roots": [
     "DictationBatch",
     "CreateDictationBatch",
@@ -226,7 +226,7 @@
     "SurfaceMatchPageV3",
     "RelatedSearchResponse",
     "RelatedEntrySuggestions",
-    "RelatedEntrySenses",
+    "RelatedEntryMeanings",
     "DetectLexiconSurfaceResponseV3",
     "SearchComponentTargetsV3Response",
     "AdminWordPublicationListResponse",
@@ -622,17 +622,17 @@
       "type": "object",
       "required": ["publication", "pronunciation_normalization_version"],
       "properties": {
-        "atomic_form_sense_bindings": { "type": "boolean" },
+        "atomic_form_meaning_bindings": { "type": "boolean" },
         "draft_relation_prebinding": { "type": "boolean" },
         "form_content_reassignment": { "type": "boolean" },
-        "multi_group_sense_bindings": { "type": "boolean" },
+        "meaning_component_usages": { "type": "boolean" },
+        "multi_group_meaning_bindings": { "type": "boolean" },
         "multiple_form_spellings": { "type": "boolean" },
         "pronunciation_normalization_version": {
           "$ref": "#/$defs/PronunciationNormalizationVersionV3"
         },
         "publication": { "$ref": "#/$defs/V3PublicationCapability" },
         "reading_spelling_speech": { "type": "boolean" },
-        "sense_component_usages": { "type": "boolean" },
         "sentence_associations": { "type": "boolean" },
         "shared_form_contents": { "type": "boolean" },
         "text_links": { "type": "boolean" }
@@ -2353,7 +2353,7 @@
         "source_id",
         "entry_id",
         "publication_id",
-        "sense_id",
+        "meaning_id",
         "sentence_id",
         "accent",
         "min_level",
@@ -2364,9 +2364,9 @@
         "accent": { "$ref": "#/$defs/DictationAccent" },
         "answer": { "type": "string" },
         "entry_id": { "type": "string", "format": "uuid" },
+        "meaning_id": { "type": "string", "format": "uuid" },
         "min_level": { "type": "string" },
         "publication_id": { "type": "string", "format": "uuid" },
-        "sense_id": { "type": "string", "format": "uuid" },
         "sentence": { "type": "string" },
         "sentence_id": { "type": "string", "format": "uuid" },
         "source_id": { "type": "string" }
@@ -2435,10 +2435,10 @@
     },
     "DictionaryExample": {
       "type": "object",
-      "required": ["id", "sense_id", "texts", "translation"],
+      "required": ["id", "meaning_id", "texts", "translation"],
       "properties": {
         "id": { "type": "string", "format": "uuid" },
-        "sense_id": { "type": "string", "format": "uuid" },
+        "meaning_id": { "type": "string", "format": "uuid" },
         "texts": {
           "type": "array",
           "items": { "$ref": "#/$defs/WordlistText" }
@@ -2515,16 +2515,16 @@
     },
     "DraftMeaningsStepContentV3": {
       "type": "object",
-      "required": ["sense_groups", "pos"],
+      "required": ["meaning_groups", "pos"],
       "properties": {
+        "meaning_groups": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/MeaningGroupV3" },
+          "maxItems": 2000
+        },
         "pos": {
           "type": "array",
           "items": { "$ref": "#/$defs/WordPosMeaningsV3" },
-          "maxItems": 2000
-        },
-        "sense_groups": {
-          "type": "array",
-          "items": { "$ref": "#/$defs/SenseGroupV3" },
           "maxItems": 2000
         }
       },
@@ -2698,10 +2698,10 @@
       "properties": {
         "content_version": { "type": "string", "minLength": 1 },
         "field": { "type": "string" },
+        "meaning_id": { "type": "string", "format": "uuid" },
         "message": { "type": "string" },
         "node_id": { "type": "string", "format": "uuid" },
         "review_item_id": { "type": "string", "format": "uuid" },
-        "sense_id": { "type": "string", "format": "uuid" },
         "sentence_id": { "type": "string", "format": "uuid" },
         "target_locale": { "$ref": "#/$defs/EntryAssistantLocale" },
         "translation_id": { "type": "string", "format": "uuid" },
@@ -2836,7 +2836,7 @@
         "relation",
         "relation_prebound",
         "sentence_link",
-        "publication_sense_ref",
+        "publication_meaning_ref",
         "sentence_association",
         "phrase_component"
       ]
@@ -3409,7 +3409,7 @@
         "publication",
         "grammar_structure",
         "text_variant",
-        "sense",
+        "meaning",
         "definition",
         "sentence",
         "relation"
@@ -3623,17 +3623,17 @@
       "type": "string",
       "enum": [
         "shared_sentence",
-        "publication_sense_ref",
+        "publication_meaning_ref",
         "draft_relation",
         "phrase_component",
-        "form_group_sense_binding",
+        "form_group_meaning_binding",
         "draft_text_link",
         "grammar_form_link"
       ]
     },
     "InboundReferenceNodeTypeV3": {
       "type": "string",
-      "enum": ["pos", "form", "variant", "sense"]
+      "enum": ["pos", "form", "variant", "meaning"]
     },
     "InboundReferenceNodeV3": {
       "type": "object",
@@ -3653,6 +3653,8 @@
         "entry_kind": { "$ref": "#/$defs/WordEntryKindV3" },
         "entry_status": { "$ref": "#/$defs/AdminWordStatus" },
         "form_group_label": { "type": "string" },
+        "meaning_gloss": { "type": "string" },
+        "meaning_id": { "type": "string", "format": "uuid" },
         "node_id": { "type": "string", "format": "uuid" },
         "publication_id": { "type": "string", "format": "uuid" },
         "reference_kind": { "type": "string" },
@@ -3661,8 +3663,6 @@
           "type": "array",
           "items": { "$ref": "#/$defs/SentenceSourceRangeV1" }
         },
-        "sense_gloss": { "type": "string" },
-        "sense_id": { "type": "string", "format": "uuid" },
         "sentence_id": { "type": "string", "format": "uuid" },
         "sentence_revision": { "type": "integer" },
         "sentence_text": { "type": "string" },
@@ -3694,8 +3694,8 @@
       "properties": {
         "base_form_id": { "type": "string", "format": "uuid" },
         "form_id": { "type": "string", "format": "uuid" },
+        "meaning_id": { "type": "string", "format": "uuid" },
         "pos_id": { "type": "string", "format": "uuid" },
-        "sense_id": { "type": "string", "format": "uuid" },
         "variant_id": { "type": "string", "format": "uuid" }
       },
       "additionalProperties": false
@@ -5044,7 +5044,7 @@
         "headword",
         "kind",
         "matches",
-        "senses"
+        "meanings"
       ],
       "properties": {
         "entry_id": { "type": "string", "format": "uuid" },
@@ -5054,11 +5054,11 @@
           "type": "array",
           "items": { "$ref": "#/$defs/LookupMatch" }
         },
-        "publication_id": { "type": "string", "format": "uuid" },
-        "senses": {
+        "meanings": {
           "type": "array",
-          "items": { "$ref": "#/$defs/LookupSense" }
-        }
+          "items": { "$ref": "#/$defs/LookupMeaning" }
+        },
+        "publication_id": { "type": "string", "format": "uuid" }
       },
       "additionalProperties": false
     },
@@ -5070,7 +5070,7 @@
     },
     "LookupMatch": {
       "type": "object",
-      "required": ["kind", "surface", "sense_ids"],
+      "required": ["kind", "surface", "meaning_ids"],
       "properties": {
         "dialect": {
           "oneOf": [{ "$ref": "#/$defs/Dialect" }, { "type": "null" }]
@@ -5078,11 +5078,11 @@
         "form_id": { "type": ["string", "null"], "format": "uuid" },
         "form_type": { "type": ["string", "null"] },
         "kind": { "$ref": "#/$defs/LookupMatchKind" },
-        "pos_id": { "type": ["string", "null"], "format": "uuid" },
-        "sense_ids": {
+        "meaning_ids": {
           "type": "array",
           "items": { "type": "string", "format": "uuid" }
         },
+        "pos_id": { "type": ["string", "null"], "format": "uuid" },
         "surface": { "type": "string" }
       },
       "additionalProperties": false
@@ -5090,6 +5090,18 @@
     "LookupMatchKind": {
       "type": "string",
       "enum": ["headword", "regional", "inflection"]
+    },
+    "LookupMeaning": {
+      "type": "object",
+      "required": ["meaning_id", "pos_id", "pos", "gloss", "level"],
+      "properties": {
+        "gloss": { "type": "string" },
+        "level": { "type": "string" },
+        "meaning_id": { "type": "string", "format": "uuid" },
+        "pos": { "type": "string" },
+        "pos_id": { "type": "string", "format": "uuid" }
+      },
+      "additionalProperties": false
     },
     "LookupOutcome": {
       "type": "string",
@@ -5140,18 +5152,6 @@
           "type": "array",
           "items": { "$ref": "#/$defs/LookupSuggestion" }
         }
-      },
-      "additionalProperties": false
-    },
-    "LookupSense": {
-      "type": "object",
-      "required": ["sense_id", "pos_id", "pos", "gloss", "level"],
-      "properties": {
-        "gloss": { "type": "string" },
-        "level": { "type": "string" },
-        "pos": { "type": "string" },
-        "pos_id": { "type": "string", "format": "uuid" },
-        "sense_id": { "type": "string", "format": "uuid" }
       },
       "additionalProperties": false
     },
@@ -5272,6 +5272,18 @@
         },
         "presentation": { "$ref": "#/$defs/EntryPresentationV3" },
         "updated_at": { "type": "string", "format": "date-time" }
+      },
+      "additionalProperties": false
+    },
+    "MeaningGroupV3": {
+      "type": "object",
+      "required": ["id", "name_zh", "name_en"],
+      "properties": {
+        "id": { "type": "string", "format": "uuid" },
+        "name_en": { "type": "string", "maxLength": 200 },
+        "name_en_rich": { "$ref": "#/$defs/RichTextV3" },
+        "name_zh": { "type": "string", "maxLength": 200 },
+        "voice_profile": { "$ref": "#/$defs/VoiceProfileV3" }
       },
       "additionalProperties": false
     },
@@ -5427,22 +5439,22 @@
     },
     "NextAgentDefinition": {
       "type": "object",
-      "required": ["sense", "english", "explanation"],
+      "required": ["meaning", "english", "explanation"],
       "properties": {
         "english": { "type": "string" },
         "english_level": { "$ref": "#/$defs/CefrLevel" },
         "english_style": { "$ref": "#/$defs/NextDefinitionStyle" },
         "explanation": { "type": "string" },
-        "sense": { "type": "integer", "minimum": 0 }
+        "meaning": { "type": "integer", "minimum": 0 }
       },
       "additionalProperties": false
     },
     "NextAgentDialect": {
       "type": "object",
-      "required": ["sense", "usage", "source_locator", "evidence"],
+      "required": ["meaning", "usage", "source_locator", "evidence"],
       "properties": {
         "evidence": { "type": "string" },
-        "sense": { "type": "integer", "minimum": 0 },
+        "meaning": { "type": "integer", "minimum": 0 },
         "source_locator": { "type": "string" },
         "usage": { "$ref": "#/$defs/NextDialectUsage" }
       },
@@ -5450,9 +5462,9 @@
     },
     "NextAgentEquivalent": {
       "type": "object",
-      "required": ["sense", "word"],
+      "required": ["meaning", "word"],
       "properties": {
-        "sense": { "type": "integer", "minimum": 0 },
+        "meaning": { "type": "integer", "minimum": 0 },
         "suggestion": { "$ref": "#/$defs/NextAgentEquivalentSuggestion" },
         "word": { "type": "string" }
       },
@@ -5490,10 +5502,10 @@
     },
     "NextAgentExample": {
       "type": "object",
-      "required": ["sense", "text", "level"],
+      "required": ["meaning", "text", "level"],
       "properties": {
         "level": { "type": "string" },
-        "sense": { "type": "integer", "minimum": 0 },
+        "meaning": { "type": "integer", "minimum": 0 },
         "text": { "type": "string" }
       },
       "additionalProperties": false
@@ -5510,11 +5522,11 @@
     },
     "NextAgentGroup": {
       "type": "object",
-      "required": ["sense", "name_en", "name_zh"],
+      "required": ["meaning", "name_en", "name_zh"],
       "properties": {
+        "meaning": { "type": "integer", "minimum": 0 },
         "name_en": { "type": "string" },
-        "name_zh": { "type": "string" },
-        "sense": { "type": "integer", "minimum": 0 }
+        "name_zh": { "type": "string" }
       },
       "additionalProperties": false
     },
@@ -5529,7 +5541,7 @@
         "sections",
         "existing_pos",
         "examples",
-        "senses"
+        "meanings"
       ],
       "properties": {
         "base_revision": { "type": "integer" },
@@ -5538,14 +5550,14 @@
         "existing_pos": { "type": "array", "items": { "type": "string" } },
         "force_refresh": { "type": "boolean" },
         "headword": { "type": "string" },
+        "meanings": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/NextAgentMeaningContext" }
+        },
         "run_id": { "type": "string", "format": "uuid" },
         "sections": {
           "type": "array",
           "items": { "$ref": "#/$defs/NextAgentSection" }
-        },
-        "senses": {
-          "type": "array",
-          "items": { "$ref": "#/$defs/NextAgentSenseContext" }
         },
         "snapshot_id": { "type": "string" },
         "studio_instructions": {
@@ -5557,11 +5569,35 @@
       },
       "additionalProperties": false
     },
+    "NextAgentMeaning": {
+      "type": "object",
+      "required": ["pos", "gloss", "level"],
+      "properties": {
+        "gloss": { "type": "string" },
+        "level": { "type": "string" },
+        "pos": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "NextAgentMeaningContext": {
+      "type": "object",
+      "required": ["pos", "gloss"],
+      "properties": {
+        "equivalent_words": {
+          "type": "array",
+          "items": { "type": "string" },
+          "maxItems": 24
+        },
+        "gloss": { "type": "string" },
+        "pos": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
     "NextAgentProposals": {
       "type": "object",
       "required": [
         "forms",
-        "senses",
+        "meanings",
         "groups",
         "grammar",
         "definitions",
@@ -5600,13 +5636,13 @@
           "type": "array",
           "items": { "$ref": "#/$defs/NextAgentGroup" }
         },
+        "meanings": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/NextAgentMeaning" }
+        },
         "relations": {
           "type": "array",
           "items": { "$ref": "#/$defs/NextAgentRelation" }
-        },
-        "senses": {
-          "type": "array",
-          "items": { "$ref": "#/$defs/NextAgentSense" }
         },
         "translations": {
           "type": "array",
@@ -5617,12 +5653,12 @@
     },
     "NextAgentRelation": {
       "type": "object",
-      "required": ["sense", "kind", "word", "gloss", "score"],
+      "required": ["meaning", "kind", "word", "gloss", "score"],
       "properties": {
         "gloss": { "type": "string" },
         "kind": { "type": "string" },
+        "meaning": { "type": "integer", "minimum": 0 },
         "score": { "type": "number" },
-        "sense": { "type": "integer", "minimum": 0 },
         "target": { "$ref": "#/$defs/NextAgentRelationTarget" },
         "word": { "type": "string" }
       },
@@ -5630,10 +5666,10 @@
     },
     "NextAgentRelationTarget": {
       "type": "object",
-      "required": ["entry_id", "sense_id"],
+      "required": ["entry_id", "meaning_id"],
       "properties": {
         "entry_id": { "type": "string", "format": "uuid" },
-        "sense_id": { "type": "string", "format": "uuid" }
+        "meaning_id": { "type": "string", "format": "uuid" }
       },
       "additionalProperties": false
     },
@@ -5671,7 +5707,7 @@
       "type": "string",
       "enum": [
         "forms",
-        "senses",
+        "meanings",
         "groups",
         "grammar",
         "definitions",
@@ -5681,30 +5717,6 @@
         "examples",
         "translations"
       ]
-    },
-    "NextAgentSense": {
-      "type": "object",
-      "required": ["pos", "gloss", "level"],
-      "properties": {
-        "gloss": { "type": "string" },
-        "level": { "type": "string" },
-        "pos": { "type": "string" }
-      },
-      "additionalProperties": false
-    },
-    "NextAgentSenseContext": {
-      "type": "object",
-      "required": ["pos", "gloss"],
-      "properties": {
-        "equivalent_words": {
-          "type": "array",
-          "items": { "type": "string" },
-          "maxItems": 24
-        },
-        "gloss": { "type": "string" },
-        "pos": { "type": "string" }
-      },
-      "additionalProperties": false
     },
     "NextAgentSource": {
       "type": "object",
@@ -5807,6 +5819,10 @@
           "items": { "$ref": "#/$defs/NextLanguageCapability" }
         },
         "manual_drafts": { "type": "boolean" },
+        "meaning_component_usages": { "type": "boolean" },
+        "meaning_group_subtitles": { "type": "boolean" },
+        "meaning_groups": { "type": "boolean" },
+        "meaning_metadata": { "type": "boolean" },
         "medium_ownership": { "type": "boolean" },
         "pre_a1_editing": { "type": "boolean" },
         "pre_a1_publishing": { "type": "boolean" },
@@ -5815,10 +5831,6 @@
         "relations": { "type": "boolean" },
         "schema_version": { "type": "integer", "maximum": 1, "minimum": 1 },
         "section_generation_candidates": { "type": "boolean" },
-        "sense_component_usages": { "type": "boolean" },
-        "sense_group_subtitles": { "type": "boolean" },
-        "sense_groups": { "type": "boolean" },
-        "sense_metadata": { "type": "boolean" },
         "sentence_associations": { "type": "boolean" },
         "sentence_details": { "type": "boolean" },
         "sentence_drafts": { "type": "boolean" },
@@ -5901,12 +5913,12 @@
     },
     "NextDialectChange": {
       "type": "object",
-      "required": ["sense_id", "usage"],
+      "required": ["meaning_id", "usage"],
       "properties": {
+        "meaning_id": { "type": "string", "format": "uuid" },
         "no_equivalent": { "type": "boolean" },
         "note": { "type": "string" },
         "previous_target_revision": { "type": ["integer", "null"] },
-        "sense_id": { "type": "string", "format": "uuid" },
         "target": {
           "oneOf": [{ "$ref": "#/$defs/NextDialectTarget" }, { "type": "null" }]
         },
@@ -5914,39 +5926,39 @@
       },
       "additionalProperties": false
     },
-    "NextDialectPeer": {
+    "NextDialectMeaning": {
       "type": "object",
-      "required": ["entry_id", "sense_id", "revision", "headword", "gloss"],
+      "required": ["meaning_id", "usage", "no_equivalent", "note", "paired"],
       "properties": {
-        "entry_id": { "type": "string", "format": "uuid" },
-        "gloss": { "type": "string" },
-        "headword": { "type": "string" },
-        "part_of_speech": { "type": ["string", "null"] },
-        "revision": { "type": "integer" },
-        "sense_id": { "type": "string", "format": "uuid" }
-      }
-    },
-    "NextDialectSense": {
-      "type": "object",
-      "required": ["sense_id", "usage", "no_equivalent", "note", "paired"],
-      "properties": {
+        "meaning_id": { "type": "string", "format": "uuid" },
         "no_equivalent": { "type": "boolean" },
         "note": { "type": "string" },
         "paired": { "type": "boolean" },
-        "sense_id": { "type": "string", "format": "uuid" },
         "target": {
           "oneOf": [{ "$ref": "#/$defs/NextDialectPeer" }, { "type": "null" }]
         },
         "usage": { "$ref": "#/$defs/NextDialectUsage" }
       }
     },
-    "NextDialectTarget": {
+    "NextDialectPeer": {
       "type": "object",
-      "required": ["entry_id", "sense_id", "revision"],
+      "required": ["entry_id", "meaning_id", "revision", "headword", "gloss"],
       "properties": {
         "entry_id": { "type": "string", "format": "uuid" },
-        "revision": { "type": "integer" },
-        "sense_id": { "type": "string", "format": "uuid" }
+        "gloss": { "type": "string" },
+        "headword": { "type": "string" },
+        "meaning_id": { "type": "string", "format": "uuid" },
+        "part_of_speech": { "type": ["string", "null"] },
+        "revision": { "type": "integer" }
+      }
+    },
+    "NextDialectTarget": {
+      "type": "object",
+      "required": ["entry_id", "meaning_id", "revision"],
+      "properties": {
+        "entry_id": { "type": "string", "format": "uuid" },
+        "meaning_id": { "type": "string", "format": "uuid" },
+        "revision": { "type": "integer" }
       },
       "additionalProperties": false
     },
@@ -6034,7 +6046,7 @@
     },
     "NextDraft": {
       "type": "object",
-      "required": ["schema_version", "headword", "forms", "senses"],
+      "required": ["schema_version", "headword", "forms", "meanings"],
       "properties": {
         "form_editor": { "$ref": "#/$defs/SharedFormsStepContentV3" },
         "form_question_eligibility": {
@@ -6047,12 +6059,15 @@
           "items": { "$ref": "#/$defs/NextGrammarStructure" }
         },
         "headword": { "type": "string" },
-        "schema_version": { "type": "integer", "maximum": 1, "minimum": 1 },
-        "sense_groups": {
+        "meaning_groups": {
           "type": "array",
-          "items": { "$ref": "#/$defs/NextSenseGroup" }
+          "items": { "$ref": "#/$defs/NextMeaningGroup" }
         },
-        "senses": { "type": "array", "items": { "$ref": "#/$defs/NextSense" } }
+        "meanings": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/NextMeaning" }
+        },
+        "schema_version": { "type": "integer", "maximum": 1, "minimum": 1 }
       },
       "additionalProperties": false
     },
@@ -6082,9 +6097,9 @@
       ],
       "properties": {
         "creation_detection": { "$ref": "#/$defs/NextDetection" },
-        "dialect_senses": {
+        "dialect_meanings": {
           "type": ["array", "null"],
-          "items": { "$ref": "#/$defs/NextDialectSense" }
+          "items": { "$ref": "#/$defs/NextDialectMeaning" }
         },
         "draft": { "$ref": "#/$defs/NextDraft" },
         "id": { "type": "string", "format": "uuid" },
@@ -6183,12 +6198,12 @@
         "medium_locale",
         "forms",
         "missing_forms",
-        "senses"
+        "meanings"
       ],
       "properties": {
-        "dialect_senses": {
+        "dialect_meanings": {
           "type": ["array", "null"],
-          "items": { "$ref": "#/$defs/NextDialectSense" }
+          "items": { "$ref": "#/$defs/NextDialectMeaning" }
         },
         "entry_id": { "type": "string", "format": "uuid" },
         "forms": { "type": "array", "items": { "$ref": "#/$defs/NextForm" } },
@@ -6200,17 +6215,17 @@
           "type": "array",
           "items": { "$ref": "#/$defs/NextGrammarStructure" }
         },
+        "meaning_groups": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/NextMeaningGroup" }
+        },
+        "meanings": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/NextMeaningView" }
+        },
         "medium_locale": { "type": "string" },
         "missing_forms": { "type": "boolean" },
         "revision": { "type": "integer" },
-        "sense_groups": {
-          "type": "array",
-          "items": { "$ref": "#/$defs/NextSenseGroup" }
-        },
-        "senses": {
-          "type": "array",
-          "items": { "$ref": "#/$defs/NextSenseView" }
-        },
         "sentence_resources": {
           "type": "array",
           "items": { "$ref": "#/$defs/NextSentence" }
@@ -6437,9 +6452,9 @@
         "source_text": { "type": "string" },
         "target_form_id": { "type": "string", "format": "uuid" },
         "target_form_label": { "type": "string" },
+        "target_meaning_id": { "type": "string", "format": "uuid" },
+        "target_meaning_label": { "type": "string" },
         "target_publication_id": { "type": "string", "format": "uuid" },
-        "target_sense_id": { "type": "string", "format": "uuid" },
-        "target_sense_label": { "type": "string" },
         "target_variant_id": { "type": "string", "format": "uuid" }
       },
       "additionalProperties": false
@@ -6527,12 +6542,142 @@
       },
       "additionalProperties": false
     },
+    "NextMeaning": {
+      "type": "object",
+      "required": ["id", "part_of_speech", "definitions", "equivalents"],
+      "properties": {
+        "component_usages": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/NextPhraseComponentUsage" },
+          "maxItems": 100
+        },
+        "definitions": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/NextDefinition" }
+        },
+        "depends_on_context": { "type": "boolean" },
+        "equivalents": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/NextEquivalent" }
+        },
+        "form_group_ids": {
+          "type": "array",
+          "items": { "type": "string", "format": "uuid" },
+          "maxItems": 2000
+        },
+        "frequency": { "type": "string" },
+        "id": { "type": "string", "format": "uuid" },
+        "level": { "type": "string" },
+        "meaning_group_id": { "type": "string", "format": "uuid" },
+        "no_equivalents": { "type": "array", "items": { "type": "string" } },
+        "part_of_speech": { "type": ["string", "null"] },
+        "relation_tags": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/NextRelationTags" }
+        },
+        "relations": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/WordRelationWritableV3" }
+        },
+        "sentence_ids": {
+          "type": "array",
+          "items": { "type": "string", "format": "uuid" }
+        },
+        "sub_pos": { "type": "string" },
+        "tag_ids": {
+          "type": "array",
+          "items": { "type": "string", "format": "uuid" },
+          "maxItems": 1000
+        }
+      },
+      "additionalProperties": false
+    },
+    "NextMeaningGroup": {
+      "type": "object",
+      "required": ["id", "name_zh", "name_en"],
+      "properties": {
+        "id": { "type": "string", "format": "uuid" },
+        "name_en": { "type": "string", "maxLength": 200 },
+        "name_zh": { "type": "string", "maxLength": 200 },
+        "subtitle_en": { "type": "string", "maxLength": 200 },
+        "subtitle_zh": { "type": "string", "maxLength": 200 }
+      },
+      "additionalProperties": false
+    },
+    "NextMeaningView": {
+      "type": "object",
+      "required": [
+        "id",
+        "target_definitions",
+        "medium_definitions",
+        "equivalents",
+        "missing_target_definitions",
+        "missing_medium_definitions",
+        "missing_equivalents"
+      ],
+      "properties": {
+        "component_usages": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/NextPhraseComponentUsage" },
+          "maxItems": 100
+        },
+        "depends_on_context": { "type": "boolean" },
+        "equivalents": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/NextEquivalent" }
+        },
+        "frequency": { "type": "string" },
+        "id": { "type": "string", "format": "uuid" },
+        "level": { "type": "string" },
+        "meaning_group_id": { "type": "string", "format": "uuid" },
+        "medium_definitions": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/NextDefinition" }
+        },
+        "missing_equivalents": { "type": "boolean" },
+        "missing_medium_definitions": { "type": "boolean" },
+        "missing_target_definitions": { "type": "boolean" },
+        "no_equivalents": { "type": "boolean" },
+        "relation_tags": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/NextRelationTags" }
+        },
+        "relations": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/WordRelationWritableV3" }
+        },
+        "sentence_ids": {
+          "type": "array",
+          "items": { "type": "string", "format": "uuid" }
+        },
+        "tag_ids": {
+          "type": "array",
+          "items": { "type": "string", "format": "uuid" },
+          "maxItems": 1000
+        },
+        "target_definitions": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/NextDefinition" }
+        }
+      },
+      "additionalProperties": false
+    },
     "NextPhraseComponentUsage": {
       "type": "object",
       "required": ["target_source", "usage"],
       "properties": {
         "target_source": { "$ref": "#/$defs/AssociationTargetSource" },
         "usage": { "$ref": "#/$defs/PhraseComponentUsageV3" }
+      },
+      "additionalProperties": false
+    },
+    "NextPreparedFormAudio": {
+      "type": "object",
+      "required": ["target_id", "locale", "asset_id"],
+      "properties": {
+        "asset_id": { "type": "string", "format": "uuid" },
+        "locale": { "$ref": "#/$defs/FollowAlongLocale" },
+        "target_id": { "type": "string", "format": "uuid" }
       },
       "additionalProperties": false
     },
@@ -6575,10 +6720,10 @@
       "properties": {
         "content_version": { "type": "string", "minLength": 1 },
         "field": { "type": "string" },
+        "meaning_id": { "type": "string", "format": "uuid" },
         "message": { "type": "string" },
         "node_id": { "type": "string", "format": "uuid" },
         "review_item_id": { "type": "string", "format": "uuid" },
-        "sense_id": { "type": "string", "format": "uuid" },
         "sentence_id": { "type": "string", "format": "uuid" },
         "target_locale": { "$ref": "#/$defs/EntryAssistantLocale" },
         "translation_id": { "type": "string", "format": "uuid" },
@@ -6609,6 +6754,10 @@
           "items": { "$ref": "#/$defs/NextPublicationIssue" }
         },
         "lifecycle_revision": { "type": "integer" },
+        "prepared_form_audio": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/NextPreparedFormAudio" }
+        },
         "preview_token": { "type": "string" },
         "revision": { "type": "integer" },
         "warnings": {
@@ -6622,7 +6771,7 @@
       "type": "object",
       "required": [
         "entry_id",
-        "sense_id",
+        "meaning_id",
         "publication_id",
         "headword",
         "forms",
@@ -6633,8 +6782,8 @@
         "forms": { "type": "array", "items": { "$ref": "#/$defs/NextForm" } },
         "gloss": { "type": "string" },
         "headword": { "type": "string" },
-        "publication_id": { "type": "string", "format": "uuid" },
-        "sense_id": { "type": "string", "format": "uuid" }
+        "meaning_id": { "type": "string", "format": "uuid" },
+        "publication_id": { "type": "string", "format": "uuid" }
       },
       "additionalProperties": false
     },
@@ -6667,9 +6816,9 @@
         "current": {
           "oneOf": [{ "$ref": "#/$defs/NextPublication" }, { "type": "null" }]
         },
-        "dialect_senses": {
+        "dialect_meanings": {
           "type": ["array", "null"],
-          "items": { "$ref": "#/$defs/NextDialectSense" }
+          "items": { "$ref": "#/$defs/NextDialectMeaning" }
         },
         "entry_id": { "type": "string", "format": "uuid" },
         "has_unpublished_changes": { "type": "boolean" },
@@ -6678,25 +6827,25 @@
       },
       "additionalProperties": false
     },
-    "NextPublishedSenseExamples": {
+    "NextPublishedMeaningExamples": {
       "type": "object",
-      "required": ["sense_id", "example_indices"],
+      "required": ["meaning_id", "example_indices"],
       "properties": {
         "example_indices": {
           "type": "array",
           "items": { "type": "integer", "minimum": 0 }
         },
-        "sense_id": { "type": "string", "format": "uuid" }
+        "meaning_id": { "type": "string", "format": "uuid" }
       },
       "additionalProperties": false
     },
     "NextPublishedSentenceTexts": {
       "type": "object",
-      "required": ["by_sense", "examples"],
+      "required": ["by_meaning", "examples"],
       "properties": {
-        "by_sense": {
+        "by_meaning": {
           "type": "array",
-          "items": { "$ref": "#/$defs/NextPublishedSenseExamples" }
+          "items": { "$ref": "#/$defs/NextPublishedMeaningExamples" }
         },
         "examples": {
           "type": "array",
@@ -6755,126 +6904,6 @@
           "type": "array",
           "items": { "type": "string", "format": "uuid" },
           "maxItems": 1000
-        }
-      },
-      "additionalProperties": false
-    },
-    "NextSense": {
-      "type": "object",
-      "required": ["id", "part_of_speech", "definitions", "equivalents"],
-      "properties": {
-        "component_usages": {
-          "type": "array",
-          "items": { "$ref": "#/$defs/NextPhraseComponentUsage" },
-          "maxItems": 100
-        },
-        "definitions": {
-          "type": "array",
-          "items": { "$ref": "#/$defs/NextDefinition" }
-        },
-        "depends_on_context": { "type": "boolean" },
-        "equivalents": {
-          "type": "array",
-          "items": { "$ref": "#/$defs/NextEquivalent" }
-        },
-        "form_group_ids": {
-          "type": "array",
-          "items": { "type": "string", "format": "uuid" },
-          "maxItems": 2000
-        },
-        "frequency": { "type": "string" },
-        "id": { "type": "string", "format": "uuid" },
-        "level": { "type": "string" },
-        "no_equivalents": { "type": "array", "items": { "type": "string" } },
-        "part_of_speech": { "type": ["string", "null"] },
-        "relation_tags": {
-          "type": "array",
-          "items": { "$ref": "#/$defs/NextRelationTags" }
-        },
-        "relations": {
-          "type": "array",
-          "items": { "$ref": "#/$defs/WordRelationWritableV3" }
-        },
-        "sense_group_id": { "type": "string", "format": "uuid" },
-        "sentence_ids": {
-          "type": "array",
-          "items": { "type": "string", "format": "uuid" }
-        },
-        "sub_pos": { "type": "string" },
-        "tag_ids": {
-          "type": "array",
-          "items": { "type": "string", "format": "uuid" },
-          "maxItems": 1000
-        }
-      },
-      "additionalProperties": false
-    },
-    "NextSenseGroup": {
-      "type": "object",
-      "required": ["id", "name_zh", "name_en"],
-      "properties": {
-        "id": { "type": "string", "format": "uuid" },
-        "name_en": { "type": "string", "maxLength": 200 },
-        "name_zh": { "type": "string", "maxLength": 200 },
-        "subtitle_en": { "type": "string", "maxLength": 200 },
-        "subtitle_zh": { "type": "string", "maxLength": 200 }
-      },
-      "additionalProperties": false
-    },
-    "NextSenseView": {
-      "type": "object",
-      "required": [
-        "id",
-        "target_definitions",
-        "medium_definitions",
-        "equivalents",
-        "missing_target_definitions",
-        "missing_medium_definitions",
-        "missing_equivalents"
-      ],
-      "properties": {
-        "component_usages": {
-          "type": "array",
-          "items": { "$ref": "#/$defs/NextPhraseComponentUsage" },
-          "maxItems": 100
-        },
-        "depends_on_context": { "type": "boolean" },
-        "equivalents": {
-          "type": "array",
-          "items": { "$ref": "#/$defs/NextEquivalent" }
-        },
-        "frequency": { "type": "string" },
-        "id": { "type": "string", "format": "uuid" },
-        "level": { "type": "string" },
-        "medium_definitions": {
-          "type": "array",
-          "items": { "$ref": "#/$defs/NextDefinition" }
-        },
-        "missing_equivalents": { "type": "boolean" },
-        "missing_medium_definitions": { "type": "boolean" },
-        "missing_target_definitions": { "type": "boolean" },
-        "no_equivalents": { "type": "boolean" },
-        "relation_tags": {
-          "type": "array",
-          "items": { "$ref": "#/$defs/NextRelationTags" }
-        },
-        "relations": {
-          "type": "array",
-          "items": { "$ref": "#/$defs/WordRelationWritableV3" }
-        },
-        "sense_group_id": { "type": "string", "format": "uuid" },
-        "sentence_ids": {
-          "type": "array",
-          "items": { "type": "string", "format": "uuid" }
-        },
-        "tag_ids": {
-          "type": "array",
-          "items": { "type": "string", "format": "uuid" },
-          "maxItems": 1000
-        },
-        "target_definitions": {
-          "type": "array",
-          "items": { "$ref": "#/$defs/NextDefinition" }
         }
       },
       "additionalProperties": false
@@ -7032,7 +7061,7 @@
             "target_base_form_id",
             "target_form_id",
             "target_variant_id",
-            "target_sense_id",
+            "target_meaning_id",
             "state"
           ],
           "properties": {
@@ -7043,12 +7072,12 @@
             },
             "target_entry_id": { "type": "string", "format": "uuid" },
             "target_form_id": { "type": "string", "format": "uuid" },
+            "target_meaning_id": { "type": "string", "format": "uuid" },
             "target_pos_id": { "type": "string", "format": "uuid" },
             "target_publication_id": {
               "type": ["string", "null"],
               "format": "uuid"
             },
-            "target_sense_id": { "type": "string", "format": "uuid" },
             "target_source": {
               "oneOf": [
                 { "$ref": "#/$defs/AssociationTargetSource" },
@@ -7600,7 +7629,7 @@
             "target_word_id",
             "target_pos_id",
             "target_base_form_id",
-            "target_sense_id",
+            "target_meaning_id",
             "target_form_id",
             "target_variant_id",
             "target_dialect",
@@ -7624,9 +7653,9 @@
             },
             "target_gloss": { "type": "string", "maxLength": 5000 },
             "target_headword": { "type": "string", "maxLength": 500 },
+            "target_meaning_id": { "type": "string", "format": "uuid" },
             "target_pos_id": { "type": "string", "format": "uuid" },
             "target_publication_id": { "type": "string", "format": "uuid" },
-            "target_sense_id": { "type": "string", "format": "uuid" },
             "target_variant_id": { "type": "string", "format": "uuid" },
             "target_word_id": { "type": "string", "format": "uuid" }
           },
@@ -7741,7 +7770,7 @@
     "ProblemReferenceLocation": {
       "type": "object",
       "required": [
-        "target_sense_id",
+        "target_meaning_id",
         "source_entry_id",
         "source_publication_id",
         "source_node_id",
@@ -7752,7 +7781,7 @@
         "source_entry_id": { "type": "string", "format": "uuid" },
         "source_node_id": { "type": "string", "format": "uuid" },
         "source_publication_id": { "type": "string", "format": "uuid" },
-        "target_sense_id": { "type": "string", "format": "uuid" }
+        "target_meaning_id": { "type": "string", "format": "uuid" }
       },
       "additionalProperties": false
     },
@@ -7849,7 +7878,7 @@
         "matched_form_type",
         "forms",
         "matches",
-        "senses"
+        "meanings"
       ],
       "properties": {
         "base_form_id": { "type": "string", "format": "uuid" },
@@ -7879,20 +7908,20 @@
           "type": "array",
           "items": { "$ref": "#/$defs/SentenceTargetMatchEvidenceV3" }
         },
+        "meanings": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/SentenceTargetMeaningV3" }
+        },
         "pos": { "type": "string" },
         "pos_id": { "type": "string", "format": "uuid" },
-        "publication_id": { "type": "string", "format": "uuid" },
-        "senses": {
-          "type": "array",
-          "items": { "$ref": "#/$defs/SentenceTargetSenseV3" }
-        }
+        "publication_id": { "type": "string", "format": "uuid" }
       },
       "additionalProperties": false
     },
     "ReadingReferenceV3": {
       "type": "object",
       "properties": {
-        "sense_id": { "type": ["string", "null"], "format": "uuid" },
+        "meaning_id": { "type": ["string", "null"], "format": "uuid" },
         "uk": {
           "oneOf": [
             { "$ref": "#/$defs/ReadingSelectionV3" },
@@ -7920,16 +7949,16 @@
       },
       "additionalProperties": false
     },
-    "RelatedEntrySenses": {
+    "RelatedEntryMeanings": {
       "type": "object",
-      "required": ["entry_id", "publication_id", "senses"],
+      "required": ["entry_id", "publication_id", "meanings"],
       "properties": {
         "entry_id": { "type": "string", "format": "uuid" },
-        "publication_id": { "type": "string", "format": "uuid" },
-        "senses": {
+        "meanings": {
           "type": "array",
-          "items": { "$ref": "#/$defs/RelatedWordSenseV3" }
-        }
+          "items": { "$ref": "#/$defs/RelatedWordMeaningV3" }
+        },
+        "publication_id": { "type": "string", "format": "uuid" }
       },
       "additionalProperties": false
     },
@@ -7940,14 +7969,14 @@
         "publication_id",
         "label",
         "glosses",
-        "sense_count"
+        "meaning_count"
       ],
       "properties": {
         "entry_id": { "type": "string", "format": "uuid" },
         "glosses": { "type": "array", "items": { "type": "string" } },
         "label": { "type": "string" },
-        "publication_id": { "type": "string", "format": "uuid" },
-        "sense_count": { "type": "integer" }
+        "meaning_count": { "type": "integer" },
+        "publication_id": { "type": "string", "format": "uuid" }
       },
       "additionalProperties": false
     },
@@ -8018,6 +8047,15 @@
       },
       "additionalProperties": false
     },
+    "RelatedWordMeaningV3": {
+      "type": "object",
+      "required": ["meaning_id", "gloss"],
+      "properties": {
+        "gloss": { "type": "string" },
+        "meaning_id": { "type": "string", "format": "uuid" }
+      },
+      "additionalProperties": false
+    },
     "RelatedWordResultV3": {
       "type": "object",
       "required": [
@@ -8026,7 +8064,7 @@
         "kind",
         "presentation",
         "matches",
-        "senses"
+        "meanings"
       ],
       "properties": {
         "entry_id": { "type": "string", "format": "uuid" },
@@ -8035,22 +8073,13 @@
           "type": "array",
           "items": { "$ref": "#/$defs/RelatedWordMatchV3" }
         },
+        "meanings": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/RelatedWordMeaningV3" }
+        },
         "presentation": { "$ref": "#/$defs/EntryPresentationV3" },
         "schema_version": { "type": "integer", "enum": [3] },
-        "senses": {
-          "type": "array",
-          "items": { "$ref": "#/$defs/RelatedWordSenseV3" }
-        },
         "status": { "$ref": "#/$defs/RelatedWordStatusV3" }
-      },
-      "additionalProperties": false
-    },
-    "RelatedWordSenseV3": {
-      "type": "object",
-      "required": ["sense_id", "gloss"],
-      "properties": {
-        "gloss": { "type": "string" },
-        "sense_id": { "type": "string", "format": "uuid" }
       },
       "additionalProperties": false
     },
@@ -8688,18 +8717,6 @@
       },
       "additionalProperties": false
     },
-    "SenseGroupV3": {
-      "type": "object",
-      "required": ["id", "name_zh", "name_en"],
-      "properties": {
-        "id": { "type": "string", "format": "uuid" },
-        "name_en": { "type": "string", "maxLength": 200 },
-        "name_en_rich": { "$ref": "#/$defs/RichTextV3" },
-        "name_zh": { "type": "string", "maxLength": 200 },
-        "voice_profile": { "$ref": "#/$defs/VoiceProfileV3" }
-      },
-      "additionalProperties": false
-    },
     "SentenceAssociationOriginV2": {
       "type": "string",
       "enum": ["auto", "manual"]
@@ -8736,12 +8753,21 @@
     },
     "SentenceImpactTarget": {
       "type": "object",
-      "required": ["entry_id", "sense_id", "lifecycle_revision", "hidden"],
+      "required": ["entry_id", "meaning_id", "lifecycle_revision", "hidden"],
       "properties": {
         "entry_id": { "type": "string", "format": "uuid" },
         "hidden": { "type": "boolean" },
         "lifecycle_revision": { "type": "integer" },
-        "sense_id": { "type": "string", "format": "uuid" }
+        "meaning_id": { "type": "string", "format": "uuid" }
+      },
+      "additionalProperties": false
+    },
+    "SentenceMeaningSummary": {
+      "type": "object",
+      "required": ["id", "gloss"],
+      "properties": {
+        "gloss": { "type": "string" },
+        "id": { "type": "string", "format": "uuid" }
       },
       "additionalProperties": false
     },
@@ -8773,15 +8799,6 @@
       },
       "additionalProperties": false
     },
-    "SentenceSenseSummary": {
-      "type": "object",
-      "required": ["id", "gloss"],
-      "properties": {
-        "gloss": { "type": "string" },
-        "id": { "type": "string", "format": "uuid" }
-      },
-      "additionalProperties": false
-    },
     "SentenceSourceRangeV1": {
       "type": "object",
       "required": ["start", "end", "surface"],
@@ -8802,7 +8819,7 @@
             "target_base_form_id",
             "target_form_id",
             "target_variant_id",
-            "target_sense_id",
+            "target_meaning_id",
             "state"
           ],
           "properties": {
@@ -8811,9 +8828,9 @@
             "target_dialect": { "$ref": "#/$defs/Dialect" },
             "target_entry_id": { "type": "string", "format": "uuid" },
             "target_form_id": { "type": "string", "format": "uuid" },
+            "target_meaning_id": { "type": "string", "format": "uuid" },
             "target_pos_id": { "type": "string", "format": "uuid" },
             "target_publication_id": { "type": "string", "format": "uuid" },
-            "target_sense_id": { "type": "string", "format": "uuid" },
             "target_variant_id": { "type": "string", "format": "uuid" }
           }
         },
@@ -8848,7 +8865,7 @@
         "base_form_ids"
       ],
       "properties": {
-        "allowed_sense_ids": {
+        "allowed_meaning_ids": {
           "type": "array",
           "items": { "type": "string", "format": "uuid" },
           "maxItems": 2000
@@ -8885,9 +8902,9 @@
       "type": "string",
       "enum": ["word", "contiguous_phrase", "separable_phrase"]
     },
-    "SentenceTargetSenseV3": {
+    "SentenceTargetMeaningV3": {
       "type": "object",
-      "required": ["sense_id", "pos_id", "base_form_id", "level", "gloss"],
+      "required": ["meaning_id", "pos_id", "base_form_id", "level", "gloss"],
       "properties": {
         "base_form_id": { "type": "string", "format": "uuid" },
         "component_usages": {
@@ -8897,9 +8914,9 @@
         },
         "gloss": { "type": "string" },
         "level": { "type": "string" },
+        "meaning_id": { "type": "string", "format": "uuid" },
         "pos_id": { "type": "string", "format": "uuid" },
-        "publication_id": { "type": "string", "format": "uuid" },
-        "sense_id": { "type": "string", "format": "uuid" }
+        "publication_id": { "type": "string", "format": "uuid" }
       },
       "additionalProperties": false
     },
@@ -8919,12 +8936,18 @@
     "SentenceView": { "type": "string", "enum": ["draft", "published"] },
     "SentenceVisibilityResponse": {
       "type": "object",
-      "required": ["entry_id", "revision", "sense_id", "sentence_id", "hidden"],
+      "required": [
+        "entry_id",
+        "revision",
+        "meaning_id",
+        "sentence_id",
+        "hidden"
+      ],
       "properties": {
         "entry_id": { "type": "string", "format": "uuid" },
         "hidden": { "type": "boolean" },
+        "meaning_id": { "type": "string", "format": "uuid" },
         "revision": { "type": "integer" },
-        "sense_id": { "type": "string", "format": "uuid" },
         "sentence_id": { "type": "string", "format": "uuid" }
       },
       "additionalProperties": false
@@ -9068,14 +9091,14 @@
     },
     "SharedSentenceEntry": {
       "type": "object",
-      "required": ["id", "headword", "kind", "senses"],
+      "required": ["id", "headword", "kind", "meanings"],
       "properties": {
         "headword": { "type": "string" },
         "id": { "type": "string", "format": "uuid" },
         "kind": { "type": "string" },
-        "senses": {
+        "meanings": {
           "type": "array",
-          "items": { "$ref": "#/$defs/SentenceSenseSummary" }
+          "items": { "$ref": "#/$defs/SentenceMeaningSummary" }
         }
       },
       "additionalProperties": false
@@ -10081,7 +10104,7 @@
         "target_base_form_id",
         "target_form_id",
         "target_variant_id",
-        "target_sense_id"
+        "target_meaning_id"
       ],
       "properties": {
         "id": { "type": "string", "format": "uuid" },
@@ -10096,9 +10119,9 @@
         "target_form_id": { "type": "string", "format": "uuid" },
         "target_gloss": { "type": "string" },
         "target_headword": { "type": "string" },
+        "target_meaning_id": { "type": "string", "format": "uuid" },
         "target_pos_id": { "type": "string", "format": "uuid" },
         "target_publication_id": { "type": "string", "format": "uuid" },
-        "target_sense_id": { "type": "string", "format": "uuid" },
         "target_variant_id": { "type": "string", "format": "uuid" },
         "target_word_id": { "type": "string", "format": "uuid" },
         "via_phrase": { "$ref": "#/$defs/TextLinkViaPhraseV3" }
@@ -10107,11 +10130,11 @@
     },
     "TextLinkViaPhraseV3": {
       "type": "object",
-      "required": ["word_id", "sense_id", "component_id"],
+      "required": ["word_id", "meaning_id", "component_id"],
       "properties": {
         "component_id": { "type": "string", "format": "uuid" },
+        "meaning_id": { "type": "string", "format": "uuid" },
         "publication_id": { "type": "string", "format": "uuid" },
-        "sense_id": { "type": "string", "format": "uuid" },
         "word_id": { "type": "string", "format": "uuid" }
       },
       "additionalProperties": false
@@ -10307,20 +10330,20 @@
         "pronunciation_required",
         "duplicate_pronunciation",
         "content_limit_exceeded",
-        "sense_group_required",
-        "sense_group_name_required",
-        "sense_group_name_too_long",
+        "meaning_group_required",
+        "meaning_group_name_required",
+        "meaning_group_name_too_long",
         "pos_not_found",
         "duplicate_pos_meanings",
         "grammar_required",
         "grammar_variants_invalid",
         "grammar_form_link_invalid",
-        "sense_required",
+        "meaning_required",
         "level_invalid",
         "sub_pos_required",
         "invalid_sub_part_of_speech",
         "frequency_invalid",
-        "sense_group_not_found",
+        "meaning_group_not_found",
         "definition_required",
         "definition_level_invalid",
         "definition_invalid",
@@ -10336,7 +10359,7 @@
         "relation_type_invalid",
         "relation_self_target",
         "relation_target_archived",
-        "relation_target_has_no_sense",
+        "relation_target_has_no_meaning",
         "relation_target_unavailable",
         "relation_target_stale",
         "sentence_context_target_unavailable",
@@ -10348,14 +10371,14 @@
         "relation_pending_gloss_target_exists",
         "relation_prebound_target_not_found",
         "relation_prebound_target_archived",
-        "relation_prebound_target_has_no_sense",
-        "relation_target_sense_deleted",
+        "relation_prebound_target_has_no_meaning",
+        "relation_target_meaning_deleted",
         "node_id_reused",
         "node_binding_unknown",
         "node_binding_changed",
         "meanings_storage_unsafe",
         "pos_meanings_required",
-        "sense_has_inbound_publication_refs",
+        "meaning_has_inbound_publication_refs",
         "phrase_component_not_allowed",
         "phrase_component_limit_exceeded",
         "phrase_component_literal_invalid",
@@ -10366,9 +10389,9 @@
         "phonetic_rich_text_invalid",
         "voice_profile_invalid",
         "audio_asset_invalid",
-        "sense_form_group_invalid",
+        "meaning_form_group_invalid",
         "dedicated_form_group_unused",
-        "sense_form_group_required"
+        "meaning_form_group_required"
       ]
     },
     "VoiceAccent": { "type": "string", "enum": ["gb", "us", "none"] },
@@ -10764,12 +10787,12 @@
     },
     "WordlistForm": {
       "type": "object",
-      "required": ["id", "form_type", "label", "sense_ids", "variants"],
+      "required": ["id", "form_type", "label", "meaning_ids", "variants"],
       "properties": {
         "form_type": { "type": "string" },
         "id": { "type": "string", "format": "uuid" },
         "label": { "type": "string" },
-        "sense_ids": {
+        "meaning_ids": {
           "type": "array",
           "items": { "type": "string", "format": "uuid" }
         },
@@ -10919,6 +10942,21 @@
       },
       "additionalProperties": false
     },
+    "WordlistMeaning": {
+      "type": "object",
+      "required": ["id", "sub_pos", "level", "definitions"],
+      "properties": {
+        "definitions": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/WordlistDefinition" }
+        },
+        "id": { "type": "string", "format": "uuid" },
+        "level": { "type": "string" },
+        "sub_pos": { "type": "string" },
+        "sub_pos_label": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
     "WordlistMeaningSelection": {
       "type": "object",
       "required": ["publication_id", "definition_ids"],
@@ -10943,7 +10981,7 @@
     },
     "WordlistPos": {
       "type": "object",
-      "required": ["pos_id", "pos", "senses", "grammar_structures"],
+      "required": ["pos_id", "pos", "meanings", "grammar_structures"],
       "properties": {
         "forms": {
           "type": "array",
@@ -10954,12 +10992,12 @@
           "items": { "$ref": "#/$defs/WordlistGrammar" }
         },
         "label": { "type": "string" },
-        "pos": { "type": "string" },
-        "pos_id": { "type": "string", "format": "uuid" },
-        "senses": {
+        "meanings": {
           "type": "array",
-          "items": { "$ref": "#/$defs/WordlistSense" }
-        }
+          "items": { "$ref": "#/$defs/WordlistMeaning" }
+        },
+        "pos": { "type": "string" },
+        "pos_id": { "type": "string", "format": "uuid" }
       },
       "additionalProperties": false
     },
@@ -11056,21 +11094,6 @@
           "items": { "$ref": "#/$defs/WordlistReview" }
         },
         "withdraw_reason": { "type": ["string", "null"] }
-      },
-      "additionalProperties": false
-    },
-    "WordlistSense": {
-      "type": "object",
-      "required": ["id", "sub_pos", "level", "definitions"],
-      "properties": {
-        "definitions": {
-          "type": "array",
-          "items": { "$ref": "#/$defs/WordlistDefinition" }
-        },
-        "id": { "type": "string", "format": "uuid" },
-        "level": { "type": "string" },
-        "sub_pos": { "type": "string" },
-        "sub_pos_label": { "type": "string" }
       },
       "additionalProperties": false
     },
@@ -11189,6 +11212,53 @@
       "type": "string",
       "enum": ["archived", "unpublished", "unsupported_schema"]
     },
+    "WordMeaningV3": {
+      "type": "object",
+      "required": [
+        "id",
+        "sub_pos",
+        "level",
+        "depends_on_context",
+        "definitions",
+        "sentences",
+        "relations"
+      ],
+      "properties": {
+        "component_usages": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/PhraseComponentUsageV3" },
+          "maxItems": 100
+        },
+        "definitions": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/WordDefinitionV3" },
+          "maxItems": 2000
+        },
+        "depends_on_context": { "type": "boolean" },
+        "form_group_id": { "type": "string", "format": "uuid" },
+        "form_group_ids": {
+          "type": "array",
+          "items": { "type": "string", "format": "uuid" },
+          "maxItems": 2000
+        },
+        "frequency": { "type": "string" },
+        "id": { "type": "string", "format": "uuid" },
+        "level": { "type": "string" },
+        "meaning_group_id": { "type": "string", "format": "uuid" },
+        "relations": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/WordRelationV3" },
+          "maxItems": 2000
+        },
+        "sentences": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/WordSentenceV3" },
+          "maxItems": 2000
+        },
+        "sub_pos": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
     "WordPosFormsV3": {
       "type": "object",
       "required": ["pos_id", "pos", "forms", "form_groups"],
@@ -11210,19 +11280,19 @@
     },
     "WordPosMeaningsV3": {
       "type": "object",
-      "required": ["pos_id", "grammar_structures", "senses"],
+      "required": ["pos_id", "grammar_structures", "meanings"],
       "properties": {
         "grammar_structures": {
           "type": "array",
           "items": { "$ref": "#/$defs/GrammarStructureV3" },
           "maxItems": 2000
         },
-        "pos_id": { "type": "string", "format": "uuid" },
-        "senses": {
+        "meanings": {
           "type": "array",
-          "items": { "$ref": "#/$defs/WordSenseV3" },
+          "items": { "$ref": "#/$defs/WordMeaningV3" },
           "maxItems": 2000
-        }
+        },
+        "pos_id": { "type": "string", "format": "uuid" }
       },
       "additionalProperties": false
     },
@@ -11298,7 +11368,7 @@
             "relation",
             "score",
             "target_word_id",
-            "target_sense_id",
+            "target_meaning_id",
             "target_headword",
             "target_gloss"
           ],
@@ -11308,7 +11378,7 @@
             "score": { "type": "string" },
             "target_gloss": { "type": "string" },
             "target_headword": { "type": "string" },
-            "target_sense_id": { "type": "string", "format": "uuid" },
+            "target_meaning_id": { "type": "string", "format": "uuid" },
             "target_status": { "$ref": "#/$defs/AdminWordStatus" },
             "target_word_id": { "type": "string", "format": "uuid" }
           },
@@ -11337,13 +11407,13 @@
             "relation",
             "score",
             "target_word_id",
-            "target_sense_id"
+            "target_meaning_id"
           ],
           "properties": {
             "id": { "type": "string", "format": "uuid" },
             "relation": { "type": "string" },
             "score": { "type": "string" },
-            "target_sense_id": { "type": "string", "format": "uuid" },
+            "target_meaning_id": { "type": "string", "format": "uuid" },
             "target_word_id": { "type": "string", "format": "uuid" }
           },
           "additionalProperties": false
@@ -11362,53 +11432,6 @@
         }
       ]
     },
-    "WordSenseV3": {
-      "type": "object",
-      "required": [
-        "id",
-        "sub_pos",
-        "level",
-        "depends_on_context",
-        "definitions",
-        "sentences",
-        "relations"
-      ],
-      "properties": {
-        "component_usages": {
-          "type": "array",
-          "items": { "$ref": "#/$defs/PhraseComponentUsageV3" },
-          "maxItems": 100
-        },
-        "definitions": {
-          "type": "array",
-          "items": { "$ref": "#/$defs/WordDefinitionV3" },
-          "maxItems": 2000
-        },
-        "depends_on_context": { "type": "boolean" },
-        "form_group_id": { "type": "string", "format": "uuid" },
-        "form_group_ids": {
-          "type": "array",
-          "items": { "type": "string", "format": "uuid" },
-          "maxItems": 2000
-        },
-        "frequency": { "type": "string" },
-        "id": { "type": "string", "format": "uuid" },
-        "level": { "type": "string" },
-        "relations": {
-          "type": "array",
-          "items": { "$ref": "#/$defs/WordRelationV3" },
-          "maxItems": 2000
-        },
-        "sense_group_id": { "type": "string", "format": "uuid" },
-        "sentences": {
-          "type": "array",
-          "items": { "$ref": "#/$defs/WordSentenceV3" },
-          "maxItems": 2000
-        },
-        "sub_pos": { "type": "string" }
-      },
-      "additionalProperties": false
-    },
     "WordSentenceAssociationV3": {
       "oneOf": [
         {
@@ -11419,7 +11442,7 @@
             "source_dialect",
             "source_segments",
             "target_word_id",
-            "target_sense_id",
+            "target_meaning_id",
             "target_component_usages",
             "origin",
             "target_headword",
@@ -11450,8 +11473,8 @@
             "target_form_variant_id": { "type": "string", "format": "uuid" },
             "target_gloss": { "type": "string" },
             "target_headword": { "type": "string" },
+            "target_meaning_id": { "type": "string", "format": "uuid" },
             "target_publication_id": { "type": "string", "format": "uuid" },
-            "target_sense_id": { "type": "string", "format": "uuid" },
             "target_word_id": { "type": "string", "format": "uuid" }
           },
           "additionalProperties": false
@@ -11494,10 +11517,10 @@
     },
     "WordSentenceLinkV3": {
       "type": "object",
-      "required": ["word_id", "sense_id", "role"],
+      "required": ["word_id", "meaning_id", "role"],
       "properties": {
+        "meaning_id": { "type": "string", "format": "uuid" },
         "role": { "type": "string" },
-        "sense_id": { "type": "string", "format": "uuid" },
         "word_id": { "type": "string", "format": "uuid" }
       },
       "additionalProperties": false

@@ -6,7 +6,7 @@ export const candidate: DictationCandidate = {
   source_id: "example-uk",
   entry_id: "00000000-0000-4000-8000-000000000003",
   publication_id: "00000000-0000-4000-8000-000000000004",
-  sense_id: "00000000-0000-4000-8000-000000000005",
+  meaning_id: "00000000-0000-4000-8000-000000000005",
   sentence_id: "00000000-0000-4000-8000-000000000006",
   accent: "uk",
   min_level: "A1",

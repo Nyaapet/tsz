@@ -175,7 +175,7 @@ it("accepts standard and opted-in full shapes while rejecting internal pronuncia
   const standardPos = {
     pos_id: id,
     pos: "noun",
-    senses: [],
+    meanings: [],
     grammar_structures: []
   };
   const entry = {
@@ -205,7 +205,7 @@ it("accepts standard and opted-in full shapes while rejecting internal pronuncia
             id,
             form_type: "base",
             label: "原形",
-            sense_ids: [],
+            meaning_ids: [],
             variants: [
               {
                 id,

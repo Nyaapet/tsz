@@ -227,7 +227,7 @@ export const RUNTIME_SCHEMA_ROOTS = [
   "SurfaceMatchPageV3",
   "RelatedSearchResponse",
   "RelatedEntrySuggestions",
-  "RelatedEntrySenses",
+  "RelatedEntryMeanings",
   "DetectLexiconSurfaceResponseV3",
   "SearchComponentTargetsV3Response",
   "AdminWordPublicationListResponse",

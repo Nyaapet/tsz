@@ -8,9 +8,9 @@ import type {
 export function selectDefinition(
   definitions: WordlistDefinition[],
   level: CEFRLevel,
-  senseLevel: string = level
+  meaningLevel: string = level
 ) {
-  if (level === "Pre-A1" && senseLevel !== level) return;
+  if (level === "Pre-A1" && meaningLevel !== level) return;
   const ceiling = cefrRank(level);
   if (ceiling === undefined) return;
   let best = -1;

@@ -10,14 +10,20 @@
 
 - 颜色与动效值：[globals.css](src/app/globals.css)。组件引用语义 token，完整色值只维护在这里。
 - 字体：[共享字体](../../packages/shared/src/fonts.css)。普通中英文使用系统字体，数字与指定标点使用 Inter Display，词汇与音标使用 Andika。不为单个页面引入新字体。
-- 已适配的基础组件：[Button、Input、Label、FormField、Select、Tabs、DropdownMenu](../../packages/ui/src/components/ui/)。从 `@tsz/ui/components` 导入，沿用 Tailwind 与 shadcn/Radix，不复制一份基础样式或引入另一套 UI 库。
+- 已适配的基础组件：[Button、Input、Label、FormField、Select、Tabs、DropdownMenu](../../packages/ui/src/components/ui/)。沿用 Tailwind 与 shadcn/Radix，不复制基础样式。除[教师班级成员筛选试点](#教师班级成员筛选试点)外，从 `@tsz/ui/components` 导入，不引入另一套 UI 库。
 - 主题行为：[useTheme](src/features/theme/useTheme.ts)、[主题内核](src/lib/theme.ts)。页面通过 hook 使用主题，不自行操作存储或 `<html>`。
 - 质感工具类：`glass`（毛玻璃面板）、`grid-backdrop`（网格底纹，已由根布局铺在全站内容下方）、`shadow-glass`、`shadow-float`，均定义在 globals.css 并随主题切换。
 - 页面部件与共享样式串：[features/shell/Page.tsx](src/features/shell/Page.tsx)、[ComingSoon](src/features/shell/ComingSoon.tsx)、[AppTopbar](src/features/shell/AppTopbar.tsx)，用法见第 12 节。功能页优先组合这些部件，不在页面里重写一份页头、卡片或按钮样式。
 
 本规范用于新页面与正在调整的组件；存量页面按实际任务逐步接入。调整公共组件时应核对所有消费者，不为局部视觉修改影响其他页面。
 
-**组件适配边界：** `@tsz/ui` 根出口仍有旧 Button/Card，其中 className 直接拼接，可能产生圆角、颜色等冲突。新增或调整按钮使用 `/components` 出口。该出口的 Card 家族目前仍使用未适配的 `bg-card`、`text-card-foreground` 等 token，且未纳入 C 端 Tailwind 扫描；不要将其当作已完成的 C 端卡片直接接入。卡片目前使用语义化原生容器和下文统一样式，复用同一业务内已有的合适组件。
+**组件适配边界：** `@tsz/ui` 根出口仍有旧 Button/Card，其中 className 直接拼接，可能产生圆角、颜色等冲突。使用 `@tsz/ui` 新增或调整按钮时，从 `/components` 出口导入。该出口的 Card 家族目前仍使用未适配的 `bg-card`、`text-card-foreground` 等 token，且未纳入 C 端 Tailwind 扫描；不要将其当作已完成的 C 端卡片直接接入。卡片目前使用语义化原生容器和下文统一样式，复用同一业务内已有的合适组件。
+
+### 教师班级成员筛选试点
+
+仅 [Members.tsx](src/features/class/components/Members.tsx) 的 `Members` 筛选区可引入 `@nyaapet/ui` 和 `@nyaapet/ui/styles.css`。姓名搜索用 `Input` 代替 `SearchField`，成员排序用 `Select` 代替 `Choice`，无匹配结果时用该包的 `Button` 清除搜索。`Theme` 沿用 Web 主题和设计变量。
+
+试点只调整第 6、7 节中上述控件的来源。保留即时筛选、清空回焦、输入法组合保护和键盘排序，不改共享组件或同页其他操作。
 
 ## 2. 颜色与主题
 
@@ -99,7 +105,7 @@
 
 ## 6. 按钮与链接
 
-新增或调整操作使用 `@tsz/ui/components` 的 Button，导航通过 `asChild` 包裹 Link。先确定操作层级（`variant`），再确定场景尺寸（`size`）；尺寸不表达主次，圆角也不表达主次。不能把所有次要操作都做成描边按钮，也不能为了紧凑而缩小文字。
+除[成员筛选试点](#教师班级成员筛选试点)的清除搜索按钮外，新增或调整操作使用 `@tsz/ui/components` 的 Button，导航通过 `asChild` 包裹 Link。先确定操作层级（`variant`），再确定场景尺寸（`size`）；尺寸不表达主次，圆角也不表达主次。不能把所有次要操作都做成描边按钮，也不能为了紧凑而缩小文字。
 
 ### 操作层级：决定填充与描边
 
@@ -146,7 +152,7 @@
 - 基础 Input 和 Select 触发器最小高度为 40px。字段间距通常 20px，标签距控件 8px，提示距控件 8px。
 - 字段提示 id 为 `<控件 id>-message`，输入框通过 `aria-describedby` 关联；无效字段设置 `aria-invalid`，同时使用错误描边和文案。
 - 字段错误出现在字段下方，并替代普通帮助提示；错误文案、`aria-invalid` 与错误描边使用同一判据，输入修正后同步更新。接口或整张表单错误放在主要操作上方，使用 `role="alert"`。
-- 搜索使用 [SearchField](src/features/shell/SearchField.tsx)，默认高度 48px，词表详情在小于 640px 的屏幕上用 `compact` 缩至 40px。保留搜索图标和尾部清空入口，清空后焦点回输入框，Esc 清空但不打断输入法组合。页面保留原有即时筛选或提交查询规则，不由控件触发请求。
+- 除[成员筛选试点](#教师班级成员筛选试点)的姓名搜索外，搜索使用 [SearchField](src/features/shell/SearchField.tsx)。默认高度 48px，词表详情在小于 640px 的屏幕上用 `compact` 缩至 40px。保留搜索图标和尾部清空入口，清空后焦点回输入框，Esc 清空但不打断输入法组合。页面保留原有即时筛选或提交查询规则，不由控件触发请求。
 - 筛选用 Segmented，各段等宽、居中，最小高度 32px。外轨道拉满时子项共同填满。
 - 聚焦无效字段仍使用错误色；保留 `type`、`inputMode`、`autoComplete`、ref 和原生禁用属性。
 - 密码显隐操作使用共享 Button、明确的“显示密码/隐藏密码”名称和 20px 图标，不触发表单提交，密码状态仍由页面控制。组件迁移保持原有校验时机，登录不套用设置新密码时的长度规则。

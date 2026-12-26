@@ -183,7 +183,7 @@ function collectCalls(
                 schema_version: 1,
                 headword: SENTINEL,
                 forms: [],
-                senses: []
+                meanings: []
               }
             }
           : name === "customAudio" || name === "myCustomAudio"
@@ -988,7 +988,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
     // canary：把生成输入（后端 docs/openapi.json 的 sha256）钉成常量，后端 spec 变了就必须重新
     // sync 并显式改这里。每次契约同步后记得同步该值。
     expect(runtimeSchemaBundle._source_sha256).toBe(
-      "d64227fc14e1c4050ec7c7c87c9c0edae333f6fcb03121a391d1bf2744745df2"
+      "c009ae179e9603ebe169232ca4955a78f843f2a25e92329ccb35d6a09fd9792e"
     );
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3");
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3Envelope");
@@ -996,12 +996,12 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
     expect(runtimeSchemaBundle.roots).toContain("ProblemDetails");
 
     const defs = runtimeSchemaBundle.$defs;
-    expect(defs.SenseGroupV3.required).not.toContain("name_en_rich");
-    expect(defs.SenseGroupV3.required).not.toContain("voice_profile");
-    expect(defs.SenseGroupV3.properties.name_en_rich).toEqual({
+    expect(defs.MeaningGroupV3.required).not.toContain("name_en_rich");
+    expect(defs.MeaningGroupV3.required).not.toContain("voice_profile");
+    expect(defs.MeaningGroupV3.properties.name_en_rich).toEqual({
       $ref: "#/$defs/RichTextV3"
     });
-    expect(defs.SenseGroupV3.properties.voice_profile).toEqual({
+    expect(defs.MeaningGroupV3.properties.voice_profile).toEqual({
       $ref: "#/$defs/VoiceProfileV3"
     });
     expect(defs.WordSentenceV3.properties.zh_translations.maxItems).toBe(2000);
@@ -1052,22 +1052,22 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
       "members"
     ]);
     expect(defs.FormGroupScopeV3.enum).toEqual(["general", "dedicated"]);
-    expect(defs.WordSenseV3.required).not.toContain("form_group_id");
-    expect(defs.WordSenseV3.properties.form_group_id).toEqual({
+    expect(defs.WordMeaningV3.required).not.toContain("form_group_id");
+    expect(defs.WordMeaningV3.properties.form_group_id).toEqual({
       type: "string",
       format: "uuid"
     });
-    expect(defs.WordSenseV3.required).not.toContain("form_group_ids");
-    expect(defs.WordSenseV3.properties.form_group_ids).toMatchObject({
+    expect(defs.WordMeaningV3.required).not.toContain("form_group_ids");
+    expect(defs.WordMeaningV3.properties.form_group_ids).toMatchObject({
       type: "array",
       items: { type: "string", format: "uuid" },
       maxItems: 2000
     });
     expect(defs.InboundReferenceKindV3.enum).toContain(
-      "form_group_sense_binding"
+      "form_group_meaning_binding"
     );
     expect(defs.AdminWordV3Capabilities.required ?? []).not.toContain(
-      "multi_group_sense_bindings"
+      "multi_group_meaning_bindings"
     );
     expect(defs.DialectModeV3.enum).toEqual(["unified", "distinguish"]);
     expect(Object.keys(defs.AdminWordV3.properties)).not.toContain("headwords");
@@ -1177,10 +1177,10 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
     expect(schemas.SaveMeaningsStepInputV3.properties.content).toEqual({
       $ref: "#/components/schemas/DraftMeaningsStepContentWritableV3"
     });
-    expect(schemas.WordSenseWritableV3.properties.sentences.items).toEqual({
+    expect(schemas.WordMeaningWritableV3.properties.sentences.items).toEqual({
       $ref: "#/components/schemas/WordSentenceWritableV3"
     });
-    expect(schemas.WordSenseWritableV3.properties.relations.items).toEqual({
+    expect(schemas.WordMeaningWritableV3.properties.relations.items).toEqual({
       $ref: "#/components/schemas/WordRelationWritableV3"
     });
     expect(
@@ -1311,10 +1311,15 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
       ...dialectPairsHeader,
       name: "x-tsz-next-dedicated-forms"
     };
-    const senseGroupSubtitlesHeader = {
+    const meaningGroupSubtitlesHeader = {
       ...dialectPairsHeader,
-      name: "x-tsz-next-sense-group-subtitles"
+      name: "x-tsz-next-meaning-group-subtitles"
     };
+    const meaningHeaders = [
+      meaningGroupSubtitlesHeader,
+      { ...dialectPairsHeader, name: "x-tsz-next-meaning-groups" },
+      { ...dialectPairsHeader, name: "x-tsz-next-meaning-metadata" }
+    ];
     const formQuestionsHeader = {
       ...dialectPairsHeader,
       name: "x-tsz-next-form-questions"
@@ -1405,7 +1410,49 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
       ...creationSnapshotHeader,
       name: "x-tsz-next-pre-a1"
     };
-    expect(snapshot.operationHeaders).toEqual({
+    // 跨业务的词义协商头由 HttpClient 统一发送。逐项核对其参数定义，
+    // 并独立保留原有各操作专属请求头的精确比较。
+    const meaningOperations: string[] = [];
+    const operationSpecificHeaders: Record<string, unknown[]> = {};
+    for (const [operation, headers] of Object.entries(
+      snapshot.operationHeaders
+    )) {
+      const featureHeaders = headers.filter(
+        (header) => header.name !== "X-TSZ-Meaning"
+      );
+      if (featureHeaders.length)
+        operationSpecificHeaders[operation] = featureHeaders;
+      if (featureHeaders.length === headers.length) continue;
+      expect(
+        headers.filter((header) => header.name === "X-TSZ-Meaning"),
+        operation
+      ).toEqual([
+        {
+          name: "X-TSZ-Meaning",
+          in: "header",
+          required: true,
+          schema: { type: "string", enum: ["v1"], default: "v1" }
+        }
+      ]);
+      meaningOperations.push(operation);
+    }
+    expect(meaningOperations).toEqual(
+      expect.arrayContaining([
+        "get /admin/lexicon-next/capabilities",
+        "get /admin/lexicon-next/entries/{id}",
+        "put /admin/lexicon-next/entries/{id}",
+        "post /admin/lexicon-next/entries/{id}/generation",
+        "post /admin/lexicon-next/studio/chat",
+        "post /admin/lexicon/assistant/stream",
+        "get /admin/lexicon/entries/{id}/relation-meanings",
+        "post /admin/dictation-batches",
+        "get /me/wordlists/{id}/items",
+        "post /dictionary/lookup",
+        "post /dictionary/feedback"
+      ])
+    );
+    expect(meaningOperations).not.toContain("post /auth/login");
+    expect(operationSpecificHeaders).toEqual({
       "post /teacher/classes/{id}/wordlists/preview": [preA1Header],
       "get /me/learning-runs/{id}/questions": [
         { ...dialectPairsHeader, name: "x-tsz-learning-capabilities" }
@@ -1469,9 +1516,9 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
         formQuestionsHeader,
         grammarHeader,
         multiSubPosHeader,
+        meaningGroupSubtitlesHeader,
         preA1Header,
         publishedSentenceTextsHeader,
-        senseGroupSubtitlesHeader,
         readingSpellingSpeechHeader
       ],
       "post /admin/lexicon-next/entries/{id}/assistant-tasks": [testRunHeader],
@@ -1486,6 +1533,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
       ],
       "post /admin/lexicon-next/entries/{id}/publication-preview": [
         followAlongReadinessHeader,
+        { ...creationSnapshotHeader, name: "x-tsz-next-form-audio-preview" },
         grammarHeader,
         multiSubPosHeader,
         preA1Header,
@@ -1499,9 +1547,9 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
         formQuestionsHeader,
         grammarHeader,
         multiSubPosHeader,
+        meaningGroupSubtitlesHeader,
         preA1Header,
         publishedSentenceTextsHeader,
-        senseGroupSubtitlesHeader,
         readingSpellingSpeechHeader,
         testRunHeader
       ],
@@ -1640,6 +1688,9 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
             formQuestionsHeader,
             grammarHeader,
             multiSubPosHeader,
+            ...(operation === "post /admin/lexicon-next/entries"
+              ? []
+              : meaningHeaders),
             ...(operation.startsWith("post ") ? [] : [preA1Header]),
             {
               name: "x-tsz-next-relations",
@@ -1647,9 +1698,6 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
               required: false,
               schema: { type: ["string", "null"] }
             },
-            ...(operation === "post /admin/lexicon-next/entries"
-              ? []
-              : [senseGroupSubtitlesHeader]),
             {
               name: "x-tsz-next-sentence-drafts",
               in: "header",
@@ -1671,12 +1719,12 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
         "grammar-audio",
         "grammar-form-links",
         "grammar-multi-sub-pos",
+        "meaning-group-subtitles",
+        "meaning-groups",
+        "meaning-metadata",
         "medium-ownership",
         "pre-a1",
         "relations",
-        "sense-group-subtitles",
-        "sense-groups",
-        "sense-metadata",
         "sentence-associations",
         "sentence-details",
         "sentence-drafts",
@@ -1721,6 +1769,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
           schema: { type: ["string", "null"] }
         },
         multiSubPosHeader,
+        ...meaningHeaders,
         preA1Header,
         {
           name: "x-tsz-next-relations",
@@ -1729,7 +1778,6 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
           schema: { type: ["string", "null"] }
         },
         sectionCandidatesHeader,
-        senseGroupSubtitlesHeader,
         {
           name: "x-tsz-next-sentence-associations",
           in: "header",
@@ -2126,7 +2174,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
       "publication",
       "grammar_structure",
       "text_variant",
-      "sense",
+      "meaning",
       "definition",
       "sentence",
       "relation"
