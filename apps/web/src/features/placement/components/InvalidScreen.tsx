@@ -49,7 +49,11 @@ export function InvalidScreen({
         )}
       </p>
       <div className="flex-1" />
-      <UIAction variant="primary" onClick={onRetry} className="w-full">
+      <UIAction
+        variant="primary"
+        onClick={onRetry}
+        className="min-h-12 w-full rounded-full px-6"
+      >
         {uiText("webPlacement:try_again")}
       </UIAction>
       <UIAction

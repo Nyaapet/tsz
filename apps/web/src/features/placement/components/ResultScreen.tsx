@@ -130,7 +130,11 @@ export function ResultScreen({
       </div>
 
       <div className="flex-1" />
-      <UIAction variant="primary" onClick={onApply} className="w-full">
+      <UIAction
+        variant="primary"
+        onClick={onApply}
+        className="min-h-12 w-full rounded-full px-6"
+      >
         {onboarded
           ? uiText("webPlacement:back_to_learning")
           : uiText("webPlacement:use_this_level_and_continue_setup")}
