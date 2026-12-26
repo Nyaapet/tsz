@@ -1,9 +1,20 @@
 "use client";
 import { useWebText } from "@/i18n/client";
 import { webPlacement } from "@/i18n/messages/placement";
+import { useTheme } from "@/features/theme/useTheme";
 
-import { cn } from "@tsz/ui/lib/cn";
-import { primaryButtonClass } from "@/features/shell/Page";
+import { Button as UIAction, Theme } from "@nyaapet/ui";
+import "@nyaapet/ui/styles.css";
+import type { CSSProperties } from "react";
+
+const placementUiStyle = {
+  "--ny-fill": "rgb(var(--ch-primary))",
+  "--ny-ink": "rgb(var(--ch-primary))",
+  "--ny-text": "rgb(var(--ch-foreground))",
+  "--ny-muted": "rgb(var(--ch-foreground-muted))",
+  "--ny-surface": "rgb(var(--ch-surface))",
+  "--ny-border": "rgb(var(--ch-border))"
+} as CSSProperties;
 // 作答无效屏(假词误报过多):文案给台阶,不指责;无效不消耗测试机会。
 
 interface InvalidScreenProps {
@@ -18,8 +29,13 @@ export function InvalidScreen({
   onManual
 }: InvalidScreenProps) {
   const uiText = useWebText(webPlacement);
+  const { resolved } = useTheme();
   return (
-    <div className="flex min-h-full flex-1 flex-col text-center">
+    <Theme
+      mode={resolved}
+      style={placementUiStyle}
+      className="flex min-h-full flex-1 flex-col text-center"
+    >
       <div className="flex-1" />
       <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-muted text-2xl font-bold text-foreground-muted">
         ?
@@ -33,25 +49,25 @@ export function InvalidScreen({
         )}
       </p>
       <div className="flex-1" />
-      <button
-        type="button"
+      <UIAction
+        variant="primary"
         onClick={onRetry}
-        className={cn(primaryButtonClass, "w-full")}
+        className="min-h-12 w-full rounded-full px-6"
       >
         {uiText("webPlacement:try_again")}
-      </button>
-      <button
-        type="button"
+      </UIAction>
+      <UIAction
+        variant="ghost"
         onClick={onManual}
         className="mt-2 min-h-11 w-full rounded-full text-sm text-foreground-muted transition-colors hover:bg-muted/70 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
       >
         {onboarded
           ? uiText("webPlacement:back_to_learning")
           : uiText("webPlacement:skip_and_choose_a_level")}
-      </button>
+      </UIAction>
       <p className="mt-3 text-xs text-foreground-subtle">
         {uiText("webPlacement:invalid_assessments_do_not_use_an_attempt")}
       </p>
-    </div>
+    </Theme>
   );
 }
