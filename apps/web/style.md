@@ -25,6 +25,10 @@
 
 试点只调整第 6、7 节中上述控件的来源。保留即时筛选、清空回焦、输入法组合保护和键盘排序，不改共享组件或同页其他操作。
 
+### 认证表单试点
+
+仅 AuthFields.tsx、LoginForm.tsx、RegisterForm.tsx 和 ForgotPasswordForm.tsx 可使用 @nyaapet/ui 的 Button、Input 和样式入口。FormField、Tabs、认证流程和密码显隐逻辑仍使用现有 Web 实现。ApplyTeacherForm 以及其他账户、学习和业务页面不在此例外内。
+
 ## 2. 颜色与主题
 
 | 用途                   | Tailwind token                  | 使用原则                         |
