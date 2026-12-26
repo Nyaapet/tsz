@@ -71,6 +71,7 @@ export function SupportLinks({
         <dialog
           ref={ref}
           aria-labelledby={id}
+          style={supportUiStyle}
           className="fixed inset-0 m-auto max-h-[88dvh] w-[min(92%,420px)] overflow-auto rounded-3xl bg-surface p-0 text-center text-base text-foreground shadow-xl backdrop:bg-black/35 backdrop:backdrop-blur-sm"
         >
           <h2
