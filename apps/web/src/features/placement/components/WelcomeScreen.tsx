@@ -4,7 +4,10 @@ import { useWebText } from "@/i18n/client";
 import { webPlacement } from "@/i18n/messages/placement";
 
 import { cn } from "@tsz/ui/lib/cn";
-import { primaryButtonClass } from "@/features/shell/Page";
+import { useTheme } from "@/features/theme/useTheme";
+import { Button as UIAction, Theme } from "@nyaapet/ui";
+import "@nyaapet/ui/styles.css";
+import type { CSSProperties } from "react";
 
 import { MAX_TESTS, type QuotaState } from "../lib/quota";
 import { vocabularyRangeMessages } from "../lib/vocabularyRangeMessages";
@@ -31,6 +34,15 @@ const FAN_CARDS = [
   }
 ];
 
+const placementUiStyle = {
+  "--ny-fill": "rgb(var(--ch-primary))",
+  "--ny-ink": "rgb(var(--ch-primary))",
+  "--ny-text": "rgb(var(--ch-foreground))",
+  "--ny-muted": "rgb(var(--ch-foreground-muted))",
+  "--ny-surface": "rgb(var(--ch-surface))",
+  "--ny-border": "rgb(var(--ch-border))"
+} as CSSProperties;
+
 interface WelcomeScreenProps {
   quota: QuotaState;
   starting: boolean;
@@ -49,11 +61,16 @@ export function WelcomeScreen({
   onSkip
 }: WelcomeScreenProps) {
   const uiText = useWebText(webPlacement);
+  const { resolved } = useTheme();
   const left = MAX_TESTS - quota.used;
   const hasResult = quota.last !== null;
 
   return (
-    <div className="flex min-h-full flex-1 flex-col">
+    <Theme
+      mode={resolved}
+      style={placementUiStyle}
+      className="flex min-h-full flex-1 flex-col"
+    >
       <p className="text-xs font-medium tracking-[0.2em] text-foreground-muted">
         {uiText("webPlacement:vocabulary_assessment")}
       </p>
@@ -175,13 +192,13 @@ export function WelcomeScreen({
 
       <div className="mt-auto pt-8">
         {error && <p className="mb-3 text-sm text-danger">{uiText(error)}</p>}
-        <button
-          type="button"
+        <UIAction
+          variant="primary"
           onClick={onStart}
           // 次数用尽且无留存结果(损坏的本地存储被 readQuota 清洗后可能出现):
           // 此时既不能开测也无结果可看,禁用避免「点了没反应」的死按钮。
           disabled={starting || (left <= 0 && !hasResult)}
-          className={cn(primaryButtonClass, "w-full")}
+          className="min-h-12 w-full rounded-full px-6"
         >
           {starting
             ? uiText("webPlacement:preparing")
@@ -190,17 +207,17 @@ export function WelcomeScreen({
                 ? uiText("webPlacement:retake_assessment")
                 : uiText("webPlacement:view_result")
               : uiText("webPlacement:start_assessment")}
-        </button>
+        </UIAction>
         {!hasResult && (
-          <button
-            type="button"
+          <UIAction
+            variant="ghost"
             onClick={onSkip}
             className="mt-2 min-h-11 w-full rounded-full text-sm text-foreground-muted transition-colors hover:bg-muted/70 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
             {onboarded
               ? uiText("webPlacement:back_to_learning")
               : uiText("webPlacement:skip_and_choose_a_level")}
-          </button>
+          </UIAction>
         )}
         <p className="mt-3 text-center text-xs text-foreground-subtle">
           {left > 0
@@ -211,6 +228,6 @@ export function WelcomeScreen({
             : uiText("webPlacement:no_attempts_left_the_latest_result_is_used")}
         </p>
       </div>
-    </div>
+    </Theme>
   );
 }
