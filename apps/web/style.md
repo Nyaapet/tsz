@@ -37,6 +37,10 @@
 
 仅 `app/(main)/error.tsx` 的重试按钮可使用 `@nyaapet/ui` 的 `Button` 和样式入口。资源错误与普通错误的恢复回调、首页导航链接和 `global-error.tsx` 的根布局兜底继续使用现有实现。其他错误页和页面继续使用 `@tsz/ui/components`。
 
+### 定级结果按钮试点
+
+仅 `features/placement/components/ResultScreen.tsx` 和 `InvalidScreen.tsx` 的通用操作按钮可使用 `@nyaapet/ui` 的 `Button` 和样式入口。定级等级展示、次数额度、流程回调、业务文案和结果几何仍由页面负责。其他定级控件和业务页面继续使用原有实现。
+
 ## 2. 颜色与主题
 
 | 用途                   | Tailwind token                  | 使用原则                         |

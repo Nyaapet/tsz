@@ -2,9 +2,12 @@
 import { localText } from "@/i18n/catalog";
 import { useWebText } from "@/i18n/client";
 import { webPlacement } from "@/i18n/messages/placement";
+import { useTheme } from "@/features/theme/useTheme";
 
 import { cn } from "@tsz/ui/lib/cn";
-import { primaryButtonClass } from "@/features/shell/Page";
+import { Button as UIAction, Theme } from "@nyaapet/ui";
+import "@nyaapet/ui/styles.css";
+import type { CSSProperties } from "react";
 
 import { MAX_TESTS, type QuotaState } from "../lib/quota";
 import { BANDS, type Band } from "../lib/types";
@@ -37,6 +40,15 @@ const bandDescriptionMessages = {
   )
 };
 
+const placementUiStyle = {
+  "--ny-fill": "rgb(var(--ch-primary))",
+  "--ny-ink": "rgb(var(--ch-primary))",
+  "--ny-text": "rgb(var(--ch-foreground))",
+  "--ny-muted": "rgb(var(--ch-foreground-muted))",
+  "--ny-surface": "rgb(var(--ch-surface))",
+  "--ny-border": "rgb(var(--ch-border))"
+} as CSSProperties;
+
 // 结果屏:定级徽章 + 六档刻度 + 应用等级 CTA。
 // fresh=false 表示查看留存结果(次数用尽后从引导屏进入)。
 
@@ -58,11 +70,16 @@ export function ResultScreen({
   onRetest
 }: ResultScreenProps) {
   const uiText = useWebText(webPlacement);
+  const { resolved } = useTheme();
   const left = MAX_TESTS - quota.used;
   const bandIdx = BANDS.indexOf(band);
 
   return (
-    <div className="flex min-h-full flex-1 flex-col text-center">
+    <Theme
+      mode={resolved}
+      style={placementUiStyle}
+      className="flex min-h-full flex-1 flex-col text-center"
+    >
       <div className="flex-1" />
       <p className="text-xs font-medium tracking-[0.2em] text-foreground-muted">
         {uiText("webPlacement:your_vocabulary_level")}
@@ -113,15 +130,11 @@ export function ResultScreen({
       </div>
 
       <div className="flex-1" />
-      <button
-        type="button"
-        onClick={onApply}
-        className={cn(primaryButtonClass, "w-full")}
-      >
+      <UIAction variant="primary" onClick={onApply} className="w-full">
         {onboarded
           ? uiText("webPlacement:back_to_learning")
           : uiText("webPlacement:use_this_level_and_continue_setup")}
-      </button>
+      </UIAction>
       {onboarded && (
         <p className="mt-3 text-xs leading-6 text-foreground-muted">
           {uiText(
@@ -130,13 +143,13 @@ export function ResultScreen({
         </p>
       )}
       {left > 0 ? (
-        <button
-          type="button"
+        <UIAction
+          variant="ghost"
           onClick={onRetest}
           className="mt-2 min-h-11 w-full rounded-full text-sm text-foreground-muted transition-colors hover:bg-muted/70 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           {uiText("webPlacement:retake_assessment")}
-        </button>
+        </UIAction>
       ) : null}
       <p className="mt-3 text-xs text-foreground-subtle">
         {left > 0
@@ -147,6 +160,6 @@ export function ResultScreen({
             ? uiText("webPlacement:no_attempts_left_this_result_is_used")
             : uiText("webPlacement:no_attempts_left_the_latest_result_is_used")}
       </p>
-    </div>
+    </Theme>
   );
 }
