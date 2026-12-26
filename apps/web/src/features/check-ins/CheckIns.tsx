@@ -1,12 +1,20 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import {
+  useEffect,
+  useState,
+  useRef,
+  type CSSProperties,
+  type ReactNode
+} from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Clock3, Info, Moon } from "@/icons";
 import { MonthGrid } from "./MonthGrid";
 import { Today, TaskLink, progress } from "./Today";
 import styles from "./check-ins.module.css";
-import { Button } from "@tsz/ui/components";
+import { Button as UIAction, Theme } from "@nyaapet/ui";
+import { useTheme } from "@/features/theme/useTheme";
+import "@nyaapet/ui/styles.css";
 import type { CheckInDay } from "@tsz/types";
 import { PageHeader, PageNotice, PageShell } from "@/features/shell/Page";
 import { LibraryDialog } from "@/features/wordlist/components/LibraryDialog";
@@ -16,15 +24,48 @@ import { webShell } from "@/i18n/messages/shell";
 import { api } from "@/lib/request";
 import { useUserStore } from "@/stores/user";
 
+const checkInUiStyle = {
+  "--ny-fill": "rgb(var(--ch-primary))",
+  "--ny-ink": "rgb(var(--ch-primary))",
+  "--ny-text": "rgb(var(--ch-foreground))",
+  "--ny-muted": "rgb(var(--ch-foreground-muted))",
+  "--ny-surface": "rgb(var(--ch-surface))",
+  "--ny-border": "rgb(var(--ch-border))"
+} as CSSProperties;
+
+function ThemedAction({
+  children,
+  onClick,
+  className,
+  variant = "default"
+}: {
+  children: ReactNode;
+  onClick: () => void;
+  className?: string;
+  variant?: "default" | "ghost" | "primary";
+}) {
+  const { resolved } = useTheme();
+  return (
+    <Theme mode={resolved} style={checkInUiStyle}>
+      <UIAction variant={variant} onClick={onClick} className={className}>
+        {children}
+      </UIAction>
+    </Theme>
+  );
+}
+
 function RetryNotice({ retry }: { retry: () => void }) {
   const t = useWebText(webCheckIns);
+  const { resolved } = useTheme();
   return (
-    <PageNotice tone="error">
-      {t("webCheckIns:failed")}{" "}
-      <Button variant="outline" size="sm" onClick={retry}>
-        {t("webCheckIns:retry")}
-      </Button>
-    </PageNotice>
+    <Theme mode={resolved} style={checkInUiStyle}>
+      <PageNotice tone="error">
+        {t("webCheckIns:failed")}{" "}
+        <UIAction variant="default" onClick={retry}>
+          {t("webCheckIns:retry")}
+        </UIAction>
+      </PageNotice>
+    </Theme>
   );
 }
 
@@ -306,15 +347,14 @@ function Calendar({ userId }: { userId: string }) {
             label: shell("webShell:my_tasks")
           }}
           actions={
-            <Button
+            <ThemedAction
               variant="ghost"
-              size="compact"
               onClick={() => setRules(true)}
               className="-mr-2 text-foreground-muted"
             >
               <Info aria-hidden className="size-4" />
               {t("webCheckIns:rules")}
-            </Button>
+            </ThemedAction>
           }
         />
         {current.isError ? (
@@ -340,9 +380,9 @@ function Calendar({ userId }: { userId: string }) {
               {query.isError ? (
                 <div className="space-y-4">
                   <RetryNotice retry={() => void query.refetch()} />
-                  <Button variant="outline" onClick={() => change()}>
+                  <ThemedAction onClick={() => change()}>
                     {t("webCheckIns:current")}
-                  </Button>
+                  </ThemedAction>
                 </div>
               ) : !data ? (
                 loading

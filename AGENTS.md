@@ -25,7 +25,7 @@
 - **同步快照** 只读核对不运行生成器。更新时将 `OPENAPI_SOURCE` 指向选定的 Rust spec，清除 `SYNC_OPENAPI_RUNTIME_ONLY` 后运行 `pnpm --filter @tsz/api-client sync:openapi`。禁止手改生成字段，按影响核对运行时校验与消费者。 [契约同步](.agents/skills/contract-sync/SKILL.md)
 - **鉴权** 共享逻辑改在 `@tsz/shared/auth`，Web 的 `lib/request`、`stores/user` 只作适配。refresh cookie 受路径限制，受保护路由使用客户端守卫。页内登出、注销用 `window.location` 整页跳转，避免守卫竞态。
 - **Web 界面** 复用 `@tsz/ui/components` 和项目设计变量，按原型保留功能，关注体验、性能及公开页面 SEO。标题说明用途，按钮命名动作。保留字段要求、权限限制、错误原因、恢复方式和指定品牌文案，删去口号、重复提示及设计说明。 [Web 界面规范](apps/web/style.md)
-- **组件试点** 仅[教师班级成员筛选](apps/web/style.md#教师班级成员筛选试点)和[认证表单试点](apps/web/style.md#认证表单试点)可按对应范围使用 @nyaapet/ui。其他页面和共享组件沿用原有入口。
+- **组件试点** 仅[教师班级成员筛选](apps/web/style.md#教师班级成员筛选试点)、[认证表单试点](apps/web/style.md#认证表单试点)和[签到按钮试点](apps/web/style.md#签到按钮试点)可按对应范围使用 @nyaapet/ui。其他页面和共享组件沿用原有入口。
 - **主题** `useTheme` 从 `localStorage` 读取偏好并解析系统配色。水合后的 layout effect 将 `.dark` 同步到 `<html>`，避免从 DOM 反推主题。
 
 ## 本地开发与验证
