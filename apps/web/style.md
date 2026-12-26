@@ -29,6 +29,10 @@
 
 仅 AuthFields.tsx、LoginForm.tsx、RegisterForm.tsx 和 ForgotPasswordForm.tsx 可使用 @nyaapet/ui 的 Button、Input 和样式入口。FormField、Tabs、认证流程和密码显隐逻辑仍使用现有 Web 实现。ApplyTeacherForm 以及其他账户、学习和业务页面不在此例外内。
 
+### 签到按钮试点
+
+仅 `features/check-ins/Today.tsx` 和 `features/check-ins/CheckIns.tsx` 中的通用操作按钮可使用 `@nyaapet/ui` 的 `Button` 和样式入口。签到数据、进度展示、弹层、任务链接和请求逻辑仍由页面及现有业务组件负责。其他签到控件和页面继续使用 `@tsz/ui/components`。
+
 ## 2. 颜色与主题
 
 | 用途                   | Tailwind token                  | 使用原则                         |
