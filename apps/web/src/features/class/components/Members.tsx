@@ -202,7 +202,7 @@ export function Members({
         <>
           <Theme
             {...filterTheme}
-            className="mb-5 flex flex-wrap items-center justify-between gap-3"
+            className="mb-5 flex flex-wrap items-center justify-between gap-3 dark:[&_.ny-option[data-highlighted]]:text-surface"
           >
             <Input
               ref={searchInput}
