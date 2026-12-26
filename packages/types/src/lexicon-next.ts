@@ -604,6 +604,12 @@ export interface NextFollowAlongReadiness {
   message?: string;
 }
 
+export interface NextPreparedFormAudio {
+  target_id: string;
+  locale: "en-GB" | "en-US";
+  asset_id: string;
+}
+
 export interface NextPublicationPreview {
   entry_id: string;
   revision: number;
@@ -612,6 +618,7 @@ export interface NextPublicationPreview {
   issues: NextPublicationIssue[];
   warnings: NextPublicationIssue[];
   can_publish: boolean;
+  prepared_form_audio?: NextPreparedFormAudio[];
   follow_along_readiness?: NextFollowAlongReadiness[];
 }
 export interface NextPublishedSentenceTexts {
