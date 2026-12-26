@@ -33,6 +33,10 @@
 
 仅 `features/check-ins/Today.tsx` 和 `features/check-ins/CheckIns.tsx` 中的通用操作按钮可使用 `@nyaapet/ui` 的 `Button` 和样式入口。签到数据、进度展示、弹层、任务链接和请求逻辑仍由页面及现有业务组件负责。其他签到控件和页面继续使用 `@tsz/ui/components`。
 
+### 主错误页重试按钮试点
+
+仅 `app/(main)/error.tsx` 的重试按钮可使用 `@nyaapet/ui` 的 `Button` 和样式入口。资源错误与普通错误的恢复回调、首页导航链接和 `global-error.tsx` 的根布局兜底继续使用现有实现。其他错误页和页面继续使用 `@tsz/ui/components`。
+
 ## 2. 颜色与主题
 
 | 用途                   | Tailwind token                  | 使用原则                         |
