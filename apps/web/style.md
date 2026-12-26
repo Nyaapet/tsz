@@ -49,6 +49,10 @@
 
 仅 `features/placement/components/WelcomeScreen.tsx` 的开始测试和跳过按钮可使用 `@nyaapet/ui` 的 `Button` 和样式入口。定级额度、已有结果判断、流程回调、业务文案和引导卡片仍由页面负责。其他定级控件和业务页面继续使用原有实现。
 
+### 搜索历史按钮试点
+
+仅 `features/dictionary/SearchHistory.tsx` 的历史词条快捷按钮可使用 `@nyaapet/ui` 的 `Button` 和样式入口。历史词条、点击回调、文案和字词字体样式仍由现有组件负责。其他词典搜索控件和业务页面继续使用原有入口。
+
 ## 2. 颜色与主题
 
 | 用途                   | Tailwind token                  | 使用原则                         |
