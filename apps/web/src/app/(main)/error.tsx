@@ -62,6 +62,7 @@ export default function MainError({
           {/* 资源已失效时 reset() 会再撞一次同一个 chunk,必须整页重载。 */}
           <Theme mode={resolved} style={errorUiStyle}>
             <UIAction
+              variant="primary"
               onClick={(event) =>
                 getReloadProtection(window).requestNavigation(
                   resourceError ? () => window.location.reload() : reset,
