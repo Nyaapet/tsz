@@ -45,7 +45,7 @@ export function ThemeModeControl() {
               variant="ghost"
               aria-pressed={theme === value}
               onClick={() => setTheme(value)}
-              className="min-h-11 w-full !rounded-full !text-foreground-muted transition-[color,background-color,box-shadow] duration-200 hover:!text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:min-h-9 aria-pressed:!bg-surface aria-pressed:!text-foreground aria-pressed:!shadow-[0_2px_8px_rgb(0_0_0/0.06)]"
+              className="min-h-11 w-full !rounded-full !px-1 whitespace-normal !text-foreground-muted transition-[color,background-color,box-shadow] duration-200 hover:!text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:min-h-9 aria-pressed:!bg-surface aria-pressed:!text-foreground aria-pressed:!shadow-[0_2px_8px_rgb(0_0_0/0.06)]"
             >
               <Icon className="size-4" strokeWidth={1.5} aria-hidden />
               {uiText(label)}
