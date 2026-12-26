@@ -41,6 +41,10 @@
 
 仅 `features/placement/components/ResultScreen.tsx` 和 `InvalidScreen.tsx` 的通用操作按钮可使用 `@nyaapet/ui` 的 `Button` 和样式入口。定级等级展示、次数额度、流程回调、业务文案和结果几何仍由页面负责。其他定级控件和业务页面继续使用原有实现。
 
+### 外观切换按钮试点
+
+仅 `features/theme/ThemeModeControl.tsx` 的三档外观切换按钮可使用 `@nyaapet/ui` 的 `Button` 和样式入口。`useTheme` 状态、`aria-pressed` 语义、fieldset/legend 结构和主题持久化逻辑仍由现有组件负责。其他共享控件继续使用原有入口。
+
 ## 2. 颜色与主题
 
 | 用途                   | Tailwind token                  | 使用原则                         |
