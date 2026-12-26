@@ -6,7 +6,9 @@ import { useWebText } from "@/i18n/client";
 import { webAuthAccess as webAuth } from "@/i18n/messages/auth/access";
 
 import { isAuthCode, isEmail, isPhone, isRegisterPassword } from "@tsz/shared";
-import { Button, FormField, Input } from "@tsz/ui/components";
+import { FormField } from "@tsz/ui/components";
+import { Button, Input } from "@nyaapet/ui";
+import "@nyaapet/ui/styles.css";
 import { useState, type FormEvent } from "react";
 import { useAuthReloadProtection } from "../hooks/useAuthReloadProtection";
 import { ArrowLeft } from "@/icons";
@@ -184,6 +186,7 @@ export function ForgotPasswordForm({
         )}
 
         <Button
+          variant="primary"
           type="submit"
           disabled={!canInteract || !canSubmit}
           className="min-h-12 w-full text-base font-semibold"
