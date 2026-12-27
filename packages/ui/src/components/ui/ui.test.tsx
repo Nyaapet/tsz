@@ -119,6 +119,17 @@ describe("shadcn Input / Label", () => {
     expect(input).toHaveAttribute("aria-invalid", "true");
     expect(input).toBeDisabled();
   });
+
+  it("Input 聚焦时只改变边框，不绘制额外外框", () => {
+    render(<Input aria-label="账号" />);
+    const input = screen.getByRole("textbox", { name: "账号" });
+    expect(input.className).toContain("focus-visible:border-primary");
+    expect(input.className).toContain("focus-visible:border-2");
+    expect(input.className).toContain("focus:outline-none");
+    expect(input.className).not.toContain("ring-");
+    expect(input.className).not.toContain("outline-hidden");
+    expect(input.className).not.toMatch(/(?:outline|ring)-[0-9]/);
+  });
 });
 
 describe("FormField", () => {
