@@ -1,3 +1,4 @@
+import type { CEFRLevel } from "./user";
 import type { EntryReferenceSummary, WordCreationStep } from "./admin-word-v2";
 import type { PartOfSpeechCode, SubPartOfSpeechCode } from "./part-of-speech";
 // 智能词库 V2 列表、筛选与共享枚举；wire 字段 1:1 镜像 Rust OpenAPI。
@@ -5,7 +6,7 @@ import type { PartOfSpeechCode, SubPartOfSpeechCode } from "./part-of-speech";
 export type Dialect = "uk" | "us" | "common";
 /** 检测基准侧：管理员当初输入、命中内置词典的那一侧；不可能是 `common`。 */
 export type SourceDialect = "uk" | "us";
-export type CefrLevel = "A1" | "A2" | "B1" | "B2" | "C1" | "C2";
+export type CefrLevel = CEFRLevel;
 export type AdminWordKind = "word" | "phrase";
 export type AdminWordStatus = "draft" | "published" | "archived";
 
@@ -134,11 +135,11 @@ export interface RelatedWordResult {
   /** 与 dialects 同序；展示时不得拆分 headword 文本。 */
   headword_variants: HeadwordVariant[];
   pos_labels: string[];
-  senses: RelatedWordSense[];
+  meanings: RelatedWordMeaning[];
 }
 
-export interface RelatedWordSense {
-  sense_id: string;
+export interface RelatedWordMeaning {
+  meaning_id: string;
   /** 优先取该词义第一条中文释义(与快照规则一致,D6) */
   gloss: string;
 }

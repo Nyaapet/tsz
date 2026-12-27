@@ -1,3 +1,4 @@
+import { CEFR_LEVELS } from "@tsz/shared";
 import type {
   CEFRLevel,
   DictionaryExample,
@@ -50,13 +51,13 @@ function matchedWord(text: string, spelling: string) {
   );
 }
 
-export function senseExamples(
+export function meaningExamples(
   examples: DictionaryExample[],
-  senseId: string,
+  meaningId: string,
   variant: EnglishVariant | null,
   word: string
 ) {
-  const items = examples.filter((e) => e.sense_id === senseId);
+  const items = examples.filter((e) => e.meaning_id === meaningId);
   if (!word || items.length < 2) return items;
   const match = items.findIndex((e) =>
     selectTexts(e.texts, variant).some((t) => matchedWord(t.content.text, word))
@@ -65,14 +66,17 @@ export function senseExamples(
   return items;
 }
 
-const LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"];
+const LEVELS: readonly string[] = CEFR_LEVELS;
 export function dictionaryDefinition(
   definitions: WordlistDefinition[],
   level: CEFRLevel
 ) {
   const target = LEVELS.indexOf(level);
   return definitions
-    .filter((d) => LEVELS.includes(d.level))
+    .filter(
+      (d) =>
+        LEVELS.includes(d.level) && (level !== "Pre-A1" || d.level === "Pre-A1")
+    )
     .sort((a, b) => {
       const ai = LEVELS.indexOf(a.level),
         bi = LEVELS.indexOf(b.level);

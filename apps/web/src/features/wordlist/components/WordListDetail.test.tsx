@@ -75,9 +75,9 @@ const entry: WordlistEntry = {
       pos: "noun",
       forms: [],
       grammar_structures: [],
-      senses: [
+      meanings: [
         {
-          id: "sense",
+          id: "meaning",
           sub_pos: "countable",
           level: "C2",
           definitions: ["A1", "C2"].map((level) => ({
@@ -1710,7 +1710,7 @@ it("搜索和清空后保留展开的单词，未练词义只提示一次", asyn
     )
   ).toHaveLength(1);
 });
-it("keeps whole-list coverage separate from the visible page and shows sense results", async () => {
+it("keeps whole-list coverage separate from the visible page and shows meaning results", async () => {
   vi.mocked(api.wordList.learningProgress).mockResolvedValue({
     revision: 1,
     items: [
@@ -1897,14 +1897,14 @@ function speech() {
 }
 it("朗读整表按偏好读取可见等级的中文释义，切词后旧回调不能推进", async () => {
   const voice = speech();
-  const original = entry.pos[0]!.senses[0]!;
+  const original = entry.pos[0]!.meanings[0]!;
   vi.mocked(api.wordList.items).mockImplementation(async (_, q) => {
     const data = pageResult(q?.page ?? 1);
     const word = data.items[0]!.entry;
     word.pos = [
       {
         ...entry.pos[0]!,
-        senses: [
+        meanings: [
           {
             ...original,
             definitions: [

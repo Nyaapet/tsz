@@ -1,5 +1,7 @@
 import { ClientResponseError } from "./client-response-error";
 import type {
+  StarterCourse,
+  StarterPlan,
   CreateLearningPlan,
   PreviewLearningPlan,
   LearningPlanPreview,
@@ -59,6 +61,17 @@ export function createLearningPlanEndpoints(
   }
   const base = "/me/learning-plans";
   return {
+    starterCourse: (o?: Options) =>
+      http
+        .get<unknown>("/me/starter-course", learningOptions(o))
+        .then((v) => decode<StarterCourse>("StarterCourse", v)),
+    starterPractice: (
+      input: { group_id: string; fingerprint: string },
+      o?: Options
+    ) =>
+      http
+        .post<unknown>("/me/starter-course/practice", input, learningOptions(o))
+        .then((v) => decode<StarterPlan>("StarterPlan", v)),
     overview: async (o?: Options) =>
       http
         .get<unknown>("/me/study-overview", await studyOptions(o))

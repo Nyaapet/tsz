@@ -17,13 +17,13 @@ type Target =
   | {
       entryId: string;
       publicationId: string;
-      senseId: string;
+      meaningId: string;
       label: string;
       examples: { id: string; label: string }[];
       recordings: { id: string; label: string }[];
     };
 const reasons = {
-  missing_sense: "webDictionary:lookup_missing_sense",
+  missing_meaning: "webDictionary:lookup_missing_meaning",
   definition: "webDictionary:lookup_definition",
   example: "webDictionary:lookup_example",
   audio: "webDictionary:lookup_audio"
@@ -70,8 +70,8 @@ export function Feedback({ target }: { target: Target }) {
             category: reason,
             entry_id: target.entryId,
             publication_id: target.publicationId,
-            ...(reason !== "missing_sense"
-              ? { target_id: needsTarget ? activeId : target.senseId }
+            ...(reason !== "missing_meaning"
+              ? { target_id: needsTarget ? activeId : target.meaningId }
               : {}),
             idempotency_key: randomUuid()
           });

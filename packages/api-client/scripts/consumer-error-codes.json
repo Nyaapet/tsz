@@ -60,6 +60,7 @@
     "phone_already_registered",
     "phone_binding_required",
     "phone_unbind_forbidden",
+    "pre_a1_unavailable",
     "revision_conflict",
     "speech_provider_unavailable",
     "speech_storage_unavailable",

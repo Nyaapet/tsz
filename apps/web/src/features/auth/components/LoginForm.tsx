@@ -6,14 +6,14 @@ import { webAuthAccess as webAuth } from "@/i18n/messages/auth/access";
 
 import { isAuthCode, isPhone, isValidAccount } from "@tsz/shared";
 import {
-  Button,
   FormField,
-  Input,
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger
 } from "@tsz/ui/components";
+import { Button, Input } from "@nyaapet/ui";
+import "@nyaapet/ui/styles.css";
 import { HttpError, type AuthResponse } from "@tsz/api-client";
 import { useEffect, useRef, useState } from "react";
 import { useAuthReloadProtection } from "../hooks/useAuthReloadProtection";
@@ -431,7 +431,6 @@ export function LoginForm() {
                   <Button
                     type="button"
                     variant="ghost"
-                    size="icon"
                     onClick={() => setShowPassword((v) => !v)}
                     disabled={loading || sending || authenticated}
                     className="absolute right-1 top-1/2 size-11 -translate-y-1/2"
@@ -461,6 +460,7 @@ export function LoginForm() {
               </p>
             )}
             <Button
+              variant="primary"
               type="submit"
               disabled={!canInteract || !canSubmit}
               className="min-h-12 w-full text-base font-semibold"

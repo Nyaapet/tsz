@@ -1,4 +1,5 @@
 "use client";
+import { StarterLesson } from "./StarterLesson";
 import { StudyBoard } from "@/features/task/components/StudyBoard";
 import { ListSkeleton } from "@/features/shell/Loading";
 import { EmptyState } from "@tsz/ui/components/empty-state";
@@ -48,6 +49,7 @@ function HomeWorkspace({ userId }: { userId: string }) {
   return (
     <>
       <AppTopbar />
+      <StarterLesson userId={userId} />
       <StudyBoard
         userId={userId}
         home

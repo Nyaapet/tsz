@@ -15,7 +15,7 @@ const UUIDS = {
   form: "7a4fcb34-2f9b-4b20-8f7c-01bb5361ab08",
   variant: "7a4fcb34-2f9b-4b20-8f7c-01bb5361ab09",
   pronunciation: "7a4fcb34-2f9b-4b20-8f7c-01bb5361ab0a",
-  sense: "7a4fcb34-2f9b-4b20-8f7c-01bb5361ab0b",
+  meaning: "7a4fcb34-2f9b-4b20-8f7c-01bb5361ab0b",
   impactToken: "7a4fcb34-2f9b-4b20-8f7c-01bb5361ab0c"
 } as const;
 
@@ -894,7 +894,7 @@ describe("createHttpClient", () => {
             detail: "word is incomplete",
             code: "invalid_request_body"
           }),
-          details: ["frequency is required", "pos verb: at least one sense"]
+          details: ["frequency is required", "pos verb: at least one meaning"]
         },
         { ok: false, status: 422, contentType: "application/problem+json" }
       )
@@ -904,7 +904,7 @@ describe("createHttpClient", () => {
     await expect(http.post("/words/w-1/publish")).rejects.toMatchObject({
       status: 422,
       message: "word is incomplete",
-      details: ["frequency is required", "pos verb: at least one sense"]
+      details: ["frequency is required", "pos verb: at least one meaning"]
     });
   });
 
@@ -912,13 +912,13 @@ describe("createHttpClient", () => {
     const fieldIssue = {
       schema_version: 3 as const,
       step: "meanings" as const,
-      node_id: UUIDS.sense,
+      node_id: UUIDS.meaning,
       field: "definitions",
       code: "native_definition_required",
       message: "至少填写一条本语言释义",
       node_location: {
         node_role: "meanings.definition",
-        ancestor_node_ids: [UUIDS.entry, UUIDS.pos, UUIDS.sense],
+        ancestor_node_ids: [UUIDS.entry, UUIDS.pos, UUIDS.meaning],
         pos_id: UUIDS.pos
       }
     };
@@ -933,13 +933,13 @@ describe("createHttpClient", () => {
             current_lifecycle_revision: 2,
             word_id: UUIDS.entry,
             max_reachable_step: "meanings",
-            affected_node_ids: [UUIDS.sense],
+            affected_node_ids: [UUIDS.meaning],
             usage_count: 3,
             part_of_speech_id: UUIDS.pos,
             code: "noun",
             reference_locations: [
               {
-                target_sense_id: UUIDS.sense,
+                target_meaning_id: UUIDS.meaning,
                 source_entry_id: UUIDS.sourceEntry,
                 source_publication_id: UUIDS.publication,
                 source_node_id: UUIDS.form,
@@ -966,13 +966,13 @@ describe("createHttpClient", () => {
         current_lifecycle_revision: 2,
         word_id: UUIDS.entry,
         max_reachable_step: "meanings",
-        affected_node_ids: [UUIDS.sense],
+        affected_node_ids: [UUIDS.meaning],
         usage_count: 3,
         part_of_speech_id: UUIDS.pos,
         code: "noun",
         reference_locations: [
           {
-            target_sense_id: UUIDS.sense,
+            target_meaning_id: UUIDS.meaning,
             source_entry_id: UUIDS.sourceEntry,
             source_publication_id: UUIDS.publication,
             source_node_id: UUIDS.form,
@@ -1119,7 +1119,7 @@ describe("createHttpClient", () => {
       current_revision: 8,
       word_id: UUIDS.entry,
       max_reachable_step: "meanings",
-      affected_node_ids: [UUIDS.sense]
+      affected_node_ids: [UUIDS.meaning]
     };
     fetchMock.mockResolvedValueOnce(
       jsonResponse(
@@ -1682,7 +1682,7 @@ describe("createHttpClient", () => {
             {
               schema_version: 2,
               step: "meanings",
-              node_id: UUIDS.sense,
+              node_id: UUIDS.meaning,
               field: "definitions",
               code: "reference_unavailable",
               message: "引用目标不可用",
@@ -1806,6 +1806,7 @@ describe("createHttpClient", () => {
       expect(new Headers(init.headers).get("Idempotency-Key")).toBe(
         "command-2"
       );
+      expect(new Headers(init.headers).get("X-TSZ-Meaning")).toBe("v1");
     }
     expect(requestHeaders(1).get("Authorization")).toBe("Bearer new-token");
   });

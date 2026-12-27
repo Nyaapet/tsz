@@ -41,14 +41,14 @@ export const webWordProgress = /* @__PURE__ */ defineWebMessages(
     ],
     excluded: ["不计入练习进度", "不計入練習進度", "Excluded from progress"],
     words: ["单词练习进度", "單字練習進度", "Words practised"],
-    senses: ["词义进度", "詞義進度", "Meanings studied"],
+    meanings: ["词义进度", "詞義進度", "Meanings studied"],
     accuracy: ["正确率", "正確率", "Accuracy"],
     word_count: [
       "{{done}} / {{total}} 个词",
       "{{done}} / {{total}} 個詞",
       "Words · {{done}} / {{total}}"
     ],
-    sense_count: [
+    meaning_count: [
       "{{done}} / {{total}} 个词义",
       "{{done}} / {{total}} 個詞義",
       "Meanings · {{done}} / {{total}}"
@@ -70,7 +70,7 @@ export const webWordProgress = /* @__PURE__ */ defineWebMessages(
     not_started: ["未练习", "未練習", "Not started"],
     no_results: ["暂无判定结果", "暫無判定結果", "No graded attempts"],
     no_grade: ["未判定", "未判定", "Ungraded"],
-    no_senses: ["暂无可练词义", "暫無可練詞義", "No eligible meanings"],
+    no_meanings: ["暂无可练词义", "暫無可練詞義", "No eligible meanings"],
     failed: [
       "暂时无法读取练习进度",
       "暫時無法讀取練習進度",

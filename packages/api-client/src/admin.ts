@@ -638,7 +638,7 @@ export function createAdminEndpoints(
       saveFormsStepV3: (wordId: string, input: SaveFormsStepInputV3) =>
         http
           .put<unknown>(`/lexicon/entries/${wordId}/steps/forms`, input, {
-            headers: SPELLING_MARKUP_HEADERS
+            headers: { ...SPELLING_MARKUP_HEADERS, "x-tsz-next-pre-a1": "v1" }
           })
           .then(decodeAdminWordV3Envelope),
       updateAudioV3: (wordId: string, input: UpdateEntryAudioInputV3) =>
@@ -650,7 +650,7 @@ export function createAdminEndpoints(
       saveMeaningsStepV3: (wordId: string, input: SaveMeaningsStepInputV3) =>
         http
           .put<unknown>(`/lexicon/entries/${wordId}/steps/meanings`, input, {
-            headers: SPELLING_MARKUP_HEADERS
+            headers: { ...SPELLING_MARKUP_HEADERS, "x-tsz-next-pre-a1": "v1" }
           })
           .then(decodeAdminWordV3Envelope),
       /** 按关键字检索可做短语成分目标的已发布词条。 */
@@ -749,6 +749,7 @@ export function createAdminEndpoints(
             input,
             {
               headers: {
+                "x-tsz-next-pre-a1": "v1",
                 ...SPELLING_MARKUP_HEADERS,
                 "Idempotency-Key": idempotencyKey
               }

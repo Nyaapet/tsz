@@ -74,7 +74,7 @@ it("the pre-markup strict reader accepts all regional legacy views and still rej
         }
       ]
     },
-    meanings: { sense_groups: [], pos: [] },
+    meanings: { meaning_groups: [], pos: [] },
     completed_steps: [],
     max_reachable_step: "forms",
     created_by: id,

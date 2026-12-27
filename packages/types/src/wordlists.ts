@@ -114,7 +114,7 @@ export interface WordlistDefinition {
   grammar_structure_id: string | null;
   texts: WordlistText[];
 }
-export interface WordlistSense {
+export interface WordlistMeaning {
   sub_pos_label?: string;
   id: string;
   sub_pos: string;
@@ -130,7 +130,7 @@ export interface WordlistPos {
   forms?: WordlistForm[];
   pos_id: string;
   pos: string;
-  senses: WordlistSense[];
+  meanings: WordlistMeaning[];
   grammar_structures: WordlistGrammar[];
 }
 export interface WordlistEntry {
@@ -282,7 +282,7 @@ export interface WordlistForm {
   id: string;
   form_type: string;
   label: string;
-  sense_ids: string[];
+  meaning_ids: string[];
   variants: WordlistFormVariant[];
 }
 

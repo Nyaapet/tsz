@@ -82,7 +82,7 @@ export const webDictionary = /* @__PURE__ */ defineWebMessages(
     lookup_alt: ["查看其他释义", "查看其他釋義", "More definitions"],
     lookup_feedback: ["报告问题", "回報問題", "Report an issue"],
     lookup_request: ["申请补词", "申請補詞", "Request an entry"],
-    lookup_missing_sense: [
+    lookup_missing_meaning: [
       "没找到需要的词义",
       "沒找到需要的詞義",
       "Missing meaning"
@@ -324,6 +324,11 @@ export const webDictionary = /* @__PURE__ */ defineWebMessages(
       "，查看词条详情",
       "，檢視詞條詳情",
       ", view entry details"
+    ],
+    no_level_definition: [
+      "暂无适合当前等级的释义",
+      "暫無適合目前等級的釋義",
+      "No definitions at your level yet"
     ],
     no_definitions_yet: ["暂无释义", "暫無釋義", "No definitions yet"],
     play_grammar_structure: [

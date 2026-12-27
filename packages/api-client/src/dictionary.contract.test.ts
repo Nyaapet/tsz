@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { createEndpoints } from "./endpoints";
-import type { HttpClient } from "./http";
+import { createHttpClient, type HttpClient } from "./http";
 import snapshot from "./openapi.snapshot.json";
 import { validateRuntimeSchema } from "./runtime-schema";
 const uuid = "00000000-0000-4000-8000-000000000001";
@@ -47,6 +47,59 @@ describe("词典请求契约", () => {
     expect(get.mock.calls[1]![1]).toMatchObject({
       headers: { "X-TSZ-Voice-Models": "v1" }
     });
+  });
+  it("查词与反馈使用同一词义契约，保留英文词面和释义原文", async () => {
+    const term = "sense";
+    const candidate = {
+      entry_id: uuid,
+      publication_id: uuid,
+      headword: term,
+      kind: "word",
+      matches: [{ kind: "headword", surface: term, meaning_ids: [uuid] }],
+      meanings: [
+        {
+          meaning_id: uuid,
+          pos_id: uuid,
+          pos: "noun",
+          gloss: "a sense of direction",
+          level: "B1"
+        }
+      ]
+    };
+    const result = {
+      outcome: "exact",
+      exact_groups: [candidate],
+      has_related: false,
+      suggestions: [],
+      related: [],
+      pagination: { page: 1, page_size: 20, has_more: false },
+      index_version: "v1"
+    };
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json(result))
+      .mockResolvedValueOnce(Response.json({ receipt_id: uuid }));
+    vi.stubGlobal("fetch", fetch);
+    try {
+      const api = createEndpoints(
+        createHttpClient({ baseUrl: "/api/v1" })
+      ).dictionary;
+      await expect(api.lookup({ q: term })).resolves.toEqual(result);
+      const feedback = {
+        category: "missing_meaning" as const,
+        idempotency_key: uuid,
+        entry_id: uuid,
+        publication_id: uuid
+      };
+      await api.feedback(feedback);
+      for (const [, init] of fetch.mock.calls) {
+        expect(new Headers(init.headers).get("X-TSZ-Meaning")).toBe("v1");
+      }
+      expect(JSON.parse(fetch.mock.calls[0]![1].body)).toEqual({ q: term });
+      expect(JSON.parse(fetch.mock.calls[1]![1].body)).toEqual(feedback);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
   it("拒绝缺字段、后台字段和破损发布响应", () => {
     const content = {

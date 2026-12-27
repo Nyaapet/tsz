@@ -304,7 +304,10 @@ export function createTeacherClassEndpoints(
         .then((value) => decode("ClassStudyList", value)),
     previewSources: (id: string, input: SourceEdit, opts?: Options) =>
       http
-        .post<unknown>(classPath(id) + "/wordlists/preview", input, opts)
+        .post<unknown>(classPath(id) + "/wordlists/preview", input, {
+          ...opts,
+          headers: { "x-tsz-next-pre-a1": "v1" }
+        })
         .then((value) => decode("SourcePreview", value)),
     saveSources: (id: string, input: SourceEdit & ClassConfirmation) =>
       http.put<void>(classPath(id) + "/wordlists", input),

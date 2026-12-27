@@ -215,6 +215,7 @@ export function createHttpClient({
       throw error;
     };
     const headers = new Headers(init.headers);
+    headers.set("X-TSZ-Meaning", "v1");
     let token: string | undefined;
     // 公开端点(登录/注册等)不读 access token，也不等待刷新。
     if (!skipAuth) {

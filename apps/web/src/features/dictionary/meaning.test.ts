@@ -12,7 +12,7 @@ const entry = {
       pos_id: "n",
       pos: "noun",
       grammar_structures: [],
-      senses: [["finance", "finance2"], ["shore"], ["reserve"], ["row"]].map(
+      meanings: [["finance", "finance2"], ["shore"], ["reserve"], ["row"]].map(
         (ids, i) => ({
           id: String(i),
           level: "A1",

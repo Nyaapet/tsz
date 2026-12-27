@@ -95,9 +95,9 @@ describe("URLSearchParams without size (Safari 15.2)", () => {
       call: (http) => createInvitationEndpoints(http).records({ page: 2 })
     },
     {
-      path: `/lexicon/entries/${id}/relation-senses?publication_id=${id}`,
+      path: `/lexicon/entries/${id}/relation-meanings?publication_id=${id}`,
       call: (http) =>
-        createRelatedSuggestionEndpoints(http).relatedSenses(id, {
+        createRelatedSuggestionEndpoints(http).relatedMeanings(id, {
           publication_id: id
         })
     },

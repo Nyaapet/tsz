@@ -79,12 +79,14 @@ export function createSharedSentenceEndpoints(http: HttpClient) {
         .then(decodeSentence),
     create: (input: CreateSharedSentence) =>
       http
-        .post<unknown>(root, input, { headers: TEXT_VOICE_HEADERS })
+        .post<unknown>(root, input, {
+          headers: { ...TEXT_VOICE_HEADERS, "x-tsz-next-pre-a1": "v1" }
+        })
         .then(decodeSentence),
     update: (id: string, input: UpdateSharedSentence) =>
       http
         .put<unknown>(`${root}/${id}`, input, {
-          headers: TEXT_VOICE_HEADERS
+          headers: { ...TEXT_VOICE_HEADERS, "x-tsz-next-pre-a1": "v1" }
         })
         .then(decodeSentence),
     trash: (id: string, input: SentenceRevision) =>
@@ -147,7 +149,11 @@ export function createSharedSentenceEndpoints(http: HttpClient) {
           `${root}/${id}/publications/${publicationId}/rollback`,
           input,
           {
-            headers: { ...TEXT_VOICE_HEADERS, "Idempotency-Key": key }
+            headers: {
+              ...TEXT_VOICE_HEADERS,
+              "x-tsz-next-pre-a1": "v1",
+              "Idempotency-Key": key
+            }
           }
         )
         .then(decodeSentence),

@@ -15,7 +15,7 @@ import { StudentHome } from "./StudentHome";
 import { LearningPreferences } from "./LearningPreferences";
 
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: vi.fn() }),
+  useRouter: () => ({ push: mocks.push }),
   usePathname: () => "/student/home"
 }));
 
@@ -24,19 +24,29 @@ const mocks = vi.hoisted(() => ({
   featured: vi.fn(),
   plansList: vi.fn(),
   me: vi.fn(),
+  course: vi.fn(),
+  practice: vi.fn(),
+  promote: vi.fn(),
+  push: vi.fn(),
   save: vi.fn()
 }));
 vi.mock("@/lib/request", () => ({
   api: {
     learning: { list: mocks.list },
     learningPlans: {
+      starterCourse: mocks.course,
+      starterPractice: mocks.practice,
       overview: async () => {
         throw new HttpError(404, "API missing");
       },
       list: mocks.plansList,
       featured: mocks.featured
     },
-    auth: { me: mocks.me, updateEnglishVariant: mocks.save },
+    auth: {
+      promote: mocks.promote,
+      me: mocks.me,
+      updateEnglishVariant: mocks.save
+    },
     coins: { wallet: vi.fn().mockResolvedValue({ balance: "5" }) },
     teacherCertification: {
       notifications: vi
@@ -100,6 +110,11 @@ const detail: LearningTaskDetail = {
 };
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.course.mockResolvedValue({
+    total_count: 0,
+    next_group: null,
+    review_group: null
+  });
   mocks.featured.mockRejectedValue(new HttpError(404, "API missing"));
   mocks.plansList.mockRejectedValue(new HttpError(404, "API missing"));
   useUserStore.setState({ user, hydrated: true, onboarded: true });
@@ -426,4 +441,145 @@ it("能力长期任务完成一批后可继续时，进入任务并展示已确�
     "aria-valuenow",
     "2"
   );
+});
+
+const intro = {
+  id: "g1",
+  position: 1,
+  title: "小动物",
+  level: "Pre-A1",
+  fingerprint: "v1",
+  active_run_id: null,
+  words: ["cat", "dog", "fish", "bird", "rabbit"].map((spelling, i) => ({
+    spelling,
+    meaning: ["猫", "狗", "鱼", "鸟", "兔子"][i]
+  }))
+};
+it("启蒙首课不要求先建计划，保持原来的学习入口", async () => {
+  mocks.course.mockResolvedValue({
+    completed_count: 0,
+    total_count: 20,
+    next_group: intro,
+    review_group: null
+  });
+  renderWithProviders(<StudentHome />);
+  expect(await screen.findByText("小动物")).toBeInTheDocument();
+  expect(screen.getByText("cat")).toBeInTheDocument();
+  expect(screen.getByText("兔子")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "开始单选练习" })).toBeEnabled();
+  expect(mocks.practice).not.toHaveBeenCalled();
+});
+
+it("已开始的课程恢复原练习，不创建重复任务", async () => {
+  mocks.practice.mockResolvedValue({ active_run_id: "active" });
+  mocks.course.mockResolvedValue({
+    completed_count: 0,
+    total_count: 20,
+    next_group: { ...intro, active_run_id: "active" },
+    review_group: null
+  });
+  renderWithProviders(<StudentHome />);
+  await userEvent
+    .setup()
+    .click(await screen.findByRole("button", { name: "继续本组练习" }));
+  expect(mocks.practice).toHaveBeenCalledWith(
+    { group_id: "g1", fingerprint: "v1" },
+    expect.anything()
+  );
+  expect(mocks.push).toHaveBeenCalledWith(
+    "/student/practice/active?from=starter"
+  );
+});
+
+it("晋级需要二次确认并保留口音", async () => {
+  mocks.me.mockResolvedValue({
+    user,
+    active_role: "student",
+    onboarded: true,
+    learning_settings: { cefr_level: "Pre-A1", english_variant: "AmE" }
+  });
+  mocks.promote.mockResolvedValue({
+    onboarded: true,
+    learning_settings: { cefr_level: "A1", english_variant: "AmE" }
+  });
+  renderWithProviders(<LearningPreferences userId={user.id} accentOnly />);
+  const actor = userEvent.setup();
+  await actor.click(await screen.findByRole("button", { name: "升入 A1" }));
+  expect(mocks.promote).not.toHaveBeenCalled();
+  await actor.click(screen.getByRole("button", { name: "取消" }));
+  expect(mocks.promote).not.toHaveBeenCalled();
+  await actor.click(screen.getByRole("button", { name: "升入 A1" }));
+  await actor.click(screen.getByRole("button", { name: "确认升入 A1" }));
+  await waitFor(() => expect(mocks.promote).toHaveBeenCalledTimes(1));
+  expect(mocks.promote).toHaveBeenCalledWith({
+    target_level: "A1",
+    idempotency_key: expect.any(String)
+  });
+});
+
+it("课程网络失败后可以重新检查并恢复五词", async () => {
+  mocks.course
+    .mockRejectedValueOnce(new TypeError("offline"))
+    .mockResolvedValue({
+      total_count: 20,
+      completed_count: 0,
+      next_group: intro
+    });
+  renderWithProviders(<StudentHome />);
+  await userEvent
+    .setup()
+    .click(await screen.findByRole("button", { name: "重新检查" }));
+  expect(await screen.findByText("小动物")).toBeInTheDocument();
+});
+it("晋级请求未完成时不能同时换口音", async () => {
+  mocks.me.mockResolvedValue({
+    user,
+    active_role: "student",
+    onboarded: true,
+    learning_settings: { cefr_level: "Pre-A1", english_variant: "BrE" }
+  });
+  mocks.promote.mockImplementationOnce(() => new Promise(() => {}));
+  renderWithProviders(<LearningPreferences userId={user.id} accentOnly />);
+  const actor = userEvent.setup();
+  await actor.click(await screen.findByRole("button", { name: "升入 A1" }));
+  await actor.click(screen.getByRole("button", { name: "确认升入 A1" }));
+  await waitFor(() =>
+    expect(screen.getByRole("radio", { name: "美式英语" })).toBeDisabled()
+  );
+});
+
+it("读取偏好失败时可以重试听读准备", async () => {
+  mocks.me.mockRejectedValueOnce(new TypeError("offline"));
+  mocks.course.mockResolvedValue({
+    completed_count: 0,
+    total_count: 20,
+    next_group: intro,
+    review_group: null
+  });
+  renderWithProviders(<StudentHome />);
+  await userEvent
+    .setup()
+    .click(await screen.findByRole("button", { name: "重新检查" }));
+  await waitFor(() => expect(mocks.me).toHaveBeenCalledTimes(2));
+});
+
+it("晋级响应中断时回读本人的新等级和口音，避免重复提交", async () => {
+  const profile = { user, active_role: "student", onboarded: true };
+  mocks.me
+    .mockResolvedValueOnce({
+      ...profile,
+      learning_settings: { cefr_level: "Pre-A1", english_variant: "BrE" }
+    })
+    .mockResolvedValue({
+      ...profile,
+      learning_settings: { cefr_level: "A1", english_variant: "AmE" }
+    });
+  mocks.promote.mockRejectedValueOnce(new TypeError("offline"));
+  renderWithProviders(<LearningPreferences userId={user.id} accentOnly />);
+  const actor = userEvent.setup();
+  await actor.click(await screen.findByRole("button", { name: "升入 A1" }));
+  await actor.click(screen.getByRole("button", { name: "确认升入 A1" }));
+  expect(await screen.findByRole("link", { name: /已升入 A1/ })).toBeVisible();
+  expect(screen.getByRole("radio", { name: "美式英语" })).toBeChecked();
+  expect(mocks.promote).toHaveBeenCalledTimes(1);
 });

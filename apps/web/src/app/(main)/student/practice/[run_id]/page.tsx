@@ -15,7 +15,11 @@ export default async function Page({
     <LearningPractice
       id={run_id}
       space={space === "owned" || space === "favorites" ? space : undefined}
-      origin={from === "home" || from === "tasks" ? from : undefined}
+      origin={
+        from === "home" || from === "tasks" || from === "starter"
+          ? from
+          : undefined
+      }
     />
   );
 }

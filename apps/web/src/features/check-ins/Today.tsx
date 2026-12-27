@@ -1,6 +1,10 @@
 import Link from "next/link";
+import type { CSSProperties, ReactNode } from "react";
 import type { CheckInDay } from "@tsz/types";
-import { Button } from "@tsz/ui/components";
+import { Button as ExistingButton } from "@tsz/ui/components";
+import { Button as UIAction, Theme } from "@nyaapet/ui";
+import { useTheme } from "@/features/theme/useTheme";
+import "@nyaapet/ui/styles.css";
 import { ArrowRight, Flame, Moon } from "@/icons";
 import { useWebText } from "@/i18n/client";
 import { webCheckIns } from "@/i18n/messages/check-ins";
@@ -16,7 +20,7 @@ export function progress(day: CheckInDay) {
 export function TaskLink({ full = false }: { full?: boolean }) {
   const t = useWebText(webCheckIns);
   return (
-    <Button
+    <ExistingButton
       asChild
       className={full ? "mt-5 w-full" : "max-md:min-h-9 max-md:px-3.5"}
     >
@@ -24,7 +28,34 @@ export function TaskLink({ full = false }: { full?: boolean }) {
         {t("webCheckIns:go")}
         <ArrowRight className="size-4" aria-hidden />
       </Link>
-    </Button>
+    </ExistingButton>
+  );
+}
+
+function ThemedAction({
+  children,
+  onClick,
+  className
+}: {
+  children: ReactNode;
+  onClick: () => void;
+  className?: string;
+}) {
+  const { resolved } = useTheme();
+  const style = {
+    "--ny-fill": "rgb(var(--ch-primary))",
+    "--ny-ink": "rgb(var(--ch-primary))",
+    "--ny-text": "rgb(var(--ch-foreground))",
+    "--ny-muted": "rgb(var(--ch-foreground-muted))",
+    "--ny-surface": "rgb(var(--ch-surface))",
+    "--ny-border": "rgb(var(--ch-border))"
+  } as CSSProperties;
+  return (
+    <Theme mode={resolved} style={style}>
+      <UIAction variant="default" onClick={onClick} className={className}>
+        {children}
+      </UIAction>
+    </Theme>
   );
 }
 
@@ -112,13 +143,13 @@ export function Today({
             {!rest && (
               <div className="mt-3">
                 {done ? (
-                  <Button
+                  <ThemedAction
                     onClick={onDetail}
                     className="max-md:min-h-9 max-md:px-3.5"
                   >
                     {t("webCheckIns:detail")}
                     <ArrowRight aria-hidden className="size-4" />
-                  </Button>
+                  </ThemedAction>
                 ) : (
                   <TaskLink />
                 )}

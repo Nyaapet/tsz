@@ -1505,8 +1505,8 @@ it("建表按需读取并保存两个独立的练习词义", async () => {
       pos: [
         {
           pos: "noun",
-          senses: ["银行", "河岸"].map((text, i) => ({
-            id: "sense" + i,
+          meanings: ["银行", "河岸"].map((text, i) => ({
+            id: "meaning" + i,
             definitions: [
               {
                 id: "def" + i,

@@ -21,11 +21,11 @@ const def = (id: string, level: string): WordlistDefinition => ({
   grammar_structure_id: id,
   texts: [{ dialect: "common", content: rich(`释义-${id}`) }]
 });
-const form = (id: string, senses: string[]): WordlistForm => ({
+const form = (id: string, meanings: string[]): WordlistForm => ({
   id,
   form_type: "base",
   label: `词形-${id}`,
-  sense_ids: senses,
+  meaning_ids: meanings,
   variants: [
     {
       id: `${id}-uk`,
@@ -55,19 +55,19 @@ export const readingEntry: WordlistEntry = {
       pos: "verb",
       label: "动词",
       forms: [
-        form("general", ["sense-one", "sense-two"]),
-        form("dedicated", ["sense-two"])
+        form("general", ["meaning-one", "meaning-two"]),
+        form("dedicated", ["meaning-two"])
       ],
-      senses: [
+      meanings: [
         {
-          id: "sense-one",
+          id: "meaning-one",
           sub_pos: "transitive",
           sub_pos_label: "及物",
           level: "C2",
           definitions: [def("a1", "A1"), def("c2", "C2")]
         },
         {
-          id: "sense-two",
+          id: "meaning-two",
           sub_pos: "intransitive",
           sub_pos_label: "不及物",
           level: "A1",
@@ -145,8 +145,8 @@ it("full mode groups forms once per basic part of speech and shows only the firs
   );
   expect(screen.getAllByRole("columnheader")).toHaveLength(6);
   expect(screen.getByRole("heading", { name: "VERB" })).toBeVisible();
-  const firstSense = screen.getByText("释义-a1").closest("tr")!;
-  expect(within(firstSense).getByText("语法-a1")).toBeVisible();
+  const firstMeaning = screen.getByText("释义-a1").closest("tr")!;
+  expect(within(firstMeaning).getByText("语法-a1")).toBeVisible();
   expect(
     screen.getByText("释义-a1").closest("[data-text-role]")
   ).toHaveAttribute("data-text-role", "definition");
@@ -158,10 +158,10 @@ it("full mode groups forms once per basic part of speech and shows only the firs
   const forms = screen.getByText("词形-general").closest("td")!;
   expect(forms).not.toHaveAttribute("rowspan");
   expect(
-    within(firstSense).queryByText("dedicated-UK")
+    within(firstMeaning).queryByText("dedicated-UK")
   ).not.toBeInTheDocument();
-  const secondSense = screen.getByText("不及物").closest("tr")!;
-  expect(within(secondSense).getByText("dedicated-UK")).toBeVisible();
+  const secondMeaning = screen.getByText("不及物").closest("tr")!;
+  expect(within(secondMeaning).getByText("dedicated-UK")).toBeVisible();
   expect(within(forms).getAllByText("general-UK")).toHaveLength(1);
   expect(within(forms).queryByText("general-US")).not.toBeInTheDocument();
   expect(screen.getAllByText("/riːd/").length).toBeGreaterThan(0);
@@ -178,7 +178,7 @@ it("full mode groups forms once per basic part of speech and shows only the firs
     )
   ).not.toBeInTheDocument();
 });
-it("standard mode has four columns with abbreviated basic parts of speech and aligned senses", () => {
+it("standard mode has four columns with abbreviated basic parts of speech and aligned meanings", () => {
   const entry = {
     ...readingEntry,
     pos: [
@@ -187,9 +187,9 @@ it("standard mode has four columns with abbreviated basic parts of speech and al
         pos_id: "noun",
         pos: "noun",
         label: "名词",
-        senses: [
+        meanings: [
           {
-            id: "noun-sense",
+            id: "noun-meaning",
             sub_pos: "countable",
             level: "A1",
             definitions: [def("noun", "A1")]
@@ -208,8 +208,8 @@ it("standard mode has four columns with abbreviated basic parts of speech and al
       .getByRole("heading", { name: /general-UK\s*general-US/ })
       .closest("td")
   ).toHaveAttribute("rowspan", "3");
-  const secondSense = screen.getByText("释义-b2").closest("tr")!;
-  expect(within(secondSense).getByText("语法-b2")).toBeVisible();
+  const secondMeaning = screen.getByText("释义-b2").closest("tr")!;
+  expect(within(secondMeaning).getByText("语法-b2")).toBeVisible();
   expect(screen.queryByText("及物")).not.toBeInTheDocument();
   expect(screen.queryByText("词形变化")).not.toBeInTheDocument();
   expect(screen.queryByText("词形-general")).not.toBeInTheDocument();
@@ -260,7 +260,7 @@ it("简洁模式保留全部词义、等级和词性合并，并按偏好选择�
   expect(definition.querySelector(".tsz-ve-bold")).toHaveTextContent("为中心");
   expect(definition.querySelector(".tsz-ve-italic")).toHaveTextContent("重点");
 });
-it("preserves rich definitions, grammar annotations and all sense rows in both modes", () => {
+it("preserves rich definitions, grammar annotations and all meaning rows in both modes", () => {
   const content = (full: boolean) => (
     <ReadingTable full={full}>
       {richReadingEntries.map((entry) => (

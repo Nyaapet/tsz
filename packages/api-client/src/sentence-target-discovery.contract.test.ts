@@ -116,14 +116,14 @@ describe("voice-editor 目标查询契约", () => {
       "base_form_id",
       "matched_form_id",
       "matches",
-      "senses"
+      "meanings"
     );
     expect(property(baseCandidate, "publication_id")).toBeDefined();
     expect(baseCandidate.required).not.toContain("publication_id");
-    const sense = dereference(property(baseCandidate, "senses").items);
-    required(sense, "sense_id", "pos_id", "base_form_id", "level", "gloss");
-    expect(property(sense, "publication_id")).toBeDefined();
-    expect(sense.required).not.toContain("publication_id");
+    const meaning = dereference(property(baseCandidate, "meanings").items);
+    required(meaning, "meaning_id", "pos_id", "base_form_id", "level", "gloss");
+    expect(property(meaning, "publication_id")).toBeDefined();
+    expect(meaning.required).not.toContain("publication_id");
 
     const response = dereference(
       operationSchemas[operationKey]?.responses["200"]

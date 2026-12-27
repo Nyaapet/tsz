@@ -286,7 +286,7 @@ export function ProfileLinks({
                 accentOnly
                 returnTo="/account"
               />
-              {settings && (
+              {settings && settings.cefr_level !== "Pre-A1" && (
                 <p className="mt-3 text-xs text-foreground-muted">
                   {text("webAuthProfile:level_help")}
                 </p>

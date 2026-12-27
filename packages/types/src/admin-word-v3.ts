@@ -109,7 +109,7 @@ export type PhraseComponentUsageV3 =
       target_publication_id?: string;
       target_pos_id: string;
       target_base_form_id: string;
-      target_sense_id: string;
+      target_meaning_id: string;
       target_form_id: string;
       target_variant_id: string;
       target_dialect: Dialect;
@@ -385,7 +385,7 @@ export interface TextLinkViaPhraseV3 {
   word_id: string;
   /** 缺省 = 该短语还是从未发布的草稿。 */
   publication_id?: string;
-  sense_id: string;
+  meaning_id: string;
   component_id: string;
 }
 
@@ -399,7 +399,7 @@ export interface TextLinkV3 {
   target_base_form_id: string;
   target_form_id: string;
   target_variant_id: string;
-  target_sense_id: string;
+  target_meaning_id: string;
   /** 目标变体的方言侧。变体实例 id 随英美结构切换而变，引用按「词形 + 方言侧」重解析时需要它。 */
   target_dialect?: Dialect;
   via_phrase?: TextLinkViaPhraseV3;
@@ -420,7 +420,7 @@ export type EnglishTextV3 =
       us: DialectVariantRichTextSlotV3;
     };
 
-export interface SenseGroupV3 {
+export interface MeaningGroupV3 {
   id: string;
   name_zh: string;
   name_en: string;
@@ -509,7 +509,7 @@ export interface GrammarFormLinkV3 {
 export interface ReadingReferenceV3 {
   uk?: ReadingSelectionV3;
   us?: ReadingSelectionV3;
-  sense_id?: string;
+  meaning_id?: string;
 }
 
 export interface ReadingSelectionV3 {
@@ -595,7 +595,7 @@ export type WordSentenceAssociationV3 = WordSentenceAssociationBaseV3 &
     | {
         state: "linked";
         target_word_id: string;
-        target_sense_id: string;
+        target_meaning_id: string;
         target_form_slot_id?: string;
         target_publication_id?: string;
         target_form_variant_id?: string;
@@ -623,8 +623,8 @@ export interface SentenceTargetMatchEvidenceV3 {
   match_kind: SentenceTargetMatchKindV3;
 }
 
-export interface SentenceTargetSenseV3 {
-  sense_id: string;
+export interface SentenceTargetMeaningV3 {
+  meaning_id: string;
   /** 与候选行同一个发布版本；草稿候选缺省。 */
   publication_id?: string;
   pos_id: string;
@@ -637,7 +637,7 @@ export interface SentenceTargetSenseV3 {
 
 export interface SentenceTargetCandidateFormV3 {
   /** 可选词义（同基本词性）；缺省兼容旧后端，空数组明确不可选。 */
-  allowed_sense_ids?: string[];
+  allowed_meaning_ids?: string[];
   form_id: string;
   variant_id: string;
   form_type: WordFormTypeV3;
@@ -663,7 +663,7 @@ export interface PublishedSentenceTargetCandidateV3 {
   component_usages: PhraseComponentUsageV3[];
   forms: SentenceTargetCandidateFormV3[];
   matches: SentenceTargetMatchEvidenceV3[];
-  senses: SentenceTargetSenseV3[];
+  meanings: SentenceTargetMeaningV3[];
 }
 
 /** 按关键字检索关联目标，默认仅查询发布内容。 */
@@ -705,7 +705,7 @@ export interface SearchComponentTargetsV3Response {
 
 export interface WordSentenceLinkV3 {
   word_id: string;
-  sense_id: string;
+  meaning_id: string;
   role: string;
 }
 
@@ -725,7 +725,7 @@ export interface WordRelationV3 {
   id: string;
   relation: string;
   target_word_id?: string;
-  target_sense_id?: string;
+  target_meaning_id?: string;
   pending_target_headword?: string;
   pending_target_gloss?: string;
   target_headword?: string;
@@ -734,11 +734,11 @@ export interface WordRelationV3 {
   score: string;
 }
 
-export interface WordSenseV3 {
+export interface WordMeaningV3 {
   id: string;
   sub_pos: string;
   level: string;
-  sense_group_id?: string;
+  meaning_group_id?: string;
   /** 缺省 = 使用本词性的通用组；只能指向同词性下 scope=dedicated 的组。 */
   form_group_id?: string;
   /** 显式数组优先于历史单组字段，空数组解除全部绑定。 */
@@ -755,11 +755,11 @@ export interface WordSenseV3 {
 export interface WordPosMeaningsV3 {
   pos_id: string;
   grammar_structures: GrammarStructureV3[];
-  senses: WordSenseV3[];
+  meanings: WordMeaningV3[];
 }
 
 export interface DraftMeaningsStepContentV3 {
-  sense_groups: SenseGroupV3[];
+  meaning_groups: MeaningGroupV3[];
   pos: WordPosMeaningsV3[];
 }
 
@@ -779,7 +779,7 @@ export interface WordRelationWritableV3 {
   id: string;
   relation: string;
   target_word_id?: string;
-  target_sense_id?: string;
+  target_meaning_id?: string;
   /** 未显式绑定的关联词词面；保存和发布后仍为纯文本。 */
   pending_target_headword?: string;
   /** 未显式绑定的关联词词义；仅保存文本，不触发词条创建或关联。 */
@@ -787,11 +787,11 @@ export interface WordRelationWritableV3 {
   score: string;
 }
 
-export interface WordSenseWritableV3 {
+export interface WordMeaningWritableV3 {
   id: string;
   sub_pos: string;
   level: string;
-  sense_group_id?: string;
+  meaning_group_id?: string;
   /** 缺省 = 使用本词性的通用组；只能指向同词性下 scope=dedicated 的组。 */
   form_group_id?: string;
   /** 显式数组优先于历史单组字段，空数组解除全部绑定。 */
@@ -801,18 +801,18 @@ export interface WordSenseWritableV3 {
   definitions: WordDefinitionV3[];
   sentences: WordSentenceWritableV3[];
   relations: WordRelationWritableV3[];
-  /** 仅当 capabilities.sense_component_usages === true 时发送。 */
+  /** 仅当 capabilities.meaning_component_usages === true 时发送。 */
   component_usages?: PhraseComponentUsageV3[];
 }
 
 export interface WordPosMeaningsWritableV3 {
   pos_id: string;
   grammar_structures: GrammarStructureV3[];
-  senses: WordSenseWritableV3[];
+  meanings: WordMeaningWritableV3[];
 }
 
 export interface DraftMeaningsStepContentWritableV3 {
-  sense_groups: SenseGroupV3[];
+  meaning_groups: MeaningGroupV3[];
   pos: WordPosMeaningsWritableV3[];
 }
 
@@ -826,8 +826,8 @@ export type V3PublicationCapability = { mode: "native" };
 
 export interface AdminWordV3Capabilities {
   /** 支持词形与既有词义绑定的原子保存。 */
-  atomic_form_sense_bindings?: boolean;
-  multi_group_sense_bindings?: boolean;
+  atomic_form_meaning_bindings?: boolean;
+  multi_group_meaning_bindings?: boolean;
   text_links?: boolean;
   publication: V3PublicationCapability;
   pronunciation_normalization_version: PronunciationNormalizationVersionV3;
@@ -836,8 +836,8 @@ export interface AdminWordV3Capabilities {
   /** Absent only when talking to a pre-capability backend. */
   /** Absent only when talking to a pre-capability backend. */
   draft_relation_prebinding?: boolean;
-  /** 释义级成分用词（B1 起恒 true）；缺失表示后端尚不支持，前端不得发送 sense.component_usages。 */
-  sense_component_usages?: boolean;
+  /** 释义级成分用词（B1 起恒 true）；缺失表示后端尚不支持，前端不得发送 meaning.component_usages。 */
+  meaning_component_usages?: boolean;
   shared_form_contents?: boolean;
   form_content_reassignment?: boolean;
   multiple_form_spellings?: boolean;
@@ -921,8 +921,8 @@ export interface CreateAdminWordV3Input {
 export type CreateAdminWordAnyInput =
   CreateAdminWordV2Input | CreateAdminWordV3Input;
 
-export interface SenseFormGroupBindingV3 {
-  sense_id: string;
+export interface MeaningFormGroupBindingV3 {
+  meaning_id: string;
   /** 缺省表示解除该词义的专用组绑定。 */
   form_group_id?: string;
   /** 显式数组优先于历史单组字段，空数组解除全部绑定。 */
@@ -933,7 +933,7 @@ export interface SaveFormsStepInputV3 {
   schema_version: 3;
   base_revision: number;
   intent: StepSaveIntent;
-  sense_bindings?: SenseFormGroupBindingV3[];
+  meaning_bindings?: MeaningFormGroupBindingV3[];
   content: FormsStepRepresentationV3;
   confirmed_impact_token?: string;
   confirmed_surface_match_token?: string;
@@ -960,7 +960,7 @@ export type SaveMeaningsStepInputAny =
 export interface PreviewFormsImpactInputV3 {
   schema_version: 3;
   base_revision: number;
-  sense_bindings?: SenseFormGroupBindingV3[];
+  meaning_bindings?: MeaningFormGroupBindingV3[];
   content: FormsStepRepresentationV3;
 }
 
@@ -1021,20 +1021,20 @@ export const V3_VALIDATION_ISSUE_CODES = [
   "pronunciation_required",
   "duplicate_pronunciation",
   "content_limit_exceeded",
-  "sense_group_required",
-  "sense_group_name_required",
-  "sense_group_name_too_long",
+  "meaning_group_required",
+  "meaning_group_name_required",
+  "meaning_group_name_too_long",
   "pos_not_found",
   "duplicate_pos_meanings",
   "grammar_required",
   "grammar_variants_invalid",
   "grammar_form_link_invalid",
-  "sense_required",
+  "meaning_required",
   "level_invalid",
   "sub_pos_required",
   "invalid_sub_part_of_speech",
   "frequency_invalid",
-  "sense_group_not_found",
+  "meaning_group_not_found",
   "definition_required",
   "definition_level_invalid",
   "definition_invalid",
@@ -1050,7 +1050,7 @@ export const V3_VALIDATION_ISSUE_CODES = [
   "relation_type_invalid",
   "relation_self_target",
   "relation_target_archived",
-  "relation_target_has_no_sense",
+  "relation_target_has_no_meaning",
   "relation_target_unavailable",
   "relation_target_stale",
   "sentence_context_target_unavailable",
@@ -1062,14 +1062,14 @@ export const V3_VALIDATION_ISSUE_CODES = [
   "relation_pending_gloss_target_exists",
   "relation_prebound_target_not_found",
   "relation_prebound_target_archived",
-  "relation_prebound_target_has_no_sense",
-  "relation_target_sense_deleted",
+  "relation_prebound_target_has_no_meaning",
+  "relation_target_meaning_deleted",
   "node_id_reused",
   "node_binding_unknown",
   "node_binding_changed",
   "meanings_storage_unsafe",
   "pos_meanings_required",
-  "sense_has_inbound_publication_refs",
+  "meaning_has_inbound_publication_refs",
   "phrase_component_not_allowed",
   "phrase_component_limit_exceeded",
   "phrase_component_literal_invalid",
@@ -1080,9 +1080,9 @@ export const V3_VALIDATION_ISSUE_CODES = [
   "phonetic_rich_text_invalid",
   "voice_profile_invalid",
   "audio_asset_invalid",
-  "sense_form_group_invalid",
+  "meaning_form_group_invalid",
   "dedicated_form_group_unused",
-  "sense_form_group_required"
+  "meaning_form_group_required"
 ] as const;
 
 export type V3ValidationIssueCode = (typeof V3_VALIDATION_ISSUE_CODES)[number];
@@ -1131,7 +1131,7 @@ export type FormsImpactNodeTypeV3 =
   | "publication"
   | "grammar_structure"
   | "text_variant"
-  | "sense"
+  | "meaning"
   | "definition"
   | "sentence"
   | "relation";
@@ -1156,14 +1156,14 @@ export interface FormsImpactResponseV3 {
 /** 入站引用的来源类型：多维例句标注 / 已发布内容的词义引用 / 草稿关联词 / 短语成分用词。 */
 export type InboundReferenceKindV3 =
   | "shared_sentence"
-  | "publication_sense_ref"
+  | "publication_meaning_ref"
   | "draft_text_link"
   | "grammar_form_link"
   | "draft_relation"
   | "phrase_component"
-  | "form_group_sense_binding";
+  | "form_group_meaning_binding";
 
-export type InboundReferenceNodeTypeV3 = "pos" | "form" | "variant" | "sense";
+export type InboundReferenceNodeTypeV3 = "pos" | "form" | "variant" | "meaning";
 
 /** 引用指向本词条的节点；原形作为引用的 `base_form_id` 同样受保护。 */
 export interface InboundReferenceTargetV3 {
@@ -1171,7 +1171,7 @@ export interface InboundReferenceTargetV3 {
   base_form_id?: string;
   form_id?: string;
   variant_id?: string;
-  sense_id?: string;
+  meaning_id?: string;
 }
 
 /** 引用来源摘要，字段按 `kind` 取用：例句给 sentence_*，其余给来源词条与节点。 */
@@ -1182,8 +1182,8 @@ export interface InboundReferenceSourceV3 {
   entry_kind?: WordEntryKindV3;
   entry_status?: AdminWordStatus;
   /** 来源词条里持有该引用的词义（关联词、释义级成分）。 */
-  sense_id?: string;
-  sense_gloss?: string;
+  meaning_id?: string;
+  meaning_gloss?: string;
   /** 来源侧引用节点：关联 id、成分 id 或发布引用的 source_node_id。 */
   node_id?: string;
   publication_id?: string;
@@ -1393,8 +1393,8 @@ export interface RelatedWordMatchV3 {
   spelling: string;
 }
 
-export interface RelatedWordSenseV3 {
-  sense_id: string;
+export interface RelatedWordMeaningV3 {
+  meaning_id: string;
   gloss: string;
 }
 
@@ -1405,7 +1405,7 @@ export interface RelatedWordResultV3 {
   status?: "draft" | "published";
   presentation: EntryPresentationV3;
   matches: RelatedWordMatchV3[];
-  senses: RelatedWordSenseV3[];
+  meanings: RelatedWordMeaningV3[];
 }
 
 export type RelatedWordResultAny = RelatedWordResult | RelatedWordResultV3;

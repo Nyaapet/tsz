@@ -139,7 +139,7 @@ export type WordDefinitionV2 = WordDefinitionBaseV2 &
 
 export interface WordSentenceLinkV2 {
   word_id: string;
-  sense_id: string;
+  meaning_id: string;
   role: "focus" | "context";
 }
 
@@ -157,13 +157,13 @@ export interface WordRelationV2 {
   id: string;
   relation: WordRelationType;
   /**
-   * 已绑定形态：与 target_sense_id 成对指向真实词义。
+   * 已绑定形态：与 target_meaning_id 成对指向真实词义。
    *
    * 待物化形态下后端 `skip_serializing_if` 让这两个键**整个缺席**（不是 null），
    * 所以必须可选——按必填读会在 `.trim()` 处炸 TypeError。
    */
   target_word_id?: string;
-  target_sense_id?: string;
+  target_meaning_id?: string;
   /**
    * 待物化形态：目标词还没建条，只承载管理员录入的词面，发布时后端建条并回填
    * target_*。与 target_* 严格互斥，由库层 lexicon_relations_target_shape_check 保证。
@@ -178,11 +178,11 @@ export interface WordRelationV2 {
   score: FixedPercent;
 }
 
-export interface WordSenseV2 {
+export interface WordMeaningV2 {
   id: string;
   sub_pos: WordSubPos;
   level: CefrLevel;
-  sense_group_id?: string;
+  meaning_group_id?: string;
   frequency?: FixedPercent;
   depends_on_context: boolean;
   definitions: WordDefinitionV2[];
@@ -190,8 +190,8 @@ export interface WordSenseV2 {
   relations: WordRelationV2[];
 }
 
-/** V2 语义区间双语名称；与 legacy `SenseGroup.name` 契约隔离。 */
-export interface SenseGroupV2 {
+/** V2 语义区间双语名称；与 legacy `MeaningGroup.name` 契约隔离。 */
+export interface MeaningGroupV2 {
   id: string;
   name_zh: string;
   name_en: string;
@@ -200,11 +200,11 @@ export interface SenseGroupV2 {
 export interface WordPosMeaningsV2 {
   pos_id: string;
   grammar_structures: GrammarStructureV2[];
-  senses: WordSenseV2[];
+  meanings: WordMeaningV2[];
 }
 
 export interface DraftMeaningsStepContent {
-  sense_groups: SenseGroupV2[];
+  meaning_groups: MeaningGroupV2[];
   pos: WordPosMeaningsV2[];
 }
 
@@ -591,7 +591,7 @@ export interface FormsImpactItemV2 {
     | "pos"
     | "grammar_structure"
     | "text_variant"
-    | "sense"
+    | "meaning"
     | "definition"
     | "sentence"
     | "relation";
@@ -674,7 +674,7 @@ export type EntryReferenceKind =
   | "relation"
   | "relation_prebound"
   | "sentence_link"
-  | "publication_sense_ref"
+  | "publication_meaning_ref"
   | "sentence_association"
   | "phrase_component";
 

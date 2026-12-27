@@ -8,7 +8,7 @@ import {
 import type { MouseEvent } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, expect, it, onTestFinished, vi } from "vitest";
 import { renderWithProviders } from "@/test/render";
 import {
   StudentClasses as ClassTaskPanel,
@@ -581,6 +581,91 @@ const member = {
   cefr_level: "A1",
   progress
 };
+it("成员排序会回到第一页，搜索与清空后保留该排序", async () => {
+  c.detail.mockResolvedValue({ ...room, member_count: 21 });
+  c.members.mockImplementation(async (_, { q, sort, page }) =>
+    q
+      ? { items: [], total: 0 }
+      : {
+          items: [{ ...member, student_name: `${sort}-${page}` }],
+          total: 21
+        }
+  );
+  const actor = userEvent.setup();
+  renderWithProviders(<ClassDetail id="c" />);
+  await screen.findByText("progress-1");
+  await actor.click(screen.getByRole("button", { name: "下一页" }));
+  await screen.findByText("progress-2");
+  const scrollIntoView = Element.prototype.scrollIntoView;
+  Element.prototype.scrollIntoView = vi.fn();
+  onTestFinished(() => {
+    Element.prototype.scrollIntoView = scrollIntoView;
+  });
+  screen.getByRole("combobox", { name: "成员排序" }).focus();
+  await actor.keyboard("{Enter}");
+  const last = await screen.findByRole("option", { name: "最早加入在前" });
+  await actor.keyboard("{End}");
+  await waitFor(() => expect(last).toHaveFocus());
+  await actor.keyboard("{Enter}");
+  await screen.findByText("joined-1");
+  await actor.click(screen.getByRole("button", { name: "下一页" }));
+  await screen.findByText("joined-2");
+
+  const input = screen.getByRole("searchbox", { name: "搜索学生姓名" });
+  await actor.type(input, " 不存在 ");
+  await screen.findByText("没有匹配的结果");
+  expect(c.members).toHaveBeenLastCalledWith(
+    "c",
+    { q: "不存在", page: 1, page_size: 20, sort: "joined" },
+    expect.objectContaining({ signal: expect.anything() })
+  );
+  await actor.keyboard("{Escape}");
+  expect(await screen.findByText("joined-1")).toBeVisible();
+});
+
+it("从成员搜索的无结果提示清空时，焦点回到搜索框", async () => {
+  c.detail.mockResolvedValue(room);
+  c.members.mockImplementation(async (_, { q }) =>
+    q ? { items: [], total: 0 } : { items: [member], total: 1 }
+  );
+  const actor = userEvent.setup();
+  renderWithProviders(<ClassDetail id="c" />);
+  await screen.findByText("小林");
+  const input = screen.getByRole("searchbox", { name: "搜索学生姓名" });
+  await actor.type(input, "无匹配");
+  await screen.findByText("没有匹配的结果");
+  await actor.click(screen.getByText("清除搜索"));
+  expect(input).toHaveValue("");
+  expect(input).toHaveFocus();
+  expect(await screen.findByText("小林")).toBeVisible();
+});
+
+it("成员搜索保留输入法组合文本，组合结束后可按 Escape 或点击清空并继续输入", async () => {
+  c.detail.mockResolvedValue(room);
+  c.members.mockResolvedValue({ items: [member], total: 1 });
+  const actor = userEvent.setup();
+  renderWithProviders(<ClassDetail id="c" />);
+  await screen.findByText("小林");
+  const input = screen.getByRole("searchbox", { name: "搜索学生姓名" });
+  await actor.click(input);
+  fireEvent.compositionStart(input);
+  fireEvent.change(input, { target: { value: "lin" } });
+  fireEvent.keyDown(input, { key: "Escape" });
+  expect(input).toHaveValue("lin");
+  fireEvent.compositionEnd(input, { data: "林" });
+  fireEvent.change(input, { target: { value: "林" } });
+  fireEvent.keyDown(input, { key: "Escape", isComposing: true });
+  expect(input).toHaveValue("林");
+  await actor.keyboard("{Escape}");
+  expect(input).toHaveValue("");
+  expect(input).toHaveFocus();
+
+  await actor.type(input, "林");
+  await actor.click(screen.getByRole("button", { name: "清除搜索" }));
+  expect(input).toHaveValue("");
+  expect(input).toHaveFocus();
+});
+
 it("搜索后移出最后一位成员时显示班级空状态", async () => {
   let removed = false;
   c.detail.mockImplementation(async () => ({

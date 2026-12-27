@@ -84,11 +84,13 @@ export function AssignmentSummary({
       {blocked && (
         <p role="alert" className="text-danger">
           {t(
-            !p.participating
-              ? "webClass:no_eligible"
-              : p.insufficient_days
-                ? "webClass:short"
-                : "webClass:not_ready"
+            p.blocking_reasons.includes("starter_no_questions")
+              ? "webClass:starter_choose"
+              : !p.participating
+                ? "webClass:no_eligible"
+                : p.insufficient_days
+                  ? "webClass:short"
+                  : "webClass:not_ready"
           )}
         </p>
       )}

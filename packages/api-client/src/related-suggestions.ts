@@ -1,4 +1,4 @@
-import type { RelatedEntrySuggestions, RelatedEntrySenses } from "@tsz/types";
+import type { RelatedEntrySuggestions, RelatedEntryMeanings } from "@tsz/types";
 import type { HttpClient } from "./http";
 import {
   validateRuntimeSchema,
@@ -29,7 +29,7 @@ export function createRelatedSuggestionEndpoints(http: HttpClient) {
           decode<RelatedEntrySuggestions>("RelatedEntrySuggestions", v)
         );
     },
-    relatedSenses: (
+    relatedMeanings: (
       id: string,
       options?: { publication_id?: string; signal?: AbortSignal }
     ) => {
@@ -39,10 +39,10 @@ export function createRelatedSuggestionEndpoints(http: HttpClient) {
       const encoded = params.toString();
       return http
         .get<unknown>(
-          `/lexicon/entries/${id}/relation-senses${encoded ? `?${encoded}` : ""}`,
+          `/lexicon/entries/${id}/relation-meanings${encoded ? `?${encoded}` : ""}`,
           { signal: options?.signal }
         )
-        .then((v) => decode<RelatedEntrySenses>("RelatedEntrySenses", v));
+        .then((v) => decode<RelatedEntryMeanings>("RelatedEntryMeanings", v));
     }
   };
 }

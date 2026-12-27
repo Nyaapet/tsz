@@ -116,15 +116,15 @@ export function ProgressSummary({
     },
     {
       icon: Languages,
-      label: t("webWordProgress:senses"),
+      label: t("webWordProgress:meanings"),
       done: s.studied,
       total: s.total,
       caption: s.total
-        ? t("webWordProgress:sense_count", {
+        ? t("webWordProgress:meaning_count", {
             done: s.studied,
             total: s.total
           })
-        : t("webWordProgress:no_senses")
+        : t("webWordProgress:no_meanings")
     },
     {
       icon: Target,
@@ -264,7 +264,7 @@ export function WordProgress({
           className={`${columns} bg-muted/60 py-2 text-xs font-medium text-foreground-muted sm:py-3 sm:text-sm`}
         >
           <span>{t("webWordProgress:word")}</span>
-          <span>{t("webWordProgress:senses")}</span>
+          <span>{t("webWordProgress:meanings")}</span>
           <span className="text-right">{t("webWordProgress:accuracy")}</span>
         </div>
       )}

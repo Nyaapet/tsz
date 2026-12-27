@@ -240,7 +240,7 @@ function validAdminWordV3() {
         }
       ]
     },
-    meanings: { sense_groups: [], pos: [] },
+    meanings: { meaning_groups: [], pos: [] },
     completed_steps: [],
     max_reachable_step: "basics",
     created_by: IDS.creator,
@@ -366,11 +366,11 @@ describe("admin word V3/Any runtime decoder", () => {
       word: {
         ...validAdminWordV3(),
         meanings: {
-          sense_groups: [],
+          meaning_groups: [],
           pos: [
             {
               pos_id: IDS.pos,
-              senses: [],
+              meanings: [],
               grammar_structures: [
                 {
                   id: IDS.group1,
@@ -419,7 +419,7 @@ describe("admin word V3/Any runtime decoder", () => {
             base_form_id: IDS.form1,
             form_id: IDS.form2,
             variant_id: IDS.uk,
-            sense_id: IDS.group1
+            meaning_id: IDS.group1
           },
           source: {
             entry_id: IDS.creator,
@@ -454,15 +454,15 @@ describe("admin word V3/Any runtime decoder", () => {
       runtimeFixtureBundle.$defs.SentenceTargetCandidateFormV3!
     ) as Record<string, unknown>;
     (candidate as { forms: Record<string, unknown>[] }).forms.push(form);
-    form.allowed_sense_ids = [];
+    form.allowed_meaning_ids = [];
     expect(decodeSearchComponentTargetsV3Response(response)).toBe(response);
-    form.allowed_sense_ids = ["019d2a80-0000-7000-8000-000000000002"];
+    form.allowed_meaning_ids = ["019d2a80-0000-7000-8000-000000000002"];
     expect(decodeSearchComponentTargetsV3Response(response)).toBe(response);
-    form.allowed_sense_ids = ["invalid-uuid"];
+    form.allowed_meaning_ids = ["invalid-uuid"];
     expect(() => decodeSearchComponentTargetsV3Response(response)).toThrow(
       InvalidAdminWordResponseError
     );
-    delete form.allowed_sense_ids;
+    delete form.allowed_meaning_ids;
     expect(decodeSearchComponentTargetsV3Response(response)).toBe(response);
     // 命中超过 page_size 时后端附带 next_cursor：可选字段，严格 schema 必须放行
     const paged = { ...response, truncated: true, next_cursor: "c1" };
@@ -586,7 +586,7 @@ describe("admin word V3/Any runtime decoder", () => {
       string,
       unknown
     >;
-    const sense = validRuntimeDefinition("WordSenseV3") as Record<
+    const meaning = validRuntimeDefinition("WordMeaningV3") as Record<
       string,
       unknown
     >;
@@ -599,7 +599,7 @@ describe("admin word V3/Any runtime decoder", () => {
       {
         ...base,
         target_word_id: IDS.entry,
-        target_sense_id: IDS.member2,
+        target_meaning_id: IDS.member2,
         target_headword: "reliability",
         target_gloss: "可靠性"
       },
@@ -609,9 +609,9 @@ describe("admin word V3/Any runtime decoder", () => {
         pending_target_gloss: "可靠性"
       }
     ];
-    sense.relations = validRelations;
-    pos.senses = [sense];
-    word.meanings = { sense_groups: [], pos: [pos] };
+    meaning.relations = validRelations;
+    pos.meanings = [meaning];
+    word.meanings = { meaning_groups: [], pos: [pos] };
     expect(decodeAdminWordV3Envelope({ word })).toEqual({ word });
 
     for (const invalidRelation of [
@@ -620,7 +620,7 @@ describe("admin word V3/Any runtime decoder", () => {
         ...validRelations[0],
         prebound_target_word_id: IDS.entry,
         target_headword: "reliability",
-        prebinding_state: "waiting_first_sense"
+        prebinding_state: "waiting_first_meaning"
       },
       // 旧客户端也不得通过纯文本混合形态恢复预绑定。
       {
@@ -628,17 +628,17 @@ describe("admin word V3/Any runtime decoder", () => {
         prebound_target_word_id: IDS.entry,
         target_headword: "reliability",
         pending_target_headword: "reliability",
-        prebinding_state: "waiting_first_sense"
+        prebinding_state: "waiting_first_meaning"
       },
-      { ...base, prebinding_state: "target_sense_deleted" }
+      { ...base, prebinding_state: "target_meaning_deleted" }
     ]) {
       const invalid = structuredClone(word);
-      const invalidSense = (
+      const invalidMeaning = (
         invalid.meanings as {
-          pos: Array<{ senses: Record<string, unknown>[] }>;
+          pos: Array<{ meanings: Record<string, unknown>[] }>;
         }
-      ).pos[0]!.senses[0]!;
-      invalidSense.relations = [invalidRelation];
+      ).pos[0]!.meanings[0]!;
+      invalidMeaning.relations = [invalidRelation];
       expect(() => decodeAdminWordV3Envelope({ word: invalid })).toThrow(
         InvalidAdminWordResponseError
       );
@@ -650,8 +650,8 @@ describe("admin word V3/Any runtime decoder", () => {
     const pos = buildRuntimeFixture(
       runtimeFixtureBundle.$defs.WordPosMeaningsV3!
     ) as Record<string, unknown>;
-    const sense = buildRuntimeFixture(
-      runtimeFixtureBundle.$defs.WordSenseV3!
+    const meaning = buildRuntimeFixture(
+      runtimeFixtureBundle.$defs.WordMeaningV3!
     ) as Record<string, unknown>;
     const sentence = buildRuntimeFixture(
       runtimeFixtureBundle.$defs.WordSentenceV3!
@@ -662,16 +662,16 @@ describe("admin word V3/Any runtime decoder", () => {
         source_dialect: "common",
         source_range: { start: 0, end: 6, surface: "center" },
         target_word_id: IDS.entry,
-        target_sense_id: IDS.member2,
+        target_meaning_id: IDS.member2,
         origin: "manual",
         target_headword: "center",
         target_gloss: "中心",
         resolved_pos: "noun"
       }
     ];
-    sense.sentences = [sentence];
-    pos.senses = [sense];
-    legacyWord.meanings = { sense_groups: [], pos: [pos] };
+    meaning.sentences = [sentence];
+    pos.meanings = [meaning];
+    legacyWord.meanings = { meaning_groups: [], pos: [pos] };
     const legacyEnvelope = { word: legacyWord };
     expect(() => decodeAdminWordV3Envelope(legacyEnvelope)).toThrow(
       InvalidAdminWordResponseError
@@ -683,7 +683,7 @@ describe("admin word V3/Any runtime decoder", () => {
     >;
     const currentPos = structuredClone(pos);
     const currentSentence = (
-      (currentPos.senses as Array<Record<string, unknown>>)[0]!
+      (currentPos.meanings as Array<Record<string, unknown>>)[0]!
         .sentences as Array<Record<string, unknown>>
     )[0]!;
     currentSentence.associations = [
@@ -694,7 +694,7 @@ describe("admin word V3/Any runtime decoder", () => {
         source_segments: [{ start: 0, end: 6, surface: "center" }],
         state: "linked",
         target_word_id: IDS.entry,
-        target_sense_id: IDS.member2,
+        target_meaning_id: IDS.member2,
         target_component_usages: [],
         origin: "manual",
         target_headword: "center",
@@ -702,7 +702,7 @@ describe("admin word V3/Any runtime decoder", () => {
         resolved_pos: "noun"
       }
     ];
-    currentWord.meanings = { sense_groups: [], pos: [currentPos] };
+    currentWord.meanings = { meaning_groups: [], pos: [currentPos] };
     const currentEnvelope = { word: currentWord };
     const originalEnvelope = structuredClone(currentEnvelope);
     Object.freeze((currentSentence.associations as object[])[0]!);
@@ -742,8 +742,8 @@ describe("admin word V3/Any runtime decoder", () => {
     const pos = buildRuntimeFixture(
       runtimeFixtureBundle.$defs.WordPosMeaningsV3!
     ) as Record<string, unknown>;
-    const sense = buildRuntimeFixture(
-      runtimeFixtureBundle.$defs.WordSenseV3!
+    const meaning = buildRuntimeFixture(
+      runtimeFixtureBundle.$defs.WordMeaningV3!
     ) as Record<string, unknown>;
     const sentence = buildRuntimeFixture(
       runtimeFixtureBundle.$defs.WordSentenceV3!
@@ -769,9 +769,9 @@ describe("admin word V3/Any runtime decoder", () => {
         state: "pending"
       }
     ];
-    sense.sentences = [sentence];
-    pos.senses = [sense];
-    word.meanings = { sense_groups: [], pos: [pos] };
+    meaning.sentences = [sentence];
+    pos.meanings = [meaning];
+    word.meanings = { meaning_groups: [], pos: [pos] };
 
     expect(decodeAdminWordV3Envelope({ word })).toEqual({ word });
   });
@@ -786,8 +786,8 @@ describe("admin word V3/Any runtime decoder", () => {
     const pos = buildRuntimeFixture(
       runtimeFixtureBundle.$defs.WordPosMeaningsV3!
     ) as Record<string, unknown>;
-    const sense = buildRuntimeFixture(
-      runtimeFixtureBundle.$defs.WordSenseV3!
+    const meaning = buildRuntimeFixture(
+      runtimeFixtureBundle.$defs.WordMeaningV3!
     ) as Record<string, unknown>;
     const sentence = buildRuntimeFixture(
       runtimeFixtureBundle.$defs.WordSentenceV3!
@@ -801,7 +801,7 @@ describe("admin word V3/Any runtime decoder", () => {
         state: "linked",
         target_component_usages: [],
         target_word_id: IDS.entry,
-        target_sense_id: IDS.member2,
+        target_meaning_id: IDS.member2,
         origin: "manual",
         target_headword: "center",
         target_gloss: "中心",
@@ -809,9 +809,9 @@ describe("admin word V3/Any runtime decoder", () => {
         ...extraFields
       }
     ];
-    sense.sentences = [sentence];
-    pos.senses = [sense];
-    word.meanings = { sense_groups: [], pos: [pos] };
+    meaning.sentences = [sentence];
+    pos.meanings = [meaning];
+    word.meanings = { meaning_groups: [], pos: [pos] };
 
     expect(() => decodeAdminWordV3Envelope({ word })).toThrow(
       InvalidAdminWordResponseError
@@ -826,8 +826,8 @@ describe("admin word V3/Any runtime decoder", () => {
     const pos = buildRuntimeFixture(
       runtimeFixtureBundle.$defs.WordPosMeaningsV3!
     ) as Record<string, unknown>;
-    const sense = buildRuntimeFixture(
-      runtimeFixtureBundle.$defs.WordSenseV3!
+    const meaning = buildRuntimeFixture(
+      runtimeFixtureBundle.$defs.WordMeaningV3!
     ) as Record<string, unknown>;
     const sentence = buildRuntimeFixture(
       runtimeFixtureBundle.$defs.WordSentenceV3!
@@ -841,7 +841,7 @@ describe("admin word V3/Any runtime decoder", () => {
         source_segments: [{ start: 0, end: 6, surface: "center" }],
         state: "linked",
         target_word_id: IDS.entry,
-        target_sense_id: IDS.member2,
+        target_meaning_id: IDS.member2,
         target_component_usages: [],
         origin: "manual",
         target_headword: "center",
@@ -849,9 +849,9 @@ describe("admin word V3/Any runtime decoder", () => {
         resolved_pos: "noun"
       }
     ];
-    sense.sentences = [sentence];
-    pos.senses = [sense];
-    word.meanings = { sense_groups: [], pos: [pos] };
+    meaning.sentences = [sentence];
+    pos.meanings = [meaning];
+    word.meanings = { meaning_groups: [], pos: [pos] };
 
     expect(() => decodeAdminWordV3Envelope({ word })).toThrow(
       InvalidAdminWordResponseError

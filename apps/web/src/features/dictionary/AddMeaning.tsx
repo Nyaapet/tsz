@@ -9,7 +9,7 @@ import type {
   CreateWordlist,
   Wordlist,
   WordlistEntry,
-  WordlistSense
+  WordlistMeaning
 } from "@tsz/types";
 import { Button, Input } from "@tsz/ui/components";
 import {
@@ -31,14 +31,14 @@ import {
 
 type Props = {
   entry: WordlistEntry;
-  sense: WordlistSense;
+  meaning: WordlistMeaning;
   selectedId?: string;
 };
-export function AddMeaning({ entry, sense, selectedId }: Props) {
+export function AddMeaning({ entry, meaning, selectedId }: Props) {
   const t = useWebText(webDictionary);
   const userId = useUserStore((s) => s.user?.id);
   const [open, setOpen] = useState(false);
-  const options = selectableDefinitions(sense);
+  const options = selectableDefinitions(meaning);
   if (!userId) return null;
   if (!options.length)
     return (
@@ -59,7 +59,7 @@ export function AddMeaning({ entry, sense, selectedId }: Props) {
       </Button>
       {open && (
         <Picker
-          key={userId + entry.publication_id + sense.id}
+          key={userId + entry.publication_id + meaning.id}
           userId={userId}
           entry={entry}
           options={options}

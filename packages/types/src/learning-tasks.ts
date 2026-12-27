@@ -280,3 +280,31 @@ export interface LearningQuestionAudio {
   occurrence: number;
   audio: LearningAudioSelection | null;
 }
+
+export interface StarterGroup {
+  id: string;
+  position: number;
+  title: string;
+  level: string;
+  words: { spelling: string; meaning: string }[];
+  fingerprint: string;
+  active_run_id: string | null;
+}
+
+export interface StarterCourse {
+  can_select_pre_a1: boolean;
+  completed_count: number;
+  total_count: number;
+  next_group: StarterGroup | null;
+  review_group: StarterGroup | null;
+  active_plan_id: string | null;
+  unavailable_reason: string | null;
+}
+
+export interface StarterPlan {
+  task_id: string;
+  revision: number;
+  active_run_id: string | null;
+  after_run_id: string | null;
+  start_key: string;
+}

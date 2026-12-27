@@ -36,8 +36,13 @@ export function applyLearningSettings(
   );
   for (const queryKey of [
     wordListKeys.mine(userId),
-    ["follow-along", userId, "availability"],
-    ["learning-plans", userId, "v1", "preview"]
+    ["starter-course", userId],
+    ["learning-plans", userId],
+    ["study", userId],
+    ["class-student", userId],
+    ["class-view", userId],
+    ["learning-memory", userId],
+    ["follow-along", userId, "availability"]
   ]) {
     void client.invalidateQueries({ queryKey });
   }

@@ -31,7 +31,7 @@ const entry = {
       pos_id: "n",
       pos: "noun",
       grammar_structures: [],
-      senses: ["银行", "河岸"].map((text, i) => ({
+      meanings: ["银行", "河岸"].map((text, i) => ({
         id: String(i),
         level: "A1",
         sub_pos: "",
@@ -85,7 +85,7 @@ async function open() {
     >
       <AddMeaning
         entry={entry}
-        sense={entry.pos[0]!.senses[1]!}
+        meaning={entry.pos[0]!.meanings[1]!}
         selectedId="d1"
       />
     </QueryClientProvider>

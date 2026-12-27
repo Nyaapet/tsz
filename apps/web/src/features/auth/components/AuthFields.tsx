@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { Button, FormField, Input } from "@tsz/ui/components";
+import { FormField } from "@tsz/ui/components";
+import { Button, Input } from "@nyaapet/ui";
+import "@nyaapet/ui/styles.css";
 import { isAuthCode, isPhone, PASSWORD_MIN_LENGTH } from "@tsz/shared";
 import { useWebText } from "@/i18n/client";
 import { webAuthAccess } from "@/i18n/messages/auth/access";
@@ -130,7 +132,7 @@ export function AuthCodeField({
         />
         <Button
           type="button"
-          variant="outline"
+          variant="default"
           disabled={!canSend}
           onClick={request}
           className="h-12 shrink-0 rounded-[14px] border-transparent bg-primary/10 px-3 text-primary sm:px-4"
@@ -210,7 +212,6 @@ export function NewPasswordField({
         <Button
           type="button"
           variant="ghost"
-          size="icon"
           onClick={() => setVisible(!visible)}
           disabled={locked}
           className="absolute right-1 top-1/2 size-11 -translate-y-1/2"

@@ -4,7 +4,7 @@ import type { NextDefinition } from "./lexicon-next";
 
 export type NextAgentSection =
   | "forms"
-  | "senses"
+  | "meanings"
   | "dialect"
   | "groups"
   | "grammar"
@@ -14,7 +14,7 @@ export type NextAgentSection =
   | "examples"
   | "translations";
 
-export interface NextAgentSenseContext {
+export interface NextAgentMeaningContext {
   pos: string;
   gloss: string;
   equivalent_words?: string[];
@@ -39,18 +39,18 @@ export interface NextAgentInput {
   sections: NextAgentSection[];
   existing_pos: string[];
   examples: string[];
-  senses: NextAgentSenseContext[];
+  meanings: NextAgentMeaningContext[];
   force_refresh?: boolean;
 }
 
-export interface NextAgentSense {
+export interface NextAgentMeaning {
   pos: string;
   gloss: string;
   level: string;
 }
 
 export interface NextAgentGroup {
-  sense: number;
+  meaning: number;
   name_en: string;
   name_zh: string;
 }
@@ -62,7 +62,7 @@ export interface NextAgentGrammar {
 }
 
 export interface NextAgentDefinition {
-  sense: number;
+  meaning: number;
   english: string;
   explanation: string;
   english_level?: NextDefinition["level"];
@@ -81,22 +81,22 @@ export interface NextAgentEquivalentSuggestion {
 }
 
 export interface NextAgentEquivalent {
-  sense: number;
+  meaning: number;
   word: string;
   suggestion?: NextAgentEquivalentSuggestion;
 }
 
 export interface NextAgentRelation {
-  sense: number;
+  meaning: number;
   kind: string;
   word: string;
   gloss: string;
   score: number;
-  target?: { entry_id: string; sense_id: string };
+  target?: { entry_id: string; meaning_id: string };
 }
 
 export interface NextAgentExample {
-  sense: number;
+  meaning: number;
   text: string;
   level: string;
 }
@@ -133,14 +133,14 @@ export interface NextAgentStep {
 
 export interface NextAgentProposals {
   forms: AssistantCandidatePos[];
-  senses: NextAgentSense[];
+  meanings: NextAgentMeaning[];
   groups: NextAgentGroup[];
   grammar: NextAgentGrammar[];
   definitions: NextAgentDefinition[];
   equivalents: NextAgentEquivalent[];
   relations: NextAgentRelation[];
   dialect: {
-    sense: number;
+    meaning: number;
     usage: import("./lexicon-next").NextDialectUsage;
     source_locator: string;
     evidence: string;

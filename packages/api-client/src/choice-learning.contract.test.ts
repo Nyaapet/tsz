@@ -26,7 +26,7 @@ const source = {
   entry_id: id,
   publication_id: id,
   pos_id: id,
-  sense_id: id,
+  meaning_id: id,
   definition_id: id,
   form_id: id
 };
