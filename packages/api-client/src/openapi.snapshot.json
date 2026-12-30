@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED from backend docs/openapi.json via `pnpm --filter @tsz/api-client sync:openapi`. 勿手改。",
-  "_source": "../../../../backend/lexicon-step4/docs/openapi.json",
-  "_generatedAt": "2026-12-26T02:15:02.986Z",
+  "_source": "/Users/darwish/Dev/tsz-core/.worktrees/backend/choice-quality/docs/openapi.json",
+  "_generatedAt": "2026-12-30T13:28:36.975Z",
   "paths": {
     "/admin/admins": ["get", "post"],
     "/admin/admins/create-code": ["post"],
@@ -78,6 +78,14 @@
     "/admin/lexicon-next/equivalent-catalog": ["get"],
     "/admin/lexicon-next/lookup-issues": ["get"],
     "/admin/lexicon-next/lookup-issues/{id}": ["patch"],
+    "/admin/lexicon-next/recognition/batches": ["post"],
+    "/admin/lexicon-next/recognition/batches/{id}/control": ["post"],
+    "/admin/lexicon-next/recognition/batches/{id}/step": ["post"],
+    "/admin/lexicon-next/recognition/index": ["post"],
+    "/admin/lexicon-next/recognition/items": ["get"],
+    "/admin/lexicon-next/recognition/options": ["get"],
+    "/admin/lexicon-next/recognition/overview": ["get"],
+    "/admin/lexicon-next/recognition/review": ["post"],
     "/admin/lexicon-next/sentence-referencing-entries": ["get"],
     "/admin/lexicon-next/sentences": ["get", "post"],
     "/admin/lexicon-next/sentences/by-referencing-entry": ["get"],
@@ -329,6 +337,9 @@
       "put"
     ],
     "/me/follow-along-runs/{run_id}/questions/{question_id}/audio": ["get"],
+    "/me/free-practice": ["post"],
+    "/me/free-practice/answer": ["post"],
+    "/me/free-practice/next": ["post"],
     "/me/invitations": ["get"],
     "/me/invitations/code": ["post"],
     "/me/invitations/records": ["get"],
@@ -5580,6 +5591,86 @@
         "403": { "$ref": "#/components/schemas/ProblemDetails" },
         "404": { "$ref": "#/components/schemas/ProblemDetails" },
         "409": { "$ref": "#/components/schemas/ProblemDetails" }
+      }
+    },
+    "post /admin/lexicon-next/recognition/batches": {
+      "request": { "$ref": "#/components/schemas/RecognitionCreate" },
+      "responses": {
+        "200": { "$ref": "#/components/schemas/RecognitionBatch" },
+        "401": { "$ref": "#/components/schemas/ProblemDetails" },
+        "403": { "$ref": "#/components/schemas/ProblemDetails" },
+        "409": { "$ref": "#/components/schemas/ProblemDetails" },
+        "422": { "$ref": "#/components/schemas/ProblemDetails" },
+        "503": { "$ref": "#/components/schemas/ProblemDetails" }
+      }
+    },
+    "post /admin/lexicon-next/recognition/batches/{id}/control": {
+      "request": { "$ref": "#/components/schemas/RecognitionChange" },
+      "responses": {
+        "200": { "$ref": "#/components/schemas/RecognitionBatch" },
+        "401": { "$ref": "#/components/schemas/ProblemDetails" },
+        "403": { "$ref": "#/components/schemas/ProblemDetails" },
+        "404": { "$ref": "#/components/schemas/ProblemDetails" },
+        "409": { "$ref": "#/components/schemas/ProblemDetails" }
+      }
+    },
+    "post /admin/lexicon-next/recognition/batches/{id}/step": {
+      "request": null,
+      "responses": {
+        "200": { "$ref": "#/components/schemas/RecognitionBatch" },
+        "401": { "$ref": "#/components/schemas/ProblemDetails" },
+        "403": { "$ref": "#/components/schemas/ProblemDetails" },
+        "404": { "$ref": "#/components/schemas/ProblemDetails" },
+        "409": { "$ref": "#/components/schemas/ProblemDetails" },
+        "503": { "$ref": "#/components/schemas/ProblemDetails" }
+      }
+    },
+    "post /admin/lexicon-next/recognition/index": {
+      "request": null,
+      "responses": {
+        "200": { "$ref": "#/components/schemas/RecognitionIndex" },
+        "401": { "$ref": "#/components/schemas/ProblemDetails" },
+        "403": { "$ref": "#/components/schemas/ProblemDetails" },
+        "409": { "$ref": "#/components/schemas/ProblemDetails" }
+      }
+    },
+    "get /admin/lexicon-next/recognition/items": {
+      "request": null,
+      "responses": {
+        "200": { "$ref": "#/components/schemas/RecognitionPage" },
+        "401": { "$ref": "#/components/schemas/ProblemDetails" },
+        "403": { "$ref": "#/components/schemas/ProblemDetails" }
+      }
+    },
+    "get /admin/lexicon-next/recognition/options": {
+      "request": null,
+      "responses": {
+        "200": {
+          "type": "array",
+          "items": { "$ref": "#/components/schemas/RecognitionPeer" }
+        },
+        "401": { "$ref": "#/components/schemas/ProblemDetails" },
+        "403": { "$ref": "#/components/schemas/ProblemDetails" },
+        "404": { "$ref": "#/components/schemas/ProblemDetails" }
+      }
+    },
+    "get /admin/lexicon-next/recognition/overview": {
+      "request": null,
+      "responses": {
+        "200": { "$ref": "#/components/schemas/RecognitionOverview" },
+        "401": { "$ref": "#/components/schemas/ProblemDetails" },
+        "403": { "$ref": "#/components/schemas/ProblemDetails" }
+      }
+    },
+    "post /admin/lexicon-next/recognition/review": {
+      "request": { "$ref": "#/components/schemas/RecognitionReview" },
+      "responses": {
+        "200": { "$ref": "#/components/schemas/RecognitionReceipt" },
+        "401": { "$ref": "#/components/schemas/ProblemDetails" },
+        "403": { "$ref": "#/components/schemas/ProblemDetails" },
+        "404": { "$ref": "#/components/schemas/ProblemDetails" },
+        "409": { "$ref": "#/components/schemas/ProblemDetails" },
+        "422": { "$ref": "#/components/schemas/ProblemDetails" }
       }
     },
     "get /admin/lexicon-next/sentence-referencing-entries": {
@@ -13162,6 +13253,127 @@
         "pronunciation_id": { "type": "string", "format": "uuid" },
         "revision": { "type": "string" },
         "use_spelling": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "RecognitionAction": {
+      "type": "string",
+      "enum": ["save", "approve", "reject", "withdraw"]
+    },
+    "RecognitionChange": {
+      "type": "object",
+      "required": ["action"],
+      "properties": {
+        "action": { "$ref": "#/components/schemas/RecognitionControl" }
+      },
+      "additionalProperties": false
+    },
+    "RecognitionControl": {
+      "type": "string",
+      "enum": ["pause", "resume", "retry"]
+    },
+    "RecognitionCreate": {
+      "type": "object",
+      "required": ["request_id", "limit", "use_ai"],
+      "properties": {
+        "entry_id": { "type": ["string", "null"], "format": "uuid" },
+        "entry_ids": {
+          "type": ["array", "null"],
+          "items": { "type": "string", "format": "uuid" },
+          "maxItems": 1500
+        },
+        "gap_only": { "type": "boolean" },
+        "grammar_only": { "type": "boolean" },
+        "level": { "type": ["string", "null"] },
+        "levels": { "type": ["array", "null"], "items": { "type": "string" } },
+        "limit": {
+          "type": "integer",
+          "format": "int32",
+          "maximum": 1500,
+          "minimum": 1
+        },
+        "request_id": { "type": "string", "format": "uuid" },
+        "use_ai": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "RecognitionDecision": {
+      "type": "object",
+      "required": ["item_id", "revision"],
+      "properties": {
+        "credible": {
+          "type": "array",
+          "items": { "type": "integer", "format": "int32", "minimum": 0 }
+        },
+        "draft": {
+          "oneOf": [
+            { "$ref": "#/components/schemas/RecognitionDraft" },
+            { "type": "null" }
+          ]
+        },
+        "item_id": { "type": "string", "format": "uuid" },
+        "locale_confirmed": { "type": "boolean" },
+        "revision": { "type": "integer", "format": "int64" },
+        "unique_confirmed": { "type": "boolean" },
+        "usage_confirmed": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "RecognitionDraft": {
+      "type": "object",
+      "required": [
+        "category",
+        "short_definition",
+        "us_sentence",
+        "gb_sentence",
+        "common_text",
+        "distractors"
+      ],
+      "properties": {
+        "category": { "type": "string" },
+        "common_text": { "type": "boolean" },
+        "distractors": {
+          "type": "array",
+          "items": { "$ref": "#/components/schemas/RecognitionPeer" }
+        },
+        "gb_sentence": { "type": "string" },
+        "short_definition": { "type": "string" },
+        "standalone_gloss": { "type": "boolean" },
+        "us_sentence": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "RecognitionPeer": {
+      "type": "object",
+      "required": [
+        "id",
+        "entry_id",
+        "word",
+        "british_word",
+        "definition",
+        "level"
+      ],
+      "properties": {
+        "british_word": { "type": "string" },
+        "definition": { "type": "string" },
+        "entry_id": { "type": "string", "format": "uuid" },
+        "id": { "type": "string", "format": "uuid" },
+        "level": { "type": "string" },
+        "word": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "RecognitionReview": {
+      "type": "object",
+      "required": ["request_id", "action", "items"],
+      "properties": {
+        "action": { "$ref": "#/components/schemas/RecognitionAction" },
+        "items": {
+          "type": "array",
+          "items": { "$ref": "#/components/schemas/RecognitionDecision" }
+        },
+        "note": { "type": ["string", "null"] },
+        "request_id": { "type": "string", "format": "uuid" }
       },
       "additionalProperties": false
     },

@@ -37,6 +37,7 @@ export function applyLearningSettings(
   for (const queryKey of [
     wordListKeys.mine(userId),
     ["starter-course", userId],
+    ["free-practice", userId],
     ["learning-plans", userId],
     ["study", userId],
     ["class-student", userId],

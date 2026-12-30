@@ -988,7 +988,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
     // canary：把生成输入（后端 docs/openapi.json 的 sha256）钉成常量，后端 spec 变了就必须重新
     // sync 并显式改这里。每次契约同步后记得同步该值。
     expect(runtimeSchemaBundle._source_sha256).toBe(
-      "c009ae179e9603ebe169232ca4955a78f843f2a25e92329ccb35d6a09fd9792e"
+      "919cd9c14ca793865bce845555e7d481ad5aa3518b1bd331816ea5d147bb5932"
     );
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3");
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3Envelope");
@@ -2654,6 +2654,14 @@ describe("consumer release inventories", () => {
         ),
         ...byFactory(studioScaleCalls),
         "head /api/v1/admin/auth/refresh",
+        "get /api/v1/admin/lexicon-next/recognition/items",
+        "get /api/v1/admin/lexicon-next/recognition/options",
+        "get /api/v1/admin/lexicon-next/recognition/overview",
+        "post /api/v1/admin/lexicon-next/recognition/batches",
+        "post /api/v1/admin/lexicon-next/recognition/batches/{id}/control",
+        "post /api/v1/admin/lexicon-next/recognition/batches/{id}/step",
+        "post /api/v1/admin/lexicon-next/recognition/index",
+        "post /api/v1/admin/lexicon-next/recognition/review",
         "get /api/v1/admin/lexicon-next/lookup-issues",
         "patch /api/v1/admin/lexicon-next/lookup-issues/{id}",
         "get /api/v1/admin/lexicon-next/sentence-referencing-entries",

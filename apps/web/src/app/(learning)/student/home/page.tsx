@@ -12,10 +12,18 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default function StudentHomePage() {
+export default async function StudentHomePage({
+  searchParams
+}: {
+  searchParams: Promise<{ panel?: string | string[] }>;
+}) {
+  const initialTasks = (await searchParams).panel === "tasks";
   return (
     <RouteGuard requireOnboarding>
-      <StudentHome />
+      <StudentHome
+        initialTasks={initialTasks}
+        key={initialTasks ? "tasks" : "practice"}
+      />
     </RouteGuard>
   );
 }

@@ -24,3 +24,4 @@ export {
   LexiconStudioStreamError
 } from "./lexicon-studio";
 export * from "./studio-scale";
+export { createFreePractice, decodeFreePractice } from "./free-practice";

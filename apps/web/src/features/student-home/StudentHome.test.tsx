@@ -32,6 +32,9 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/request", () => ({
   api: {
+    freePractice: {
+      open: async () => ({ question: null, lists: [], total: 0 })
+    },
     learning: { list: mocks.list },
     learningPlans: {
       starterCourse: mocks.course,

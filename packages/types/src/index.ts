@@ -91,3 +91,4 @@ export * from "./lexicon-taxonomies";
 export * from "./teacher-classes";
 
 export * from "./classroom";
+export type * from "./free-practice";
