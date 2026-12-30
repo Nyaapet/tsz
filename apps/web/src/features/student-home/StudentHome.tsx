@@ -21,7 +21,9 @@ import { featuredPlan } from "@/features/task/components/plan-api";
 import { useUserStore } from "@/stores/user";
 import { AppTopbar } from "@/features/shell/AppTopbar";
 
-export function StudentHome() {
+export function StudentHome({
+  initialTasks = false
+}: { initialTasks?: boolean } = {}) {
   const uiText = useWebText(webStudentHome);
   const user = useUserStore((state) => state.user);
   if (!user) return null;
@@ -43,14 +45,23 @@ export function StudentHome() {
         </Button>
       </main>
     );
-  return <HomeWorkspace key={user.id} userId={user.id} />;
+  return (
+    <HomeWorkspace key={user.id} userId={user.id} initialTasks={initialTasks} />
+  );
 }
 
-function HomeWorkspace({ userId }: { userId: string }) {
+function HomeWorkspace({
+  userId,
+  initialTasks
+}: {
+  userId: string;
+  initialTasks: boolean;
+}) {
   return (
     <>
       <AppTopbar />
       <FreePractice
+        initialTasks={initialTasks}
         userId={userId}
         fallback={
           <>

@@ -476,7 +476,10 @@ function Exercise({
         href: studentClassPath(classId) + "?tab=tasks"
       }
     : fromHome
-      ? { label: shell("webShell:learning_home"), href: "/student/home" }
+      ? {
+          label: shell("webShell:learning_home"),
+          href: "/student/home?panel=tasks"
+        }
       : { label: t("webClass:my_tasks"), href: "/student/practice" };
   const [round, advance] = useState(0);
   const advanceClick = useAdvanceClickGuard();

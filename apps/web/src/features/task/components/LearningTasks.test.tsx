@@ -4788,7 +4788,7 @@ it("掌握进度满额的到期任务仍可复习，不能把本轮差值当成�
   expect(screen.queryByText(/剩余 0/)).toBeNull();
 });
 
-it.each(["home", "tasks"] as const)(
+it.each(["home", "tasks", "starter"] as const)(
   "直接从 %s 开练，退出时回到发起页面",
   async (origin) => {
     renderWithProviders(<LearningPractice id="run" origin={origin} />);
@@ -4796,7 +4796,7 @@ it.each(["home", "tasks"] as const)(
       await screen.findByRole("link", { name: "退出练习" })
     ).toHaveAttribute(
       "href",
-      origin === "home" ? "/student/home" : "/student/practice"
+      origin === "tasks" ? "/student/practice" : "/student/home?panel=tasks"
     );
   }
 );
@@ -6018,4 +6018,18 @@ it("两题首屏显示完整题量，首次提交后一次读回完整页和进�
     expect.objectContaining({ includeCurrentRun: true })
   );
   expect(mocks.run).not.toHaveBeenCalled();
+});
+
+it("启蒙课完成后返回课程面板", async () => {
+  mocks.run.mockResolvedValue({
+    ...run,
+    state: "completed",
+    answered_count: 2,
+    correct_count: 1
+  });
+  renderWithProviders(<LearningPractice id="run" origin="starter" />);
+  expect(await screen.findByRole("link", { name: "返回课程" })).toHaveAttribute(
+    "href",
+    "/student/home?panel=tasks"
+  );
 });

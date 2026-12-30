@@ -2072,7 +2072,7 @@ function Practice({
     r.adaptive || !origin
       ? taskHref
       : origin === "home" || origin === "starter"
-        ? "/student/home"
+        ? "/student/home?panel=tasks"
         : "/student/practice";
   const deadline = r.expires_at && (
     <>
@@ -2120,7 +2120,9 @@ function Practice({
     !r.adaptive &&
     (origin === "starter" ? (
       <Button asChild className="mb-5">
-        <Link href="/student/home">{uiText("webTask:starter_return")}</Link>
+        <Link href="/student/home?panel=tasks">
+          {uiText("webTask:starter_return")}
+        </Link>
       </Button>
     ) : (
       <NextStudyTask userId={userId} exclude={r.task_id} />

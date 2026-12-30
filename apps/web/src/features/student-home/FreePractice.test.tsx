@@ -176,3 +176,13 @@ it("空词表保留任务入口，重新检查后可直接开练", async () => {
   await screen.findByText("医院");
   expect(screen.queryByText("原任务")).toBeNull();
 });
+
+it("从课程链接返回时，即使有可练词也先显示原面板", async () => {
+  renderWithProviders(
+    <FreePractice userId="u" initialTasks fallback={<span>原任务</span>} />
+  );
+  await screen.findByText("原任务");
+  expect(screen.queryByRole("heading", { name: "museum" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "返回自由练习" }));
+  await screen.findByRole("heading", { name: "museum" });
+});

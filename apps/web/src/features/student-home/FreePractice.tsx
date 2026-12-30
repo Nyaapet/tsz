@@ -32,15 +32,24 @@ import styles from "./FreePractice.module.css";
 type Action = (request: () => Promise<Practice>) => Promise<void>;
 export function FreePractice({
   userId,
+  initialTasks = false,
   fallback
 }: {
+  initialTasks?: boolean;
   userId: string;
   fallback: ReactNode;
 }) {
   const t = useWebText(messages);
   const client = useQueryClient();
   const key = ["free-practice", userId] as const;
-  const [tasks, setTasks] = useState(false);
+  const [tasks, setTasks] = useState(initialTasks);
+  function switchPanel(showTasks: boolean) {
+    const url = new URL(window.location.href);
+    if (showTasks) url.searchParams.set("panel", "tasks");
+    else url.searchParams.delete("panel");
+    window.history.replaceState(null, "", url);
+    setTasks(showTasks);
+  }
   const [error, setError] = useState<"changed" | "failed" | null>(null);
   const [saving, setSaving] = useState(false);
   const inFlight = useRef(false);
@@ -146,7 +155,7 @@ export function FreePractice({
     return (
       <>
         <div className="mx-auto mt-4 max-w-5xl px-3 sm:px-6">
-          <Button variant="outline" onClick={() => setTasks(false)}>
+          <Button variant="outline" onClick={() => switchPanel(false)}>
             {t("webStudentHomeDashboard:back_free")}
           </Button>
         </div>
@@ -156,7 +165,7 @@ export function FreePractice({
   return (
     <Exercise
       key={state.question.id}
-      showTasks={() => setTasks(true)}
+      showTasks={() => switchPanel(true)}
       state={state}
       question={state.question}
       busy={saving || query.isFetching}
