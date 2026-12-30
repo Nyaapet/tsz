@@ -13,6 +13,7 @@ import { createLoginRewardEndpoints } from "./login-reward";
 import { createDictionaryEndpoints } from "./dictionary";
 import { createCheckInEndpoints } from "./check-ins";
 import { createLearningRewardEndpoints } from "./learning-rewards";
+import { createFreePractice } from "./free-practice";
 import { createLearningPlanEndpoints } from "./learning-plans";
 import { createLearningTaskEndpoints } from "./learning-tasks";
 import { createWordlistEndpoints } from "./wordlists";
@@ -265,6 +266,7 @@ export function createEndpoints(
         http.post<Comment>("/comments", data)
     },
     learning: { ...learning, capabilities: student.refresh },
+    freePractice: createFreePractice(http),
     followAlong: createFollowAlongEndpoints(http),
     learningPlans: createLearningPlanEndpoints(http, version)
   };

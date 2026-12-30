@@ -2,6 +2,66 @@ import { defineWebMessages } from "../../catalog";
 export const webStudentHomeDashboard = /* @__PURE__ */ defineWebMessages(
   "webStudentHomeDashboard",
   {
+    free: ["自由练习", "自由練習", "Free practice"],
+    back_free: ["返回自由练习", "返回自由練習", "Back to free practice"],
+    tasks_link: ["我的任务", "我的任務", "My tasks"],
+    switch_list: ["切换词表", "切換詞表", "Switch list"],
+    check_new: ["检查更新", "檢查更新", "Check for updates"],
+    no_cards: [
+      "{{level}} 及以下暂时没有可练的单词。可以先做任务。",
+      "{{level}} 及以下暫時沒有可練的單字。可以先做任務。",
+      "No words available at {{level}} or below yet. You can still work on tasks."
+    ],
+    lower_list: [
+      "{{account}} 暂无可练题目，先练 {{current}}。",
+      "{{account}} 暫無可練題目，先練 {{current}}。",
+      "No questions for {{account}} yet. Practise {{current}} for now."
+    ],
+    review_mode: ["循环巩固", "循環鞏固", "Review mode"],
+    practice_anytime: [
+      "随时可以切换词表，进度分别保存。",
+      "隨時可以切換詞表，進度分別儲存。",
+      "Switch lists anytime. Progress is saved for each one."
+    ],
+    recommended: ["当前等级", "目前等級", "Your level"],
+    system_list: ["系统词表", "系統詞表", "System lists"],
+    practiced: [
+      "已练 {{done}} / {{total}} 词",
+      "已練 {{done}} / {{total}} 詞",
+      "{{done}} / {{total}} words"
+    ],
+    pick_meaning: [
+      "选出单词在句中的意思",
+      "選出單字在句中的意思",
+      "Choose the meaning in this sentence"
+    ],
+    hit: ["回答正确", "回答正確", "Correct"],
+    miss: ["回答错误", "回答錯誤", "Incorrect"],
+    solution: [
+      "正确答案 {{answer}}",
+      "正確答案 {{answer}}",
+      "Answer · {{answer}}"
+    ],
+    next_word: ["下一题", "下一題", "Next"],
+    pause_next: ["暂停自动换题", "暫停自動換題", "Pause auto-advance"],
+    resume_next: ["继续自动换题", "繼續自動換題", "Resume auto-advance"],
+    listen_sentence: ["播放例句", "播放例句", "Play sentence"],
+    no_speech: [
+      "设备没有对应口音的本地语音",
+      "裝置沒有對應口音的本機語音",
+      "No local voice for this accent"
+    ],
+    practice_changed: [
+      "当前题目或答题进度已变化，请重新加载。",
+      "目前題目或答題進度已變更，請重新載入。",
+      "This question or your progress has changed. Reload to continue."
+    ],
+    sync_failed: [
+      "练习进度同步失败，请重新加载。",
+      "練習進度同步失敗，請重新載入。",
+      "Could not sync your progress. Reload to try again."
+    ],
+    reload: ["重新加载", "重新載入", "Reload"],
     starter: ["英语启蒙", "英語啟蒙", "First words"],
     bridge: ["A1 入门", "A1 入門", "Getting started with A1"],
     lesson_count: [

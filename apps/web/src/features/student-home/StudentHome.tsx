@@ -1,4 +1,5 @@
 "use client";
+import { FreePractice } from "./FreePractice";
 import { StarterLesson } from "./StarterLesson";
 import { StudyBoard } from "@/features/task/components/StudyBoard";
 import { ListSkeleton } from "@/features/shell/Loading";
@@ -49,11 +50,18 @@ function HomeWorkspace({ userId }: { userId: string }) {
   return (
     <>
       <AppTopbar />
-      <StarterLesson userId={userId} />
-      <StudyBoard
+      <FreePractice
         userId={userId}
-        home
-        fallback={<LegacyHome userId={userId} />}
+        fallback={
+          <>
+            <StarterLesson userId={userId} />
+            <StudyBoard
+              userId={userId}
+              home
+              fallback={<LegacyHome userId={userId} />}
+            />
+          </>
+        }
       />
     </>
   );

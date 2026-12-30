@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
-  "_source": "../../../../backend/lexicon-step4/docs/openapi.json",
-  "_source_sha256": "c009ae179e9603ebe169232ca4955a78f843f2a25e92329ccb35d6a09fd9792e",
+  "_source": "/Users/darwish/Dev/tsz-core/.worktrees/backend/choice-quality/docs/openapi.json",
+  "_source_sha256": "919cd9c14ca793865bce845555e7d481ad5aa3518b1bd331816ea5d147bb5932",
   "roots": [
     "DictationBatch",
     "CreateDictationBatch",
