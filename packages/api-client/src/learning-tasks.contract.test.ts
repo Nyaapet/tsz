@@ -15,6 +15,40 @@ const task = {
   created_at: "2026-10-07T00:00:00Z"
 };
 describe("learning wire contract", () => {
+  it("continues a completed phase through the server phase endpoint", async () => {
+    const run = {
+      phase_state: "active",
+      active_phase_index: 1,
+      phases: [],
+      id,
+      task_id: id,
+      task_type: "longterm",
+      state: "active",
+      question_type: "spelling_zh_to_en",
+      task_revision: 1,
+      business_day: null,
+      expires_at: null,
+      started_at: "2026-10-07T00:00:00Z",
+      server_time: "2026-10-07T00:00:00Z",
+      settings: { cefr_level: "A1", english_variant: "BrE" },
+      target_count: 1,
+      answered_count: 1,
+      correct_count: 1,
+      generation_version: "v1",
+      grading_version: "v1",
+      completion_id: null
+    };
+    const post = vi.fn().mockResolvedValue(run);
+    const api = createLearningTaskEndpoints({ post } as unknown as HttpClient);
+    await expect(
+      api.continuePhase(id, "phase", { signal: new AbortController().signal })
+    ).resolves.toEqual(run);
+    expect(post).toHaveBeenCalledWith(
+      `/me/learning-runs/${id}/phases/phase/continue`,
+      undefined,
+      expect.objectContaining({ signal: expect.any(AbortSignal) })
+    );
+  });
   it("validates actual business dates and rejects invented reward fields", () => {
     const detail = {
       task,
@@ -162,6 +196,9 @@ it("只有显式要求进度的取题才声明 run-page-v1，并严格校验可�
     pagination: { page: 1, page_size: 50, total: 0, total_pages: 0 }
   };
   const current_run = {
+    phase_state: null,
+    active_phase_index: null,
+    phases: [],
     id,
     task_id: id,
     task_type: "daily",

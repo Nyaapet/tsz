@@ -73,6 +73,26 @@ export interface LearningTask extends PreviewLearningTask {
   revision: number;
   created_at: string;
 }
+export interface LearningPhaseSummary {
+  total_count: number;
+  answered_count: number;
+  correct_count: number;
+  skipped_count: number;
+  accuracy: number;
+}
+export interface LearningPhase {
+  id: string;
+  phase_index: number;
+  kind: string;
+  state: "pending" | "active" | "awaiting_summary" | "completed" | "skipped";
+  question_count: number;
+  answered_count: number;
+  correct_count: number;
+  skipped_count: number;
+  summary: LearningPhaseSummary | null;
+  started_at: string | null;
+  completed_at: string | null;
+}
 export interface LearningRun {
   skill_progress?: import("./learning-skills").SkillProgress;
   adaptive?: {
@@ -97,6 +117,9 @@ export interface LearningRun {
     assisted_count: number;
   };
   practice_mode?: "mastery_v1" | "adaptive_v1" | "skill_v1";
+  phase_state: "active" | "awaiting_summary" | "completed" | null;
+  active_phase_index: number | null;
+  phases: LearningPhase[];
   id: string;
   task_id: string;
   task_type: LearningTaskType;
@@ -216,6 +239,9 @@ export interface LearningAnswerReceipt {
   question_id: string;
   is_correct: boolean;
   accepted_at: string;
+  phase_completed: boolean;
+  phase_summary: LearningPhaseSummary | null;
+  next_phase: LearningPhase | null;
   run: LearningRun;
   question: LearningQuestion;
 }
