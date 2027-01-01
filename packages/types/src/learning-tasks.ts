@@ -117,9 +117,9 @@ export interface LearningRun {
     assisted_count: number;
   };
   practice_mode?: "mastery_v1" | "adaptive_v1" | "skill_v1";
-  phase_state: "active" | "awaiting_summary" | "completed" | null;
-  active_phase_index: number | null;
-  phases: LearningPhase[];
+  phase_state?: "active" | "awaiting_summary" | "completed" | null;
+  active_phase_index?: number | null;
+  phases?: LearningPhase[];
   id: string;
   task_id: string;
   task_type: LearningTaskType;
