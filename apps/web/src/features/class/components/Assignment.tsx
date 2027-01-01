@@ -18,7 +18,8 @@ import { randomUuid } from "@tsz/shared";
 import type {
   ClassQuestionType,
   TaskDraft,
-  ClassTaskQuestionTypes
+  ClassTaskQuestionTypes,
+  ClassTaskQuestionTypesV2
 } from "@tsz/types";
 import { X } from "@/icons";
 import {
@@ -80,7 +81,11 @@ function Editor({ userId, classId }: Context) {
     return <RecoverPublication item={pending} close={() => clear(undefined)} />;
   if (formats.isSuccess && "assignment_version" in formats.data)
     return (
-      <NewAssignment userId={userId} classId={classId} formats={formats.data} />
+      <NewAssignment
+        userId={userId}
+        classId={classId}
+        formats={formats.data as ClassTaskQuestionTypesV2}
+      />
     );
   if (!formats.isSuccess && httpStatus(formats.error) !== 404)
     return (
@@ -339,8 +344,8 @@ function LegacyEditor({
                   <>
                     <div className="grid gap-2 sm:grid-cols-2">
                       {(
-                        Object.keys(assignmentQuestionTypes).filter(
-                          (type) => type !== "dictation"
+                        Object.keys(
+                          assignmentQuestionTypes
                         ) as ClassQuestionType[]
                       ).map((type) => {
                         const [label, description] =

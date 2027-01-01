@@ -291,7 +291,7 @@ export interface StudentClassMembers extends ClassPage<StudentClassMember> {
 }
 
 // 另发作业单独协商版本，个人学习与旧版任务仍保留各自的题型集合。
-export type ClassQuestionTypeV2 = ClassQuestionType | "dictation";
+export type ClassQuestionTypeV2 = ClassQuestionType;
 export interface ClassTaskQuestionTypesV2 {
   assignment_version: 2;
   question_types: ClassQuestionTypeV2[];

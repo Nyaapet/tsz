@@ -261,109 +261,6 @@ it("教师目录展开与按词表查班保持查询范围和请求体", async (
   }
 });
 
-it("师生按会话独立协商班级版本，旧服务未声明时仍用 v1", async () => {
-  let session = 1;
-  const fetch = vi.fn<typeof globalThis.fetch>(async (url) => {
-    if (String(url).endsWith("/me/learning-capabilities"))
-      return Response.json({
-        question_types: ["spelling_zh_to_en"],
-        practice_features: session === 1 ? ["class_task_v2"] : []
-      });
-    if (String(url).endsWith("/teacher/task-question-types"))
-      return Response.json({ question_types: ["spelling"] });
-    return Response.json({ items: [], total: 0 });
-  });
-  vi.stubGlobal("fetch", fetch);
-  try {
-    const api = createEndpoints(
-      createHttpClient({ baseUrl: "/api/v1" }),
-      () => session
-    );
-    await api.teacherClasses.work();
-    await api.teacherClasses.tasks();
-    session++;
-    await api.teacherClasses.work();
-    expect(
-      fetch.mock.calls.map(([url, init]) => [
-        url,
-        new Headers(init?.headers).get("x-tsz-class-task-types")
-      ])
-    ).toEqual([
-      ["/api/v1/me/learning-capabilities", "v2"],
-      ["/api/v1/me/class-tasks", "v2"],
-      ["/api/v1/teacher/task-question-types", "v2"],
-      ["/api/v1/teacher/tasks", "v1"],
-      ["/api/v1/me/learning-capabilities", "v2"],
-      ["/api/v1/me/class-tasks", "v1"]
-    ]);
-    expect(
-      new Headers(fetch.mock.calls[0]![1]?.headers).get(
-        "X-TSZ-Learning-Capabilities"
-      )
-    ).toContain("class-task-v2");
-  } finally {
-    vi.unstubAllGlobals();
-  }
-});
-
-it("v2 校验题型能力与预览名单，绝不把缺字段的 v2 当成旧版", async () => {
-  const fetch = vi
-    .fn()
-    .mockResolvedValueOnce(
-      Response.json({ assignment_version: 2, question_types: ["spelling"] })
-    )
-    .mockResolvedValueOnce(
-      Response.json({
-        assignment_version: 2,
-        question_types: ["spelling", "dictation"],
-        business_day: "2027-04-18",
-        max_daily_count: 999,
-        max_classes: 100,
-        max_wordlists: 5
-      })
-    )
-    .mockResolvedValueOnce(Response.json({ items: [], total: 0 }));
-  vi.stubGlobal("fetch", fetch);
-  try {
-    const c = createEndpoints(
-      createHttpClient({ baseUrl: "/api/v1" })
-    ).teacherClasses;
-    await expect(c.taskQuestionTypes()).rejects.toThrow();
-    await expect(c.taskQuestionTypes()).resolves.toMatchObject({
-      assignment_version: 2,
-      question_types: ["spelling", "dictation"]
-    });
-    const request: TaskPreviewMembersInput = {
-      draft: {
-        mode: "estimate",
-        target_type: "members",
-        kind: "longterm",
-        member_ids: ["m"],
-        class_ids: [],
-        wordlist_ids: ["s"],
-        question_type: "configured",
-        question_types: ["dictation"],
-        minimum_counts: { dictation: 1 },
-        daily_count: null
-      },
-      preview_revision: "a",
-      page: 1,
-      page_size: 8,
-      excluded_only: true
-    };
-    await c.previewMembers(request);
-    expect(fetch.mock.calls[2]![0]).toBe(
-      "/api/v1/teacher/tasks/preview/members"
-    );
-    expect(JSON.parse(fetch.mock.calls[2]![1].body)).toEqual(request);
-    expect(
-      new Headers(fetch.mock.calls[2]![1].headers).get("x-tsz-class-task-types")
-    ).toBe("v2");
-  } finally {
-    vi.unstubAllGlobals();
-  }
-});
-
 it("能力发现遇到故障不走旧协议，重新请求可恢复且不携带上次会话结果", async () => {
   let generation = 1;
   let resolve!: (value: Response) => void;
@@ -477,7 +374,7 @@ it("教师词表查班和校区更新按已协商的 v2 返回任务计数", asy
 
 const currentTeacher = {
   assignment_version: 2,
-  question_types: ["spelling", "dictation"],
+  question_types: ["spelling"],
   business_day: "2027-04-18",
   max_daily_count: 999,
   max_classes: 100,

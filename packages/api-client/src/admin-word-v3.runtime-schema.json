@@ -1,12 +1,8 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
-  "_source": "/Users/darwish/Dev/tsz-core/.worktrees/backend/choice-quality/docs/openapi.json",
-  "_source_sha256": "919cd9c14ca793865bce845555e7d481ad5aa3518b1bd331816ea5d147bb5932",
+  "_source": "/Users/darwish/Dev/tsz-core/.worktrees/backend/retire-admin-features/docs/openapi.json",
+  "_source_sha256": "14ce08cd9c769e51d84c28eca5880c5bccc1b5900c191b63101c11d9dec4719b",
   "roots": [
-    "DictationBatch",
-    "CreateDictationBatch",
-    "ApproveDictationBatch",
-    "ReviewDictationBatch",
     "LexiconTaxonomy",
     "LexiconTaxonomyKind",
     "PaginatedResponse_LexiconTaxonomy",
@@ -952,19 +948,6 @@
       },
       "additionalProperties": false
     },
-    "ApproveDictationBatch": {
-      "type": "object",
-      "required": ["manifest_hash", "max_characters"],
-      "properties": {
-        "manifest_hash": { "type": "string" },
-        "max_characters": {
-          "type": "integer",
-          "maximum": 100000000,
-          "minimum": 1
-        }
-      },
-      "additionalProperties": false
-    },
     "AssignmentClass": {
       "type": "object",
       "required": [
@@ -1624,8 +1607,7 @@
         "multi_select",
         "spelling",
         "follow_along",
-        "translation",
-        "dictation"
+        "translation"
       ]
     },
     "ClassRemedy": {
@@ -2053,20 +2035,6 @@
       "additionalProperties": false
     },
     "CommonDialectV3": { "type": "string", "enum": ["common"] },
-    "CreateDictationBatch": {
-      "type": "object",
-      "required": ["request_id", "items"],
-      "properties": {
-        "items": {
-          "type": "array",
-          "items": { "$ref": "#/$defs/DictationCandidate" },
-          "maxItems": 5000,
-          "minItems": 1
-        },
-        "request_id": { "type": "string", "format": "uuid" }
-      },
-      "additionalProperties": false
-    },
     "CreateNextEntry": {
       "type": "object",
       "required": ["target_language", "kind", "headword"],
@@ -2259,129 +2227,6 @@
           "additionalProperties": false
         }
       ]
-    },
-    "DictationAccent": { "type": "string", "enum": ["uk", "us"] },
-    "DictationBatch": {
-      "type": "object",
-      "required": [
-        "id",
-        "state",
-        "created_at",
-        "expires_at",
-        "manifest_hash",
-        "total",
-        "entry_count",
-        "sentence_count",
-        "quoted_characters",
-        "max_characters",
-        "spent_characters",
-        "generated",
-        "accepted",
-        "published",
-        "imported",
-        "error",
-        "items"
-      ],
-      "properties": {
-        "accepted": { "type": "integer" },
-        "created_at": { "type": "string", "format": "date-time" },
-        "entry_count": { "type": "integer" },
-        "error": { "type": ["string", "null"] },
-        "expires_at": { "type": ["string", "null"], "format": "date-time" },
-        "generated": { "type": "integer" },
-        "id": { "type": "string", "format": "uuid" },
-        "imported": { "type": "integer" },
-        "items": {
-          "type": "array",
-          "items": { "$ref": "#/$defs/DictationBatchItem" }
-        },
-        "manifest_hash": { "type": ["string", "null"] },
-        "max_characters": { "type": "integer" },
-        "published": { "type": "integer" },
-        "quoted_characters": { "type": "integer" },
-        "sentence_count": { "type": "integer" },
-        "spent_characters": { "type": "integer" },
-        "state": { "$ref": "#/$defs/DictationBatchState" },
-        "total": { "type": "integer" }
-      }
-    },
-    "DictationBatchItem": {
-      "type": "object",
-      "required": [
-        "id",
-        "candidate",
-        "voice",
-        "characters",
-        "asset_id",
-        "sha256",
-        "accepted",
-        "publication_id",
-        "error"
-      ],
-      "properties": {
-        "accepted": { "type": ["boolean", "null"] },
-        "asset_id": { "type": ["string", "null"], "format": "uuid" },
-        "candidate": { "$ref": "#/$defs/DictationCandidate" },
-        "characters": { "type": "integer" },
-        "error": { "type": ["string", "null"] },
-        "id": { "type": "string", "format": "uuid" },
-        "publication_id": { "type": ["string", "null"], "format": "uuid" },
-        "sha256": { "type": ["string", "null"] },
-        "voice": { "type": ["string", "null"] }
-      }
-    },
-    "DictationBatchState": {
-      "type": "string",
-      "enum": [
-        "draft",
-        "checking",
-        "ready",
-        "generating",
-        "review",
-        "publishing",
-        "importing",
-        "completed",
-        "paused",
-        "revoked",
-        "expired",
-        "blocked"
-      ]
-    },
-    "DictationCandidate": {
-      "type": "object",
-      "required": [
-        "source_id",
-        "entry_id",
-        "publication_id",
-        "meaning_id",
-        "sentence_id",
-        "accent",
-        "min_level",
-        "sentence",
-        "answer"
-      ],
-      "properties": {
-        "accent": { "$ref": "#/$defs/DictationAccent" },
-        "answer": { "type": "string" },
-        "entry_id": { "type": "string", "format": "uuid" },
-        "meaning_id": { "type": "string", "format": "uuid" },
-        "min_level": { "type": "string" },
-        "publication_id": { "type": "string", "format": "uuid" },
-        "sentence": { "type": "string" },
-        "sentence_id": { "type": "string", "format": "uuid" },
-        "source_id": { "type": "string" }
-      },
-      "additionalProperties": false
-    },
-    "DictationReviewItem": {
-      "type": "object",
-      "required": ["item_id", "sha256", "accepted"],
-      "properties": {
-        "accepted": { "type": "boolean" },
-        "item_id": { "type": "string", "format": "uuid" },
-        "sha256": { "type": "string" }
-      },
-      "additionalProperties": false
     },
     "DictionaryAudio": {
       "type": "object",
@@ -8203,19 +8048,6 @@
       },
       "additionalProperties": false
     },
-    "ReviewDictationBatch": {
-      "type": "object",
-      "required": ["items"],
-      "properties": {
-        "items": {
-          "type": "array",
-          "items": { "$ref": "#/$defs/DictationReviewItem" },
-          "maxItems": 5000,
-          "minItems": 1
-        }
-      },
-      "additionalProperties": false
-    },
     "ReviewFeedback": {
       "type": "object",
       "required": [
@@ -9135,13 +8967,7 @@
     },
     "SkillKind": {
       "type": "string",
-      "enum": [
-        "single_choice",
-        "multi_select",
-        "translation",
-        "spelling",
-        "dictation"
-      ]
+      "enum": ["single_choice", "multi_select", "translation", "spelling"]
     },
     "SkillPreview": {
       "type": "object",
@@ -11035,8 +10861,7 @@
         "single_choice",
         "multi_select",
         "follow_along",
-        "translation",
-        "dictation"
+        "translation"
       ]
     },
     "WordlistProgressUnit": {

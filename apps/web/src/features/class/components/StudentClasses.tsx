@@ -1,8 +1,4 @@
 "use client";
-import {
-  DictationAudio,
-  DictationPrompt
-} from "@/features/task/components/DictationPrompt";
 import { firstEndDate } from "@/features/task/components/PlanDateRange";
 import { NextStudyTask } from "@/features/task/components/StudyBoard";
 import { keepNonEmptyPage } from "@/lib/list-placeholder";
@@ -774,8 +770,6 @@ function Answer({
   const questionText = useWebText(webTask);
   const [answer, set] = useState("");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const dictation = q.question_type === "dictation";
-  const [heard, setHeard] = useState(false);
   const meaning = q.meaning_choice;
   const multi = q.multi_select;
   const choices =
@@ -818,7 +812,6 @@ function Answer({
     (feedback.status === "completed" || feedback.status === "today_completed");
   const canSubmit =
     (multi ? selectedIds.length > 0 : !!answer.trim()) &&
-    (!dictation || heard) &&
     !tooLong &&
     !invalid &&
     !result.isPending &&
@@ -866,22 +859,11 @@ function Answer({
                 </span>
                 {characters.slice(multi.highlight_end).join("")}
               </>
-            ) : dictation ? (
-              <DictationPrompt text={q.definition} />
             ) : (
               (meaning?.spelling ?? q.definition)
             )}{" "}
             <span className={hint}>{q.part_of_speech}</span>
           </legend>
-          {dictation && (
-            <DictationAudio
-              classMode={remedy ? "remedy" : "main"}
-              runId={id}
-              questionId={q.id}
-              autoplay={!result.data}
-              onHeard={() => setHeard(true)}
-            />
-          )}
           {(meaning || multi) && (
             <p className={hint}>
               {questionText(

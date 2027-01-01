@@ -4,10 +4,6 @@ import { webClass } from "@/i18n/messages/class";
 import { webTask } from "@/i18n/messages/task";
 
 export const assignmentQuestionTypes = {
-  dictation: [
-    localText(webTask, "webTask:dictation"),
-    localText(webClass, "webClass:dictation_hint")
-  ],
   single_choice: [
     localText(webTask, "webTask:multiple_choice"),
     localText(webTask, "webTask:read_english_choose_chinese")

@@ -14,7 +14,6 @@ export * from "./admin-user";
 export * from "./admin-permissions";
 export * from "./admin-role";
 export * from "./admin-dashboard";
-export * from "./dictation-batches";
 export * from "./ai-ledger";
 export * from "./ai-models";
 export * from "./chatgpt";
