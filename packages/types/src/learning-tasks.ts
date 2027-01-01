@@ -79,12 +79,21 @@ export interface LearningPhaseSummary {
   correct_count: number;
   skipped_count: number;
   accuracy: number;
+  reason?: string | null;
 }
+export type LearningPhaseKind =
+  | "follow_along"
+  | "single_choice"
+  | "dictation"
+  | "multi_select"
+  | "translation";
+export type LearningPhaseState =
+  "pending" | "active" | "awaiting_summary" | "completed" | "skipped";
 export interface LearningPhase {
   id: string;
   phase_index: number;
-  kind: string;
-  state: "pending" | "active" | "awaiting_summary" | "completed" | "skipped";
+  kind: LearningPhaseKind;
+  state: LearningPhaseState;
   question_count: number;
   answered_count: number;
   correct_count: number;
