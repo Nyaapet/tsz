@@ -35,10 +35,6 @@ const runtimeSchemaBundle =
   runtimeSchemaBundleJson as unknown as RuntimeSchemaBundle;
 
 const ROOTS = [
-  "DictationBatch",
-  "CreateDictationBatch",
-  "ApproveDictationBatch",
-  "ReviewDictationBatch",
   "LexiconTaxonomy",
   "LexiconTaxonomyKind",
   "PaginatedResponse_LexiconTaxonomy",
@@ -1220,22 +1216,6 @@ describe("evaluator supported-keyword matrix", () => {
 
     expect(mocked.validateRuntimeSchema("AdminWordV3", valid)).toEqual({
       valid: true
-    });
-    expect(
-      mocked.validateRuntimeSchema("AdminWordV3", {
-        ...valid,
-        counts: { dictation: 3, spelling: 0 }
-      })
-    ).toEqual({ valid: true });
-    expect(
-      mocked.validateRuntimeSchema("AdminWordV3", {
-        ...valid,
-        counts: { dictation: 0.5 }
-      })
-    ).toMatchObject({
-      valid: false,
-      path: "$.counts.dictation",
-      reason: "wrong_type"
     });
     expect(mocked.validateRuntimeSchema("ProblemMeta", "ab")).toEqual({
       valid: true

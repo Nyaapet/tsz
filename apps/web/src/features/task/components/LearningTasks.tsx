@@ -15,7 +15,6 @@ import { localText, type WebNotice } from "@/i18n/catalog";
 import { useWebLocale, useWebText } from "@/i18n/client";
 
 import { webShell } from "@/i18n/messages/shell";
-import { DictationAudio, DictationPrompt } from "./DictationPrompt";
 import { SkillPractice } from "./SkillPractice";
 import { webTask } from "@/i18n/messages/task";
 import { webFollowAlong } from "@/i18n/messages/wordlist/follow-along";
@@ -109,7 +108,7 @@ import {
   PracticeStagePrompt,
   SummaryRatioCard
 } from "@/features/practice/components/PracticeStage";
-import { PlanCoverage, planStatusLabels, skillScope } from "./PlanCoverage";
+import { PlanCoverage, planStatusLabels } from "./PlanCoverage";
 import { listPlans, detailPlan, historyPlans } from "./plan-api";
 import {
   LearningAnswerAudio,
@@ -157,8 +156,6 @@ function isSpellingQuestionType(type: LearningQuestionType) {
   return type === "spelling_zh_to_en" || type === "form_spelling_zh_to_en";
 }
 function questionTypeLabel(type?: string, types?: LearningQuestionType[]) {
-  if (type === "dictation" || types?.includes("dictation"))
-    return localText(webTask, "webTask:dictation");
   if (
     types?.includes("translation_zh_to_en") ||
     type === "translation_zh_to_en"
@@ -1058,7 +1055,11 @@ function TaskDetail({ userId, id }: { userId: string; id: string }) {
                     </span>
                   )}
                   {q.data.mode === "skill_v1"
-                    ? uiText(skillScope(q.data))
+                    ? uiText(
+                        q.data.question_types?.includes("translation_zh_to_en")
+                          ? "webTask:skill_translation_scope"
+                          : "webTask:skill_scope"
+                      )
                     : q.data.mastery
                       ? q.data.question_types?.includes("translation_zh_to_en")
                         ? uiText("webTask:translation_review_schedule")
@@ -1411,9 +1412,6 @@ function Practice({
   const current = revealed ?? (active && !checkingOther ? next : undefined);
   const focused = !!current || checkingOther;
   const spelling = isSpellingPrompt(current);
-  const dictation = current?.skill_kind === "dictation";
-  const [heard, setHeard] = useState<string>();
-  const waitingForAudio = next?.skill_kind === "dictation" && heard !== next.id;
   const draftQuestion = advancing ? next : current;
   const hasAnswerDraft =
     !!draftQuestion &&
@@ -1767,7 +1765,7 @@ function Practice({
   const selectedIds = Array.isArray(currentDraft) ? currentDraft : [];
   const canSubmit = next?.multi_select
     ? selectedIds.length > 0
-    : !waitingForAudio && !!answer.trim() && !currentInput?.blocked;
+    : !!answer.trim() && !currentInput?.blocked;
   function retryAnswer() {
     if (uncertain) void submit(false, undefined, undefined, true);
   }
@@ -1791,7 +1789,6 @@ function Practice({
       (replaying
         ? intent?.spelling && !active
         : !active ||
-          waitingForAudio ||
           next?.translation ||
           hint.isFetching ||
           (inputLock.current &&
@@ -2516,7 +2513,6 @@ function Practice({
       >
         {completed && !revealed && r.skill_progress && (
           <SkillPractice
-            accent={accent}
             key={r.id}
             runId={r.id}
             onPractising={(open) => setRemedyRun(open ? r.id : null)}
@@ -2774,15 +2770,13 @@ function Practice({
                   >
                     <span className="rounded-full bg-primary-muted px-2.5 py-0.5 text-xs font-semibold text-foreground">
                       {uiText(
-                        dictation
-                          ? "webTask:dictation_instruction"
-                          : multi
-                            ? choiceInstruction(current)
-                            : r.practice_mode === "skill_v1"
-                              ? "webTask:skill_spell"
-                              : current.form_spelling
-                                ? "webTask:spell_base_form"
-                                : "webTask:read_chinese_write_english"
+                        multi
+                          ? choiceInstruction(current)
+                          : r.practice_mode === "skill_v1"
+                            ? "webTask:skill_spell"
+                            : current.form_spelling
+                              ? "webTask:spell_base_form"
+                              : "webTask:read_chinese_write_english"
                       )}
                     </span>
                     {!r.adaptive && current.practice_kind && (
@@ -2795,10 +2789,8 @@ function Practice({
                       </span>
                     )}
                   </div>
-                  {!multi && !dictation && (
-                    <span>{uiText("webTask:write_prompt")}</span>
-                  )}
-                  {!multi && !dictation && (
+                  {!multi && <span>{uiText("webTask:write_prompt")}</span>}
+                  {!multi && (
                     <SpellingPart code={current.prompt?.part_of_speech} />
                   )}
                 </div>
@@ -2828,10 +2820,6 @@ function Practice({
                           "webTask:restoring_progress_from_the_server"
                         )}
                       />
-                    ) : dictation ? (
-                      <DictationPrompt
-                        text={current.prompt?.definition ?? ""}
-                      />
                     ) : (
                       current.prompt?.definition
                     )}
@@ -2847,17 +2835,7 @@ function Practice({
                     />
                   )}
                 </div>
-                {dictation && !preparingInput && current.content_available && (
-                  <DictationAudio
-                    key={current.id}
-                    runId={id}
-                    questionId={current.id}
-                    accent={accent}
-                    onHeard={setHeard}
-                    autoplay={!displayResult && active}
-                  />
-                )}
-                {spelling && !dictation && (
+                {spelling && (
                   <div className="word-audio flex min-h-11 flex-wrap items-center gap-2 text-sm text-foreground-muted group-data-compact/spell:empty:hidden [&>div]:mt-0">
                     {current.form_spelling &&
                       !preparingInput &&
@@ -3027,10 +3005,7 @@ function Practice({
                                 : "touch-target"
                             }
                             disabled={
-                              locked ||
-                              waitingForAudio ||
-                              recognizingAnswer ||
-                              hint.isFetching
+                              locked || recognizingAnswer || hint.isFetching
                             }
                             onClick={() => void submit(true)}
                           >
@@ -3321,18 +3296,6 @@ function Practice({
                     </div>
                   )}
                   {q.answered &&
-                    q.skill_kind === "dictation" &&
-                    q.feedback &&
-                    q.content_available && (
-                      <DictationAudio
-                        runId={id}
-                        questionId={q.id}
-                        accent={accent}
-                        autoplay={false}
-                      />
-                    )}
-                  {q.answered &&
-                    q.skill_kind !== "dictation" &&
                     !q.translation &&
                     !q.meaning_choice?.custom &&
                     (r.practice_mode !== "skill_v1" ||

@@ -59,7 +59,7 @@ describe("learning wire contract", () => {
         signal: controller.signal,
         headers: {
           "X-TSZ-Learning-Capabilities":
-            "choice-v1,mastery-v1,wordlist-spelling-v1,strict-choice-v1,practice-config-v1,handwriting-v1,choice-en-to-zh-v1,unified-spelling-v1,mixed-follow-along-v1,multi-select-v1,translation-v1,wordlist-meanings-v1,adaptive-wordlist-v1,practice-display-v1,skill-practice-v1,skill-text-v1,dictation-v1"
+            "choice-v1,mastery-v1,wordlist-spelling-v1,strict-choice-v1,practice-config-v1,handwriting-v1,choice-en-to-zh-v1,unified-spelling-v1,mixed-follow-along-v1,multi-select-v1,translation-v1,wordlist-meanings-v1,adaptive-wordlist-v1,practice-display-v1,skill-practice-v1,skill-text-v1"
         }
       }
     );
@@ -154,130 +154,6 @@ it("uses the correction identity for translation and validates the correction re
       }
     }
   );
-});
-
-it("decodes skill text prompts and completed structures while rejecting private material", () => {
-  const question = {
-    id,
-    position: 0,
-    answered: false,
-    content_available: true,
-    prompt: null,
-    feedback: null
-  };
-  const options = ["银行", "河岸", "海滩", "湖泊"].map((definition, index) => ({
-    option_id: String(index),
-    definition
-  }));
-  const context = {
-    text: "A river bank",
-    highlight_start: 8,
-    highlight_end: 12,
-    is_sentence: true
-  };
-  const choice = {
-    ...question,
-    skill_kind: "single_choice",
-    meaning_choice: { spelling: "bank", usage: context, options }
-  };
-  const page = {
-    pagination: { page: 1, page_size: 20, total: 4, total_pages: 1 },
-    items: [
-      choice,
-      {
-        ...question,
-        position: 1,
-        skill_kind: "single_choice",
-        meaning_choice: { spelling: "bank", custom: true, options }
-      },
-      {
-        ...question,
-        position: 2,
-        skill_kind: "multi_select",
-        multi_select: {
-          text: "bank",
-          highlight_start: 0,
-          highlight_end: 4,
-          list_scoped: true,
-          options
-        }
-      },
-      {
-        ...question,
-        position: 3,
-        skill_kind: "spelling",
-        answered: true,
-        prompt: { definition: "河岸 · a river ____", part_of_speech: "noun" },
-        feedback: {
-          answer_id: id,
-          is_correct: true,
-          submitted_answer: "bank",
-          accepted_answers: ["bank"],
-          accepted_at: task.created_at,
-          full_structure: "a river bank"
-        }
-      }
-    ]
-  };
-  expect(validateRuntimeSchema("LearningQuestionPage", page)).toEqual({
-    valid: true
-  });
-  const leaked = {
-    ...choice,
-    meaning_choice: {
-      ...choice.meaning_choice,
-      usage: { ...context, usage_translation: "河岸" }
-    }
-  };
-  expect(
-    validateRuntimeSchema("LearningQuestionPage", { ...page, items: [leaked] })
-      .valid
-  ).toBe(false);
-  const translation = {
-    stage: "review",
-    can_retry: true,
-    first_answer: "I went to the bank.",
-    clues: [{ style: "word_for_word", text: "我去了银行。" }]
-  };
-  const remedy = {
-    status: "ready",
-    remedy_id: id,
-    is_correct: null,
-    question: { ...question, skill_kind: "translation", translation }
-  };
-  expect(validateRuntimeSchema("SkillRemedy", remedy)).toEqual({ valid: true });
-  expect(
-    validateRuntimeSchema("SkillRemedy", {
-      ...remedy,
-      question: { ...remedy.question, answer_snapshot: {} }
-    }).valid
-  ).toBe(false);
-});
-
-it("accepts a masked dictation question without returning answer data", () => {
-  const page = {
-    pagination: { page: 1, page_size: 20, total: 1, total_pages: 1 },
-    items: [
-      {
-        id,
-        position: 0,
-        answered: false,
-        content_available: true,
-        skill_kind: "dictation",
-        prompt: { definition: "an ____", part_of_speech: "noun" },
-        feedback: null
-      }
-    ]
-  };
-  expect(validateRuntimeSchema("LearningQuestionPage", page)).toEqual({
-    valid: true
-  });
-  expect(
-    validateRuntimeSchema("LearningQuestionPage", {
-      ...page,
-      items: [{ ...page.items[0], answer_snapshot: { answers: ["apple"] } }]
-    }).valid
-  ).toBe(false);
 });
 
 it("只有显式要求进度的取题才声明 run-page-v1，并严格校验可选的同事务进度", async () => {

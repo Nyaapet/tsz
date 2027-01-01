@@ -408,11 +408,7 @@ function Draft({
                     {t(title)}
                     <span className="block text-xs text-foreground-muted">
                       {disabled
-                        ? t(
-                            type === "dictation"
-                              ? "webClass:dictation_disabled"
-                              : "webClass:format_unavailable"
-                          )
+                        ? t("webClass:format_unavailable")
                         : t(description)}
                     </span>
                   </span>

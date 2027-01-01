@@ -18,7 +18,6 @@ import {
 } from "./StudentClasses";
 import { StudentClassList } from "./StudentRoom";
 import { HttpError } from "@tsz/api-client";
-import { DictationAudio } from "@/features/task/components/DictationPrompt";
 import { TaskManager, TeacherTaskDetail } from "./TeacherTasks";
 import type { ClassTask } from "@tsz/types";
 import { ClassDetail } from "./ClassDetail";
@@ -61,7 +60,6 @@ const c = vi.hoisted(() => ({
   endTask: vi.fn(),
   nextRemedy: vi.fn(),
   answerRemedy: vi.fn(),
-  dictationAudio: vi.fn(),
   study: vi.fn()
 }));
 vi.mock("@/lib/request", () => ({
@@ -1216,125 +1214,6 @@ it("已移除的班级词表地址不请求详情并退回列表", async () => {
   await waitFor(() => expect(window.location.search).toBe("?tab=sources"));
   expect(c.source).not.toHaveBeenCalled();
 });
-it("班级词表卡片显示互动和题量，阅读与作答统计分开", async () => {
-  const source = {
-    id: "w",
-    name: "课堂词汇",
-    author_name: "作者",
-    is_private: false,
-    available: true,
-    changed: false,
-    item_count: 30,
-    custom_count: 2,
-    min_questions: 16,
-    max_questions: 20,
-    like_count: 8,
-    favorite_count: 5,
-    tip_amount: "3",
-    other_task_count: 0
-  };
-  c.detail.mockResolvedValue(room);
-  c.sources.mockResolvedValue({ items: [source], revision: 1 });
-  c.sourceItems.mockResolvedValue({
-    revision: 1,
-    items: [
-      {
-        item_id: "i",
-        entry_id: null,
-        entry: null,
-        position: 0,
-        custom_word: { word: "pear", definition: "梨" }
-      }
-    ],
-    pagination: { page: 1, total_pages: 1 }
-  });
-  c.source.mockResolvedValue({
-    source,
-    progress,
-    units: [
-      {
-        word: "apple",
-        definition: "苹果",
-        question_type: "dictation",
-        answered: 1,
-        correct: 1,
-        graded: 1
-      }
-    ]
-  });
-  const actor = userEvent.setup();
-  renderWithProviders(<ClassDetail id="c" initialTab="sources" />);
-  const card = within(await screen.findByRole("listitem"));
-  expect(card.getByText(/词汇数 30/)).toBeVisible();
-  expect(card.getByText(/可出题数 16/)).toBeVisible();
-  expect(card.getByLabelText("点赞")).toBeVisible();
-  await actor.click(card.getByRole("button", { name: "课堂词汇" }));
-  expect(await screen.findByText("pear")).toBeVisible();
-  expect(screen.getByText("梨")).toBeVisible();
-  expect(screen.getByRole("table")).toBeVisible();
-  await actor.click(screen.getByRole("button", { name: /作者顺序/ }));
-  await actor.click(
-    await screen.findByRole("menuitemradio", { name: "词面 A–Z" })
-  );
-  await waitFor(() =>
-    expect(c.sourceItems).toHaveBeenCalledWith(
-      "teacher",
-      "c",
-      "w",
-      expect.objectContaining({ sort: "label_asc", view: "full" }),
-      expect.anything()
-    )
-  );
-  expect(screen.queryByText(/^听写.*100%/)).toBeNull();
-  await actor.click(screen.getByText("作答统计"));
-  expect(await screen.findByText(/^听写.*100%/)).toBeVisible();
-  await actor.click(screen.getByText("返回班级词表"));
-  expect(await screen.findByRole("button", { name: "课堂词汇" })).toBeVisible();
-});
-
-it.each([403, 404])(
-  "教师阅读时词条请求返回 %i，收起旧词表和作答统计",
-  async (status) => {
-    const source = {
-      id: "w",
-      name: "班级专属词表",
-      available: true,
-      is_private: true,
-      author_name: "老师",
-      item_count: 1
-    };
-    c.detail.mockReset().mockResolvedValue(room);
-    c.sources
-      .mockReset()
-      .mockResolvedValueOnce({ items: [source], revision: 1 })
-      .mockResolvedValue({ items: [], revision: 2 });
-    c.source.mockResolvedValueOnce({ source, progress, units: [] });
-    c.sourceItems
-      .mockResolvedValueOnce({
-        revision: 1,
-        items: [],
-        pagination: { page: 1, total_pages: 0 }
-      })
-      .mockRejectedValueOnce(new HttpError(status, "denied"));
-    const actor = userEvent.setup();
-    renderWithProviders(<ClassDetail id="c" initialTab="sources" />);
-    await actor.click(await screen.findByRole("button", { name: source.name }));
-    await screen.findByText("暂无词条");
-    await actor.type(
-      screen.getByRole("searchbox", { name: "搜索词条" }),
-      "apple"
-    );
-    if (status === 404)
-      expect(await screen.findByText("未添加班级词表")).toBeVisible();
-    else {
-      await screen.findByRole("alert");
-      expect(screen.queryByText("ABC123")).toBeNull();
-    }
-    expect(screen.queryByText(source.name)).toBeNull();
-    expect(screen.queryByText("作答统计")).toBeNull();
-  }
-);
-
 it("词表下钻返回 404 时重读班级范围并清除已移除的名称", async () => {
   c.detail.mockReset().mockResolvedValue(room);
   c.sources
@@ -1902,80 +1781,6 @@ it("重开已完成的班级练习仍可进入下一项", async () => {
   ).toHaveAttribute("href", "/student/practice/saved?from=tasks");
 });
 
-it("教师查看分题型首答，结束时按整份作业影响人数确认并刷新报告", async () => {
-  const task = {
-    id: "t",
-    name: "班级听写",
-    classes: [
-      { id: "a", name: "一班" },
-      { id: "b", name: "二班" }
-    ],
-    kind: "longterm",
-    status: "ready",
-    assignment_version: 2,
-    question_types: ["dictation"],
-    report: {
-      revision: 4,
-      can_end: true,
-      active: 1,
-      published: 2,
-      unstarted: 1,
-      partial: 0,
-      blocked_count: 0,
-      shortfall: 0,
-      exclusions: {},
-      end_affected: 3,
-      end_unfinished: 2,
-      ended_at: null,
-      by_type: [
-        {
-          question_type: "dictation",
-          total: 12,
-          answered: 10,
-          correct: 7,
-          graded: 8,
-          ungraded: 2,
-          skipped: 0
-        }
-      ]
-    }
-  };
-  const detail = { task, sources: [], members: [] };
-  c.task
-    .mockReset()
-    .mockResolvedValueOnce(detail)
-    .mockResolvedValue({
-      ...detail,
-      task: {
-        ...task,
-        status: "ended",
-        report: { ...task.report, can_end: false }
-      }
-    });
-  c.endTask.mockResolvedValue({ ...task, status: "ended" });
-  renderWithProviders(<TeacherTaskDetail id="t" classId="a" />);
-  const actor = userEvent.setup();
-  const row = await screen.findByRole("row", { name: /听写/ });
-  expect(
-    within(row)
-      .getAllByRole("cell")
-      .map((cell) => cell.textContent)
-  ).toEqual(["12", "10", "8", "7", "2", "0"]);
-  await actor.click(screen.getByRole("button", { name: "提前结束" }));
-  const dialog = within(screen.getByRole("dialog"));
-  expect(dialog.getByText(/3 人.*2 人/)).toBeVisible();
-  await actor.click(dialog.getByRole("button", { name: "确认结束" }));
-  await waitFor(() =>
-    expect(c.endTask).toHaveBeenCalledWith("t", {
-      expected_revision: 4,
-      idempotency_key: expect.any(String)
-    })
-  );
-  await waitFor(() =>
-    expect(screen.queryByRole("button", { name: "提前结束" })).toBeNull()
-  );
-});
-
 it("补练使用独立题号和回执，不再累计主练覆盖", async () => {
   const work = {
     id: "t",
@@ -2037,72 +1842,6 @@ it("新版跟读最低数不足时不可跳过，不提交空录音", async () =
   expect(screen.getByText(/本题需要提交有效录音/)).toBeVisible();
 });
 
-it("班级听写成功取音前不可提交，20 题批次完成后继续第 21 题", async () => {
-  const work = {
-    ...dailyWork,
-    assignment_version: 2,
-    today_total: 21,
-    today_answered: 19,
-    progress: { ...progress, total: 21, covered: 19, answered: 19 },
-    batch_answered: 19,
-    batch_total: 20
-  };
-  c.next
-    .mockReset()
-    .mockResolvedValueOnce({
-      work,
-      question: {
-        ...question,
-        definition: "____ the dog.",
-        question_type: "dictation"
-      }
-    })
-    .mockResolvedValue({
-      work: {
-        ...work,
-        today_answered: 20,
-        batch_answered: 0,
-        batch_total: 1,
-        can_remedy: true
-      },
-      question: { ...question, id: "last" }
-    });
-  c.answer.mockResolvedValue({ correct: false, answer: "walk" });
-  c.dictationAudio
-    .mockRejectedValueOnce(new HttpError(403, "denied"))
-    .mockResolvedValue({
-      policy_version: "dictation_v1",
-      audio: {
-        url: "/audio",
-        accent_group: "uk",
-        expires_at: new Date(Date.now() + 60000).toISOString()
-      }
-    });
-  vi.stubGlobal(
-    "Audio",
-    class {
-      play = vi.fn().mockResolvedValue(undefined);
-      pause() {}
-    }
-  );
-  try {
-    renderWithProviders(<StudentExercise id="d" />);
-    const actor = userEvent.setup();
-    await actor.type(await screen.findByRole("textbox"), "run");
-    const submit = screen.getByRole("button", { name: /提交/ });
-    expect(submit).toBeDisabled();
-    await screen.findByText("播放失败，请重试");
-    await actor.click(screen.getByRole("button", { name: "播放听写录音" }));
-    await waitFor(() => expect(submit).toBeEnabled());
-    await actor.click(submit);
-    await actor.click(await screen.findByRole("button", { name: "下一题" }));
-    expect(await screen.findByText("本批已完成")).toBeVisible();
-    await actor.click(screen.getByRole("button", { name: "继续下一批" }));
-    expect(await screen.findByText(/本批进度.*0.*1/)).toBeVisible();
-  } finally {
-    vi.unstubAllGlobals();
-  }
-});
 it("成员行区分尚未首答和当天还未开始的老进度", () => {
   const report = {
     status: "ready",
@@ -2134,104 +1873,6 @@ it("成员行区分尚未首答和当天还未开始的老进度", () => {
   );
   expect(screen.getByText(/进行中 · 今日进度 0 \/ 3/)).toBeVisible();
 });
-
-it.each(["无后续题目", "服务暂时不可用"])(
-  "详情回读%s时，最后一题答案保留到学生主动继续",
-  async (state) => {
-    const work = {
-      ...dailyWork,
-      assignment_version: 2,
-      status: "completed",
-      can_remedy: true
-    };
-    c.workDetail.mockReset().mockResolvedValueOnce(work);
-    if (state === "服务暂时不可用")
-      c.workDetail.mockRejectedValueOnce(new HttpError(503, "unavailable"));
-    c.workDetail.mockResolvedValue({ ...work, can_remedy: false });
-    c.nextRemedy
-      .mockReset()
-      .mockResolvedValueOnce({
-        status: "ready",
-        remedy_id: "r",
-        question: { ...question, id: "r", question_type: "spelling" }
-      })
-      .mockResolvedValue({
-        status: "completed",
-        remedy_id: null,
-        question: null
-      });
-    c.answerRemedy
-      .mockReset()
-      .mockResolvedValue({ correct: false, answer: "apple" });
-    const actor = userEvent.setup();
-    renderWithProviders(<StudentWorkDetails id="d" />);
-    await actor.click(await screen.findByRole("button", { name: "开始补练" }));
-    await actor.type(await screen.findByRole("textbox"), "pear");
-    await actor.click(screen.getByRole("button", { name: "提交答案" }));
-    await waitFor(() => expect(c.workDetail).toHaveBeenCalledTimes(2));
-    expect(await screen.findByText("apple")).toBeVisible();
-    await actor.click(screen.getByRole("button", { name: "下一题" }));
-    expect(await screen.findByText(/暂无待补练/)).toBeVisible();
-    await actor.click(screen.getByRole("button", { name: "返回主练" }));
-    expect(
-      await screen.findByRole("heading", { name: "班级作业" })
-    ).toBeVisible();
-    expect(screen.queryByRole("button", { name: "开始补练" })).toBeNull();
-  }
-);
-
-it.each([
-  ["main", 403],
-  ["remedy", 409]
-] as const)(
-  "班级听写 %s 重播必须重新授权，拒绝后不复用已签名的 URL",
-  async (classMode, status) => {
-    const play = vi.fn().mockResolvedValue(undefined);
-    vi.stubGlobal(
-      "Audio",
-      class {
-        play = play;
-        pause() {}
-      }
-    );
-    c.dictationAudio
-      .mockReset()
-      .mockResolvedValueOnce({
-        policy_version: "dictation_v1",
-        audio: {
-          url: "/signed",
-          expires_at: new Date(Date.now() + 60000).toISOString(),
-          accent_group: "uk"
-        }
-      })
-      .mockRejectedValueOnce(new HttpError(status, "unavailable"));
-    try {
-      const actor = userEvent.setup();
-      renderWithProviders(
-        <DictationAudio
-          runId="work"
-          questionId="question"
-          classMode={classMode}
-          autoplay={false}
-        />
-      );
-      await actor.click(screen.getByRole("button", { name: "播放听写录音" }));
-      await actor.click(
-        await screen.findByRole("button", { name: "重播听写录音" })
-      );
-      expect(c.dictationAudio).toHaveBeenCalledTimes(2);
-      expect(c.dictationAudio).toHaveBeenLastCalledWith(
-        "work",
-        "question",
-        expect.objectContaining({ remedy: classMode === "remedy" })
-      );
-      expect(await screen.findByText("播放失败，请重试")).toBeVisible();
-      expect(play).toHaveBeenCalledOnce();
-    } finally {
-      vi.unstubAllGlobals();
-    }
-  }
-);
 
 it("完成后推荐常规学习保留班名且不沿用旧任务标题", async () => {
   c.next.mockResolvedValue({

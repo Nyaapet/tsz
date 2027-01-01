@@ -6,12 +6,6 @@ import {
   type ContactVerificationCodeRequest,
   type ChangePasswordRequest
 } from "@tsz/types";
-import {
-  approval,
-  batchId,
-  createInput,
-  review
-} from "./fixtures/dictation-batches";
 import { createAdminEndpoints } from "./admin";
 import { createStudioScaleEndpoints } from "./studio-scale";
 import runtimeSchemaBundle from "./admin-word-v3.runtime-schema.json";
@@ -154,14 +148,6 @@ function collectCalls(
   // 遍历端点树,用哨兵参数调用每个函数,触发其内部的 http.* 记录。
   const walk = (node: unknown, name = "", parent = "") => {
     if (typeof node === "function") {
-      if (parent === "dictationBatches") {
-        if (name === "create") node(createInput);
-        else if (name === "approve") node(batchId, approval);
-        else if (name === "review") node(batchId, review);
-        else if (name === "list") node();
-        else node(batchId);
-        return;
-      }
       if (parent === "lexiconStudio" && name === "yuque") {
         node({ url: "https://www.yuque.com/editor/book/we" });
         return;
@@ -252,7 +238,6 @@ const webCalls = collectCalls((http) => {
       student: () => c.sourceItems("student", id, id)
     },
     remedies: {
-      dictation: () => c.dictationAudio(id, id, options),
       follow: () => c.followAlongAudio(id, id, options),
       assess: () => c.assessFollowAlong(id, id, id, new Blob(), options),
       cancel: () => c.cancelFollowAlong(id, id, id, options),
@@ -988,7 +973,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
     // canary：把生成输入（后端 docs/openapi.json 的 sha256）钉成常量，后端 spec 变了就必须重新
     // sync 并显式改这里。每次契约同步后记得同步该值。
     expect(runtimeSchemaBundle._source_sha256).toBe(
-      "919cd9c14ca793865bce845555e7d481ad5aa3518b1bd331816ea5d147bb5932"
+      "14ce08cd9c769e51d84c28eca5880c5bccc1b5900c191b63101c11d9dec4719b"
     );
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3");
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3Envelope");
@@ -1445,7 +1430,6 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
         "post /admin/lexicon-next/studio/chat",
         "post /admin/lexicon/assistant/stream",
         "get /admin/lexicon/entries/{id}/relation-meanings",
-        "post /admin/dictation-batches",
         "get /me/wordlists/{id}/items",
         "post /dictionary/lookup",
         "post /dictionary/feedback"
@@ -2654,16 +2638,6 @@ describe("consumer release inventories", () => {
         ),
         ...byFactory(studioScaleCalls),
         "head /api/v1/admin/auth/refresh",
-        "get /api/v1/admin/lexicon-next/recognition/items",
-        "get /api/v1/admin/lexicon-next/recognition/options",
-        "get /api/v1/admin/lexicon-next/recognition/overview",
-        "post /api/v1/admin/lexicon-next/recognition/batches",
-        "post /api/v1/admin/lexicon-next/recognition/batches/{id}/control",
-        "post /api/v1/admin/lexicon-next/recognition/batches/{id}/step",
-        "post /api/v1/admin/lexicon-next/recognition/index",
-        "post /api/v1/admin/lexicon-next/recognition/review",
-        "get /api/v1/admin/lexicon-next/lookup-issues",
-        "patch /api/v1/admin/lexicon-next/lookup-issues/{id}",
         "get /api/v1/admin/lexicon-next/sentence-referencing-entries",
         "get /api/v1/admin/lexicon-next/sentences/by-referencing-entry",
         "get /api/v1/admin/lexicon-next/sentences/by-referencing-entry/{entry_id}",

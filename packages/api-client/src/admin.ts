@@ -14,7 +14,6 @@ import { createPublicationAudioEndpoints } from "./publication-audio";
 import { createRelatedSuggestionEndpoints } from "./related-suggestions";
 import { SENTENCE_FORMATTING_HEADERS } from "./sentence-formatting";
 import { createAdminWordlistEndpoints } from "./wordlists";
-import { createDictationBatchEndpoints } from "./dictation-batches";
 import { createAdminCoinEndpoints } from "./admin-coins";
 import {
   createCoinEndpoints,
@@ -294,7 +293,6 @@ export function createAdminEndpoints(
     coins: createCoinEndpoints(http),
     wordlists: createAdminWordlistEndpoints(http),
     coinManagement: createAdminCoinEndpoints(http),
-    dictationBatches: createDictationBatchEndpoints(http),
     permissionSystem: createPermissionEndpoints(http),
     teacherCertification: createAdminTeacherCertificationEndpoints(http),
     sentences: createSharedSentenceEndpoints(http),

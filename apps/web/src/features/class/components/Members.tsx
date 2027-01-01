@@ -566,8 +566,7 @@ export function Units({ list }: { list: ClassStudyList }) {
             <span className="tsz-words font-medium">{u.word}</span>{" "}
             {u.definition}
             <p className={hint}>
-              {u.question_type === "dictation" ||
-              u.question_type === "multi_select" ||
+              {u.question_type === "multi_select" ||
               u.question_type === "follow_along" ||
               u.question_type === "translation"
                 ? t(assignmentQuestionTypes[u.question_type][0])

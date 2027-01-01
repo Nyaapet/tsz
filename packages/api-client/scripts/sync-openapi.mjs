@@ -67,10 +67,6 @@ const QUERY_CONTRACT_OPERATIONS = new Set([
 ]);
 
 const RUNTIME_SCHEMA_ROOTS = [
-  "DictationBatch",
-  "CreateDictationBatch",
-  "ApproveDictationBatch",
-  "ReviewDictationBatch",
   "LexiconTaxonomy",
   "LexiconTaxonomyKind",
   "PaginatedResponse_LexiconTaxonomy",

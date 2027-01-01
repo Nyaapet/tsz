@@ -343,14 +343,6 @@ export function createTeacherClassEndpoints(
           classOptions("v2")
         )
         .then((value) => decode("ClassTask", value)),
-    dictationAudio: (id: string, question: string, opts?: ExerciseOptions) =>
-      http
-        .get<unknown>(
-          exercisePath(id, question, opts) +
-            (opts?.remedy ? "/audio" : "/dictation/audio"),
-          classOptions("v2", { signal: opts?.signal })
-        )
-        .then((value) => decode("LearningQuestionAudio", value)),
     nextRemedy: (
       id: string,
       input: { idempotency_key: string },
