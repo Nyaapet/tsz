@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** 将 Admin UI 收敛到 `tsz-core/packages/ui` 并发布 npm 包，随后更新 Admin 和 C 端登录页消费者。
+**Goal:** 将 Admin UI 收敛到独立的 `Nyaapet/ui/packages/ui` 并发布 npm 包，随后更新 Admin 和 C 端登录页消费者。
 
-**Architecture:** 以 `tsz-core/packages/ui` 为唯一 UI 源码，保留 `@nyaapet/ui/components`，新增 `@nyaapet/ui/admin/*` 入口。Admin 通过 npm 版本消费发布包，Web 登录页只迁移基础控件，不复制 Admin 代码。
+**Architecture:** 以 `Nyaapet/ui/packages/ui` 为唯一 UI 源码，保留 `@nyaapet/ui/components`，新增 `@nyaapet/ui/admin/*` 入口。Admin 通过 npm 版本消费发布包，Web 登录页只迁移基础控件，不复制 Admin 代码。
 
 **Tech Stack:** pnpm workspace、React 19、TypeScript、Vite/tsc、Vitest、npm pack、Changesets。
 
@@ -14,7 +14,7 @@
 
 - Admin 业务行为和登录认证行为保持不变。
 - `@nyaapet/ui/admin/*` 是唯一 Admin UI 入口。
-- 不再在 Admin 仓库维护 `packages/ui/src/admin` 的本地副本。
+- 不再在 `tsz` 或 `tsz-admin` 仓库维护 `packages/ui/src/admin` 的本地副本。
 - npm 包必须包含 dist、声明文件、Admin CSS 和 exports。
 - 发布前必须通过 build、typecheck、test 和 pack 检查。
 
@@ -32,12 +32,12 @@
 
 **Files:**
 
-- Create: `packages/ui/src/admin/**`
-- Modify: `packages/ui/package.json`
-- Modify: `packages/ui/tsconfig.json`
+- Create: `Nyaapet/ui/packages/ui/src/admin/**`
+- Modify: `Nyaapet/ui/packages/ui/package.json`
+- Modify: `Nyaapet/ui/packages/ui/tsconfig.json`
 - Modify: `pnpm-lock.yaml`
 
-- [ ] Copy the Admin `src/admin` tree, tokens and related CSS into `packages/ui/src/admin`.
+- [ ] Copy the Admin `src/admin` tree, tokens and related CSS into `Nyaapet/ui/packages/ui/src/admin`.
 - [ ] Reconcile imports against central `@tsz/shared` and package-local paths.
 - [ ] Add admin exports, CSS exports and runtime dependencies.
 - [ ] Run UI package typecheck and tests.
@@ -46,8 +46,8 @@
 
 **Files:**
 
-- Modify: `packages/ui/package.json`
-- Create: `packages/ui/tsconfig.build.json`
+- Modify: `Nyaapet/ui/packages/ui/package.json`
+- Create: `Nyaapet/ui/packages/ui/tsconfig.build.json`
 - Create: `.changeset/**`
 
 - [ ] Add a build that emits JS and declarations to `dist`.

@@ -37,7 +37,7 @@ async function fixture(t, component = "web") {
   };
   await write("apps/web/src/page.tsx", "web");
   await write("apps/admin/src/page.tsx", "admin");
-  await write("packages/ui/button.tsx", "shared");
+  await write("packages/shared/src/button.tsx", "shared");
   await write("docs/guide.md", "docs");
   const base = commit();
   const manifest = {
@@ -134,7 +134,7 @@ for (const component of ["web", "admin"]) {
     assert.ok(result.changed_inputs.includes(`apps/${component}/src/page.tsx`));
   });
   for (const file of [
-    "packages/ui/button.tsx",
+    "packages/shared/src/button.tsx",
     "packages/config/tsconfig.json",
     "pnpm-lock.yaml",
     ".node-version",
