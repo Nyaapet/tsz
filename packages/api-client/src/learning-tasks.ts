@@ -110,6 +110,14 @@ export function createLearningTaskEndpoints(http: HttpClient) {
       http
         .get<unknown>(`/me/learning-runs/${id}`, learningOptions(o))
         .then((v) => decode<LearningRun>("LearningRun", v)),
+    continuePhase: (runId: string, phaseId: string, o?: Options) =>
+      http
+        .post<unknown>(
+          `/me/learning-runs/${runId}/phases/${phaseId}/continue`,
+          undefined,
+          learningOptions(o)
+        )
+        .then((v) => decode<LearningRun>("LearningRun", v)),
     questions: (
       id: string,
       q: LearningPageQuery = {},

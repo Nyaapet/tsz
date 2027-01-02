@@ -25,6 +25,7 @@ const mocks = vi.hoisted(() => ({
   run: vi.fn(),
   questions: vi.fn(),
   answer: vi.fn(),
+  continuePhase: vi.fn(),
   choiceExplanation: vi.fn(),
   translation: vi.fn(),
   recognizeHandwriting: vi.fn(),
@@ -132,6 +133,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.overview.mockRejectedValue(new HttpError(404, "API missing"));
   mocks.answer.mockReset();
+  mocks.continuePhase.mockReset();
   mocks.translation.mockReset();
   mocks.audio.mockResolvedValue({
     policy_version: "harmonic_v1",
@@ -161,6 +163,55 @@ beforeEach(() => {
     items: [question],
     pagination: { total_pages: 1 }
   });
+});
+it("shows a phase summary and continues through the server phase endpoint", async () => {
+  const phase = {
+    id: "phase-1",
+    phase_index: 0,
+    kind: "single_choice",
+    state: "awaiting_summary",
+    question_count: 2,
+    answered_count: 2,
+    correct_count: 1,
+    skipped_count: 0,
+    summary: {
+      total_count: 2,
+      answered_count: 2,
+      correct_count: 1,
+      skipped_count: 0,
+      accuracy: 0.5
+    },
+    started_at: "2026-12-07T00:00:00Z",
+    completed_at: null
+  } as const;
+  mocks.run.mockResolvedValue({
+    ...run,
+    answered_count: 2,
+    phase_state: "awaiting_summary",
+    active_phase_index: 0,
+    phases: [phase]
+  });
+  mocks.questions.mockResolvedValue({
+    items: [],
+    pagination: { page: 1, page_size: 50, total: 0, total_pages: 0 }
+  });
+  mocks.continuePhase.mockResolvedValue({
+    ...run,
+    phase_state: "active",
+    active_phase_index: 1,
+    phases: []
+  });
+  renderWithProviders(<LearningPractice id="run" />);
+  expect(await screen.findByText("本轮总结")).toBeInTheDocument();
+  expect(screen.getByText("正确率 50%")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "进入下一轮" }));
+  await waitFor(() =>
+    expect(mocks.continuePhase).toHaveBeenCalledWith(
+      "run",
+      "phase-1",
+      expect.anything()
+    )
+  );
 });
 it.each([false, true])(
   "每日任务详情显示计划题量且保留学习说明（翻译=%s）",

@@ -174,6 +174,23 @@ export const webTask = /* @__PURE__ */ defineWebMessages(
       "Insufficient material · {{v0}}"
     ],
     skill_group: ["第 {{v0}} 组", "第 {{v0}} 組", "Group {{v0}}"],
+    phase_follow_along: ["跟读", "跟讀", "Read aloud"],
+    phase_single_choice: ["单选", "單選", "Single choice"],
+    phase_dictation: ["听写", "聽寫", "Dictation"],
+    phase_multi_select: ["多选", "多選", "Multiple choice"],
+    phase_translation: ["翻译", "翻譯", "Translation"],
+    phase_summary_title: ["本轮总结", "本輪總結", "Round summary"],
+    phase_summary_accuracy: [
+      "正确率 {{v0}}%",
+      "正確率 {{v0}}%",
+      "Accuracy {{v0}}%"
+    ],
+    phase_summary_counts: [
+      "答对 {{v0}} · 共 {{v1}} 题",
+      "答對 {{v0}} · 共 {{v1}} 題",
+      "Correct {{v0}} · {{v1}} questions"
+    ],
+    phase_continue: ["进入下一轮", "進入下一輪", "Continue to next round"],
     skill_main: [
       "主练 {{v0}}/{{v1}}",
       "主練 {{v0}}/{{v1}}",

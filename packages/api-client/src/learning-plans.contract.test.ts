@@ -331,6 +331,9 @@ it("advertises skill practice and validates its separate correction result", asy
 
 it("opts in only on plan start, checking the first page while accepting an older server", async () => {
   const run = {
+    phase_state: "active",
+    active_phase_index: null,
+    phases: [],
     id,
     task_id: id,
     task_type: "daily",

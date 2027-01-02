@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
-  "_source": "/Users/darwish/Dev/tsz-core/.worktrees/backend/retire-admin-features/docs/openapi.json",
-  "_source_sha256": "14ce08cd9c769e51d84c28eca5880c5bccc1b5900c191b63101c11d9dec4719b",
+  "_source": "/Users/darwish/Dev/tsz-core/.worktrees/backend/phase-practice-scheduler/docs/openapi.json",
+  "_source_sha256": "8e311a2248dfd3341fa8d262f87db0539fd7181d63e0720bfd65cb10571d58f8",
   "roots": [
     "LexiconTaxonomy",
     "LexiconTaxonomyKind",
@@ -3710,6 +3710,9 @@
         "question_id",
         "is_correct",
         "accepted_at",
+        "phase_completed",
+        "phase_summary",
+        "next_phase",
         "run",
         "question"
       ],
@@ -3717,6 +3720,16 @@
         "accepted_at": { "type": "string", "format": "date-time" },
         "answer_id": { "type": "string", "format": "uuid" },
         "is_correct": { "type": "boolean" },
+        "next_phase": {
+          "oneOf": [{ "$ref": "#/$defs/LearningPhase" }, { "type": "null" }]
+        },
+        "phase_completed": { "type": "boolean" },
+        "phase_summary": {
+          "oneOf": [
+            { "$ref": "#/$defs/LearningPhaseSummary" },
+            { "type": "null" }
+          ]
+        },
         "question": { "$ref": "#/$defs/LearningQuestion" },
         "question_id": { "type": "string", "format": "uuid" },
         "run": { "$ref": "#/$defs/LearningRun" }
@@ -3967,6 +3980,75 @@
       "properties": {
         "option_id": { "type": "string" },
         "spelling": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "LearningPhase": {
+      "type": "object",
+      "required": [
+        "id",
+        "phase_index",
+        "kind",
+        "state",
+        "question_count",
+        "answered_count",
+        "correct_count",
+        "skipped_count",
+        "summary",
+        "started_at",
+        "completed_at"
+      ],
+      "properties": {
+        "answered_count": { "type": "integer" },
+        "completed_at": { "type": ["string", "null"], "format": "date-time" },
+        "correct_count": { "type": "integer" },
+        "id": { "type": "string", "format": "uuid" },
+        "kind": { "$ref": "#/$defs/LearningPhaseKind" },
+        "phase_index": { "type": "integer" },
+        "question_count": { "type": "integer" },
+        "skipped_count": { "type": "integer" },
+        "started_at": { "type": ["string", "null"], "format": "date-time" },
+        "state": { "$ref": "#/$defs/LearningPhaseState" },
+        "summary": {
+          "oneOf": [
+            { "$ref": "#/$defs/LearningPhaseSummary" },
+            { "type": "null" }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "LearningPhaseKind": {
+      "type": "string",
+      "enum": [
+        "follow_along",
+        "single_choice",
+        "dictation",
+        "multi_select",
+        "translation"
+      ]
+    },
+    "LearningPhaseState": {
+      "type": "string",
+      "enum": ["pending", "active", "awaiting_summary", "completed", "skipped"]
+    },
+    "LearningPhaseSummary": {
+      "type": "object",
+      "required": [
+        "total_count",
+        "answered_count",
+        "correct_count",
+        "skipped_count",
+        "accuracy",
+        "reason"
+      ],
+      "properties": {
+        "accuracy": { "type": "number" },
+        "answered_count": { "type": "integer" },
+        "correct_count": { "type": "integer" },
+        "reason": { "type": ["string", "null"] },
+        "skipped_count": { "type": "integer" },
+        "total_count": { "type": "integer" }
       },
       "additionalProperties": false
     },
@@ -4348,6 +4430,9 @@
     "LearningRun": {
       "type": "object",
       "required": [
+        "phase_state",
+        "active_phase_index",
+        "phases",
         "id",
         "task_id",
         "task_type",
@@ -4367,6 +4452,7 @@
         "completion_id"
       ],
       "properties": {
+        "active_phase_index": { "type": ["integer", "null"] },
         "adaptive": { "$ref": "#/$defs/AdaptiveProgress" },
         "answered_count": { "type": "integer" },
         "business_day": { "type": ["string", "null"], "format": "date" },
@@ -4376,6 +4462,16 @@
         "generation_version": { "type": "string" },
         "grading_version": { "type": "string" },
         "id": { "type": "string", "format": "uuid" },
+        "phase_state": {
+          "oneOf": [
+            { "$ref": "#/$defs/LearningRunPhaseState" },
+            { "type": "null" }
+          ]
+        },
+        "phases": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/LearningPhase" }
+        },
         "practice_mode": { "type": "string" },
         "question_type": { "type": "string" },
         "server_time": { "type": "string", "format": "date-time" },
@@ -4402,6 +4498,10 @@
         "pagination": { "$ref": "#/$defs/PaginationMeta" }
       },
       "additionalProperties": false
+    },
+    "LearningRunPhaseState": {
+      "type": "string",
+      "enum": ["active", "awaiting_summary", "completed"]
     },
     "LearningRunState": {
       "type": "string",
@@ -8967,7 +9067,13 @@
     },
     "SkillKind": {
       "type": "string",
-      "enum": ["single_choice", "multi_select", "translation", "spelling"]
+      "enum": [
+        "follow_along",
+        "single_choice",
+        "multi_select",
+        "translation",
+        "spelling"
+      ]
     },
     "SkillPreview": {
       "type": "object",
@@ -9166,6 +9272,9 @@
     "StartLearningRunResponse": {
       "type": "object",
       "required": [
+        "phase_state",
+        "active_phase_index",
+        "phases",
         "id",
         "task_id",
         "task_type",
@@ -9185,6 +9294,7 @@
         "completion_id"
       ],
       "properties": {
+        "active_phase_index": { "type": ["integer", "null"] },
         "adaptive": { "$ref": "#/$defs/AdaptiveProgress" },
         "answered_count": { "type": "integer" },
         "business_day": { "type": ["string", "null"], "format": "date" },
@@ -9195,6 +9305,16 @@
         "grading_version": { "type": "string" },
         "id": { "type": "string", "format": "uuid" },
         "initial_questions": { "$ref": "#/$defs/LearningQuestionPage" },
+        "phase_state": {
+          "oneOf": [
+            { "$ref": "#/$defs/LearningRunPhaseState" },
+            { "type": "null" }
+          ]
+        },
+        "phases": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/LearningPhase" }
+        },
         "practice_mode": { "type": "string" },
         "question_type": { "type": "string" },
         "server_time": { "type": "string", "format": "date-time" },

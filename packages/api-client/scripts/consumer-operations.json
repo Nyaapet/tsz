@@ -156,6 +156,7 @@
     "post /api/v1/me/learning-plans/{id}/cycles/preview",
     "post /api/v1/me/learning-plans/{id}/runs",
     "post /api/v1/me/learning-runs/{id}/answers",
+    "post /api/v1/me/learning-runs/{id}/phases/{phase_id}/continue",
     "post /api/v1/me/learning-runs/{id}/questions/{question_id}/handwriting",
     "post /api/v1/me/learning-runs/{id}/questions/{question_id}/translation",
     "post /api/v1/me/learning-runs/{id}/remedies/next",

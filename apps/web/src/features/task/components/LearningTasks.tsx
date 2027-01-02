@@ -134,6 +134,13 @@ const adaptiveLabels = {
   insufficient: "webTask:adaptive_insufficient",
   spoken: "webTask:adaptive_spoken"
 } as const;
+const phaseMessageKeys = {
+  follow_along: "webTask:phase_follow_along",
+  single_choice: "webTask:phase_single_choice",
+  dictation: "webTask:phase_dictation",
+  multi_select: "webTask:phase_multi_select",
+  translation: "webTask:phase_translation"
+} as const;
 const field =
   "mt-2 block min-h-11 w-full rounded-2xl border border-border bg-surface px-4 text-sm text-foreground transition-shadow placeholder:text-foreground-subtle focus:outline-2 focus:outline-offset-2 focus:outline-primary focus-visible:border-primary/50 focus-visible:outline-hidden focus-visible:ring-4 focus-visible:ring-primary/15 disabled:opacity-50";
 const box = `${panelClass} space-y-6`;
@@ -1175,6 +1182,7 @@ function Practice({
   };
   const [locating, setLocating] = useState(false);
   const [advancing, setAdvancing] = useState(false);
+  const [phaseContinuing, setPhaseContinuing] = useState(false);
   const [busy, setBusy] = useState(false);
   const submitting = useRef(false);
   const [spellingInput, setSpellingInput] = useState<
@@ -1327,6 +1335,14 @@ function Practice({
   const next = qs.data?.items.find((q) => !q.answered && q.content_available);
   const active = run.data?.state === "active";
   const completed = run.data?.state === "completed";
+  const awaitingSummary =
+    active && run.data?.phase_state === "awaiting_summary";
+  const awaitingPhase = run.data?.phases?.find(
+    (phase) => phase.state === "awaiting_summary"
+  );
+  const activePhase = run.data?.phases?.find(
+    (phase) => phase.phase_index === run.data?.active_phase_index
+  );
   const acceptedPending =
     pending &&
     qs.data?.items.find((q) => q.id === pending.question_id && q.answered);
@@ -1368,7 +1384,7 @@ function Practice({
         )
       : undefined;
   const revealed =
-    active || completed
+    !awaitingSummary && (active || completed)
       ? [
           recoveredFeedback ?? lastGraded,
           acceptedPending,
@@ -1521,6 +1537,29 @@ function Practice({
     await refreshRun();
     return questions;
   }, [refreshQuestions, refreshRun]);
+  async function continuePhase() {
+    if (!awaitingPhase || phaseContinuing || busy) return;
+    setPhaseContinuing(true);
+    setError("");
+    try {
+      const updated = await api.learning.continuePhase(
+        id,
+        awaitingPhase.id,
+        op.options()
+      );
+      if (!op.current()) return;
+      client.setQueryData(["learning", userId, "run", id], updated);
+      setPage(1);
+      setLastGraded(null);
+      setIntent(null);
+      setDraft(null);
+      await refreshQuestions();
+    } catch (e) {
+      if (op.current()) setError(learningError(e), e);
+    } finally {
+      if (op.current()) setPhaseContinuing(false);
+    }
+  }
   const awaitingFinalQuestion = completed && !!next?.translation;
   const awaitingFinalRun =
     active &&
@@ -1856,6 +1895,7 @@ function Practice({
     try {
       const receipt = await api.learning.answer(id, submission, op.options());
       if (op.current()) {
+        if (receipt.phase_completed) setLastGraded(null);
         if (
           receipt?.question?.id === submission.question_id &&
           !receipt.question.feedback_pending &&
@@ -2402,6 +2442,18 @@ function Practice({
           </Link>
         </Button>
         <p className="whitespace-nowrap text-center text-sm tabular-nums text-foreground-muted">
+          {activePhase &&
+            phaseMessageKeys[
+              activePhase.kind as keyof typeof phaseMessageKeys
+            ] && (
+              <span className="mr-2 text-foreground-muted">
+                {uiText(
+                  phaseMessageKeys[
+                    activePhase.kind as keyof typeof phaseMessageKeys
+                  ]
+                )}
+              </span>
+            )}
           {current.group_index && (
             <span className="mr-2 text-foreground-muted">
               {uiText("webTask:skill_group", { v0: current.group_index })}
@@ -2420,10 +2472,12 @@ function Practice({
           ) : (
             <>
               <span className="font-semibold text-foreground">
-                {current.position + 1}
+                {activePhase
+                  ? activePhase.answered_count + 1
+                  : current.position + 1}
               </span>
               {" / "}
-              {r.target_count}
+              {activePhase?.question_count ?? r.target_count}
             </>
           )}
         </p>
@@ -2435,9 +2489,13 @@ function Practice({
         value={
           r.adaptive
             ? r.adaptive.round_size - (r.target_count - r.answered_count)
-            : r.answered_count
+            : (activePhase?.answered_count ?? r.answered_count)
         }
-        max={r.adaptive?.round_size ?? r.target_count}
+        max={
+          r.adaptive?.round_size ??
+          activePhase?.question_count ??
+          r.target_count
+        }
         label={uiText(
           r.practice_mode
             ? "webTask:progress_this_practice"
@@ -2511,6 +2569,51 @@ function Practice({
               : "space-y-6"
         )}
       >
+        {awaitingSummary && awaitingPhase && !revealed && (
+          <section className={box} aria-live="polite">
+            <div className="space-y-2">
+              <h2 className={sectionTitle}>
+                {uiText("webTask:phase_summary_title")}
+              </h2>
+              <p className={hintText}>
+                {phaseMessageKeys[
+                  awaitingPhase.kind as keyof typeof phaseMessageKeys
+                ]
+                  ? uiText(
+                      phaseMessageKeys[
+                        awaitingPhase.kind as keyof typeof phaseMessageKeys
+                      ]
+                    )
+                  : awaitingPhase.kind}
+              </p>
+            </div>
+            {awaitingPhase.summary && (
+              <SummaryRatioCard
+                passLabel={uiText("webTask:correct_2")}
+                passCount={awaitingPhase.summary.correct_count}
+                failLabel={uiText("webTask:incorrect")}
+                failCount={Math.max(
+                  0,
+                  awaitingPhase.summary.total_count -
+                    awaitingPhase.summary.correct_count
+                )}
+                rateLabel={rateLabel}
+              />
+            )}
+            <Button
+              type="button"
+              onClick={() => void continuePhase()}
+              disabled={phaseContinuing}
+            >
+              {phaseContinuing
+                ? uiText("webTask:submitting")
+                : uiText("webTask:phase_continue")}
+              {!phaseContinuing && (
+                <ArrowRight className="size-4" aria-hidden />
+              )}
+            </Button>
+          </section>
+        )}
         {completed && !revealed && r.skill_progress && (
           <SkillPractice
             key={r.id}
