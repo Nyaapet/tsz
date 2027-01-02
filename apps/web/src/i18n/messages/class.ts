@@ -26,7 +26,6 @@ export const webClass = /* @__PURE__ */ defineWebMessages("webClass", {
   ],
   undo: ["撤销", "復原", "Undo"],
   omitted: ["已移出本次任务", "已移出本次任務", "Removed from this task"],
-  dictation_hint: ["听录音填空", "聽錄音填空", "Fill the gap by ear"],
   one_round: [
     "不限时，做完一轮结束。完成后可再补练 7 个完整学习日。",
     "不限時，做完一輪結束。完成後可再補練 7 個完整學習日。",
@@ -250,11 +249,6 @@ export const webClass = /* @__PURE__ */ defineWebMessages("webClass", {
     "Unfinished questions carry over within the daily limit. All practice ends at the deadline."
   ],
   not_enough: ["可用题目不足", "可用題目不足", "Not enough questions"],
-  dictation_disabled: [
-    "暂无可用听写材料",
-    "暫無可用聽寫材料",
-    "No dictation recordings available"
-  ],
   target_count: [
     "已选 {{n}} 个班级",
     "已選 {{n}} 個班級",
