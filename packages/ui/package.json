@@ -147,5 +147,10 @@
   ],
   "publishConfig": {
     "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Nyaapet/tsz",
+    "directory": "packages/ui"
   }
 }
