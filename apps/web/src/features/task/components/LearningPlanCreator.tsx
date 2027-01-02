@@ -316,7 +316,9 @@ function PlanForm({
     advertisedCapabilities.practice_features?.includes("skill_text_v1") ===
       true;
   const skillMode =
-    skillsSupported && !followAlong && ((!multi && !translation) || skillText);
+    skillsSupported &&
+    (!followAlong || skillText) &&
+    ((!multi && !translation) || skillText);
   const dailyLimit = skillMode || masterySupported ? 20 : 200;
   const adaptive =
     directPractice &&
@@ -452,7 +454,7 @@ function PlanForm({
           translation_mode: questionTypes.length === 1 ? "only_v1" : "mixed_v1"
         }
       : {}),
-    ...(followAlong
+    ...(followAlong && !skillMode
       ? {
           follow_along_mode:
             choice || multi || spelling ? "mixed_v1" : "only_v1"
@@ -464,6 +466,7 @@ function PlanForm({
           skill_config: {
             entry: directPractice ? ("wordlist" as const) : ("plan" as const),
             question_types: [
+              ...(followAlong ? ["follow_along" as const] : []),
               ...(choice ? ["single_choice" as const] : []),
               ...(multi ? ["multi_select" as const] : []),
               ...(spelling ? ["spelling" as const] : []),

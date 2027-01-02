@@ -2676,6 +2676,47 @@ it.each([true, false])(
   }
 );
 
+it("把混合五题型请求保持为 skill phase 配置", async () => {
+  mocks.capabilities.mockResolvedValue({
+    question_types: [
+      "choice_en_to_zh",
+      "multi_select_en_to_zh",
+      "spelling_zh_to_en",
+      "follow_along",
+      "translation_zh_to_en"
+    ],
+    practice_features: ["resume_wordlist_v1", "skill_text_v1"],
+    practice_modes: ["mastery_v1", "skill_v1"]
+  });
+  renderWithProviders(
+    <LearningTaskCreator wordlistId="list" owned directPractice />
+  );
+  for (const label of [/^单选 /, /^多选 /, /^跟读 /, /^翻译 /]) {
+    fireEvent.click(await screen.findByRole("checkbox", { name: label }));
+  }
+  await waitFor(() =>
+    expect(mocks.preview.mock.lastCall?.[0]).toMatchObject({
+      practice_mode: "skill_v1",
+      skill_config: {
+        entry: "wordlist",
+        question_types: [
+          "follow_along",
+          "single_choice",
+          "multi_select",
+          "spelling",
+          "translation"
+        ]
+      }
+    })
+  );
+  expect(mocks.preview.mock.lastCall?.[0]).not.toHaveProperty(
+    "follow_along_mode"
+  );
+  expect(mocks.preview.mock.lastCall?.[0]).not.toHaveProperty(
+    "translation_mode"
+  );
+});
+
 it("创建已成功且详情导航尚未完成时，重新聚焦不再预览", async () => {
   renderWithProviders(<LearningTaskCreator wordlistId="list" owned />);
   await screen.findByText("可练习 35 项内容");
