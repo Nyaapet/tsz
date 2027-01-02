@@ -26,7 +26,7 @@
     "@dnd-kit/utilities": "3.2.2",
     "@gsap/react": "^2.1.2",
     "@noble/hashes": "^2.5.1",
-    "@nyaapet/ui": "workspace:*",
+    "@nyaapet/ui": "^0.3.6",
     "@tanstack/react-query": "^5.108.4",
     "@tanstack/react-query-devtools": "^5.108.4",
     "@tsz/api-client": "workspace:*",

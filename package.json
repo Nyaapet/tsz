@@ -26,8 +26,7 @@
     "ci:api-preflight": "node deploy/preflight-api-contract.mjs",
     "ci:validate-test-inventories": "node scripts/ci-test-modules.mjs validate-inventories",
     "ci:collect-test-artifacts": "node scripts/ci-test-modules.mjs collect-artifacts",
-    "prepare": "lefthook install || true",
-    "changeset": "changeset"
+    "prepare": "lefthook install || true"
   },
   "engines": {
     "node": "24.19.0",
@@ -38,7 +37,6 @@
     "pnpm": "10.33.0"
   },
   "devDependencies": {
-    "@changesets/cli": "^3.2.0",
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
     "@tsz/config": "workspace:*",
