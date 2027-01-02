@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { EntryList } from "../../apps/admin/src/features/lexicon-next/EntryList";
 import { api, useAuthStore } from "../../apps/admin/src/lib/auth";
-import { Button } from "../../packages/ui/src/admin/display";
+import { Button } from "@nyaapet/ui/admin/display";
 import "../../apps/admin/src/globals.css";
 import "./preview.css";
 

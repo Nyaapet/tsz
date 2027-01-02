@@ -125,7 +125,7 @@ async function run(scenario, approved = true) {
       'cat-file -e '*) ;;
       'rev-parse '*'^'{tree}) echo ${identity.tree} ;;
       'merge-base --is-ancestor '*) ;;
-      'diff --name-only '*) if [[ '${scenario}' = select-input || '${scenario}' = select-delta* ]]; then printf 'packages/ui/changed.tsx\\0'; fi ;;
+      'diff --name-only '*) if [[ '${scenario}' = select-input || '${scenario}' = select-delta* ]]; then printf 'packages/shared/src/changed.tsx\\0'; fi ;;
       'show '*) echo '${process.version.slice(1)}' ;;
       'archive --format=tar '*) tar -cf - -C '${root}' deploy scripts .node-version ;;
       *) exit 91 ;;

@@ -10,7 +10,7 @@
 
 - 颜色与动效值：[globals.css](src/app/globals.css)。组件引用语义 token，完整色值只维护在这里。
 - 字体：[共享字体](../../packages/shared/src/fonts.css)。普通中英文使用系统字体，数字与指定标点使用 Inter Display，词汇与音标使用 Andika。不为单个页面引入新字体。
-- 已适配的基础组件：[Button、Input、Label、FormField、Select、Tabs、DropdownMenu](../../packages/ui/src/components/ui/)。沿用 Tailwind 与 shadcn/Radix，不复制基础样式。除[教师班级成员筛选试点](#教师班级成员筛选试点)外，从 `@nyaapet/ui/components` 导入，不引入另一套 UI 库。
+- 已适配的基础组件：[Button、Input、Label、FormField、Select、Tabs、DropdownMenu](https://www.npmjs.com/package/@nyaapet/ui)。沿用 Tailwind 与 shadcn/Radix，不复制基础样式。除[教师班级成员筛选试点](#教师班级成员筛选试点)外，从 `@nyaapet/ui/components` 导入，不引入另一套 UI 库。
 - 主题行为：[useTheme](src/features/theme/useTheme.ts)、[主题内核](src/lib/theme.ts)。页面通过 hook 使用主题，不自行操作存储或 `<html>`。
 - 质感工具类：`glass`（毛玻璃面板）、`grid-backdrop`（网格底纹，已由根布局铺在全站内容下方）、`shadow-glass`、`shadow-float`，均定义在 globals.css 并随主题切换。
 - 页面部件与共享样式串：[features/shell/Page.tsx](src/features/shell/Page.tsx)、[ComingSoon](src/features/shell/ComingSoon.tsx)、[AppTopbar](src/features/shell/AppTopbar.tsx)，用法见第 12 节。功能页优先组合这些部件，不在页面里重写一份页头、卡片或按钮样式。

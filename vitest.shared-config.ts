@@ -2,7 +2,6 @@ import type { CoverageV8Options } from "vitest";
 
 export const vitestProjects = [
   "packages/shared",
-  "packages/ui",
   "packages/api-client",
   "packages/voice-editor",
   "apps/web"
@@ -15,7 +14,6 @@ export const coverageCollectionConfig = {
   include: [
     "packages/shared/src/**",
     "packages/frontend-core/src/**",
-    "packages/ui/src/**",
     "packages/api-client/src/**",
     "packages/voice-editor/src/**",
     "apps/web/src/features/auth/**",

@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { createRoot } from "react-dom/client";
-import "../../packages/ui/src/admin/tokens.css";
+import "@nyaapet/ui/admin/tokens.css";
 import "../../apps/admin/src/globals.css";
 import "./preview.css";
 

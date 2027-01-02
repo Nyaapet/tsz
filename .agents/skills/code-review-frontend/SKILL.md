@@ -30,7 +30,7 @@ description: 用于审查 tsz Web、共享包及其后台消费者的改动，�
 - TanStack Query key 是否含实际筛选/分页/身份维度；mutation 后失效范围、乐观更新回滚、旧请求覆盖新状态、重复提交和组件卸载后的异步行为。
 - 检查不可信 HTML/URL、开放重定向、浏览器 bundle 泄密和敏感日志；只报告有可达输入与实际影响的路径，不仅凭关键词判漏洞。
 
-### Web：`apps/web` / `packages/ui`
+### Web：`apps/web` / `@nyaapet/ui`
 
 - Next 服务端/客户端边界、浏览器 API 的执行时机、水合一致性、请求瀑布及错误/空数据状态。
 - 主题状态从 localStorage 派生；检查水合后 html 的 `.dark` 是否按约定重新断言，避免闪烁或状态不同步。

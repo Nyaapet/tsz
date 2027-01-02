@@ -30,7 +30,6 @@ function cloneModules() {
 function inventoryFixture() {
   const files = [
     { projectName: "shared", file: "/repo/packages/shared/src/a.test.ts" },
-    { projectName: "ui", file: "/repo/packages/ui/src/a.test.ts" },
     {
       projectName: "api-client",
       file: "/repo/packages/api-client/src/a.test.ts"
@@ -42,8 +41,8 @@ function inventoryFixture() {
     { projectName: "web", file: "/repo/apps/web/src/a.test.ts" }
   ];
   const byModule = {
-    packages: files.slice(0, 4),
-    web: files.slice(4)
+    packages: files.slice(0, 3),
+    web: files.slice(3)
   };
   const documents = ciTestModules.map((module) => ({
     module: module.name,
@@ -60,7 +59,6 @@ test("M01: module manifest covers the Web and shared Vitest projects", () => {
   assert.equal(validateModuleManifest(), ciTestModules);
   assert.deepEqual(vitestProjectNames, [
     "shared",
-    "ui",
     "api-client",
     "voice-editor",
     "web"
@@ -145,7 +143,6 @@ test("PR mode keeps the same tests, workers and reporters without coverage", () 
 test("M06: full and shard configs share collection policy", () => {
   assert.deepEqual(vitestProjects, [
     "packages/shared",
-    "packages/ui",
     "packages/api-client",
     "packages/voice-editor",
     "apps/web"
@@ -323,7 +320,7 @@ test("an unwritable timing summary still preserves the required actual-run inven
 
 test("M08: full and module inventories must be an exact tuple partition", () => {
   const { files, documents } = inventoryFixture();
-  assert.equal(validateInventorySet(files, documents, "/repo").length, 5);
+  assert.equal(validateInventorySet(files, documents, "/repo").length, 4);
 
   const missing = structuredClone(documents);
   missing[0].tests.pop();
@@ -372,7 +369,7 @@ test("M09: inventory and blob files reject missing or extra artifacts", async ()
           "/repo"
         )
       ).length,
-      5
+      4
     );
     await writeFile(join(inventoryDirectory, "unexpected.json"), "{}");
     await assert.rejects(
