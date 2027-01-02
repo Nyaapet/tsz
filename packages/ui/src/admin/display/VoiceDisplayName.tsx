@@ -1,4 +1,4 @@
-import { splitVoiceDisplayName } from "@tsz/shared";
+import { splitVoiceDisplayName } from "../voice-display";
 import { MarsIcon, VenusIcon } from "lucide-react";
 
 export function VoiceDisplayName({

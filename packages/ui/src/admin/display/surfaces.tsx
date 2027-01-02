@@ -1,4 +1,4 @@
-import { useInterfaceTranslation } from "@tsz/shared/i18n/react";
+import { useInterfaceTranslation } from "../i18n/react";
 import {
   Children,
   isValidElement,

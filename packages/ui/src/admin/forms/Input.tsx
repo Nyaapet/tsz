@@ -15,7 +15,7 @@ import {
 import { Eye, EyeOff, X } from "lucide-react";
 import { useFieldDisabled } from "./Form";
 import { useAdminControlSize } from "../context";
-import { useInterfaceTranslation } from "@tsz/shared/i18n/react";
+import { useInterfaceTranslation } from "../i18n/react";
 
 export type TextAreaRef = {
   textArea: HTMLTextAreaElement;

@@ -1,5 +1,5 @@
 import RcDialog, { type DialogProps } from "@rc-component/dialog";
-import { useInterfaceTranslation } from "@tsz/shared/i18n/react";
+import { useInterfaceTranslation } from "../i18n/react";
 import { X } from "lucide-react";
 import {
   createContext,

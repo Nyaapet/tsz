@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
-import { useInterfaceTranslation } from "@tsz/shared/i18n/react";
+import { useInterfaceTranslation } from "../i18n/react";
 import {
   Popover,
   PopoverTrigger,

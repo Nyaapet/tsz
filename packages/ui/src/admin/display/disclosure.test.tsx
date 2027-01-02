@@ -7,7 +7,7 @@ import {
 } from "@testing-library/react";
 import { expect, it } from "vitest";
 import { Image, Tabs } from "./disclosure";
-import { InterfaceI18nProvider } from "@tsz/shared/i18n/react";
+import { InterfaceI18nProvider } from "../i18n/react";
 
 it("键盘查看成组材料可切换大图和缩放，离开材料面板会移除预览", async () => {
   const view = render(

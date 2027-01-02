@@ -1,7 +1,7 @@
 import RcCollapse, {
   type CollapseProps as RcCollapseProps
 } from "@rc-component/collapse";
-import { useInterfaceTranslation } from "@tsz/shared/i18n/react";
+import { useInterfaceTranslation } from "../i18n/react";
 import RcImage, { type ImageProps } from "@rc-component/image";
 import RcTabs, { type TabsProps as RcTabsProps } from "@rc-component/tabs";
 import {

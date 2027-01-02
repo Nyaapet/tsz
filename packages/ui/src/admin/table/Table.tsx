@@ -3,7 +3,7 @@ import RcTable, {
   type Reference,
   type TableProps as RcTableProps
 } from "@rc-component/table";
-import { useInterfaceTranslation } from "@tsz/shared/i18n/react";
+import { useInterfaceTranslation } from "../i18n/react";
 import {
   useEffect,
   useMemo,

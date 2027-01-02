@@ -1,4 +1,4 @@
-import { InterfaceI18nProvider } from "@tsz/shared/i18n/react";
+import { InterfaceI18nProvider } from "../i18n/react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { CopyableText } from "./index";

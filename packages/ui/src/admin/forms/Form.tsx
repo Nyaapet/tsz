@@ -20,7 +20,7 @@ import {
   type ReactNode
 } from "react";
 import { AdminControls, useAdminDisabled } from "../context";
-import { useInterfaceTranslation } from "@tsz/shared/i18n/react";
+import { useInterfaceTranslation } from "../i18n/react";
 
 type Column = { span?: number; offset?: number; flex?: CSSProperties["flex"] };
 type Layout = "horizontal" | "inline" | "vertical";
