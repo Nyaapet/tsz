@@ -1,5 +1,5 @@
 import { Check, CircleAlert, Copy, Pencil } from "lucide-react";
-import { useInterfaceTranslation } from "@tsz/shared/i18n/react";
+import { useInterfaceTranslation } from "../i18n/react";
 import {
   useImperativeHandle,
   useLayoutEffect,

@@ -7,8 +7,8 @@ import zhCN from "@rc-component/pagination/es/locale/zh_CN";
 import zhTW from "@rc-component/pagination/es/locale/zh_TW";
 import enGB from "@rc-component/pagination/es/locale/en_GB";
 import enUS from "@rc-component/pagination/es/locale/en_US";
-import { resolveInterfaceLocale } from "@tsz/shared/i18n";
-import { useInterfaceTranslation } from "@tsz/shared/i18n/react";
+import { resolveInterfaceLocale } from "../i18n";
+import { useInterfaceTranslation } from "../i18n/react";
 import "./table.css";
 
 export interface PaginationProps extends RcPaginationProps {

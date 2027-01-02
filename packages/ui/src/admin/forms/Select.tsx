@@ -17,7 +17,7 @@ import {
 import { useFieldDisabled } from "./Form";
 import { EmptyState } from "../../components/ui/empty-state";
 import { useAdminControlSize } from "../context";
-import { useInterfaceTranslation } from "@tsz/shared/i18n/react";
+import { useInterfaceTranslation } from "../i18n/react";
 
 type MenuParts<T> = Partial<
   Record<

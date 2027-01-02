@@ -11,8 +11,8 @@ import enUS from "@rc-component/picker/es/locale/en_US";
 import "dayjs/locale/zh-cn";
 import "dayjs/locale/zh-tw";
 import "dayjs/locale/en-gb";
-import { resolveInterfaceLocale } from "@tsz/shared/i18n";
-import { useInterfaceTranslation } from "@tsz/shared/i18n/react";
+import { resolveInterfaceLocale } from "../i18n";
+import { useInterfaceTranslation } from "../i18n/react";
 import type { Dayjs } from "dayjs";
 import { useFieldDisabled } from "./Form";
 import {

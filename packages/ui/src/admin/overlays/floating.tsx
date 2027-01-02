@@ -4,7 +4,7 @@ import Trigger, {
   type TriggerRef,
   type BuildInPlacements
 } from "@rc-component/trigger";
-import { useInterfaceTranslation } from "@tsz/shared/i18n/react";
+import { useInterfaceTranslation } from "../i18n/react";
 import RcMenu, {
   type MenuProps as HeadlessMenuProps
 } from "@rc-component/menu";
