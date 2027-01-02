@@ -3,7 +3,7 @@ import { useReloadProtection } from "@tsz/shared/recovery";
 import { useState } from "react";
 import Link from "next/link";
 import { useMutation } from "@tanstack/react-query";
-import { Button, FormField, Input } from "@tsz/ui/components";
+import { Button, FormField, Input } from "@nyaapet/ui/components";
 import { LibraryDialog } from "@/features/wordlist/components/LibraryDialog";
 import { useWebText } from "@/i18n/client";
 import { webClass } from "@/i18n/messages/class";

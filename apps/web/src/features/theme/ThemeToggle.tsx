@@ -3,7 +3,7 @@ import { Sun, Moon } from "@/icons";
 import { useWebText } from "@/i18n/client";
 import { webTheme } from "@/i18n/messages/theme";
 
-import { cn } from "@tsz/ui/lib/cn";
+import { cn } from "@nyaapet/ui/lib/cn";
 import { useTheme } from "./useTheme";
 
 // 明/暗切换按钮。Apple 风圆形细描边,点击在两套主题间翻转。

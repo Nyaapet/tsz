@@ -1,0 +1,264 @@
+/* Derive values at each theme boundary so nested accents, sizes and portals agree. */
+:root,
+.ny-theme {
+  --ny-ui-font-family: var(--ny-font);
+  --ny-ui-font-size: var(--ny-font-size);
+  --ny-ui-font-size-caption: calc(var(--ny-ui-font-size) - 3px);
+  --ny-ui-font-size-sm: calc(var(--ny-ui-font-size) - 2px);
+  --ny-ui-font-size-compact: calc(var(--ny-ui-font-size) - 1px);
+  --ny-ui-font-size-emphasis: calc(var(--ny-ui-font-size) + 1px);
+  --ny-ui-font-size-section: calc(var(--ny-ui-font-size) + 2px);
+  --ny-ui-font-size-subheading: calc(var(--ny-ui-font-size) + 4px);
+  --ny-ui-font-size-heading: calc(var(--ny-ui-font-size) + 6px);
+  --ny-ui-font-size-title: calc(var(--ny-ui-font-size) + 10px);
+  --ny-ui-font-weight-regular: 400;
+  --ny-ui-font-weight-medium: 500;
+  --ny-ui-font-weight-semibold: 600;
+  --ny-ui-font-weight-bold: 650;
+  --ny-ui-line-height: 1.5;
+  --ny-ui-line-height-tight: 1.25;
+  --ny-ui-space-1: 4px;
+  --ny-ui-space-2: 8px;
+  --ny-ui-space-3: 12px;
+  --ny-ui-space-4: 16px;
+  --ny-ui-space-5: 20px;
+  --ny-ui-space-6: 24px;
+  --ny-ui-control-height: var(--ny-height);
+  --ny-ui-control-height-sm: max(
+    24px,
+    calc(var(--ny-ui-control-height) - 10px)
+  );
+  --ny-ui-control-height-lg: calc(var(--ny-ui-control-height) + 6px);
+  --ny-ui-control-height-comfortable: calc(var(--ny-ui-control-height) + 2px);
+  --ny-ui-border-radius: var(--ny-radius);
+  --ny-ui-border-radius-inner: max(0px, calc(var(--ny-ui-border-radius) - 3px));
+  --ny-ui-border-radius-sm: calc(var(--ny-ui-border-radius) * 4 / 9);
+  --ny-ui-border-radius-group: calc(var(--ny-ui-border-radius) * 4 / 3);
+  --ny-ui-border-radius-lg: calc(var(--ny-ui-border-radius) * 14 / 9);
+  --ny-ui-border-radius-xl: calc(var(--ny-ui-border-radius) * 16 / 9);
+  --ny-ui-border-radius-full: 999px;
+  --ny-ui-color-text: var(--ny-text);
+  --ny-ui-color-text-secondary: var(--ny-muted);
+  --ny-ui-color-text-description: var(--ny-ui-color-text-secondary);
+  --ny-ui-color-text-disabled: var(--ny-ui-color-text-tertiary);
+  --ny-ui-color-text-light-solid: white;
+  --ny-ui-color-switch-thumb: white;
+  --ny-ui-color-bg-raised: var(--ny-surface);
+  --ny-ui-color-border: var(--ny-border);
+  --ny-ui-color-split: var(--ny-ui-color-border-secondary);
+  --ny-ui-color-fill-secondary: var(--ny-hover);
+  --ny-ui-color-fill-quaternary: var(--ny-ui-color-fill-alter);
+  --ny-ui-color-bg-disabled: var(--ny-ui-color-fill-alter);
+  --ny-ui-color-table-fill: var(--ny-ui-color-table-base);
+  --ny-ui-color-primary: var(--ny-fill);
+  --ny-ui-color-primary-ink: var(--ny-ink);
+  --ny-ui-color-primary-ink-hover: var(--ny-ui-color-primary-ink);
+  --ny-ui-color-primary-hover: var(--ny-ui-color-primary);
+  --ny-ui-color-primary-active: var(--ny-ui-color-primary);
+  --ny-ui-color-primary-border: var(--ny-ui-color-border);
+  --ny-ui-color-primary-bg: var(--ny-ui-color-info-bg);
+  --ny-ui-color-selected: var(--ny-ui-color-primary-bg);
+  --ny-ui-color-link: var(--ny-ui-color-primary-ink);
+  --ny-ui-color-avatar-bg: var(--ny-ui-color-primary-bg);
+  --ny-ui-color-tag-success: var(--ny-ui-color-success-bg);
+  --ny-ui-color-tag-warning: var(--ny-ui-color-warning-bg);
+  --ny-ui-color-tag-warning-ink: var(--ny-ui-color-warning);
+  --ny-ui-color-tag-error: var(--ny-ui-color-error-bg);
+  --ny-ui-color-tag-info: var(--ny-ui-color-info-bg);
+  --ny-ui-color-tag-info-ink: var(--ny-ui-color-info);
+  --ny-ui-color-danger-border: var(--ny-ui-color-error-border);
+  --ny-ui-color-picker-outside: var(--ny-ui-color-text-tertiary);
+  --ny-ui-color-float-border: var(--ny-ui-color-border);
+  --ny-ui-color-display-divider: var(--ny-ui-color-border-secondary);
+  --ny-ui-color-tab-menu-selected: var(--ny-ui-color-selected);
+  --ny-ui-color-muted-option: var(--ny-ui-color-fill-secondary);
+  --ny-ui-focus-ring: 2px solid var(--ny-ui-color-link);
+  --ny-ui-focus-offset: 2px;
+  --ny-ui-control-focus-offset: -2px;
+  --ny-ui-shadow-xs: var(--ny-shadow);
+  --ny-ui-shadow-tab-menu: var(--ny-ui-shadow-overlay);
+  --ny-ui-drawer-gutter: var(--ny-ui-space-4);
+  --ny-ui-drawer-top: clamp(
+    var(--ny-ui-drawer-gutter),
+    var(--ny-ui-drawer-viewport) - 640px,
+    76px
+  );
+  --ny-ui-motion-easing: ease-out;
+}
+:root {
+  --ny-ui-motion-duration: 150ms;
+  --ny-ui-drawer-viewport: 100vh;
+}
+@supports (height: 100dvh) {
+  :root {
+    --ny-ui-drawer-viewport: 100dvh;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --ny-ui-motion-duration: 0ms;
+  }
+}
+:root,
+.ny-theme[data-appearance="light"],
+.ny-theme[data-mode="light"]:not([data-appearance]) {
+  --ny-ui-color-text-tertiary: #74747b;
+  --ny-ui-color-bg-container: #fff;
+  --ny-ui-color-border-hover: #929299;
+  --ny-ui-color-border-secondary: rgb(39 39 52 / 11%);
+  --ny-ui-color-fill-alter: rgb(90 90 110 / 5.5%);
+  --ny-ui-color-table-base: #f5f5f7;
+  --ny-ui-color-bg-layout: #f5f5f7;
+  --ny-ui-color-thumb: #fff;
+  --ny-ui-color-slider-range: var(--ny-ui-color-primary);
+  --ny-ui-color-highlight: #ffeaab;
+  --ny-ui-color-skeleton: #eef1f5;
+  --ny-ui-color-busy-mask: rgb(255 255 255 / 70%);
+  --ny-ui-color-drawer-mask: rgb(29 29 31 / 18%);
+  --ny-ui-color-danger-fill: #c52f27;
+  --ny-ui-color-danger-fill-hover: #a42626;
+  --ny-ui-color-error: #b42318;
+  --ny-ui-color-error-hover: #912018;
+  --ny-ui-color-error-bg: #fff3f2;
+  --ny-ui-color-error-border: #f2b6b0;
+  --ny-ui-color-success: #067647;
+  --ny-ui-color-success-bg: #edfcf2;
+  --ny-ui-color-success-border: #a9dec0;
+  --ny-ui-color-warning: #925d09;
+  --ny-ui-color-warning-bg: #fffaeb;
+  --ny-ui-color-warning-border: #f2da9d;
+  --ny-ui-color-info: #1459b3;
+  --ny-ui-color-info-bg: #eff5ff;
+  --ny-ui-color-info-border: #c5d8fc;
+  --ny-ui-color-tag-cyan: #09626d;
+  --ny-ui-color-tag-cyan-bg: #e2f7fa;
+  --ny-ui-color-tag-orange: #914300;
+  --ny-ui-color-tag-orange-bg: #ffead6;
+  --ny-ui-color-tag-purple: #7140a1;
+  --ny-ui-color-tag-purple-bg: #f4edff;
+  --ny-ui-shadow-surface: 0 1px 2px rgb(0 0 0 / 3%);
+  --ny-ui-shadow-control: var(--ny-shadow);
+  --ny-ui-shadow-overlay: 0 12px 32px rgb(16 24 40 / 14%);
+  --ny-ui-shadow-thumb:
+    0 1px 3px rgb(24 24 28 / 12%), 0 0 0 0.5px rgb(17 17 26 / 5%);
+}
+.ny-theme[data-appearance="dark"],
+.ny-theme[data-mode="dark"]:not([data-appearance]) {
+  --ny-ui-color-text-tertiary: #a3a3ac;
+  --ny-ui-color-bg-container: #232326;
+  --ny-ui-color-border-hover: #707078;
+  --ny-ui-color-border-secondary: rgb(242 242 255 / 11.5%);
+  --ny-ui-color-fill-alter: rgb(211 211 235 / 7%);
+  --ny-ui-color-table-base: #303034;
+  --ny-ui-color-bg-layout: #161618;
+  --ny-ui-color-thumb: #535359;
+  --ny-ui-color-slider-range: var(--ny-ui-color-primary-ink);
+  --ny-ui-color-highlight: #705427;
+  --ny-ui-color-skeleton: #39393e;
+  --ny-ui-color-busy-mask: rgb(28 28 30 / 75%);
+  --ny-ui-color-drawer-mask: rgb(21 21 23 / 60%);
+  --ny-ui-color-danger-fill: #be3331;
+  --ny-ui-color-danger-fill-hover: #a42626;
+  --ny-ui-color-error: #ff948d;
+  --ny-ui-color-error-hover: #ffb9b5;
+  --ny-ui-color-error-bg: #3a2223;
+  --ny-ui-color-error-border: #7b4545;
+  --ny-ui-color-success: #4bd2aa;
+  --ny-ui-color-success-bg: #123932;
+  --ny-ui-color-success-border: #286359;
+  --ny-ui-color-warning: #ffbf65;
+  --ny-ui-color-warning-bg: #432f1a;
+  --ny-ui-color-warning-border: #775126;
+  --ny-ui-color-info: #91bdff;
+  --ny-ui-color-info-bg: #1b314e;
+  --ny-ui-color-info-border: #365881;
+  --ny-ui-color-tag-cyan: #74dcdf;
+  --ny-ui-color-tag-cyan-bg: #133b43;
+  --ny-ui-color-tag-orange: #ffb37c;
+  --ny-ui-color-tag-orange-bg: #462d1e;
+  --ny-ui-color-tag-purple: #d7bbfa;
+  --ny-ui-color-tag-purple-bg: #37264e;
+  --ny-ui-shadow-surface: 0 1px 3px rgb(0 0 0 / 12%);
+  --ny-ui-shadow-control: 0 1px 2px rgb(0 0 0 / 22%);
+  --ny-ui-shadow-overlay: 0 14px 40px rgb(0 0 0 / 42%);
+  --ny-ui-shadow-thumb:
+    0 1px 3px rgb(0 0 0 / 30%), 0 0 0 0.5px rgb(255 255 255 / 7%);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ny-ui-color-text-tertiary: #a3a3ac;
+    --ny-ui-color-bg-container: #232326;
+    --ny-ui-color-border-hover: #707078;
+    --ny-ui-color-border-secondary: rgb(242 242 255 / 11.5%);
+    --ny-ui-color-fill-alter: rgb(211 211 235 / 7%);
+    --ny-ui-color-table-base: #303034;
+    --ny-ui-color-bg-layout: #161618;
+    --ny-ui-color-thumb: #535359;
+    --ny-ui-color-slider-range: var(--ny-ui-color-primary-ink);
+    --ny-ui-color-highlight: #705427;
+    --ny-ui-color-skeleton: #39393e;
+    --ny-ui-color-busy-mask: rgb(28 28 30 / 75%);
+    --ny-ui-color-drawer-mask: rgb(21 21 23 / 60%);
+    --ny-ui-color-danger-fill: #be3331;
+    --ny-ui-color-danger-fill-hover: #a42626;
+    --ny-ui-color-error: #ff948d;
+    --ny-ui-color-error-hover: #ffb9b5;
+    --ny-ui-color-error-bg: #3a2223;
+    --ny-ui-color-error-border: #7b4545;
+    --ny-ui-color-success: #4bd2aa;
+    --ny-ui-color-success-bg: #123932;
+    --ny-ui-color-success-border: #286359;
+    --ny-ui-color-warning: #ffbf65;
+    --ny-ui-color-warning-bg: #432f1a;
+    --ny-ui-color-warning-border: #775126;
+    --ny-ui-color-info: #91bdff;
+    --ny-ui-color-info-bg: #1b314e;
+    --ny-ui-color-info-border: #365881;
+    --ny-ui-color-tag-cyan: #74dcdf;
+    --ny-ui-color-tag-cyan-bg: #133b43;
+    --ny-ui-color-tag-orange: #ffb37c;
+    --ny-ui-color-tag-orange-bg: #462d1e;
+    --ny-ui-color-tag-purple: #d7bbfa;
+    --ny-ui-color-tag-purple-bg: #37264e;
+    --ny-ui-shadow-surface: 0 1px 3px rgb(0 0 0 / 12%);
+    --ny-ui-shadow-control: 0 1px 2px rgb(0 0 0 / 22%);
+    --ny-ui-shadow-overlay: 0 14px 40px rgb(0 0 0 / 42%);
+    --ny-ui-shadow-thumb:
+      0 1px 3px rgb(0 0 0 / 30%), 0 0 0 0.5px rgb(255 255 255 / 7%);
+  }
+}
+@supports (color: color-mix(in srgb, black, white)) {
+  :root,
+  .ny-theme {
+    --ny-ui-color-table-fill: color-mix(
+      in srgb,
+      var(--ny-ui-color-text) 5%,
+      var(--ny-ui-color-bg-container)
+    );
+    --ny-ui-color-primary-ink-hover: color-mix(
+      in srgb,
+      var(--ny-ui-color-link),
+      var(--ny-ui-color-text) 22%
+    );
+    --ny-ui-color-primary-hover: color-mix(
+      in srgb,
+      var(--ny-ui-color-primary),
+      black 9%
+    );
+    --ny-ui-color-primary-active: color-mix(
+      in srgb,
+      var(--ny-ui-color-primary),
+      black 17%
+    );
+    --ny-ui-color-primary-bg: color-mix(
+      in srgb,
+      var(--ny-ui-color-link) 10%,
+      var(--ny-ui-color-bg-container)
+    );
+    --ny-ui-color-primary-border: color-mix(
+      in srgb,
+      var(--ny-ui-color-link) 36%,
+      var(--ny-ui-color-bg-container)
+    );
+  }
+}

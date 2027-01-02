@@ -6,7 +6,7 @@ import {
   ConflictDialog
 } from "./AssignmentPublication";
 import { useQuery } from "@tanstack/react-query";
-import { Button } from "@tsz/ui/components";
+import { Button } from "@nyaapet/ui/components";
 import { randomUuid } from "@tsz/shared";
 import type {
   TaskDraftV2,

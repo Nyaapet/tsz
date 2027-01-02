@@ -9,7 +9,7 @@ import {
   revealWordInput,
   candidateListHeight
 } from "./useWordlistKeyboard";
-import { EmptyState } from "@tsz/ui/components/empty-state";
+import { EmptyState } from "@nyaapet/ui/components/empty-state";
 import {
   lookupWebNotice,
   webCommon,
@@ -65,8 +65,8 @@ import {
 } from "../pending-save";
 import { formatCoins, randomUuid, wordlistAudioWord } from "@tsz/shared";
 import { useReloadProtection } from "@tsz/shared/recovery";
-import { Button, Input, FormField } from "@tsz/ui/components";
-import { cn } from "@tsz/ui/lib/cn";
+import { Button, Input, FormField } from "@nyaapet/ui/components";
+import { cn } from "@nyaapet/ui/lib/cn";
 import { ArrowLeft, FileSpreadsheet, Plus, Pencil } from "@/icons";
 import { PageNotice, PageShell, Pager } from "@/features/shell/Page";
 import { SearchField } from "@/features/shell/SearchField";

@@ -18,7 +18,7 @@ import {
 } from "react";
 import { api } from "@/lib/request";
 import { useUserStore } from "@/stores/user";
-import { cn } from "@tsz/ui/lib/cn";
+import { cn } from "@nyaapet/ui/lib/cn";
 import { PageNotice, PageShell, textButtonClass } from "@/features/shell/Page";
 import {
   readWorkspaceIdentity,

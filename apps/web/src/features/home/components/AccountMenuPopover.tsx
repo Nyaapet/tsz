@@ -38,7 +38,7 @@ import {
   DropdownMenuSub,
   DropdownMenuSubContent,
   DropdownMenuSubTrigger
-} from "@tsz/ui/components/dropdown-menu";
+} from "@nyaapet/ui/components/dropdown-menu";
 import { useUserStore } from "@/stores/user";
 import { displayNameOf } from "@/lib/user";
 

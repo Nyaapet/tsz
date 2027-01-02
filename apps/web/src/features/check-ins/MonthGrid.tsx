@@ -1,7 +1,7 @@
 import { useRef, useState, type KeyboardEvent } from "react";
 import type { CheckInMonth } from "@tsz/types";
 import { Check, ChevronLeft, ChevronRight, Minus, Moon } from "@/icons";
-import { Button } from "@tsz/ui/components";
+import { Button } from "@nyaapet/ui/components";
 import { useWebLocale, useWebText } from "@/i18n/client";
 import { webCheckIns } from "@/i18n/messages/check-ins";
 import { progress } from "./Today";

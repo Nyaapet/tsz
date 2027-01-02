@@ -3,8 +3,8 @@ import Link from "next/link";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { UserNotification } from "@tsz/types";
 import { formatCoins } from "@tsz/shared";
-import { createIcon } from "@tsz/ui/icons";
-import { cn } from "@tsz/ui/lib/cn";
+import { createIcon } from "@nyaapet/ui/icons";
+import { cn } from "@nyaapet/ui/lib/cn";
 import {
   ChevronDown,
   ChevronRight,

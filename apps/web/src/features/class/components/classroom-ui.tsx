@@ -18,7 +18,7 @@ import {
   SelectValue,
   SelectContent,
   SelectItem
-} from "@tsz/ui/components";
+} from "@nyaapet/ui/components";
 import { ListEmpty } from "@/features/shell/ListEmpty";
 import { Segmented } from "@/features/shell/Page";
 import { SearchField } from "@/features/shell/SearchField";

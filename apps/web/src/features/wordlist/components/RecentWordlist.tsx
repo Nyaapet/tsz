@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { Button } from "@tsz/ui/components";
+import { Button } from "@nyaapet/ui/components";
 import type { LibraryItem, LibrarySpace } from "@tsz/types";
 import { BookOpen, History } from "@/icons";
 import { useWebText } from "@/i18n/client";

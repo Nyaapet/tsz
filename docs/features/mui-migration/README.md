@@ -82,7 +82,7 @@
 | `@mui/x-date-pickers`                  | 日期、时间选择               | admin                                                      |
 | `dayjs`                                | 日期适配与原有查询转换       | 复用现有 admin 依赖                                        |
 
-不引入新的通用 UI workspace 包、不将 admin 合并进 `@tsz/ui`、不增加 Tailwind、第二套表格引擎或全新的校验体系。基础控件直接导入 MUI，只为重复业务行为做少量组合组件。
+不引入新的通用 UI workspace 包、不将 admin 合并进 `@nyaapet/ui`、不增加 Tailwind、第二套表格引擎或全新的校验体系。基础控件直接导入 MUI，只为重复业务行为做少量组合组件。
 
 ### 版本核查结论
 

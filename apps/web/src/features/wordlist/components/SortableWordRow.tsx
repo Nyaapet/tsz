@@ -6,8 +6,8 @@ import type { CSSProperties, ReactNode } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { ArrowUp, ArrowDown, GripVertical, Trash2 } from "@/icons";
-import { Button } from "@tsz/ui/components";
-import { cn } from "@tsz/ui/lib/cn";
+import { Button } from "@nyaapet/ui/components";
+import { cn } from "@nyaapet/ui/lib/cn";
 
 export function SortableWordRow({
   id,

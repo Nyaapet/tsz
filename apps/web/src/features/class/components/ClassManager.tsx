@@ -4,7 +4,7 @@ import { keepNonEmptyPage } from "@/lib/list-placeholder";
 import { ListEmpty } from "@/features/shell/ListEmpty";
 import { ListSkeleton, UpdatingList } from "@/features/shell/Loading";
 import { useQuery } from "@tanstack/react-query";
-import { Button } from "@tsz/ui/components";
+import { Button } from "@nyaapet/ui/components";
 import { ClassCard } from "./ClassLayout";
 import { Invitation } from "./Invitation";
 

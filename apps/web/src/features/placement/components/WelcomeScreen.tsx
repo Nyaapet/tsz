@@ -3,7 +3,7 @@ import { localText } from "@/i18n/catalog";
 import { useWebText } from "@/i18n/client";
 import { webPlacement } from "@/i18n/messages/placement";
 
-import { cn } from "@tsz/ui/lib/cn";
+import { cn } from "@nyaapet/ui/lib/cn";
 import { useTheme } from "@/features/theme/useTheme";
 import { Button as UIAction, Theme } from "@nyaapet/ui";
 import "@nyaapet/ui/styles.css";

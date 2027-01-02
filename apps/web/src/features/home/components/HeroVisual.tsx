@@ -6,8 +6,8 @@ import { webHomeLanding as webHome } from "@/i18n/messages/home/landing";
 import Image from "next/image";
 import { useState } from "react";
 import { ArrowLeft, ArrowRight, Eye, EyeOff } from "@/icons";
-import { Button } from "@tsz/ui/components";
-import { cn } from "@tsz/ui/lib/cn";
+import { Button } from "@nyaapet/ui/components";
+import { cn } from "@nyaapet/ui/lib/cn";
 import { HOME_IMAGES } from "./hero-images";
 import styles from "./home.module.css";
 

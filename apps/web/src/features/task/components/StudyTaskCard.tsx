@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import type { StudyTask, LearningPlan } from "@tsz/types";
-import { Button } from "@tsz/ui/components";
+import { Button } from "@nyaapet/ui/components";
 import { useWebText } from "@/i18n/client";
 import { firstEndDate } from "./PlanDateRange";
 import { webClass } from "@/i18n/messages/class";

@@ -29,6 +29,10 @@ export const webAuthAccess = /* @__PURE__ */ defineWebMessages(
     reinforce: ["巩固记忆", "鞏固記憶", "Reinforce"],
     loading: ["加载中...", "載入中...", "Loading..."],
     brand: ["天生会背", "天生会背", "天生会背"],
+    memory_word: ["remember", "remember", "remember"],
+    memory_phonetic: ["/rɪˈmembə(r)/", "/rɪˈmembə(r)/", "/rɪˈmembə(r)/"],
+    memory_part_of_speech: ["v.", "v.", "v."],
+    memory_definition: ["记住；回想起", "記住；回想起", "remember; recall"],
     bind_phone_number: ["绑定手机号", "繫結手機號", "Bind phone number"],
     verify_and_bind_a_phone_number_before_continuing_you_can_then_sign_in_wi: [
       "使用前需验证并绑定手机号。完成后，可使用手机号验证码登录；你的邮箱和账号资料会保留。",

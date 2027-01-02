@@ -8,7 +8,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger
-} from "@tsz/ui/components";
+} from "@nyaapet/ui/components";
 import { Segmented, buttonClass } from "@/features/shell/Page";
 import { useWebText } from "@/i18n/client";
 import { webWordlistDetail } from "@/i18n/messages/wordlist/detail";

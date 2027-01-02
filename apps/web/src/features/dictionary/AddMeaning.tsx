@@ -11,7 +11,7 @@ import type {
   WordlistEntry,
   WordlistMeaning
 } from "@tsz/types";
-import { Button, Input } from "@tsz/ui/components";
+import { Button, Input } from "@nyaapet/ui/components";
 import {
   LibraryDialog,
   DialogScrollBody

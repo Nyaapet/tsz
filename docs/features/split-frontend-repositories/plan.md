@@ -14,14 +14,14 @@
 
 前端基线为 `origin/main` 的 `8d6affc1d74ad7fc216c59938963e3bb1be14c1e`。2026-11-23 至 2026-12-04 的最近 100 次主线第一父链更新中，有 38 次只改 `apps/admin/`，1 次只改 `apps/web/`。这是目录统计，可直接确认这 39 次无需跑另一端的应用检查。样本 PR #1061 只改了 Admin 的一个测试文件，合并后 Web 测试仍成功执行，两端的发布包均上传。当前 CI 有共享包、Web 和五片 Admin 的覆盖率矩阵，主线构建命令生成两个发布包。 [#1061 的 main CI](https://github.com/Nyaapet/tsz/actions/runs/47243682171)
 
-| 代码或配置                                                                                             | 建议归属                                                                     |
-| ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
-| C 端路由、学习业务、Web UI、专用 API 客户端和文案                                                      | `tsz`                                                                        |
-| 后台路由、词库与审核、`@tsz/ui/admin/*`、Admin UI 检查、语音编辑界面、后台 API 客户端与 runtime schema | `tsz-admin`                                                                  |
-| 鉴权内核、HTTP 请求内核、两端共同使用的 wire 类型与工具、共用语音 `core` 和 `reader`                   | 在 `tsz` 维护，建议发布为 `@nyaapet/tsz-frontend-core`，通过明确的子路径导出 |
-| Node、pnpm、锁文件、hooks、lint、Vitest、打包配置                                                      | 两仓自管，迁移时沿用当前工具版本，各自升级                                   |
+| 代码或配置                                                                                                 | 建议归属                                                                     |
+| ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| C 端路由、学习业务、Web UI、专用 API 客户端和文案                                                          | `tsz`                                                                        |
+| 后台路由、词库与审核、`@nyaapet/ui/admin/*`、Admin UI 检查、语音编辑界面、后台 API 客户端与 runtime schema | `tsz-admin`                                                                  |
+| 鉴权内核、HTTP 请求内核、两端共同使用的 wire 类型与工具、共用语音 `core` 和 `reader`                       | 在 `tsz` 维护，建议发布为 `@nyaapet/tsz-frontend-core`，通过明确的子路径导出 |
+| Node、pnpm、锁文件、hooks、lint、Vitest、打包配置                                                          | 两仓自管，迁移时沿用当前工具版本，各自升级                                   |
 
-迁移按实际消费者确认边界。Web 使用 `@tsz/voice-editor/reader`，语音编辑界面依赖 `@tsz/ui/admin/*`，两者分别落位。通用 UI 只有仍被双方使用且需要保持一致的小部件进入共享包。现有 `@tsz/*` 依赖通过 `workspace:*` 直接读取源码。拆分时要覆盖 Admin Vite 的恢复脚本、TypeScript paths、Tailwind 样式扫描，以及 Web 的字体、Next standalone tracing 和客户端入口。首版在两个干净 checkout 中安装打包结果，检查 JS、类型、CSS/字体和实际运行。React 使用 peer dependency，避免安装第二份 React。
+迁移按实际消费者确认边界。Web 使用 `@tsz/voice-editor/reader`，语音编辑界面依赖 `@nyaapet/ui/admin/*`，两者分别落位。通用 UI 只有仍被双方使用且需要保持一致的小部件进入共享包。现有 `@tsz/*` 依赖通过 `workspace:*` 直接读取源码。拆分时要覆盖 Admin Vite 的恢复脚本、TypeScript paths、Tailwind 样式扫描，以及 Web 的字体、Next standalone tracing 和客户端入口。首版在两个干净 checkout 中安装打包结果，检查 JS、类型、CSS/字体和实际运行。React 使用 peer dependency，避免安装第二份 React。
 
 共享包独立发布，Admin 通过固定版本和自身 lockfile 消费。鉴权和响应解析等影响两端的改动先在两个消费者验证，再各自升级。初版评估过 GitHub Packages 私有包和安装权限，实施时选择了 GitHub Release tarball。 [固定版本共享包](#固定版本共享包)
 

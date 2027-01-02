@@ -54,7 +54,7 @@ const nextConfig = {
     : {}),
   transpilePackages: [
     "@nyaapet/tsz-frontend-core",
-    "@tsz/ui",
+    "@nyaapet/ui",
     "@tsz/shared",
     "@tsz/types",
     "@tsz/api-client",

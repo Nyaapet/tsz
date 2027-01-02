@@ -1,0 +1,309 @@
+.ny-ui-table-wrapper {
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
+}
+.ny-ui-table {
+  color: var(--ny-ui-color-text);
+  font-size: var(--ny-ui-font-size);
+  font-variant-numeric: tabular-nums;
+}
+.ny-ui-table table {
+  border-collapse: separate;
+  width: 100%;
+  border-spacing: 0;
+  text-align: start;
+}
+.ny-ui-table-cell {
+  --cell-inset: 14px;
+  padding: var(--ny-ui-space-3) var(--cell-inset);
+  border-bottom: 1px solid var(--ny-ui-color-border-secondary);
+  background: var(--ny-ui-color-bg-container);
+}
+.ny-ui-table-small .ny-ui-table-cell {
+  --cell-inset: var(--ny-ui-space-2);
+  padding-block: 7px;
+}
+.ny-ui-table-middle .ny-ui-table-cell {
+  --cell-inset: var(--ny-ui-space-3);
+  padding-block: 10px;
+}
+.ny-ui-table-cell > .ny-ui-table-expanded-row-fixed {
+  box-sizing: border-box;
+  margin-inline: calc(-1 * var(--cell-inset));
+  padding-inline: var(--cell-inset);
+}
+.ny-ui-table-thead .ny-ui-table-cell {
+  font-weight: 600;
+  color: var(--ny-ui-color-text-secondary);
+  background: var(--ny-ui-color-fill-alter);
+  text-align: start;
+}
+.ny-ui-table-cell-fix {
+  position: sticky;
+  z-index: 2;
+}
+.ny-ui-table-cell-ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ny-ui-table-cell-row-hover {
+  background: var(--ny-ui-color-fill-alter);
+}
+.ny-ui-table-sticky-holder {
+  position: sticky;
+  z-index: 3;
+  background: var(--ny-ui-color-bg-container);
+}
+.ny-ui-table-row-expand-icon,
+.ny-ui-table-sort {
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+.ny-ui-table .ny-ui-table-tbody .ny-ui-table-row-expand-icon-cell {
+  padding-inline: var(--ny-ui-space-1);
+  text-align: center;
+}
+.ny-ui-table-row-expand-icon {
+  display: inline-grid;
+  place-items: center;
+  vertical-align: middle;
+  padding: 0;
+  width: var(--ny-ui-control-height-sm);
+  height: var(--ny-ui-control-height-sm);
+  border-radius: var(
+    --ny-ui-border-radius-inner,
+    var(--ny-ui-border-radius-sm)
+  );
+  border: 1px solid var(--ny-ui-color-border);
+  background: var(--ny-ui-color-bg-container);
+}
+.ny-ui-table-row-expand-icon:hover {
+  background: var(--ny-ui-color-fill-secondary);
+}
+.ny-ui-table-row-expand-icon[aria-expanded="true"] {
+  color: var(--ny-ui-color-primary-ink);
+  border-color: var(--ny-ui-color-primary-border);
+  background: var(--ny-ui-color-primary-bg);
+}
+.ny-ui-table-sort {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  text-align: inherit;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  font-weight: inherit;
+}
+.ny-ui-table-placeholder td {
+  text-align: center;
+  color: var(--ny-ui-color-text-secondary);
+}
+.ny-ui-table-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--ny-ui-color-busy-mask);
+  color: var(--ny-ui-color-text-secondary);
+  z-index: 4;
+}
+.ny-ui-table-bordered .ny-ui-table-cell {
+  border-inline-end: 1px solid var(--ny-ui-color-border-secondary);
+}
+.ny-ui-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ny-ui-space-1);
+  list-style: none;
+  padding: 0;
+  margin: 14px 0 0;
+}
+.ny-ui-table-pagination,
+.ny-ui-pagination-end {
+  justify-content: flex-end;
+}
+.ny-ui-pagination-center {
+  justify-content: center;
+}
+.ny-ui-pagination
+  :where(li:not(.ny-ui-pagination-total-text, .ny-ui-pagination-options)) {
+  box-sizing: border-box;
+  min-width: var(--ny-ui-control-height);
+  min-height: var(--ny-ui-control-height);
+  border: 1px solid transparent;
+  border-radius: var(--ny-ui-border-radius);
+  text-align: center;
+  line-height: calc(var(--ny-ui-control-height) - 2px);
+}
+.ny-ui-pagination a,
+.ny-ui-pagination button {
+  display: block;
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.ny-ui-pagination li.ny-ui-pagination-item-active {
+  color: var(--ny-ui-color-primary-ink);
+  border-color: currentColor;
+  background: var(--ny-ui-color-primary-bg);
+}
+.ny-ui-pagination .ny-ui-pagination-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(var(--ny-ui-control-height) - 2px);
+}
+.ny-ui-pagination-nav svg {
+  width: 16px;
+  height: 16px;
+}
+.ny-ui-pagination
+  li:not(
+    .ny-ui-pagination-disabled,
+    .ny-ui-pagination-total-text,
+    .ny-ui-pagination-options
+  ):hover {
+  background: var(--ny-ui-color-fill-secondary);
+}
+.ny-ui-pagination button:focus-visible {
+  outline: var(--ny-ui-focus-ring);
+  outline-offset: var(--ny-ui-focus-offset);
+}
+.ny-ui-pagination li.ny-ui-pagination-disabled,
+.ny-ui-pagination button:disabled {
+  color: var(--ny-ui-color-text-disabled);
+  cursor: default;
+}
+.ny-ui-pagination-options {
+  list-style: none;
+}
+
+.ny-ui-table-sort-mark::before {
+  content: "↕";
+}
+[aria-sort="ascending"] .ny-ui-table-sort-mark::before {
+  content: "↑";
+}
+[aria-sort="descending"] .ny-ui-table-sort-mark::before {
+  content: "↓";
+}
+
+.ny-ui-table-sticky-scroll {
+  position: sticky;
+  z-index: 3;
+  overflow: hidden;
+  background: var(--ny-ui-color-fill-secondary);
+}
+.ny-ui-table-sticky-scroll-bar {
+  height: 100%;
+  border-radius: var(--ny-ui-border-radius);
+  cursor: grab;
+  background: var(--ny-ui-color-border-hover);
+}
+.ny-ui-table-sticky-scroll-bar-active {
+  cursor: grabbing;
+}
+
+.ny-ui-table:not(.ny-ui-table-bordered) table {
+  & > .ny-ui-table-thead > tr:only-child > th,
+  & > .ny-ui-table-tbody > .ny-ui-table-row > .ny-ui-table-cell-row-hover {
+    background-color: var(--ny-ui-color-table-fill);
+  }
+  & > .ny-ui-table-tbody > .ny-ui-table-row-active > .ny-ui-table-cell {
+    background-color: var(--ny-ui-color-selected);
+  }
+}
+
+.ny-ui-table:not(.ny-ui-table-bordered)
+  table:not(:has(> tbody > tr > [rowspan])) {
+  & > .ny-ui-table-thead > tr:only-child > th,
+  & > .ny-ui-table-tbody > .ny-ui-table-row > .ny-ui-table-cell-row-hover,
+  &
+    > .ny-ui-table-tbody
+    > .ny-ui-table-row:is(
+      .ny-ui-table-row-active,
+      :has(> .ny-ui-table-selection-cell [aria-checked="true"])
+    )
+    > .ny-ui-table-cell {
+    border-bottom-color: var(--ny-ui-color-bg-container);
+    &:first-child {
+      border-start-start-radius: var(--ny-ui-border-radius);
+      border-end-start-radius: var(--ny-ui-border-radius);
+    }
+    &:last-child {
+      border-start-end-radius: var(--ny-ui-border-radius);
+      border-end-end-radius: var(--ny-ui-border-radius);
+    }
+  }
+  &
+    > .ny-ui-table-tbody
+    > .ny-ui-table-row:has(
+      + .ny-ui-table-row > .ny-ui-table-cell-row-hover,
+      + .ny-ui-table-row-active,
+      + .ny-ui-table-row > .ny-ui-table-selection-cell [aria-checked="true"]
+    )
+    > .ny-ui-table-cell {
+    border-bottom-color: transparent;
+  }
+  &
+    > .ny-ui-table-tbody
+    > .ny-ui-table-row:has(> .ny-ui-table-selection-cell [aria-checked="true"])
+    > .ny-ui-table-cell {
+    background-color: var(--ny-ui-color-selected);
+  }
+}
+
+.ny-ui-table:not(.ny-ui-table-bordered) {
+  & .ny-ui-table-cell-fix-end-shadow-show::before,
+  & .ny-ui-table-cell-fix-start-shadow-show::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    border-inline-start: 1px solid var(--ny-ui-color-border-secondary);
+    pointer-events: none;
+  }
+  & .ny-ui-table-cell-fix-end-shadow-show::before {
+    inset-inline-start: 0;
+  }
+  & .ny-ui-table-cell-fix-start-shadow-show::before {
+    inset-inline-end: 0;
+  }
+  & .ny-ui-table-cell-fix:is(:first-child, :last-child)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    outline: var(--ny-ui-border-radius) solid var(--ny-ui-color-bg-container);
+    clip-path: inset(0);
+    pointer-events: none;
+  }
+}
+
+.ny-ui-pagination {
+  & > .ny-ui-pagination-item {
+    font-weight: var(--ny-ui-font-weight-semibold);
+    font-variant-numeric: tabular-nums;
+  }
+
+  & > li[tabindex]:focus-visible {
+    outline: var(--ny-ui-focus-ring);
+    outline-offset: -1px;
+  }
+
+  & > li.ny-ui-pagination-item-active[tabindex] {
+    background-color: var(--ny-ui-color-primary-bg);
+  }
+
+  &.ny-ui-pagination-disabled > li:not(.ny-ui-pagination-item-active):hover,
+  & > li.ny-ui-pagination-item-disabled:hover {
+    background-color: transparent;
+  }
+}

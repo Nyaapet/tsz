@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { MeResponse } from "@tsz/types";
 import { HttpError } from "@tsz/api-client";
-import { Button } from "@tsz/ui/components";
+import { Button } from "@nyaapet/ui/components";
 import {
   PageHeader,
   PageNotice,

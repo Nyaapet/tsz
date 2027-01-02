@@ -16,7 +16,7 @@ import { useRouter } from "next/navigation";
 import { api } from "@/lib/request";
 import { useUserStore } from "@/stores/user";
 import { translateAuthError } from "../shared";
-import { cn } from "@tsz/ui/lib/cn";
+import { cn } from "@nyaapet/ui/lib/cn";
 import { BrandMark } from "@/features/home/components/BrandMark";
 import { buttonClass, primaryButtonClass } from "@/features/shell/Page";
 

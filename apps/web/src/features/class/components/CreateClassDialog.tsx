@@ -1,6 +1,6 @@
 "use client";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Button, Label } from "@tsz/ui/components";
+import { Button, Label } from "@nyaapet/ui/components";
 import { useReloadProtection } from "@tsz/shared/recovery";
 import { useRouter } from "next/navigation";
 import { useState } from "react";

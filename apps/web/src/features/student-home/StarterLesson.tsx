@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { HttpError } from "@tsz/api-client";
 import type { StarterGroup, EnglishVariant } from "@tsz/types";
-import { Button } from "@tsz/ui/components";
+import { Button } from "@nyaapet/ui/components";
 import { useWebText } from "@/i18n/client";
 import { webStudentHomeDashboard as messages } from "@/i18n/messages/student-home/dashboard";
 import { api } from "@/lib/request";

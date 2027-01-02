@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
 import type { NextGrammarStructure } from "@tsz/types";
-import { Button } from "@tsz/ui/admin/display";
-import { Select } from "@tsz/ui/admin/forms";
-import { App } from "@tsz/ui/admin/overlays";
+import { Button } from "@nyaapet/ui/admin/display";
+import { Select } from "@nyaapet/ui/admin/forms";
+import { App } from "@nyaapet/ui/admin/overlays";
 import { GrammarStructures } from "../../apps/admin/src/features/lexicon-next/GrammarStructures";
 import { partOfSpeechCatalogFixture } from "../../apps/admin/src/features/dictionary/word-creation/partOfSpeech.test.helper";
 import "../../apps/admin/src/globals.css";

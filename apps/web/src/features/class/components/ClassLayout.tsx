@@ -9,7 +9,12 @@ import {
   ClipboardList,
   UsersRound
 } from "@/icons";
-import { Tabs, TabsList, TabsContent, TabsTrigger } from "@tsz/ui/components";
+import {
+  Tabs,
+  TabsList,
+  TabsContent,
+  TabsTrigger
+} from "@nyaapet/ui/components";
 import type { StudentClass } from "@tsz/types";
 import { useWebText } from "@/i18n/client";
 import { webClass } from "@/i18n/messages/class";

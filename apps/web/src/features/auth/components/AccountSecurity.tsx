@@ -24,14 +24,14 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue
-} from "@tsz/ui/components";
+} from "@nyaapet/ui/components";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api, clearSession } from "@/lib/request";
 import { AUTH_INPUT_CLASS, securityErrorMessage } from "../shared";
 import { PasswordVisibilityIcon } from "./PasswordVisibilityIcon";
 
-import { cn } from "@tsz/ui/lib/cn";
+import { cn } from "@nyaapet/ui/lib/cn";
 import {
   PageHeader,
   PageNotice,

@@ -15,8 +15,8 @@ import type {
 import { HttpError } from "@tsz/api-client";
 import { AddMeaning } from "./AddMeaning";
 import { Feedback } from "./Feedback";
-import { Button } from "@tsz/ui/components";
-import { cn } from "@tsz/ui/lib/cn";
+import { Button } from "@nyaapet/ui/components";
+import { cn } from "@nyaapet/ui/lib/cn";
 import { RichTextReadOnly } from "@tsz/voice-editor/reader";
 import { useWebText } from "@/i18n/client";
 import { webDictionary } from "@/i18n/messages/dictionary";

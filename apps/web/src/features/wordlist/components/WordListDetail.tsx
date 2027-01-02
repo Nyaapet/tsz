@@ -53,7 +53,7 @@ import {
   DropdownMenuContent,
   DropdownMenuSeparator,
   DropdownMenuItem
-} from "@tsz/ui/components";
+} from "@nyaapet/ui/components";
 import type {
   CEFRLevel,
   WordlistView,

@@ -3,7 +3,7 @@
 import { randomUuid } from "@tsz/shared";
 import { useState } from "react";
 import { HttpError } from "@tsz/api-client";
-import { Button } from "@tsz/ui/components";
+import { Button } from "@nyaapet/ui/components";
 import { LearningPreferences } from "@/features/student-home/LearningPreferences";
 import { useOpenPracticeRun } from "../useOpenPracticeRun";
 import {

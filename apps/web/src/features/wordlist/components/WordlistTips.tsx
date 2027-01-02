@@ -12,7 +12,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, ReceiptText, Coins, Check } from "@/icons";
-import { Button } from "@tsz/ui/components";
+import { Button } from "@nyaapet/ui/components";
 import { HttpError } from "@tsz/api-client";
 import { formatCoins, randomUuid } from "@tsz/shared";
 import type {
@@ -23,7 +23,7 @@ import type {
 import { api } from "@/lib/request";
 import { useUserStore } from "@/stores/user";
 import { wordListKeys } from "../hooks/useWordLists";
-import { cn } from "@tsz/ui/lib/cn";
+import { cn } from "@nyaapet/ui/lib/cn";
 import { textButtonClass } from "../reading";
 import { LibraryDialog } from "./LibraryDialog";
 import {

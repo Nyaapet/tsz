@@ -11,7 +11,7 @@ import Link from "next/link";
 import { api } from "@/lib/request";
 import { useUserStore } from "@/stores/user";
 import { PrivateImage } from "./PrivateImage";
-import { cn } from "@tsz/ui/lib/cn";
+import { cn } from "@nyaapet/ui/lib/cn";
 import {
   PageNotice,
   buttonClass,

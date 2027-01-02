@@ -13,7 +13,7 @@ import {
   AudioButton,
   type AudioButtonHandle
 } from "@/features/audio/AudioButton";
-import { cn } from "@tsz/ui/lib/cn";
+import { cn } from "@nyaapet/ui/lib/cn";
 
 type AudioProps = {
   runId: string;

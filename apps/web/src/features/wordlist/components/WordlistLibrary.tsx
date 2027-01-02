@@ -22,7 +22,7 @@ import {
   X,
   Trash2
 } from "@/icons";
-import { Button, Input } from "@tsz/ui/components";
+import { Button, Input } from "@nyaapet/ui/components";
 import type {
   LibraryAction,
   LibraryImpact,

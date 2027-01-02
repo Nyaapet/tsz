@@ -4,7 +4,7 @@ import { webHomeLanding as webHome } from "@/i18n/messages/home/landing";
 
 import Link from "next/link";
 import { ArrowRight } from "@/icons";
-import { Button } from "@tsz/ui/components";
+import { Button } from "@nyaapet/ui/components";
 import { useTeacherIdentity } from "@/features/teacher-certification/TeacherIdentityProvider";
 import { useUserStore } from "@/stores/user";
 

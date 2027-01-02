@@ -199,7 +199,7 @@ sequenceDiagram
 - 新增 `word-creation/contentCompletion.ts`：纯状态归并、安全合并和 report 生成。
 - 新增 `word-creation/ContentCompletionPanel.tsx`：触发按钮、范围说明、状态/部分错误、来源审计、应用和重试 UI；当前任务 ID 与生成基线保存在当前浏览器会话，页面重载后可恢复，canonical 词条仍不自动保存。
 - `MeaningsAndExamplesStep.tsx`：挂载 panel；生成期间保留当前 content，应用后走统一 `updateContent`，不另建保存通道。
-- `word-creation.css`：只添加该 panel 必需样式，继续使用 antd v6，不引入 Tailwind/`@tsz/ui`。
+- `word-creation.css`：只添加该 panel 必需样式，继续使用 antd v6，不引入 Tailwind/`@nyaapet/ui`。
 - readiness 代码原则上不改；仅补集成测试证明应用候选后实时联动。
 
 ## 两仓交付顺序

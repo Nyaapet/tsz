@@ -6,7 +6,7 @@ import type {
   LearningQuestionPage,
   StartLearningRun
 } from "@tsz/types";
-import { Button } from "@tsz/ui/components";
+import { Button } from "@nyaapet/ui/components";
 import { useWebText } from "@/i18n/client";
 import { webTask } from "@/i18n/messages/task";
 import { hasPracticeDocumentPolicy } from "@/lib/site";

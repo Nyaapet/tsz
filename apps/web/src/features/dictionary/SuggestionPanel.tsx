@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { History, Search, X } from "@/icons";
-import { Button } from "@tsz/ui/components";
-import { cn } from "@tsz/ui/lib/cn";
+import { Button } from "@nyaapet/ui/components";
+import { cn } from "@nyaapet/ui/lib/cn";
 import { useWebText } from "@/i18n/client";
 import { webDictionary } from "@/i18n/messages/dictionary";
 import { POS_ABBR } from "./reading";

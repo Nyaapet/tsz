@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { Button } from "@tsz/ui/components";
+import { Button } from "@nyaapet/ui/components";
 import type { TeacherClass } from "@tsz/types";
 import { LibraryDialog } from "@/features/wordlist/components/LibraryDialog";
 import { useWebText } from "@/i18n/client";

@@ -16,7 +16,7 @@ import {
   TabsList,
   TabsTrigger,
   TabsContent
-} from "@tsz/ui/components";
+} from "@nyaapet/ui/components";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useAuthReloadProtection } from "../hooks/useAuthReloadProtection";
 import { ArrowLeft } from "@/icons";

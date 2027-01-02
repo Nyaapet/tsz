@@ -6,7 +6,7 @@ import { useWebText } from "@/i18n/client";
 import { webAuthAccess as webAuth } from "@/i18n/messages/auth/access";
 
 import { isAuthCode, isEmail, isPhone, isRegisterPassword } from "@tsz/shared";
-import { FormField } from "@tsz/ui/components";
+import { FormField } from "@nyaapet/ui/components";
 import { Button, Input } from "@nyaapet/ui";
 import "@nyaapet/ui/styles.css";
 import { useState, type FormEvent } from "react";

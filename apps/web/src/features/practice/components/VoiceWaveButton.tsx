@@ -1,8 +1,8 @@
 "use client";
 
 import { Mic, RotateCcw, X } from "@/icons";
-import { Button } from "@tsz/ui/components";
-import { cn } from "@tsz/ui/lib/cn";
+import { Button } from "@nyaapet/ui/components";
+import { cn } from "@nyaapet/ui/lib/cn";
 
 export type VoiceWaveMode = "idle" | "recording" | "busy" | "retry";
 

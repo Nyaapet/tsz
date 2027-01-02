@@ -2,8 +2,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { LocateFixed } from "@/icons";
-import { Button } from "@tsz/ui/components";
-import { cn } from "@tsz/ui/lib/cn";
+import { Button } from "@nyaapet/ui/components";
+import { cn } from "@nyaapet/ui/lib/cn";
 import { Pager } from "@/features/shell/Page";
 import { LearningProgressBar } from "@/features/task/components/LearningProgressBar";
 import { useWebText } from "@/i18n/client";

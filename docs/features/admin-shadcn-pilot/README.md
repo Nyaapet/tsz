@@ -29,7 +29,7 @@
 
 ## 全量迁移
 
-后台与共享语音编辑器从 `@tsz/ui/admin/display`、`forms`、`overlays`、`table` 分入口使用控件。沿用词库试点的 shadcn 控件与 Radix 抽屉。复杂表单、日期、表格和浮层复用独立的 `@rc-component/*` 行为库，样式由本项目维护。图标来自 Lucide。C 端阅读入口独立于后台 UI 和反馈 Provider。
+后台与共享语音编辑器从 `@nyaapet/ui/admin/display`、`forms`、`overlays`、`table` 分入口使用控件。沿用词库试点的 shadcn 控件与 Radix 抽屉。复杂表单、日期、表格和浮层复用独立的 `@rc-component/*` 行为库，样式由本项目维护。图标来自 Lucide。C 端阅读入口独立于后台 UI 和反馈 Provider。
 
 | 本地标签                                       | 回退到的状态                               |
 | ---------------------------------------------- | ------------------------------------------ |

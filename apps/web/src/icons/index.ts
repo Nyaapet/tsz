@@ -1,4 +1,4 @@
-export { Check, Minus, ChevronDown, type WebIcon } from "@tsz/ui/icons";
+export { Check, Minus, ChevronDown, type WebIcon } from "@nyaapet/ui/icons";
 export * from "./Actions";
 export * from "./Learning";
 export {

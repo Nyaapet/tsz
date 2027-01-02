@@ -13,9 +13,9 @@ import {
   DropdownMenuTrigger,
   DropdownMenuContent,
   DropdownMenuItem
-} from "@tsz/ui/components";
+} from "@nyaapet/ui/components";
 import { Ellipsis, Search, UserPlus } from "@/icons";
-import { cn } from "@tsz/ui/lib/cn";
+import { cn } from "@nyaapet/ui/lib/cn";
 import { useTheme } from "@/features/theme/useTheme";
 import { Pager } from "@/features/shell/Page";
 import { LibraryDialog } from "@/features/wordlist/components/LibraryDialog";

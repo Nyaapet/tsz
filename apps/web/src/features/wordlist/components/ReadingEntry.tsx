@@ -14,7 +14,7 @@ import type {
   WordlistForm,
   WordlistFormVariant
 } from "@tsz/types";
-import { cn } from "@tsz/ui/lib/cn";
+import { cn } from "@nyaapet/ui/lib/cn";
 import { POS_ABBR } from "@/features/dictionary/reading";
 import { selectDefinition, selectTexts, phoneticDelimiters } from "../reading";
 import styles from "./ReadingEntry.module.css";

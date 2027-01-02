@@ -18,7 +18,7 @@ import type {
   LearningCyclePreview,
   CreateLearningCycle
 } from "@tsz/types";
-import { Button } from "@tsz/ui/components";
+import { Button } from "@nyaapet/ui/components";
 import { api } from "@/lib/request";
 import { useUserStore } from "@/stores/user";
 import { LibraryDialog } from "@/features/wordlist/components/LibraryDialog";

@@ -1,6 +1,6 @@
 # C 端设计风格
 
-本文件是 `apps/web` 和 `@tsz/ui` Web 组件的统一视觉与交互规范。后台界面由 `tsz-admin` 维护。 [Admin 界面规范](https://github.com/Nyaapet/tsz-admin/blob/main/apps/admin/style.md)
+本文件是 `apps/web` 和 `@nyaapet/ui` Web 组件的统一视觉与交互规范。后台界面由 `tsz-admin` 维护。 [Admin 界面规范](https://github.com/Nyaapet/tsz-admin/blob/main/apps/admin/style.md)
 
 整体方向：清晰、克制、留白充足。参考 Cling 词灵的视觉语言：近白底配极淡网格、毛玻璃卡片、粗体收紧字距的标题、字距拉开的小标，主操作保留品牌蓝。业务原型（如学习首页原型）用于确认页面框架、功能和信息层级，不照搬原型的配色或标注元素。
 
@@ -10,14 +10,14 @@
 
 - 颜色与动效值：[globals.css](src/app/globals.css)。组件引用语义 token，完整色值只维护在这里。
 - 字体：[共享字体](../../packages/shared/src/fonts.css)。普通中英文使用系统字体，数字与指定标点使用 Inter Display，词汇与音标使用 Andika。不为单个页面引入新字体。
-- 已适配的基础组件：[Button、Input、Label、FormField、Select、Tabs、DropdownMenu](../../packages/ui/src/components/ui/)。沿用 Tailwind 与 shadcn/Radix，不复制基础样式。除[教师班级成员筛选试点](#教师班级成员筛选试点)外，从 `@tsz/ui/components` 导入，不引入另一套 UI 库。
+- 已适配的基础组件：[Button、Input、Label、FormField、Select、Tabs、DropdownMenu](../../packages/ui/src/components/ui/)。沿用 Tailwind 与 shadcn/Radix，不复制基础样式。除[教师班级成员筛选试点](#教师班级成员筛选试点)外，从 `@nyaapet/ui/components` 导入，不引入另一套 UI 库。
 - 主题行为：[useTheme](src/features/theme/useTheme.ts)、[主题内核](src/lib/theme.ts)。页面通过 hook 使用主题，不自行操作存储或 `<html>`。
 - 质感工具类：`glass`（毛玻璃面板）、`grid-backdrop`（网格底纹，已由根布局铺在全站内容下方）、`shadow-glass`、`shadow-float`，均定义在 globals.css 并随主题切换。
 - 页面部件与共享样式串：[features/shell/Page.tsx](src/features/shell/Page.tsx)、[ComingSoon](src/features/shell/ComingSoon.tsx)、[AppTopbar](src/features/shell/AppTopbar.tsx)，用法见第 12 节。功能页优先组合这些部件，不在页面里重写一份页头、卡片或按钮样式。
 
 本规范用于新页面与正在调整的组件；存量页面按实际任务逐步接入。调整公共组件时应核对所有消费者，不为局部视觉修改影响其他页面。
 
-**组件适配边界：** `@tsz/ui` 根出口仍有旧 Button/Card，其中 className 直接拼接，可能产生圆角、颜色等冲突。使用 `@tsz/ui` 新增或调整按钮时，从 `/components` 出口导入。该出口的 Card 家族目前仍使用未适配的 `bg-card`、`text-card-foreground` 等 token，且未纳入 C 端 Tailwind 扫描；不要将其当作已完成的 C 端卡片直接接入。卡片目前使用语义化原生容器和下文统一样式，复用同一业务内已有的合适组件。
+**组件适配边界：** `@nyaapet/ui` 根出口仍有旧 Button/Card，其中 className 直接拼接，可能产生圆角、颜色等冲突。使用 `@nyaapet/ui` 新增或调整按钮时，从 `/components` 出口导入。该出口的 Card 家族目前仍使用未适配的 `bg-card`、`text-card-foreground` 等 token，且未纳入 C 端 Tailwind 扫描；不要将其当作已完成的 C 端卡片直接接入。卡片目前使用语义化原生容器和下文统一样式，复用同一业务内已有的合适组件。
 
 ### 教师班级成员筛选试点
 
@@ -31,11 +31,11 @@
 
 ### 签到按钮试点
 
-仅 `features/check-ins/Today.tsx` 和 `features/check-ins/CheckIns.tsx` 中的通用操作按钮可使用 `@nyaapet/ui` 的 `Button` 和样式入口。签到数据、进度展示、弹层、任务链接和请求逻辑仍由页面及现有业务组件负责。其他签到控件和页面继续使用 `@tsz/ui/components`。
+仅 `features/check-ins/Today.tsx` 和 `features/check-ins/CheckIns.tsx` 中的通用操作按钮可使用 `@nyaapet/ui` 的 `Button` 和样式入口。签到数据、进度展示、弹层、任务链接和请求逻辑仍由页面及现有业务组件负责。其他签到控件和页面继续使用 `@nyaapet/ui/components`。
 
 ### 主错误页重试按钮试点
 
-仅 `app/(main)/error.tsx` 的重试按钮可使用 `@nyaapet/ui` 的 `Button` 和样式入口。资源错误与普通错误的恢复回调、首页导航链接和 `global-error.tsx` 的根布局兜底继续使用现有实现。其他错误页和页面继续使用 `@tsz/ui/components`。
+仅 `app/(main)/error.tsx` 的重试按钮可使用 `@nyaapet/ui` 的 `Button` 和样式入口。资源错误与普通错误的恢复回调、首页导航链接和 `global-error.tsx` 的根布局兜底继续使用现有实现。其他错误页和页面继续使用 `@nyaapet/ui/components`。
 
 ### 定级结果按钮试点
 
@@ -137,7 +137,7 @@
 
 ## 6. 按钮与链接
 
-除[成员筛选试点](#教师班级成员筛选试点)的清除搜索按钮外，新增或调整操作使用 `@tsz/ui/components` 的 Button，导航通过 `asChild` 包裹 Link。先确定操作层级（`variant`），再确定场景尺寸（`size`）；尺寸不表达主次，圆角也不表达主次。不能把所有次要操作都做成描边按钮，也不能为了紧凑而缩小文字。
+除[成员筛选试点](#教师班级成员筛选试点)的清除搜索按钮外，新增或调整操作使用 `@nyaapet/ui/components` 的 Button，导航通过 `asChild` 包裹 Link。先确定操作层级（`variant`），再确定场景尺寸（`size`）；尺寸不表达主次，圆角也不表达主次。不能把所有次要操作都做成描边按钮，也不能为了紧凑而缩小文字。
 
 ### 操作层级：决定填充与描边
 
@@ -169,7 +169,7 @@
 - 有容器的操作按钮沿用共享组件的 `rounded-full`，紧凑档只调整尺寸。点赞、收藏、投币等内容互动使用无边框、无底色、无阴影的「图标＋数量」，操作名称通过悬停、聚焦提示和可访问名称提供，选中用品牌蓝与 `aria-pressed` 表达；不为每个互动再套胶囊。分段选择、标签和输入控件按各自规范处理，不拿它们表达操作层级。
 - 桌面同组按钮间距 8px；仅需一个主动作，配套动作紧邻，导航入口放页头或返回区。避免为一个普通辅助动作单独铺卡片、阴影或大块留白。
 - 词表页的明确映射：创建词表 = `default + sm`；新建文件夹 = `outline + sm`；浏览公开词表 = `ghost + compact`；移动到 = `outline + compact`；取消选择、删除入口 = `ghost + compact`。钱包刷新 = `ghost + compact`。这是同一组件的层级组合，不是不同视觉风格。
-- `features/shell/Page` 的 `primaryButtonClass`（48px）、`buttonClass`（40px，支持 `aria-pressed`）、`textButtonClass` 与 `inputClass` 保留给已有场景；本次调整的操作组统一使用 Button，避免样式串与组件各自演进。需要覆盖时一律用 `cn`（`@tsz/ui/lib/cn`）合并，不用模板字符串拼接，也不使用 `!` 强制覆盖。
+- `features/shell/Page` 的 `primaryButtonClass`（48px）、`buttonClass`（40px，支持 `aria-pressed`）、`textButtonClass` 与 `inputClass` 保留给已有场景；本次调整的操作组统一使用 Button，避免样式串与组件各自演进。需要覆盖时一律用 `cn`（`@nyaapet/ui/lib/cn`）合并，不用模板字符串拼接，也不使用 `!` 强制覆盖。
 - 简单表单只保留一个主要提交按钮。进入危险操作的前一步仍可使用品牌蓝，红色留给最终危险确认。
 - 页面导航使用 Link；需要按钮外观时用 `<Button asChild><Link ... /></Button>`。保留 Button 的 `variant`、`size`、`asChild` 和原生属性；非提交按钮显式设置 `type="button"`。
 - 轻量行内操作可用文字链接风格，但必须保留清晰的聚焦和悬停反馈。同一列表中的操作样式一致。
@@ -240,7 +240,7 @@
 
 ## 12. 页面部件速查
 
-`EmptyState` 从 `@tsz/ui/components/empty-state` 导入，`ComingSoon` 从 `@/features/shell/ComingSoon` 导入，其余从 `@/features/shell/Page` 导入。
+`EmptyState` 从 `@nyaapet/ui/components/empty-state` 导入，`ComingSoon` 从 `@/features/shell/ComingSoon` 导入，其余从 `@/features/shell/Page` 导入。
 
 | 部件 / 样式串                                                        | 用途                                                                 |
 | -------------------------------------------------------------------- | -------------------------------------------------------------------- |

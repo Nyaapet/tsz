@@ -15,10 +15,10 @@ import type {
   LearningTranslationQuestion,
   TranslationAssessment
 } from "@tsz/types";
-import { Button } from "@tsz/ui/components";
+import { Button } from "@nyaapet/ui/components";
 import { usePracticeViewport } from "./usePracticeViewport";
 import { useReloadProtection } from "@tsz/shared/recovery";
-import { cn } from "@tsz/ui/lib/cn";
+import { cn } from "@nyaapet/ui/lib/cn";
 import {
   PracticeStageAction,
   PracticeStagePrompt

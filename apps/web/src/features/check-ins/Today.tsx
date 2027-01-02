@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import type { CheckInDay } from "@tsz/types";
-import { Button as ExistingButton } from "@tsz/ui/components";
+import { Button as ExistingButton } from "@nyaapet/ui/components";
 import { Button as UIAction, Theme } from "@nyaapet/ui";
 import { useTheme } from "@/features/theme/useTheme";
 import "@nyaapet/ui/styles.css";

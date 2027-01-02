@@ -1,13 +1,13 @@
 "use client";
 import { ListSkeleton } from "@/features/shell/Loading";
-import { EmptyState } from "@tsz/ui/components/empty-state";
+import { EmptyState } from "@nyaapet/ui/components/empty-state";
 import { useWebText } from "@/i18n/client";
 import { webWordlistLibrary as webWordlist } from "@/i18n/messages/wordlist/library";
 
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronRight, Folder, FolderInput, LoaderCircle } from "@/icons";
-import { Button } from "@tsz/ui/components";
+import { Button } from "@nyaapet/ui/components";
 import type { LibrarySpace } from "@tsz/types";
 import { api } from "@/lib/request";
 import { useUserStore } from "@/stores/user";

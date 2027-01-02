@@ -3,7 +3,7 @@ import { useWebText } from "@/i18n/client";
 import { webPlacement } from "@/i18n/messages/placement";
 
 import { useEffect, useRef } from "react";
-import { cn } from "@tsz/ui/lib/cn";
+import { cn } from "@nyaapet/ui/lib/cn";
 import { ArrowRight, ArrowLeft, X } from "@/icons";
 import { buttonClass, primaryButtonClass } from "@/features/shell/Page";
 import { EST_TOTAL } from "../lib/content";

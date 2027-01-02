@@ -6,7 +6,7 @@
 
 **架构**　`LearningPractice` 继续管理轮次、提交、回执与续做。单选独立渲染题面和反馈。先用现有接口完成整个答题流程，再按需读取逐项释义和例句，解析的快慢不影响判题和前进。
 
-**技术栈**　Next App Router、React、TanStack Query、Tailwind、`@tsz/ui/components`、Rust、OpenAPI。沿用 Node `24.19.0`、pnpm `10.33.0`。
+**技术栈**　Next App Router、React、TanStack Query、Tailwind、`@nyaapet/ui/components`、Rust、OpenAPI。沿用 Node `24.19.0`、pnpm `10.33.0`。
 
 **设计依据**　[本文的 V1 验收约定](#v1-验收约定)记录已确认原型的关键状态。沿用[练题专注态](../../superpowers/specs/2026-12-07-practice-ui-hierarchy-design.md)和 [Web 规范](../../../apps/web/style.md)，仅调整单选题面、选项和答后操作区。
 

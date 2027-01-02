@@ -25,7 +25,7 @@ import {
   PopoverClose,
   PopoverContent,
   PopoverTrigger
-} from "@tsz/ui/components";
+} from "@nyaapet/ui/components";
 import { useUserStore } from "@/stores/user";
 import { useTeacherIdentity } from "@/features/teacher-certification/TeacherIdentityProvider";
 import {

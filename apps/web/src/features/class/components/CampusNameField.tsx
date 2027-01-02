@@ -1,5 +1,5 @@
 "use client";
-import { Label } from "@tsz/ui/components";
+import { Label } from "@nyaapet/ui/components";
 import { useId } from "react";
 import { useWebText } from "@/i18n/client";
 import { webClass } from "@/i18n/messages/class";

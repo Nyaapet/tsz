@@ -4,7 +4,7 @@ import { useWebText } from "@/i18n/client";
 import { webPlacement } from "@/i18n/messages/placement";
 
 import { useEffect } from "react";
-import { cn } from "@tsz/ui/lib/cn";
+import { cn } from "@nyaapet/ui/lib/cn";
 import { buttonClass, primaryButtonClass } from "@/features/shell/Page";
 
 // 底部确认抽屉:重测覆盖 / 退出测试共用。Esc 或点遮罩取消。
