@@ -79,7 +79,14 @@ function useUnmountFocus(
     if (!(trigger instanceof HTMLElement) || trigger === document.body) return;
     return () => {
       queueMicrotask(() => {
-        if (trigger.isConnected && document.activeElement === document.body) {
+        const active = document.activeElement;
+        const focusReturnedToOverlay =
+          active instanceof HTMLElement &&
+          active.getAttribute("role") === "dialog";
+        if (
+          trigger.isConnected &&
+          (active === document.body || focusReturnedToOverlay)
+        ) {
           trigger.focus({ preventScroll: true });
         }
       });
