@@ -2,7 +2,7 @@
 
 ## 目标
 
-把 Admin 现有 `packages/ui/src/admin` 组件、tokens、CSS 和测试迁移到 `tsz-core/packages/ui`，将 `@nyaapet/ui` 变成可构建、可发布的 npm 包。Admin 通过发布版本消费 Admin 控件，Web 登录页继续使用 Web 共享控件并逐步退出旧的 `@nyaapet/ui` 依赖。
+把 Admin 现有 `packages/ui/src/admin` 组件、tokens、CSS 和测试迁移到独立的 `Nyaapet/ui/packages/ui`，将 `@nyaapet/ui` 变成可构建、可发布的 npm 包。Admin 通过发布版本消费 Admin 控件，Web 登录页继续使用 Web 共享控件并统一从 `@nyaapet/ui` npm 包导入。
 
 ## 不做的事情
 
@@ -20,7 +20,7 @@
 
 ## 发布策略
 
-- 包从 `tsz-core/packages/ui` 构建
+- 包从 `Nyaapet/ui/packages/ui` 构建
 - `package.json` 设为可发布，使用 `dist` 作为 main/module/types/exports 目标
 - 添加 `build`、`pack:check` 和发布前检查
 - 使用 Changesets 管理版本、变更记录和 npm 发布
@@ -29,5 +29,5 @@
 ## 验收
 
 - UI 包 build、typecheck、test、`npm pack --dry-run` 通过
-- Admin 删除本地 `packages/ui` 依赖，改为 npm 版本后 build、typecheck、test 通过
+- `tsz-admin` 和 `tsz` 删除本地 `packages/ui` 目录及 workspace 依赖，改为 npm 版本后 build、typecheck、test 通过
 - Web 登录页保留现有认证测试，基础控件迁移不改变 API 调用和导航行为

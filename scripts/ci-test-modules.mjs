@@ -6,7 +6,6 @@ import { buildCoverageVitestArgs } from "./coverage-runner-args.mjs";
 
 export const vitestProjectNames = [
   "shared",
-  "ui",
   "api-client",
   "voice-editor",
   "web"
@@ -15,7 +14,7 @@ export const vitestProjectNames = [
 export const ciTestModules = [
   {
     name: "packages",
-    projects: ["shared", "ui", "api-client", "voice-editor"],
+    projects: ["shared", "api-client", "voice-editor"],
     filters: ["packages"]
   },
   { name: "web", projects: ["web"], filters: ["apps/web"] }
