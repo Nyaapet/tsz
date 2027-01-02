@@ -27,7 +27,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger
-} from "@tsz/ui/components";
+} from "@nyaapet/ui/components";
 import {
   DialogScrollBody,
   LibraryDialog

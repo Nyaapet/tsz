@@ -36,7 +36,7 @@ import type {
   Wordlist
 } from "@tsz/types";
 import { BookOpen, Minus, Plus, X } from "@/icons";
-import { Button, Input } from "@tsz/ui/components";
+import { Button, Input } from "@nyaapet/ui/components";
 import { api } from "@/lib/request";
 import { useOpenPracticeRun } from "@/features/practice/useOpenPracticeRun";
 import { useUserStore } from "@/stores/user";

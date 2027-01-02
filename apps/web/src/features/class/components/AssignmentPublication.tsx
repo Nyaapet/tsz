@@ -9,7 +9,7 @@ import {
 import { HttpError } from "@tsz/api-client";
 import { useReloadProtection } from "@tsz/shared/recovery";
 import type { AssignmentPublication, ClassTask } from "@tsz/types";
-import { Button } from "@tsz/ui/components";
+import { Button } from "@nyaapet/ui/components";
 import { webClass } from "@/i18n/messages/class";
 import { useWebText } from "@/i18n/client";
 import { authRuntime } from "@/lib/auth";

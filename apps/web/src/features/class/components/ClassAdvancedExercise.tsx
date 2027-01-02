@@ -2,7 +2,7 @@
 
 import { useRef, type MouseEvent, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Button } from "@tsz/ui/components";
+import { Button } from "@nyaapet/ui/components";
 import { randomUuid } from "@tsz/shared";
 import type {
   FollowAlongQuestion as SpokenQuestion,

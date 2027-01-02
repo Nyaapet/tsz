@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { randomUuid } from "@tsz/shared";
-import { Button } from "@tsz/ui/components";
+import { Button } from "@nyaapet/ui/components";
 import type {
   ClassTask,
   AssignmentReport,

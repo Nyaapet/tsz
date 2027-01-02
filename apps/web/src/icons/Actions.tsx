@@ -1,4 +1,4 @@
-import { createIcon } from "@tsz/ui/icons";
+import { createIcon } from "@nyaapet/ui/icons";
 export const ArrowLeft = /*#__PURE__*/ createIcon(
   "ArrowLeft",
   <path d="M20.5 12H3.75M11 4.75 3.75 12 11 19.25" />

@@ -5,7 +5,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import type { FollowAlongRun } from "@tsz/types";
-import { Button } from "@tsz/ui/components";
+import { Button } from "@nyaapet/ui/components";
 import {
   PageHeader,
   PageNotice,

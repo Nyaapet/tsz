@@ -196,7 +196,7 @@ Admin Vite `http://127.0.0.1:59844` 代理到 `http://127.0.0.1:59843/api/v1`，
 
 用户已授权推送并创建配套 PR。后端保持 `88611753ede0aeee0e70ad9a56c7ed9d28d940af`，正常 pre-push fmt 通过，PR 为 https://github.com/LonelyFellas/tsz-rust/pull/394。
 
-前端首次独立 pre-push 审查发现新词库引入 AntD、增加 ESLint 例外并禁止使用共享控件，违反当前 Admin 规范。此前只有上游 Agent 交接文字要求 AntD，没有人类授权覆盖项目规则。本次改为 `@tsz/ui/admin/*` 和 Lucide，删除局部 AntProvider，恢复原 ESLint 门禁，移除两项新增依赖及其锁文件增量。业务模型、接口及请求时机未变。
+前端首次独立 pre-push 审查发现新词库引入 AntD、增加 ESLint 例外并禁止使用共享控件，违反当前 Admin 规范。此前只有上游 Agent 交接文字要求 AntD，没有人类授权覆盖项目规则。本次改为 `@nyaapet/ui/admin/*` 和 Lucide，删除局部 AntProvider，恢复原 ESLint 门禁，移除两项新增依赖及其锁文件增量。业务模型、接口及请求时机未变。
 
 修正后：两文件 9 项语言编辑/模型测试、Admin typecheck、Admin production build、41 份样式及 4 项检查脚本测试通过。原 5 项真实 PostgreSQL 集成及真实代理验收的后端、契约和业务状态逻辑未变，沿用其证据，不声称本轮重跑数据库联调。
 

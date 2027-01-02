@@ -31,7 +31,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator
-} from "@tsz/ui/components";
+} from "@nyaapet/ui/components";
 
 export type LibraryTreeAction =
   "rename" | "move" | "trash" | "restore" | "purge";

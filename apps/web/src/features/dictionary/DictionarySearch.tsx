@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { DictionarySuggestions } from "@tsz/types";
-import { Button } from "@tsz/ui/components";
-import { cn } from "@tsz/ui/lib/cn";
+import { Button } from "@nyaapet/ui/components";
+import { cn } from "@nyaapet/ui/lib/cn";
 import { SearchField } from "@/features/shell/SearchField";
 import { useWebText } from "@/i18n/client";
 import { webDictionary } from "@/i18n/messages/dictionary";

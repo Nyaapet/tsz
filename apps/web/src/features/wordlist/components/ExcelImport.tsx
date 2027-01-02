@@ -1,7 +1,7 @@
 "use client";
 import { CandidateText } from "./CandidateSourceLabel";
 import { useWordlistKeyboard } from "./useWordlistKeyboard";
-import { EmptyState } from "@tsz/ui/components/empty-state";
+import { EmptyState } from "@nyaapet/ui/components/empty-state";
 import {
   LocalWebError,
   type WebNotice,
@@ -17,9 +17,9 @@ import type {
   WordlistCandidate,
   WordlistImportMatch
 } from "@tsz/types";
-import { Button, Input } from "@tsz/ui/components";
+import { Button, Input } from "@nyaapet/ui/components";
 import { useReloadProtection } from "@tsz/shared/recovery";
-import { cn } from "@tsz/ui/lib/cn";
+import { cn } from "@nyaapet/ui/lib/cn";
 import {
   CheckCircle2,
   Download,

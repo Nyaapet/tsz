@@ -9,7 +9,7 @@ import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { HttpError } from "@tsz/api-client";
 import type { EnglishVariant } from "@tsz/types";
-import { Button } from "@tsz/ui/components";
+import { Button } from "@nyaapet/ui/components";
 import { api } from "@/lib/request";
 import { useUserStore } from "@/stores/user";
 import { InterfaceLanguage } from "@/i18n/InterfaceLanguage";

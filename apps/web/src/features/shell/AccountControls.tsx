@@ -10,7 +10,7 @@ import {
   PopoverClose,
   PopoverContent,
   PopoverTrigger
-} from "@tsz/ui/components";
+} from "@nyaapet/ui/components";
 import { useUserStore } from "@/stores/user";
 import { AccountMenu } from "@/features/home/components/AccountMenu";
 import { LearningPreferences } from "@/features/student-home/LearningPreferences";

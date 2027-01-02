@@ -5,7 +5,7 @@ import { webTask } from "@/i18n/messages/task";
 
 import { useEffect, useRef, useState } from "react";
 import { CalendarDays, ChevronLeft, ChevronRight } from "@/icons";
-import { Button } from "@tsz/ui/components";
+import { Button } from "@nyaapet/ui/components";
 import { LibraryDialog } from "@/features/wordlist/components/LibraryDialog";
 
 export type PlanDates = { start_date: string; end_date: string };

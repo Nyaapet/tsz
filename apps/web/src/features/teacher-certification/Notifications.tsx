@@ -3,8 +3,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import type { UserNotification } from "@tsz/types";
-import { createIcon } from "@tsz/ui/icons";
-import { cn } from "@tsz/ui/lib/cn";
+import { createIcon } from "@nyaapet/ui/icons";
+import { cn } from "@nyaapet/ui/lib/cn";
 import { ListEmpty } from "@/features/shell/ListEmpty";
 import { ListSkeleton, UpdatingList } from "@/features/shell/Loading";
 import { PageNotice, Pager, textButtonClass } from "@/features/shell/Page";

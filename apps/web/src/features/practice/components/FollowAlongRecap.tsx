@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { RotateCcw } from "@/icons";
 import type { LearningQuestion } from "@tsz/types";
-import { Button } from "@tsz/ui/components";
+import { Button } from "@nyaapet/ui/components";
 import { PageHeader, PageShell, panelClass } from "@/features/shell/Page";
 import { useWebText } from "@/i18n/client";
 import { webTask } from "@/i18n/messages/task";

@@ -2,7 +2,7 @@
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { Pause, Play, SkipBack, SkipForward, X } from "@/icons";
-import { Button } from "@tsz/ui/components";
+import { Button } from "@nyaapet/ui/components";
 import { useWebText } from "@/i18n/client";
 import { webPlayback } from "@/i18n/messages/wordlist/playback";
 import type { useWordlistPlayback } from "../hooks/useWordlistPlayback";

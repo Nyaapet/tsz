@@ -26,7 +26,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger
-} from "@tsz/ui/components";
+} from "@nyaapet/ui/components";
 import type { StudentClass } from "@tsz/types";
 import { PageShell, PageHeader, PageNotice } from "@/features/shell/Page";
 import { LibraryDialog } from "@/features/wordlist/components/LibraryDialog";

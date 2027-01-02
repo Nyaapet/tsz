@@ -16,9 +16,11 @@ export default async () => {
         "@": path("../../apps/admin/src"),
         react: path("../../apps/admin/node_modules/react"),
         "react-dom": path("../../apps/admin/node_modules/react-dom"),
-        "@tsz/ui/admin/display": require.resolve("@tsz/ui/admin/display"),
-        "@tsz/ui/admin/forms": require.resolve("@tsz/ui/admin/forms"),
-        "@tsz/ui/admin/overlays": require.resolve("@tsz/ui/admin/overlays")
+        "@nyaapet/ui/admin/display":
+          require.resolve("@nyaapet/ui/admin/display"),
+        "@nyaapet/ui/admin/forms": require.resolve("@nyaapet/ui/admin/forms"),
+        "@nyaapet/ui/admin/overlays":
+          require.resolve("@nyaapet/ui/admin/overlays")
       }
     },
     server: {

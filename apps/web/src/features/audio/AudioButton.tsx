@@ -12,7 +12,7 @@ import {
   type Ref
 } from "react";
 import { AudioLines, LoaderCircle, Volume2 } from "@/icons";
-import { Button } from "@tsz/ui/components";
+import { Button } from "@nyaapet/ui/components";
 import { authRuntime } from "@/lib/auth";
 
 export interface AudioButtonHandle {

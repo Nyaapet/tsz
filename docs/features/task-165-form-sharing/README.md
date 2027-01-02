@@ -124,7 +124,7 @@ up/down 不回写词条、历史草稿或已有共享内容/绑定，不修改�
 
 ## 第二批前端交接
 
-输入前端 HEAD `a1bfa3fe818d5bff90bfc0a81062fa7a707afa54` 加本批未提交差异；后端只读，未修改后端源码/spec。此工作树实际采用 `@tsz/ui/admin/*` 与 Lucide，依照其 `apps/admin/style.md`、现有样板及禁止重引 AntD 的 lint 复用控件，未进行 UI 框架迁移。
+输入前端 HEAD `a1bfa3fe818d5bff90bfc0a81062fa7a707afa54` 加本批未提交差异；后端只读，未修改后端源码/spec。此工作树实际采用 `@nyaapet/ui/admin/*` 与 Lucide，依照其 `apps/admin/style.md`、现有样板及禁止重引 AntD 的 lint 复用控件，未进行 UI 框架迁移。
 
 ### 实现与入口
 

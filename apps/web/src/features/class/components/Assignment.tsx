@@ -12,8 +12,8 @@ import { useReloadProtection } from "@tsz/shared/recovery";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Button, Input, Label } from "@tsz/ui/components";
-import { cn } from "@tsz/ui/lib/cn";
+import { Button, Input, Label } from "@nyaapet/ui/components";
+import { cn } from "@nyaapet/ui/lib/cn";
 import { randomUuid } from "@tsz/shared";
 import type {
   ClassQuestionType,

@@ -3,7 +3,7 @@
 import { useWebText } from "@/i18n/client";
 import { webTask } from "@/i18n/messages/task";
 import type { LearningQuestion } from "@tsz/types";
-import { cn } from "@tsz/ui/lib/cn";
+import { cn } from "@nyaapet/ui/lib/cn";
 import { X } from "@/icons";
 
 export function ChoiceAnswerField({

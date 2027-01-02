@@ -5,7 +5,7 @@ import { webCoinsRewards as webCoins } from "@/i18n/messages/coins/rewards";
 import { useEffect, useRef } from "react";
 import { LoginCalendarIcon } from "@/icons/WalletIcons";
 import { RewardCredit } from "./RewardCredit";
-import { Button } from "@tsz/ui/components";
+import { Button } from "@nyaapet/ui/components";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { LoginRewardDay } from "@tsz/types";
 import { HttpError } from "@tsz/api-client";

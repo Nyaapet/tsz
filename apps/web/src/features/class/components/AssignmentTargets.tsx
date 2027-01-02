@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useQuery, useQueries } from "@tanstack/react-query";
 import type { TeacherClass, ClassMember, TaskPreviewV2 } from "@tsz/types";
-import { Button } from "@tsz/ui/components";
+import { Button } from "@nyaapet/ui/components";
 import { SearchField } from "@/features/shell/SearchField";
 import { Pager } from "@/features/shell/Page";
 import {

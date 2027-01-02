@@ -10,7 +10,7 @@ import { useWebLocale, useWebText } from "@/i18n/client";
 
 import { webAuthSecurity as webAuth } from "@/i18n/messages/auth/security";
 
-import { Button } from "@tsz/ui/components";
+import { Button } from "@nyaapet/ui/components";
 import type {
   AccountDeletionChannel,
   AccountDeletionState,
@@ -35,7 +35,7 @@ import { modalInDocument, showModal } from "@/lib/show-modal";
 import { api, clearSession } from "@/lib/request";
 import { useUserStore } from "@/stores/user";
 import { AUTH_INPUT_CLASS } from "../shared";
-import { cn } from "@tsz/ui/lib/cn";
+import { cn } from "@nyaapet/ui/lib/cn";
 
 import { PageHeader, PageShell } from "@/features/shell/Page";
 

@@ -22,7 +22,7 @@ import {
   Popover,
   PopoverAnchor,
   PopoverContent
-} from "@tsz/ui/components";
+} from "@nyaapet/ui/components";
 import { Volume2 } from "@/icons";
 import { isTestSite } from "@/lib/site";
 

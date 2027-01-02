@@ -20,8 +20,8 @@ import type {
   CertificationFileKind,
   TeacherCertification
 } from "@tsz/types";
-import { Button } from "@tsz/ui/components";
-import { cn } from "@tsz/ui/lib/cn";
+import { Button } from "@nyaapet/ui/components";
+import { cn } from "@nyaapet/ui/lib/cn";
 import { PageNotice } from "@/features/shell/Page";
 import { useRef, useState, type FormEvent } from "react";
 import { api } from "@/lib/request";

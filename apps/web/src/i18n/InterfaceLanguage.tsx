@@ -10,7 +10,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue
-} from "@tsz/ui/components";
+} from "@nyaapet/ui/components";
 import { interfacePreferences } from "@/lib/interface-preferences";
 import { useWebText } from "./client";
 import { webPreferences } from "./messages/preferences";

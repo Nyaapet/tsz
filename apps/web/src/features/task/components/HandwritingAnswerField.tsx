@@ -11,9 +11,9 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 import { Check, Keyboard, PenLine, RotateCcw, Trash2, X } from "@/icons";
-import { Button } from "@tsz/ui/components/button";
-import { Input } from "@tsz/ui/components/input";
-import { cn } from "@tsz/ui/lib/cn";
+import { Button } from "@nyaapet/ui/components/button";
+import { Input } from "@nyaapet/ui/components/input";
+import { cn } from "@nyaapet/ui/lib/cn";
 import type { LearningQuestion, RecognizeHandwriting } from "@tsz/types";
 import { useWebText } from "@/i18n/client";
 import { webTask } from "@/i18n/messages/task";

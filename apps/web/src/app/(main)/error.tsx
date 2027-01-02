@@ -6,7 +6,7 @@ import { webApp } from "@/i18n/messages/app";
 import { useEffect } from "react";
 import { getReloadProtection, isResourceError } from "@tsz/shared/recovery";
 
-import { Button as ExistingButton } from "@tsz/ui/components";
+import { Button as ExistingButton } from "@nyaapet/ui/components";
 import { Button as UIAction, Theme } from "@nyaapet/ui";
 import "@nyaapet/ui/styles.css";
 import { useTheme } from "@/features/theme/useTheme";

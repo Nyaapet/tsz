@@ -1,0 +1,81 @@
+.ny-ui-space-compact,
+.ny-ui-input-group {
+  align-items: stretch;
+  min-width: 0;
+  isolation: isolate;
+}
+
+.ny-ui-space-compact > *,
+.ny-ui-input-group > * {
+  position: relative;
+  min-width: 0;
+}
+
+.ny-ui-space-compact > .ny-ui-btn-icon-only {
+  min-width: var(--ny-ui-control-height);
+  flex-shrink: 0;
+  aspect-ratio: auto;
+}
+
+.ny-ui-space-compact > .ny-ui-btn-icon-only.ny-ui-btn-sm {
+  min-width: var(--ny-ui-control-height-sm);
+}
+
+.ny-ui-space-compact > .ny-ui-btn-icon-only.ny-ui-btn-lg {
+  min-width: var(--ny-ui-control-height-lg);
+}
+
+.ny-ui-space-compact > :is([data-ny-ui-compact-item], .ny-input-wrap) {
+  border-radius: var(--ny-ui-border-radius);
+}
+
+.ny-ui-space-compact > :not(:first-child),
+.ny-ui-input-group > :not(:first-child) {
+  margin-inline-start: -1px;
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+
+.ny-ui-space-compact > :not(:last-child),
+.ny-ui-input-group > :not(:last-child) {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+
+.ny-ui-space-compact
+  > :is([data-ny-ui-compact-item], .ny-input-wrap)
+  > :is(
+    .ny-ui-input,
+    .ny-ui-input-affix-wrapper,
+    .ny-input,
+    .ny-input-wrap,
+    .ny-select
+  ) {
+  border-radius: inherit;
+}
+
+.ny-ui-space-compact > :hover,
+.ny-ui-input-group > :hover {
+  z-index: 1;
+}
+
+.ny-ui-space-compact > :focus-within,
+.ny-ui-input-group > :focus-within {
+  z-index: 2;
+}
+
+.ny-ui-space-compact > [data-ny-ui-compact-item] > .ny-input-wrap > .ny-input {
+  border-radius: inherit;
+}
+.ny-ui-space-compact > .ny-input-wrap > .ny-input {
+  height: 100%;
+}
+.ny-ui-space-compact[data-size="small"]
+  > :is(.ny-input-wrap, .ny-button, .ny-select) {
+  --ny-height: var(--ny-ui-control-height-sm);
+  --ny-font-size: var(--ny-ui-font-size-compact);
+}
+.ny-ui-space-compact[data-size="large"]
+  > :is(.ny-input-wrap, .ny-button, .ny-select) {
+  --ny-height: var(--ny-ui-control-height-lg);
+}

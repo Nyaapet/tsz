@@ -1,8 +1,8 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Input } from "@tsz/ui/components";
-import { cn } from "@tsz/ui/lib/cn";
+import { Input } from "@nyaapet/ui/components";
+import { cn } from "@nyaapet/ui/lib/cn";
 import { useEffect, useId, useState, type ComponentProps } from "react";
 import { api } from "@/lib/request";
 

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState, useRef, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { StudyOverview, StudyTaskQuery } from "@tsz/types";
-import { Button } from "@tsz/ui/components";
+import { Button } from "@nyaapet/ui/components";
 import { api } from "@/lib/request";
 import { useWebText } from "@/i18n/client";
 import { webClass } from "@/i18n/messages/class";

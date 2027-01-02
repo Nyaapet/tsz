@@ -4,7 +4,7 @@ import { useWebText } from "@/i18n/client";
 import { webPlacement } from "@/i18n/messages/placement";
 import { useTheme } from "@/features/theme/useTheme";
 
-import { cn } from "@tsz/ui/lib/cn";
+import { cn } from "@nyaapet/ui/lib/cn";
 import { Button as UIAction, Theme } from "@nyaapet/ui";
 import "@nyaapet/ui/styles.css";
 import type { CSSProperties } from "react";

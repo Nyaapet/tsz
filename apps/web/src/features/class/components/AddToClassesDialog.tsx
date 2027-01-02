@@ -11,7 +11,7 @@ import type {
   TeacherClass,
   Wordlist
 } from "@tsz/types";
-import { Button } from "@tsz/ui/components";
+import { Button } from "@nyaapet/ui/components";
 import { Pager } from "@/features/shell/Page";
 import { wordListKeys } from "@/features/wordlist/hooks/useWordLists";
 import { SearchField } from "@/features/shell/SearchField";

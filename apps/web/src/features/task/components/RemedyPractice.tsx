@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { Button, Input } from "@tsz/ui/components";
+import { Button, Input } from "@nyaapet/ui/components";
 import { HttpError } from "@tsz/api-client";
 
 import { SpellingPart } from "./SpellingPart";

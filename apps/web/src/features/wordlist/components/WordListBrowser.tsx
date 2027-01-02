@@ -13,7 +13,7 @@ import {
 } from "../hooks/useWordlistReturn";
 import { useUserStore } from "@/stores/user";
 import { useEffect, useState } from "react";
-import { Button } from "@tsz/ui/components";
+import { Button } from "@nyaapet/ui/components";
 import { BookOpen, SearchX, Plus, ChevronRight } from "@/icons";
 import { limitWordlistSearch } from "@/features/wordlist/search";
 import { SearchField } from "@/features/shell/SearchField";
@@ -21,7 +21,7 @@ import { useWordlistInteractions } from "../hooks/useWordlistInteractions";
 import { WordlistInteractions } from "./WordlistInteractions";
 import { WordlistFavorites } from "./WordlistFavorites";
 import { useWordLists } from "../hooks/useWordLists";
-import { cn } from "@tsz/ui/lib/cn";
+import { cn } from "@nyaapet/ui/lib/cn";
 import { buttonClass, primaryButtonClass } from "../reading";
 import {
   PageHeader,

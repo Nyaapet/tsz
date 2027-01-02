@@ -5,7 +5,7 @@ import { UpdatingList } from "@/features/shell/Loading";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { ClassTask } from "@tsz/types";
-import { Button } from "@tsz/ui/components";
+import { Button } from "@nyaapet/ui/components";
 import {
   TaskWaterCard,
   taskGrid

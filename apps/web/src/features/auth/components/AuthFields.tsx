@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { FormField } from "@tsz/ui/components";
+import { FormField } from "@nyaapet/ui/components";
 import { Button, Input } from "@nyaapet/ui";
 import "@nyaapet/ui/styles.css";
 import { isAuthCode, isPhone, PASSWORD_MIN_LENGTH } from "@tsz/shared";

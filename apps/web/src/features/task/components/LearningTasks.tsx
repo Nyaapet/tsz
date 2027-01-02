@@ -51,7 +51,7 @@ import {
   Popover,
   PopoverTrigger,
   PopoverContent
-} from "@tsz/ui/components";
+} from "@nyaapet/ui/components";
 import {
   ClientResponseError,
   RequestTimeoutError,
@@ -68,7 +68,7 @@ import type {
   SubmitLearningTranslation
 } from "@tsz/types";
 import { api } from "@/lib/request";
-import { cn } from "@tsz/ui/lib/cn";
+import { cn } from "@nyaapet/ui/lib/cn";
 import { LearningProgressBar as ProgressBar } from "./LearningProgressBar";
 import {
   TaskSectionHeader,

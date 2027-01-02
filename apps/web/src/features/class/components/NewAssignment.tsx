@@ -8,8 +8,8 @@ import type {
   ClassQuestionTypeV2 as Format,
   TaskDraftV2
 } from "@tsz/types";
-import { Button, Input, Label } from "@tsz/ui/components";
-import { cn } from "@tsz/ui/lib/cn";
+import { Button, Input, Label } from "@nyaapet/ui/components";
+import { cn } from "@nyaapet/ui/lib/cn";
 import { PageShell, PageHeader, panelClass } from "@/features/shell/Page";
 import {
   PlanDateRange,

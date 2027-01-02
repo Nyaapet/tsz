@@ -6,7 +6,7 @@ import { Flag, Plus } from "@/icons";
 import { HttpError } from "@tsz/api-client";
 import { randomUuid } from "@tsz/shared";
 import type { DictionaryFeedback } from "@tsz/types";
-import { Button } from "@tsz/ui/components";
+import { Button } from "@nyaapet/ui/components";
 import { LibraryDialog } from "@/features/wordlist/components/LibraryDialog";
 import { useWebText } from "@/i18n/client";
 import { webDictionary } from "@/i18n/messages/dictionary";

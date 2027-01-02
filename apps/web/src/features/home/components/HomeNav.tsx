@@ -3,7 +3,7 @@ import { useWebText } from "@/i18n/client";
 import { webHomeLanding as webHome } from "@/i18n/messages/home/landing";
 
 import Link from "next/link";
-import { Button } from "@tsz/ui/components";
+import { Button } from "@nyaapet/ui/components";
 import { useState } from "react";
 import {
   AccountControls,

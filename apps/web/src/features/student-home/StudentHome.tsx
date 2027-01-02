@@ -3,7 +3,7 @@ import { FreePractice } from "./FreePractice";
 import { StarterLesson } from "./StarterLesson";
 import { StudyBoard } from "@/features/task/components/StudyBoard";
 import { ListSkeleton } from "@/features/shell/Loading";
-import { EmptyState } from "@tsz/ui/components/empty-state";
+import { EmptyState } from "@nyaapet/ui/components/empty-state";
 import { useWebText } from "@/i18n/client";
 import { webTask } from "@/i18n/messages/task";
 import { webStudentHomeDashboard as webStudentHome } from "@/i18n/messages/student-home/dashboard";
@@ -11,7 +11,7 @@ import { webStudentHomeDashboard as webStudentHome } from "@/i18n/messages/stude
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight } from "@/icons";
-import { Button } from "@tsz/ui/components";
+import { Button } from "@nyaapet/ui/components";
 import {
   TaskWaterCard,
   personalTaskTone

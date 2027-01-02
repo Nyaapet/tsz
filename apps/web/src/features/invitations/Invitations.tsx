@@ -14,7 +14,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { api } from "@/lib/request";
 import { useUserStore } from "@/stores/user";
-import { cn } from "@tsz/ui/lib/cn";
+import { cn } from "@nyaapet/ui/lib/cn";
 import { ArrowRight, Copy, RefreshCw, ChevronDown, Coins } from "@/icons";
 import {
   PageHeader,

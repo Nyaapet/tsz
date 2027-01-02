@@ -7,7 +7,7 @@ import { webCoinsWallet as webCoins } from "@/i18n/messages/coins/wallet";
 import { useCoinWallet } from "./useCoinWallet";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatCoins } from "@tsz/shared";
-import { Button } from "@tsz/ui/components";
+import { Button } from "@nyaapet/ui/components";
 import Link from "next/link";
 import { useState } from "react";
 import { ArrowLeft, ChevronRight, RefreshCw } from "@/icons/WalletActions";

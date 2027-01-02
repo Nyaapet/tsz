@@ -6,7 +6,7 @@ import type {
   FreePractice as Practice,
   FreePracticeQuestion
 } from "@tsz/types";
-import { Button } from "@tsz/ui/components";
+import { Button } from "@nyaapet/ui/components";
 import { useState, useEffect, useRef, type ReactNode } from "react";
 import { partsOfSpeech } from "@/features/practice/parts-of-speech";
 import { webFollowAlong } from "@/i18n/messages/wordlist/follow-along";

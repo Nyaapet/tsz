@@ -4,8 +4,8 @@ import { webShell } from "@/i18n/messages/shell";
 
 import { forwardRef, useRef, type InputHTMLAttributes } from "react";
 import { Search, X } from "@/icons";
-import { Button, Input } from "@tsz/ui/components";
-import { cn } from "@tsz/ui/lib/cn";
+import { Button, Input } from "@nyaapet/ui/components";
+import { cn } from "@nyaapet/ui/lib/cn";
 
 type SearchFieldProps = Omit<
   InputHTMLAttributes<HTMLInputElement>,

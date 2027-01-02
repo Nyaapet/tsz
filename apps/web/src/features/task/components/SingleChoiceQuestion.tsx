@@ -2,8 +2,8 @@
 
 import { useState, type ReactNode } from "react";
 import { BookOpen, Check, ChevronDown, X } from "@/icons";
-import { Button } from "@tsz/ui/components";
-import { cn } from "@tsz/ui/lib/cn";
+import { Button } from "@nyaapet/ui/components";
+import { cn } from "@nyaapet/ui/lib/cn";
 import type { LearningChoiceExplanation, LearningQuestion } from "@tsz/types";
 import { useQuery } from "@tanstack/react-query";
 import { HttpError } from "@tsz/api-client";

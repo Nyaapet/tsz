@@ -9,7 +9,7 @@ import {
   PopoverTrigger,
   PopoverClose,
   PopoverContent
-} from "@tsz/ui/components";
+} from "@nyaapet/ui/components";
 import {
   BookOpen,
   Coins,

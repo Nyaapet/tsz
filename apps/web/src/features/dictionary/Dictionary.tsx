@@ -9,8 +9,8 @@ import {
 } from "@tanstack/react-query";
 import { HttpError } from "@tsz/api-client";
 import { SearchX } from "@/icons";
-import { Button } from "@tsz/ui/components";
-import { cn } from "@tsz/ui/lib/cn";
+import { Button } from "@nyaapet/ui/components";
+import { cn } from "@nyaapet/ui/lib/cn";
 import { ListEmpty } from "@/features/shell/ListEmpty";
 import { ListSkeleton } from "@/features/shell/Loading";
 import { DictionarySearch } from "./DictionarySearch";

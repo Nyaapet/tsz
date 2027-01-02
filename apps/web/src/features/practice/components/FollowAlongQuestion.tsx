@@ -19,8 +19,8 @@ import {
   Mic,
   Volume2
 } from "@/icons";
-import { Button } from "@tsz/ui/components";
-import { cn } from "@tsz/ui/lib/cn";
+import { Button } from "@nyaapet/ui/components";
+import { cn } from "@nyaapet/ui/lib/cn";
 import Link from "next/link";
 import type { FollowAlongQuestion as Question } from "@tsz/types";
 import {

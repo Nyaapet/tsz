@@ -14,8 +14,8 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger
-} from "@tsz/ui/components";
-import { cn } from "@tsz/ui/lib/cn";
+} from "@nyaapet/ui/components";
+import { cn } from "@nyaapet/ui/lib/cn";
 import {
   Heart,
   Bookmark,

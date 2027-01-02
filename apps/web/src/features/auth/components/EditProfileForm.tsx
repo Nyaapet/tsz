@@ -37,7 +37,7 @@ import {
 import { translateAuthError } from "../shared";
 import { avatarSourceError } from "../avatar-crop";
 import { AvatarCropDialog } from "./AvatarCropDialog";
-import { cn } from "@tsz/ui/lib/cn";
+import { cn } from "@nyaapet/ui/lib/cn";
 import {
   PageHeader,
   PageNotice,

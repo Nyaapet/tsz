@@ -6,7 +6,7 @@ import { webAuthProfile as webAuth } from "@/i18n/messages/auth/profile";
 
 import { useEffect, useRef, useState } from "react";
 import { AVATAR_ACCEPT } from "../avatar";
-import { Button } from "@tsz/ui/components";
+import { Button } from "@nyaapet/ui/components";
 import { modalInDocument, showModal } from "@/lib/show-modal";
 import {
   avatarSourceError,

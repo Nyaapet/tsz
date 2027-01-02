@@ -1,4 +1,4 @@
-import { Button } from "@tsz/ui/components";
+import { Button } from "@nyaapet/ui/components";
 import { HttpError } from "@tsz/api-client";
 import { formatCoins } from "@tsz/shared";
 import { ChevronDown } from "@/icons/WalletActions";

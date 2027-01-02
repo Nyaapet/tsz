@@ -1,4 +1,4 @@
-import { createIcon } from "@tsz/ui/icons";
+import { createIcon } from "@nyaapet/ui/icons";
 export const BarChart3 = /*#__PURE__*/ createIcon(
   "BarChart3",
   <>

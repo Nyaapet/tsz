@@ -16,7 +16,7 @@ import Link from "next/link";
 
 // 捕获根 layout 自身的错误。必须是 client 组件,且自带 <html><body>
 // (此时根 layout 已失效,无法复用)。仅在生产构建生效。
-// 这里刻意不用 @tsz/ui:根 layout 已经失败,兜底页只用原生标签 + 语义色 class,
+// 这里刻意不用 @nyaapet/ui:根 layout 已经失败,兜底页只用原生标签 + 语义色 class,
 // 少一层依赖就少一个可能一起挂掉的 chunk。
 type GlobalErrorProps = {
   error: Error & { digest?: string };
